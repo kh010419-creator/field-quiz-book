@@ -1,0 +1,1673 @@
+/* 현장지식 퀴즈북 — 앱 로직 */
+(function () {
+  'use strict';
+
+  /* ---------- 상수 ---------- */
+  var HOUR = 36e5;
+  var REVEAL_MS = 48 * HOUR;
+  var PRICE = 19000;
+  var MIN_WITHDRAW = 5000;
+  var DAILY_LIMIT = 3;
+  var POOL_RATE = 0.4;
+  var LS_KEY = 'fqb.state.v2';
+
+  var ROOMS = [
+    {
+      id: 'robot', emoji: '🤖', name: '자동화로봇·PLC', desc: '설치·시운전·티칭 현장 감각',
+      tint: '#eaf0ff', sold: 34,
+      intro: '설치부터 양산 대응까지, 매뉴얼에는 순서만 있고 감각은 없는 일들.',
+      deep: '심화 · 인터록과 통신 트러블슈팅'
+    },
+    {
+      id: 'kitchen', emoji: '🍳', name: '요리·외식업', desc: '육수·불 조절·염도 실전',
+      tint: '#fff2e6', sold: 52,
+      intro: '주방에서 몸으로 익힌 불과 간의 기준. 레시피에는 안 적히는 것들.',
+      deep: '심화 · 육수 배합과 염도 설계'
+    },
+    {
+      id: 'electric', emoji: '⚡', name: '전기·설비', desc: '차단기·결선·측정 기본기',
+      tint: '#e9f7ef', sold: 27,
+      intro: '결선 한 가닥, 차단기 한 개에서 갈리는 현장 실수.',
+      deep: '심화 · 절연저항과 접지 측정'
+    },
+    {
+      id: 'fun', emoji: '🧠', name: '상식·넌센스', desc: '수도·사자성어·넌센스 워밍업',
+      tint: '#f3edff', sold: 0, free: true,
+      intro: '수도·사자성어·넌센스로 몸풀기. 여기선 점수보다 웃음이 먼저입니다.',
+      deep: ''
+    }
+  ];
+
+  /* 초기 샘플 문제 — 실제 현장 용어·기준으로 작성 */
+  var SEEDS = [
+    {
+      room: 'robot', author: '로봇 9년차', useful: 8, solves: 14, ago: 62,
+      q: '로봇 보고대를 바닥에 고정할 때, 진동과 하중이 계속 걸리는 로봇 본체 쪽에 쓰는 앵커는?',
+      opts: ['케미칼앙카', '웨지앙카', '스프링너트', '리벳너트'], ans: 0,
+      ex: '보고대처럼 진동·하중이 큰 곳은 케미칼앙카로 고정한다. 정치건·ATD·ATE 같은 주변 설비는 주로 웨지앙카를 쓴다. 둘을 바꿔 시공하면 풀림이나 바닥 크랙으로 이어지고, 나중에 로봇 정밀도가 흔들린다.'
+    },
+    {
+      room: 'robot', author: '로봇 12년차', useful: 6, solves: 9, ago: 27,
+      q: '스폿 용접 팁을 자동으로 깎아 다듬는 장치를 현장에서 부르는 약자는?',
+      opts: ['ATC', 'ATD', 'ATE', 'TC'], ans: 1,
+      ex: 'ATC는 공구 자동 교체(Auto Tool Change), ATD는 팁 드레싱(Auto Tip Dresser), ATE는 팁 자동 교환, TC는 용접기 타이머 컨트롤러다. 팁이 뭉개지면 용접 품질이 바로 떨어지므로 ATD 관리 주기가 중요하다.'
+    },
+    {
+      room: 'robot', author: '로봇 7년차', useful: 9, solves: 21, defenses: 5, ago: 41, promo: '인스타 @plc_note',
+      q: '화낙(FANUC) 티칭에서 CNT 값을 크게 주면 어떻게 되는가?',
+      opts: [
+        '코너에서 완전히 정지한 뒤 다음 점으로 이동한다',
+        '코너 감속이 줄고 궤적이 둥글게 이어져 사이클 타임이 짧아진다',
+        '속도 오버라이드가 100%로 고정된다',
+        '충돌 감지 기능이 꺼진다'
+      ], ans: 1,
+      ex: 'CNT(Continuous)는 코너 블렌딩 값이다. 값이 클수록 코너를 덜 꺾고 부드럽게 이어서 빨라지지만 위치 정밀도는 떨어진다. 실러 타점이나 정밀 삽입 구간에서는 CNT를 낮춰야 위치가 밀리지 않는다.'
+    },
+    {
+      room: 'robot', author: '로봇 5년차', useful: 4, solves: 0, defenses: 3, ago: 6,
+      q: '도면에 4G 6sq로 적힌 전선에서 6sq가 뜻하는 것은?',
+      opts: ['길이 6m', '도체 단면적 6mm²', '허용전류 6A', '절연 등급 600V'], ans: 1,
+      ex: '4G는 심선 4가닥, 6sq는 도체 단면적 6스퀘어(6mm²)다. 같은 4가닥이라도 2.5sq와 6sq는 허용전류가 크게 다르므로, 기존 배선과 같은 굵기인지 눈으로 확인하지 않고 그대로 따라 깔면 안 된다.'
+    },
+    {
+      room: 'kitchen', author: '중식 12년차', useful: 7, solves: 18, defenses: 4, ago: 70, promo: '수완동 ○○국수',
+      q: '국물 요리의 간(염도)을 마지막에 잡는 이유로 가장 맞는 것은?',
+      opts: [
+        '끓이면서 수분이 날아가 염도가 올라가기 때문에',
+        '소금을 나중에 넣어야 간이 더 강하게 느껴져서',
+        '초반에 넣은 소금은 조리 중에 다 없어져서',
+        '마지막에 넣어야 국물 색이 맑아져서'
+      ], ans: 0,
+      ex: '조리 중 수분이 증발하면 같은 소금량에도 염도가 올라간다. 그래서 처음엔 0.7~0.8%로 약하게 잡아 두고, 마무리에서 1% 근처로 맞춘다. 처음부터 1%로 맞추면 졸아들면서 짜진다.'
+    },
+    {
+      room: 'kitchen', author: '한식 10년차', useful: 6, solves: 11, defenses: 2, ago: 33, promo: '광주 ○○한정식',
+      q: '맑은 육수를 낼 때 잡내를 줄이는 첫 단계로 맞는 것은?',
+      opts: [
+        '끓는 물에 재료를 넣고 센 불로 끓인다',
+        '찬물에 재료를 넣고 끓어오르면 불을 낮춰 거품을 걷는다',
+        '소금을 처음부터 넣고 끓인다',
+        '재료를 기름에 볶은 뒤 물을 붓는다'
+      ], ans: 1,
+      ex: '찬물부터 시작하면 단백질이 천천히 우러나고, 끓어오를 때 올라온 거품을 걷어내기 쉽다. 처음부터 센 불로 끓이면 거품이 부서져 국물이 탁해지고 잡내가 남는다.'
+    },
+    {
+      room: 'kitchen', author: '양식 8년차', useful: 5, solves: 8, defenses: 1, ago: 52, promo: '○○비스트로 수완점',
+      q: '파스타 면을 삶아 건질 때 면수를 한 컵 남겨두는 이유는?',
+      opts: [
+        '면을 식히기 위해',
+        '소스가 타지 않게 물을 더 넣기 위해',
+        '전분이 든 면수로 소스를 유화시켜 농도와 감칠맛을 잡기 위해',
+        '남은 면을 보관하기 위해'
+      ], ans: 2,
+      ex: '면수에는 전분이 녹아 있어 소스와 섞으면 유화가 되면서 농도가 잡히고 맛이 붙는다. 기름만으로 볶으면 소스가 겉돌아서 면과 따로 논다.'
+    },
+    {
+      room: 'kitchen', author: '외식 15년차', useful: 1, solves: 0, defenses: 2, ago: 3,
+      q: '국물 1L를 염도 1%로 맞추려면 소금은 몇 g 정도 넣어야 하는가?',
+      opts: ['약 3g', '약 10g', '약 30g', '약 100g'], ans: 1,
+      ex: '1%는 총량의 100분의 1이다. 1L는 약 1kg이므로 10g. 간장·된장처럼 염분이 있는 양념을 먼저 넣었다면 그만큼 빼고 계산해야 한다.'
+    },
+    {
+      room: 'electric', author: '전기 15년차', useful: 8, solves: 16, ago: 80,
+      q: '3상 유도전동기의 Y-Δ 기동을 하는 목적은?',
+      opts: [
+        '기동 시 권선에 걸리는 전압을 낮춰 기동전류를 줄인다',
+        '운전 중 회전속도를 2배로 올린다',
+        '역상 운전을 막는다',
+        '절연저항을 측정하기 위해'
+      ], ans: 0,
+      ex: 'Y결선으로 기동하면 권선에 걸리는 전압이 1/√3로 낮아져 기동전류가 1/3 수준으로 줄어든다. 어느 정도 회전한 뒤 Δ로 전환해 정격 운전을 한다.'
+    },
+    {
+      room: 'electric', author: '설비 10년차', useful: 6, solves: 12, defenses: 3, ago: 29, promo: '인스타 @sulbi.tip',
+      q: '누전차단기(ELB)와 배선용차단기(MCB)의 차이로 맞는 것은?',
+      opts: [
+        'ELB는 과부하만, MCB는 단락만 차단한다',
+        'ELB는 누설(지락) 전류를 검출해 차단하고, MCB는 과부하·단락을 차단한다',
+        '둘은 이름만 다르고 기능이 같다',
+        'MCB는 3상 전용이고 ELB는 단상 전용이다'
+      ], ans: 1,
+      ex: 'ELB는 영상변류기로 누설전류를 검출해 감전·화재를 막고, MCB는 과전류(과부하·단락)를 차단한다. 누전으로 차단됐는데 MCB만 올려놓으면 원인은 그대로 남는다.'
+    },
+    {
+      room: 'electric', author: '전기 9년차', useful: 4, solves: 6, ago: 45, reports: 2,
+      q: '220V 단상 전열기 2kW에 흐르는 전류는 약 얼마인가?',
+      opts: ['약 4.5A', '약 9A', '약 18A', '약 220A'], ans: 1,
+      ex: 'P = V × I 이므로 I = 2000 ÷ 220 ≈ 9.1A. 차단기 용량과 전선 굵기를 고를 때 이 전류를 기준으로 여유를 둔다.'
+    },
+    {
+      room: 'electric', author: '설비 6년차', useful: 3, solves: 0, defenses: 7, ago: 9,
+      q: '3상 유도전동기 결선에서 세 가닥 중 두 가닥을 맞바꾸면 어떻게 되는가?',
+      opts: [
+        '회전방향이 반대로 바뀐다',
+        '회전속도가 두 배가 된다',
+        '전류가 절반으로 줄어든다',
+        '아무 변화가 없다'
+      ], ans: 0,
+      ex: '3상의 상 순서가 바뀌면 회전 자계의 방향이 바뀌어 모터가 반대로 돈다. 반드시 전원을 차단하고 작업해야 하며, 펌프처럼 방향이 정해진 설비는 시운전 전에 확인한다.'
+    },
+    {
+      room: 'robot', author: '이강호', mine: true, useful: 3, solves: 3, defenses: 2, ago: 30,
+      q: '로봇을 처음 상하차할 때 쓰는 H빔 운반용 받침대를 현장에서 부르는 말은?',
+      opts: ['스키드 빠레트', '보고대', '웨지앙카', '드레스팩'], ans: 0,
+      ex: '로봇을 옮길 때 로봇을 얹어 두는 H빔 받침대를 스키드 빠레트라고 부른다. 보고대는 로봇을 지지하는 철골 베이스로, 다른 업체가 만들어 와서 초기 운반 때 함께 오지 않는 경우가 많다. 드레스팩은 로봇 암의 외부 배선·공압을 보호하는 하네스다.'
+    },
+    {
+      room: 'fun', author: '퀴즈 수집가', useful: 5, solves: 22, ago: 36,
+      q: '캐나다의 수도는 어디일까요? (가장 큰 도시는 토론토입니다)',
+      opts: ['토론토', '밴쿠버', '오타와', '몬트리올'], ans: 2,
+      ex: '캐나다에서 인구가 가장 많은 도시는 토론토지만 수도는 오타와다. 호주(시드니·멜버른이 아니라 캔버라), 브라질(리우가 아니라 브라질리아), 터키(이스탄불이 아니라 앙카라)도 같은 함정이다.'
+    },
+    {
+      room: 'fun', author: '상식방 운영자', useful: 6, solves: 17, ago: 50,
+      q: '‘전화위복(轉禍爲福)’의 뜻으로 맞는 것은?',
+      opts: ['겉과 속이 다르다', '화가 바뀌어 오히려 복이 된다', '어려울 때 도움을 준다', '근심이 사라지고 기쁨이 온다'], ans: 1,
+      ex: '화(禍)가 전(轉)해서 복(福)이 된다는 뜻. 잘못된 일이 오히려 좋은 결과로 이어질 때 쓴다. 비슷한 말로 새옹지마(塞翁之馬)가 있다.'
+    },
+    {
+      room: 'fun', author: '넌센스 담당', useful: 3, solves: 9, defenses: 2, ago: 14,
+      q: '세상에서 가장 큰 개는 무엇일까요?',
+      opts: ['무지개', '하늘개', '달개', '별개'], ans: 0,
+      ex: '‘무지(무지하다)+개’ 말장난. 무지개는 선명하지만 하늘에 걸린 다리라 잡히지 않는다. 이런 문제는 10초 안에 웃고 넘어가면 됩니다.'
+    }
+  ];
+
+  /* ---------- 유틸 ---------- */
+  function $(sel, root) { return (root || document).querySelector(sel); }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function pad(n) { return n < 10 ? '0' + n : '' + n; }
+  function fmtHMS(ms) {
+    var s = Math.max(0, Math.floor(ms / 1000));
+    var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+    return pad(h) + ':' + pad(m) + ':' + pad(sec);
+  }
+  function fmtNum(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+  function todayKey() {
+    var d = new Date();
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  }
+  function dayLabel(ts) {
+    var d = new Date(ts);
+    if (todayKey() === d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate())) return '오늘';
+    return (d.getMonth() + 1) + '.' + pad(d.getDate());
+  }
+  function roomOf(id) {
+    for (var i = 0; i < ROOMS.length; i++) if (ROOMS[i].id === id) return ROOMS[i];
+    return ROOMS[0];
+  }
+
+  /* ---------- 상태 ---------- */
+  var state, ui;
+
+  function addLedger(label, amount, kind, extra) {
+    var e = { id: 'led-' + (++seq), ts: Date.now(), label: label, amount: amount, kind: kind, status: 'done' };
+    if (extra) for (var k in extra) e[k] = extra[k];
+    state.ledger.push(e);
+    return e;
+  }
+  var seq = 0;
+
+  function seedState() {
+    var now = Date.now();
+    seq = 0;
+    var problems = SEEDS.map(function (s, i) {
+      return {
+        id: 'seed-' + i, roomId: s.room, question: s.q, options: s.opts, answer: s.ans,
+        explain: s.ex, author: s.author, mine: false, createdAt: now - s.ago * HOUR,
+        solves: s.solves, useful: s.useful, defenses: s.defenses || 0, promo: s.promo || '',
+        reports: s.reports || 0, status: 'open', mine: !!s.mine
+      };
+    });
+
+    var ledger = [];
+    function past(days, label, amount, kind, status, extra) {
+      var e = { id: 'led-seed-' + (++seq), ts: now - days * 24 * HOUR, label: label, amount: amount, kind: kind, status: status || 'done' };
+      if (extra) for (var k in extra) e[k] = extra[k];
+      ledger.push(e);
+    }
+    past(9, '전자책 수익 정산 · 로봇·PLC 방 기여 14%', 4939, 'payout', 'done');
+    past(8, '출제 포인트 확정', 5, 'author', 'done', { roomId: 'robot' });
+    past(8, '출제 포인트 확정', 5, 'author', 'done', { roomId: 'kitchen' });
+    past(7, '방어 보너스 · 도전자 오답', 1, 'defense', 'done', { roomId: 'robot' });
+    past(6, '정답 적립', 5, 'solve', 'done', { roomId: 'robot' });
+    past(6, '정답 적립', 5, 'solve', 'done', { roomId: 'robot' });
+    past(5, '정답 적립', 5, 'solve', 'done', { roomId: 'kitchen' });
+    past(5, '정답 적립', 5, 'solve', 'done', { roomId: 'kitchen' });
+    past(4, '엉터리 신고 3회 · 문제 몰수', -5, 'seize', 'done', { roomId: 'robot' });
+    past(3, '정답 적립', 5, 'solve', 'done', { roomId: 'robot' });
+    past(3, '출제 포인트 확정', 5, 'author', 'done', { roomId: 'robot' });
+    past(2, '정답 적립', 5, 'solve', 'done', { roomId: 'electric' });
+    past(2, '정답 적립', 5, 'solve', 'done', { roomId: 'electric' });
+    past(1, '정답 적립', 5, 'solve', 'done', { roomId: 'kitchen' });
+    past(1, '정답 적립', 5, 'solve', 'done', { roomId: 'fun' });
+
+    var mySeed = problems.filter(function (p) { return p.mine; })[0];
+    if (mySeed) {
+      past(0, '방어 보너스 · 도전자 오답', 2, 'defense', 'done', { roomId: 'robot', problemId: mySeed.id });
+    }
+
+    var points = ledger.filter(function (e) { return e.status === 'done'; })
+      .reduce(function (s, e) { return s + e.amount; }, 0);
+
+    var rankings = {
+      robot: [
+        { name: '로봇 12년차', correct: 18, defenses: 4, promo: '' },
+        { name: '로봇 7년차', correct: 15, defenses: 6, promo: '인스타 @plc_note' },
+        { name: '로봇 9년차', correct: 12, defenses: 2, promo: '' },
+        { name: '로봇 5년차', correct: 9, defenses: 1, promo: '' }
+      ],
+      kitchen: [
+        { name: '중식 12년차', correct: 21, defenses: 5, promo: '수완동 ○○국수' },
+        { name: '한식 10년차', correct: 17, defenses: 3, promo: '광주 ○○한정식' },
+        { name: '양식 8년차', correct: 14, defenses: 2, promo: '○○비스트로 수완점' },
+        { name: '외식 15년차', correct: 11, defenses: 4, promo: '' }
+      ],
+      electric: [
+        { name: '전기 15년차', correct: 19, defenses: 6, promo: '' },
+        { name: '설비 10년차', correct: 14, defenses: 4, promo: '인스타 @sulbi.tip' },
+        { name: '전기 9년차', correct: 10, defenses: 2, promo: '' }
+      ],
+      fun: [
+        { name: '넌센스 담당', correct: 25, defenses: 1, promo: '' },
+        { name: '퀴즈 수집가', correct: 19, defenses: 0, promo: '' },
+        { name: '상식방 운영자', correct: 13, defenses: 3, promo: '' }
+      ]
+    };
+
+    var yst = new Date(now - 24 * HOUR);
+    var ystKey = yst.getFullYear() + '-' + pad(yst.getMonth() + 1) + '-' + pad(yst.getDate());
+
+    return {
+      v: 2, points: points, ledger: ledger, problems: problems,
+      solved: {}, picks: {}, usefulByMe: {}, reportsByMe: {},
+      created: {}, paid: {}, rankings: rankings, myPromo: '',
+      attend: { last: ystKey, days: 4, passes: 0 }, passes24: {}, shortPass: {},
+      notices: mySeed ? [{
+        id: 'n-seed', ts: now - 55 * 60000, amount: 2, pid: mySeed.id, read: false,
+        text: mySeed.question.slice(0, 22) + '…'
+      }] : []
+    };
+  }
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(LS_KEY);
+      if (raw) {
+        var s = JSON.parse(raw);
+        if (s && s.problems && s.problems.length) {
+          s.solved = s.solved || {}; s.picks = s.picks || {}; s.usefulByMe = s.usefulByMe || {};
+          s.reportsByMe = s.reportsByMe || {}; s.created = s.created || {}; s.paid = s.paid || {};
+          s.rankings = s.rankings || {}; s.myPromo = s.myPromo || '';
+          s.attend = s.attend || { last: '', days: 0, passes: 0 };
+          s.passes24 = s.passes24 || {}; s.shortPass = s.shortPass || {};
+          s.notices = s.notices || [];
+          s.ledger = s.ledger || [];
+          return s;
+        }
+      }
+    } catch (e) { /* 저장소를 못 쓰면 새 데이터로 시작 */ }
+    return seedState();
+  }
+
+  function save() {
+    try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch (e) { /* 무시 */ }
+  }
+
+  ui = { tab: 'rooms', roomId: null, quiz: null, reader: null, sheet: null, addRoom: 'robot', correct: -1, rankKind: 'correct', rankOpen: false };
+  state = load();
+
+  function findProblem(id) {
+    for (var i = 0; i < state.problems.length; i++) if (state.problems[i].id === id) return state.problems[i];
+    return null;
+  }
+  function isUnsolved(p) { return p.status === 'open' && p.solves === 0; }
+  function isVerified(p) {
+    return p.status !== 'seized' && p.useful >= 2 && (p.solves > 0 || p.status === 'revealed');
+  }
+  /* 무료 방(상식·넌센스)은 전자책 편찬 대상이 아니다 */
+  function isBookProblem(p) {
+    return isVerified(p) && !roomOf(p.roomId).free;
+  }
+
+  /* ---------- 연속 출석 ---------- */
+  function ensureAttendance() {
+    if (!state.attend) state.attend = { last: '', days: 0, passes: 0 };
+    var a = state.attend, t = todayKey();
+    if (a.last === t) return false;
+    var diff = 99;
+    if (a.last) {
+      diff = Math.round((new Date(t + 'T00:00:00') - new Date(a.last + 'T00:00:00')) / 864e5);
+    }
+    a.days = diff === 1 ? (a.days || 0) + 1 : 1;
+    a.last = t;
+    var granted = false;
+    if (a.days % 7 === 0) { a.passes = (a.passes || 0) + 1; granted = true; }
+    save();
+    return granted;
+  }
+
+  function chapterOpen(roomId) {
+    if (state.paid[roomId]) return 'paid';
+    var p24 = (state.passes24 || {})[roomId];
+    if (p24 && p24 > Date.now()) return 'pass24';
+    var p1 = (state.shortPass || {})[roomId];
+    if (p1 && p1 > Date.now()) return 'pass1h';
+    return '';
+  }
+
+  function passLeft(roomId) {
+    var p24 = (state.passes24 || {})[roomId];
+    if (p24 && p24 > Date.now()) return p24 - Date.now();
+    var p1 = (state.shortPass || {})[roomId];
+    if (p1 && p1 > Date.now()) return p1 - Date.now();
+    return 0;
+  }
+
+  function fmtLeft(ms) {
+    var m = Math.max(0, Math.ceil(ms / 60000));
+    if (m >= 60) return Math.floor(m / 60) + '시간 ' + (m % 60) + '분';
+    return m + '분';
+  }
+
+  /* ---------- 알림 ---------- */
+  function pushNotice(amount, pid, text) {
+    state.notices = state.notices || [];
+    state.notices.unshift({ id: 'n-' + Date.now(), ts: Date.now(), amount: amount, pid: pid, text: text, read: false });
+    state.notices = state.notices.slice(0, 8);
+  }
+  function latestNotice() {
+    var list = (state.notices || []).filter(function (n) { return !n.read; });
+    return list[0] || null;
+  }
+
+  /* ---------- 실시간 미해결 TOP 1 ---------- */
+  function topUnsolved(roomId) {
+    var list = state.problems.filter(function (p) {
+      return p.status === 'open' && p.solves === 0 && (!roomId || p.roomId === roomId);
+    });
+    if (!list.length) return null;
+    list.sort(function (a, b) {
+      var sa = (Date.now() - a.createdAt) / HOUR + (a.defenses || 0) * 2;
+      var sb = (Date.now() - b.createdAt) / HOUR + (b.defenses || 0) * 2;
+      return sb - sa;
+    });
+    return list[0];
+  }
+
+  /* ---------- 주간 랭킹 ---------- */
+  function weeklyMine(roomId) {
+    var since = Date.now() - 7 * 24 * HOUR;
+    var c = 0, d = 0;
+    state.ledger.forEach(function (e) {
+      if (e.status !== 'done' || e.ts < since || e.roomId !== roomId) return;
+      if (e.kind === 'solve') c++;
+      if (e.kind === 'defense') d++;
+    });
+    return { correct: c, defenses: d };
+  }
+
+  function rankFor(roomId, kind) {
+    var rows = (state.rankings[roomId] || []).map(function (r) {
+      return { name: r.name, promo: r.promo || '', correct: r.correct || 0, defenses: r.defenses || 0, me: false };
+    });
+    var mine = weeklyMine(roomId);
+    rows.push({ name: '이강호', promo: state.myPromo || '', correct: mine.correct, defenses: mine.defenses, me: true });
+
+    var key = kind === 'defense' ? 'defenses' : 'correct';
+    rows = rows.filter(function (r) { return r[key] > 0; });
+    rows.sort(function (a, b) { return (b[key] - a[key]) || (a.me ? 1 : -1); });
+    rows.forEach(function (r, i) { r.rank = i + 1; });
+
+    var top = rows.slice(0, 3);
+    var meRow = rows.filter(function (r) { return r.me; })[0];
+    var meInTop = meRow && meRow.rank <= 3;
+    return { top: top, me: meInTop ? null : meRow, key: key };
+  }
+
+  function hoursLabel(ms) {
+    var h = Math.max(0, Math.floor(ms / HOUR));
+    if (h >= 24) return Math.floor(h / 24) + '일 ' + (h % 24) + '시간째';
+    if (h >= 1) return h + '시간째';
+    return Math.max(1, Math.floor(ms / 60000)) + '분째';
+  }
+
+  /* ---------- 48시간 자동 공개 ---------- */
+  function sweep() {
+    var now = Date.now(), changed = false;
+    state.problems.forEach(function (p) {
+      if (p.status === 'open' && p.solves === 0 && now - p.createdAt >= REVEAL_MS) {
+        p.status = 'revealed';
+        p.revealedAt = now;
+        changed = true;
+        if (p.mine) {
+          state.points += 1;
+          addLedger('방어 보너스 · 48시간 미해결', 1, 'defense', { problemId: p.id, roomId: p.roomId });
+          toast('48시간 동안 아무도 못 풀었어요. 정답이 공개되고 방어 보너스 +1P가 적립됐어요.');
+        }
+      }
+    });
+    if (changed) save();
+    return changed;
+  }
+
+  /* ---------- 토스트 ---------- */
+  function toast(msg) {
+    var root = $('#toasts');
+    if (!root) return;
+    var el = document.createElement('div');
+    el.className = 'toast';
+    el.textContent = msg;
+    root.appendChild(el);
+    setTimeout(function () {
+      el.style.transition = 'opacity .25s, transform .25s';
+      el.style.opacity = '0';
+      el.style.transform = 'translateY(6px)';
+      setTimeout(function () { el.remove(); }, 260);
+    }, 2400);
+    while (root.children.length > 1) root.removeChild(root.firstChild);
+  }
+
+  /* ---------- 렌더: 상단바 ---------- */
+  function renderAppbar() {
+    var el = $('#appbar');
+    var title = '', sub = '', showBack = false, showChip = true;
+
+    if (ui.tab === 'rooms' && ui.roomId) {
+      showBack = true;
+      var r = roomOf(ui.roomId);
+      title = r.name;
+      sub = '문제 ' + state.problems.filter(function (p) { return p.roomId === r.id && p.status !== 'seized'; }).length + '개';
+    } else if (ui.tab === 'rooms') {
+      title = '현장지식 퀴즈북';
+      sub = '현장 경험이 한 권의 책이 되는 곳';
+    } else if (ui.tab === 'add') {
+      title = '문제 출제하기';
+      sub = '오늘 ' + (state.created[todayKey()] || 0) + ' / ' + DAILY_LIMIT + '문제';
+    } else if (ui.tab === 'ebook') {
+      title = '실시간 전자책';
+      sub = '검증된 문제만 편찬됩니다';
+    } else {
+      title = '내 포인트';
+      sub = '적립 내역과 정산';
+    }
+
+    var chip = showChip
+      ? '<div class="point-chip" data-act="go-points">' + fmtNum(state.points) + '<span class="p">P</span></div>'
+      : '';
+
+    el.innerHTML =
+      (showBack
+        ? '<button class="back-btn" data-act="room-back" aria-label="뒤로">' +
+          '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>'
+        : '') +
+      '<div class="appbar-title"><span class="t">' + esc(title) + '</span><span class="s">' + esc(sub) + '</span></div>' +
+      chip;
+    el.classList.toggle('scrolled', $('#screen').scrollTop > 4);
+  }
+
+  /* ---------- 렌더: 탭바 ---------- */
+  var ICONS = {
+    rooms: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3.6" y="3.6" width="7.2" height="7.2" rx="2.2"/><rect x="13.2" y="3.6" width="7.2" height="7.2" rx="2.2"/><rect x="3.6" y="13.2" width="7.2" height="7.2" rx="2.2"/><rect x="13.2" y="13.2" width="7.2" height="7.2" rx="2.2"/></svg>',
+    add: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8.4"/><path d="M12 8.6v6.8M8.6 12h6.8"/></svg>',
+    ebook: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 6.4c-1.5-1.4-3.6-2-6.4-2v13.2c2.8 0 4.9.6 6.4 2 1.5-1.4 3.6-2 6.4-2V4.4c-2.8 0-4.9.6-6.4 2z"/><path d="M12 6.4v13.2"/></svg>',
+    points: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 8.6h16v8.8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M4 8.6 6.6 4.6h10.8L20 8.6"/><circle cx="16.2" cy="14" r="1.1" fill="currentColor" stroke="none"/></svg>'
+  };
+  function renderTabbar() {
+    var tabs = [
+      { id: 'rooms', label: '퀴즈 방' },
+      { id: 'add', label: '출제하기' },
+      { id: 'ebook', label: '전자책' },
+      { id: 'points', label: '내 포인트' }
+    ];
+    var pending = state.problems.filter(function (p) { return p.mine && p.useful < 2 && p.status !== 'seized'; }).length;
+    $('#tabbar').innerHTML = tabs.map(function (t) {
+      var on = (ui.tab === t.id) || (t.id === 'rooms' && ui.tab === 'rooms');
+      var dot = (t.id === 'add' && pending > 0) ? '<i class="dot"></i>' : '';
+      return '<button class="tab' + (on ? ' on' : '') + '" data-act="tab" data-tab="' + t.id + '" aria-current="' + (on ? 'page' : 'false') + '">' +
+        '<span class="tabwrap">' + ICONS[t.id] + dot + '</span>' + t.label + '</button>';
+    }).join('');
+  }
+
+  /* ---------- 조각: 미해결 TOP 1 배너 ---------- */
+  function topBanner(p) {
+    if (!p) return '';
+    var r = roomOf(p.roomId);
+    return '<button class="top1" data-act="quiz" data-pid="' + p.id + '">' +
+      '<span class="top1-h"><span class="live"><i></i>LIVE</span><span class="tag warn">실시간 미해결 TOP 1</span>' +
+      '<span class="top1-time">' + hoursLabel(Date.now() - p.createdAt) + '</span></span>' +
+      '<p class="top1-q">' + esc(p.question) + '</p>' +
+      '<span class="top1-meta">' + r.emoji + ' ' + esc(r.name) + ' · ' + (p.mine ? '내가 낸 문제' : esc(p.author)) +
+      (p.defenses ? ' · <b>방어 ' + p.defenses + '회</b>' : '') + '</span>' +
+      (p.promo ? '<span class="top1-promo">' + esc(p.promo) + '</span>' : '') +
+      '<span class="top1-cta">10초 도전하기 →</span>' +
+      '</button>';
+  }
+
+  /* ---------- 조각: 주간 랭킹 ---------- */
+  function rankCard(roomId) {
+    var kind = ui.rankKind || 'correct';
+    var res = rankFor(roomId, kind);
+    var unit = kind === 'defense' ? '방어' : '정답';
+
+    if (!ui.rankOpen) {
+      var best = rankFor(roomId, 'correct').top[0];
+      return '<button class="rankcard rank-collapsed" data-act="rank-open">' +
+        '<span class="h">이번 주 랭킹</span>' +
+        '<span class="who">' + (best ? '정답왕 ' + esc(best.name) + ' · ' + best.correct + '정답' : '아직 기록 없음') + '</span>' +
+        '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>' +
+        '</button>';
+    }
+
+    var html = '<div class="rankcard">' +
+      '<div class="rank-head"><span class="h">이번 주 랭킹</span>' +
+      '<span class="seg">' +
+      '<button class="' + (kind === 'correct' ? 'on' : '') + '" data-act="rank-kind" data-kind="correct">정답왕</button>' +
+      '<button class="' + (kind === 'defense' ? 'on' : '') + '" data-act="rank-kind" data-kind="defense">방어왕</button>' +
+      '</span></div>';
+
+    html += '<ol class="rank-list">';
+    if (!res.top.length) {
+      html += '<li class="rk-empty">아직 이번 주 기록이 없어요. 첫 문제를 풀어 보세요.</li>';
+    }
+    res.top.forEach(function (r) {
+      html += rankRow(r, unit, r[res.key]);
+    });
+    if (res.me) {
+      html += '<li class="rk-sep"></li>';
+      html += rankRow(res.me, unit, res.me[res.key]);
+    }
+    html += '</ol></div>';
+    return html;
+  }
+
+  function rankRow(r, unit, value) {
+    var other = unit === '방어' ? r.correct + '정답' : r.defenses + '방어';
+    var badge = r.rank === 1
+      ? '<span class="rk-badge ' + (unit === '방어' ? 'def' : 'ans') + '">' + unit + '왕</span>'
+      : '';
+    return '<li class="rk' + (r.me ? ' me' : '') + ' rk-' + r.rank + '">' +
+      '<span class="rn">' + r.rank + '</span>' +
+      '<span class="rb"><b>' + esc(r.name) + badge + '</b>' +
+      (r.promo ? '<span class="promo">' + esc(r.promo) + '</span>' : '') + '</span>' +
+      '<span class="rs">' + value + unit + '<em>' + other + '</em></span></li>';
+  }
+
+  /* ---------- 화면: 퀴즈 방 목록 ---------- */
+  function viewRooms() {
+    var todaySolved = state.ledger.filter(function (e) {
+      return e.kind === 'solve' && e.status === 'done' && dayLabel(e.ts) === '오늘';
+    }).length;
+    var unsolvedTotal = state.problems.filter(isUnsolved).length;
+
+    var html = '';
+    html += '<section class="hero">' +
+      '<div class="eyebrow">현장 실무 지식 · 실시간 편찬</div>' +
+      '<h1>아는 사람만 아는 것,<br>10초 안에 꺼내 보세요.</h1>' +
+      '<p>현장에서 부딪혀 아는 지식만 문제가 됩니다. 맞히면 적립되고, 검증된 문제는 그대로 한 권의 책이 됩니다.</p>' +
+      '<div class="hero-actions">' +
+      '<button class="btn-light" data-act="go-add">문제 내기</button>' +
+      '<button class="btn-ghost" data-act="tab" data-tab="ebook">전자책 보기</button>' +
+      '</div></section>';
+
+    var nt = latestNotice();
+    if (nt) {
+      html += '<div class="notice">' +
+        '<button class="nbody" data-act="quiz" data-pid="' + nt.pid + '">' +
+        '<span class="ni">🔔</span>' +
+        '<span class="nc"><b>방금 ' + nt.amount + '명이 내 문제에 걸렸어요</b>' +
+        '<span>' + esc(nt.text) + '</span></span>' +
+        '<span class="np">+' + nt.amount + 'P</span>' +
+        '</button>' +
+        '<button class="nx" data-act="notice-close" aria-label="알림 닫기">' +
+        '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' +
+        '</div>';
+    }
+
+    html += '<div class="strip">' +
+      '<div class="cell"><div class="k">오늘 푼 문제</div><div class="v">' + todaySolved + '<em>개</em></div></div>' +
+      '<div class="cell"><div class="k">미해결 문제</div><div class="v">' + unsolvedTotal + '<em>개</em></div></div>' +
+      '<div class="cell"><div class="k">내 포인트</div><div class="v">' + fmtNum(state.points) + '<em>P</em></div></div>' +
+      '</div>';
+
+    var top = topUnsolved(null);
+    if (top) {
+      html += '<section class="sec"><div class="sec-head"><h2>아무도 못 푼 문제</h2><span class="more">가장 오래 남은 1문제</span></div>' +
+        topBanner(top) + '</section>';
+    }
+
+    var a = state.attend || { days: 0, passes: 0 };
+    var toGo = (7 - (a.days % 7 || 7)) % 7;
+    if (a.days % 7 === 0 && a.days > 0) toGo = 7;
+    html += '<button class="streakrow" data-act="tab" data-tab="points">' +
+      '<span class="fl">🔥</span>' +
+      '<span class="sb"><b>' + a.days + '일 연속 출석</b>' +
+      '<span>' + (a.passes > 0
+        ? '무료 열람권 ' + a.passes + '장 보유 · 유료 챕터 24시간 열람'
+        : (toGo === 7 ? '오늘 달성! 내일부터 새로 시작' : toGo + '일 더 출석하면 유료 챕터 24시간 열람권')) + '</span></span>' +
+      '<span class="sdots">' + [1,2,3,4,5,6,7].map(function (i) {
+        return '<i class="' + (i <= ((a.days - 1) % 7) + 1 ? 'on' : '') + '"></i>';
+      }).join('') + '</span>' +
+      '</button>';
+
+    html += '<section class="sec"><div class="sec-head"><h2>분야별 방</h2><span class="more">' + ROOMS.length + '개 분야</span></div>' +
+      '<div class="room-list">';
+    ROOMS.forEach(function (r) {
+      var ps = state.problems.filter(function (p) { return p.roomId === r.id && p.status !== 'seized'; });
+      var un = ps.filter(isUnsolved).length;
+      var verified = ps.filter(isBookProblem).length;
+      html += '<button class="room" data-act="open-room" data-room="' + r.id + '">' +
+        '<span class="tile" style="background:' + r.tint + '">' + r.emoji + '</span>' +
+        '<span class="body"><span class="nm">' + esc(r.name) + '</span><span class="ds">' + esc(r.desc) + '</span>' +
+        '<span class="meta"><span class="tag">문제 ' + ps.length + '</span>' +
+        (un ? '<span class="tag warn">미해결 ' + un + '</span>' : '<span class="tag ok">전부 풀림</span>') +
+        (r.free ? '<span class="tag free">무료 · 유입용</span>' : (verified ? '<span class="tag brand">책 수록 ' + verified + '</span>' : '')) +
+        '</span></span>' +
+        '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg>' +
+        '</button>';
+    });
+    html += '</div></section>';
+
+    html += '<section class="sec"><div class="sec-head"><h2>분야별 주간 랭킹</h2><span class="more">정답왕 1위</span></div>' +
+      '<div class="card rankmini">';
+    ROOMS.forEach(function (r) {
+      var res = rankFor(r.id, 'correct');
+      var one = res.top[0];
+      html += '<button class="rkminirow" data-act="open-room" data-room="' + r.id + '">' +
+        '<span class="em">' + r.emoji + '</span>' +
+        '<span class="nm">' + esc(r.name) + '</span>' +
+        '<span class="who">' + (one ? esc(one.name) + ' · ' + one.correct + '정답' + (one.promo ? ' · ' + esc(one.promo) : '') : '기록 없음') + '</span>' +
+        '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg>' +
+        '</button>';
+    });
+    html += '</div></section>';
+
+    html += '<section class="sec"><div class="sec-head"><h2>이번 주 편찬 현황</h2><span class="more" data-act="tab" data-tab="ebook">전체 보기</span></div>' +
+      '<div class="card" style="padding:15px 16px">' +
+      '<div class="stat-line"><span>검증을 통과한 문제</span><b>' + state.problems.filter(isBookProblem).length + '문항</b></div>' +
+      '<div class="stat-line"><span>자동 공개 대기 중</span><b>' + state.problems.filter(isUnsolved).length + '문항</b></div>' +
+      '<div class="stat-line"><span>내 출제 검증 대기</span><b>' + state.problems.filter(function (p) { return p.mine && p.useful < 2 && p.status !== 'seized'; }).length + '문항</b></div>' +
+      '</div></section>';
+
+    return html;
+  }
+
+  /* ---------- 화면: 방 상세 ---------- */
+  function viewRoom() {
+    var r = roomOf(ui.roomId);
+    var ps = state.problems.filter(function (p) { return p.roomId === r.id && p.status !== 'seized'; });
+    ps.sort(function (a, b) {
+      var sa = (state.solved[a.id] ? 1 : 0) - (state.solved[b.id] ? 1 : 0);
+      if (sa !== 0) return sa;
+      return b.createdAt - a.createdAt;
+    });
+    var un = ps.filter(isUnsolved).length;
+
+    var html = '<section class="room-hero">' +
+      '<div class="top"><span class="tile" style="background:' + r.tint + '">' + r.emoji + '</span>' +
+      '<div><h1>' + esc(r.name) + '</h1><div class="sub">' + esc(r.desc) + '</div></div></div>' +
+      '<p class="desc">' + esc(r.intro) + '</p>' +
+      '<div class="stats"><div><b>' + ps.length + '</b>문제</div><div><b>' + un + '</b>미해결</div>' +
+      (r.free
+        ? '<div><b>1P</b>정답 적립</div>'
+        : '<div><b>' + ps.filter(isBookProblem).length + '</b>책 수록</div>') +
+      '</div></section>';
+
+    if (r.free) {
+      html += '<div class="free-note"><b>무료 방</b> · 여기 문제는 전자책에 편찬되지 않고, 정답 적립도 <b>1P</b>입니다.<br>' +
+        '가볍게 풀며 앱에 익숙해지고, 전문 방에서 지식을 쌓아 보세요.</div>';
+    }
+
+    var roomTop = topUnsolved(r.id);
+    if (roomTop) html += topBanner(roomTop);
+
+    html += rankCard(r.id);
+
+    if (un > 0) {
+      html += '<div class="sim-line"><span>미해결 문제는 48시간 뒤 정답이 자동 공개됩니다.</span>' +
+        '<button class="sim-btn" data-act="simulate48" data-room="' + r.id + '">48시간 경과 시뮬레이션</button></div>';
+    } else {
+      html += '<div class="sim-line"><span>지금은 미해결 문제가 없어요. 새 문제를 내면 48시간 타이머가 걸립니다.</span>' +
+        '<button class="sim-btn" data-act="go-add">출제</button></div>';
+    }
+
+    html += '<div class="qlist">';
+    if (!ps.length) {
+      html += '<div class="empty">아직 이 방에 문제가 없어요.<br>첫 문제를 남겨 보세요.</div>';
+    }
+    ps.forEach(function (p) {
+      var mineSolved = !!state.solved[p.id];
+      var badge, cls = 'qrow';
+      if (p.status === 'revealed') { badge = '<span class="tag ok">정답 공개</span>'; cls += ' revealed'; }
+      else if (mineSolved) { badge = '<span class="tag">내가 푼 문제</span>'; cls += ' done'; }
+      else if (p.solves === 0) {
+        badge = '<span class="tag warn">' + (roomTop && roomTop.id === p.id ? '미해결 TOP 1' : '미해결 · 정답 비공개') + '</span>';
+      }
+      else { badge = '<span class="tag brand">풀 수 있어요</span>'; }
+
+      var left = p.createdAt + REVEAL_MS - Date.now();
+      var cd = (p.status === 'open' && p.solves === 0)
+        ? '<span class="cd" data-left="' + (p.createdAt + REVEAL_MS) + '">' + fmtHMS(left) + ' 후 자동 공개</span>'
+        : '';
+
+      html += '<button class="' + cls + '" data-act="quiz" data-pid="' + p.id + '">' +
+        '<span class="top">' + badge + '<span class="by">' + (p.mine ? '내가 낸 문제' : esc(p.author)) + '</span></span>' +
+        '<p class="q">' + esc(p.question) + '</p>' +
+        '<span class="bottom"><span>유익함 ' + p.useful + '</span><span>푼 사람 ' + p.solves + '</span>' +
+        (p.defenses ? '<span>방어 ' + p.defenses + '</span>' : '') + cd + '</span>' +
+        '</button>';
+    });
+    html += '</div>';
+    return html;
+  }
+
+  /* ---------- 화면: 출제 ---------- */
+  function viewAdd() {
+    var used = state.created[todayKey()] || 0;
+    var dots = '';
+    for (var i = 0; i < DAILY_LIMIT; i++) dots += '<i class="' + (i < used ? 'on' : '') + '"></i>';
+
+    var html = '';
+    html += '<div class="card" style="padding:14px 15px;margin-top:8px">' +
+      '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px">' +
+      '<div><div style="font-size:12.5px;font-weight:700">오늘 출제 ' + used + ' / ' + DAILY_LIMIT + '</div>' +
+      '<div class="small muted" style="margin-top:2px">하루 3문제까지. 검증되면 전자책에 실립니다.</div></div>' +
+      '<div class="counter-dots">' + dots + '</div></div></div>';
+
+    html += '<form id="addForm" novalidate>';
+    html += '<div class="form-sec"><label class="lb">분야 <span class="hint">방을 고르세요</span></label>' +
+      '<div class="chips" id="roomChips">';
+    ROOMS.forEach(function (r) {
+      html += '<button type="button" class="chip' + (ui.addRoom === r.id ? ' on' : '') + '" data-act="pick-room" data-room="' + r.id + '">' + r.emoji + ' ' + esc(r.name) + '</button>';
+    });
+    html += '</div></div>';
+
+    html += '<div class="form-sec"><label class="lb" for="f-q">질문 <span class="hint"><span id="qLen">0</span>자 · 최소 10자</span></label>' +
+      '<textarea class="field" id="f-q" placeholder="예: 보고대 고정에 쓰는 앵커는 무엇인가?" maxlength="200"></textarea></div>';
+
+    html += '<div class="form-sec"><label class="lb">보기 4개 <span class="hint">오른쪽 ‘정답’을 눌러 지정</span></label>' +
+      '<div class="opt-rows" id="optRows">';
+    for (var k = 0; k < 4; k++) {
+      html += '<div class="opt-row" data-idx="' + k + '"><span class="mark">' + (k + 1) + '</span>' +
+        '<input type="text" id="opt-' + k + '" placeholder="보기 ' + (k + 1) + '" maxlength="120" autocomplete="off">' +
+        '<button type="button" class="pick" data-act="pick-answer" data-idx="' + k + '">정답</button></div>';
+    }
+    html += '</div></div>';
+
+    html += '<div class="form-sec"><label class="lb" for="f-promo">한 줄 홍보 <span class="hint">선택 · 가게명·지역·채널</span></label>' +
+      '<input type="text" class="field" id="f-promo" maxlength="40" autocomplete="off" ' +
+      'placeholder="예: 수완동 ○○국수 / 인스타 @○○kitchen">' +
+      '<div class="small muted" style="margin-top:6px">랭킹 TOP 3와 미해결 TOP 1에 함께 노출됩니다.</div></div>';
+
+    html += '<div class="form-sec"><label class="lb" for="f-ex">실전 해설 <span class="hint"><span id="exLen">0</span>자 · 최소 10자</span></label>' +
+      '<textarea class="field" id="f-ex" placeholder="왜 그런지, 현장에서 어떻게 확인하는지 적어 주세요." maxlength="500"></textarea></div>';
+
+    html += '<div id="addErr" class="form-err" hidden></div>';
+
+    html += '<div class="form-foot"><button class="btn block" type="submit" id="addSubmit">문제 등록하기</button></div>';
+    html += '</form>';
+
+    html += '<div class="rules"><div class="h">1차 자동 검수 기준</div><ul>' +
+      '<li>질문 10자 미만, 보기 누락, 정답 미지정은 등록되지 않습니다.</li>' +
+      '<li>해설이 없는 문제는 지식으로 쌓이지 않아 반려됩니다.</li>' +
+      '<li>출제 포인트 5P는 ‘유익함’ 2개를 받아야 확정됩니다.</li>' +
+      '<li>엉터리 신고 3회가 쌓이면 문제와 포인트가 몰수됩니다.</li>' +
+      '</ul></div>';
+
+    return html;
+  }
+
+  /* ---------- 화면: 전자책 ---------- */
+  function viewEbook() {
+    var verified = state.problems.filter(isBookProblem);
+    var candidates = state.problems.filter(function (p) {
+      return p.mine && p.status !== 'seized' && !roomOf(p.roomId).free && !isVerified(p);
+    });
+    var chapters = ROOMS.filter(function (r) { return !r.free; }).map(function (r) {
+      return { room: r, items: verified.filter(function (p) { return p.roomId === r.id; }) };
+    }).filter(function (c) { return c.items.length > 0; });
+
+    var html = '';
+    html += '<div class="book">' +
+      '<div class="kicker">FIELD KNOWLEDGE · VOL.1</div>' +
+      '<h2>현장에서 배운 것들<br>2026 실무 지식</h2>' +
+      '<div class="vol">' + chapters.length + '개 분야 · ' + verified.length + '문항 · 실시간 편찬</div>' +
+      '<div class="bline"></div>' +
+      '<div class="bmeta"><div><b>' + verified.length + '</b>검증 문항</div><div><b>990원</b>1시간 열람</div><div><b>' + fmtNum(19000) + '원</b>전체 소장</div></div>' +
+      '<button class="read" data-act="open-reader">전자책 읽기 (미리보기)</button>' +
+      '</div>';
+
+    html += '<section class="sec"><div class="sec-head"><h2>목차</h2><span class="live"><i></i>LIVE</span></div>' +
+      '<div class="card" style="padding:4px 16px">';
+    if (!chapters.length) {
+      html += '<div class="empty" style="border:0">아직 검증된 문항이 없어요.</div>';
+    }
+    chapters.forEach(function (c, i) {
+      html += '<div class="toc-item"><span class="n">' + pad(i + 1) + '</span>' +
+        '<span class="t">' + esc(c.room.name) + '<small>' + c.items.length + '문항 · ' + esc(c.room.desc) + '</small></span>' +
+        '<span class="tag brand">공개</span></div>';
+      html += '<div class="toc-item"><span class="n">' + pad(i + 1) + '-심화</span>' +
+        '<span class="t">' + esc(c.room.deep) + '<small>유료 챕터 · 미리보기</small></span>' +
+        '<span class="tag ' + (chapterOpen(c.room.id) ? 'ok' : 'warn') + '">' +
+        (chapterOpen(c.room.id) === 'paid' ? '소장' : (chapterOpen(c.room.id) === 'pass24' ? '24시간' : (chapterOpen(c.room.id) === 'pass1h' ? '1시간' : '잠금'))) + '</span></div>';
+    });
+    html += '</div></section>';
+
+    if (candidates.length) {
+      html += '<section class="sec"><div class="sec-head"><h2>전자책 후보</h2><span class="more">검증 대기 ' + candidates.length + '건</span></div>' +
+        '<div class="card" style="padding:4px 16px">';
+      candidates.forEach(function (p) {
+        var need = Math.max(0, 2 - p.useful);
+        html += '<div class="toc-item"><span class="n">' + (p.useful >= 2 ? '공개' : '대기') + '</span>' +
+          '<span class="t">' + esc(p.question.slice(0, 34)) + (p.question.length > 34 ? '…' : '') +
+          '<small>' + esc(roomOf(p.roomId).name) + ' · 유익함 ' + p.useful + '/2' +
+          (need > 0 ? ' · ' + need + '개 더 필요' : '') + '</small></span>' +
+          '<span class="tag ' + (p.useful >= 2 ? 'brand' : 'warn') + '">' + (p.useful >= 2 ? '검증 통과' : '검증 대기') + '</span></div>';
+      });
+      html += '</div></section>';
+    }
+
+    html += '<section class="sec"><div class="sec-head"><h2>수익 정산 풀</h2><span class="more">분야별 분리 정산</span></div>';
+    ROOMS.filter(function (r) { return !r.free; }).forEach(function (r) {
+      var sold = r.sold + (state.paid[r.id] ? 1 : 0);
+      var pool = Math.round(sold * PRICE * POOL_RATE);
+      var c = contributions(r.id);
+      html += '<div class="pool">' +
+        '<div class="head"><span class="nm">' + r.emoji + ' ' + esc(r.name) + '</span>' +
+        (state.paid[r.id] ? '<span class="tag ok">소장 1권</span>' : '<span class="tag">판매 ' + sold + '권</span>') + '</div>' +
+        '<div class="amount tnum">' + fmtNum(pool) + '원</div>' +
+        '<div class="formula">' + sold + '권 × ' + fmtNum(PRICE) + '원 × ' + (POOL_RATE * 100) + '% · 출제자 몫</div>' +
+        '<div class="bars">';
+      if (!c.list.length) {
+        html += '<div class="small muted">아직 검증된 기여가 없습니다.</div>';
+      }
+      c.list.slice(0, 3).forEach(function (x) {
+        html += '<div class="bar-row' + (x.key === 'me' ? ' me' : '') + '">' +
+          '<div class="top"><b>' + esc(x.name) + '</b><span>' + x.pct.toFixed(0) + '% · ' + fmtNum(pool * x.pct / 100) + '원</span></div>' +
+          '<div class="bar-track"><div class="bar-fill" style="width:' + Math.max(3, x.pct).toFixed(1) + '%"></div></div></div>';
+      });
+      var me = c.list.filter(function (x) { return x.key === 'me'; })[0];
+      html += '<div class="small muted" style="margin-top:2px">내 기여 ' + (me ? me.pct.toFixed(0) + '% · ' + fmtNum(pool * me.pct / 100) + '원' : '0% · 문제를 내고 유익함을 받으면 쌓입니다') + '</div>';
+      html += '</div></div>';
+    });
+    html += '</section>';
+
+    return html;
+  }
+
+  function contributions(roomId) {
+    var map = {};
+    state.problems.forEach(function (p) {
+      if (p.roomId !== roomId || !isBookProblem(p)) return;
+      var key = p.mine ? 'me' : p.author;
+      var o = map[key] || (map[key] = { key: key, name: p.mine ? '이강호 (나)' : p.author, score: 0, count: 0 });
+      o.score += p.useful * 3 + p.solves;
+      o.count += 1;
+    });
+    var list = Object.keys(map).map(function (k) { return map[k]; }).sort(function (a, b) { return b.score - a.score; });
+    var total = list.reduce(function (s, x) { return s + x.score; }, 0) || 1;
+    list.forEach(function (x) { x.pct = x.score / total * 100; });
+    return { list: list, total: total };
+  }
+
+  /* ---------- 화면: 내 포인트 ---------- */
+  function viewPoints() {
+    var solvedCount = state.problems.filter(function (p) { return state.solved[p.id]; }).length;
+    var authored = state.problems.filter(function (p) { return p.mine && p.status !== 'seized'; }).length;
+    var defenses = state.ledger.filter(function (e) { return e.kind === 'defense' && e.status === 'done'; }).length;
+    var pendingP = state.ledger.filter(function (e) { return e.status === 'pending'; }).reduce(function (s, e) { return s + e.amount; }, 0);
+    var gap = Math.max(0, MIN_WITHDRAW - state.points);
+    var pct = Math.min(100, state.points / MIN_WITHDRAW * 100);
+
+    var html = '';
+    html += '<div class="balance">' +
+      '<div class="k">출금 가능 포인트</div>' +
+      '<div class="v">' + fmtNum(state.points) + '<small>P</small></div>' +
+      '<div class="prog"><div class="bar"><div class="fill" style="width:' + pct.toFixed(1) + '%"></div></div>' +
+      '<div class="txt"><span>최소 출금 ' + fmtNum(MIN_WITHDRAW) + 'P</span><span>' +
+      (gap > 0 ? fmtNum(gap) + 'P 더 필요' : '출금 가능') + '</span></div></div>' +
+      '<div class="pending">검증 대기 <b>' + fmtNum(pendingP) + 'P</b> · 유익함 2개를 받으면 확정</div>' +
+      '</div>';
+
+    html += '<div class="grid3">' +
+      '<div class="mcell"><div class="k">푼 문제</div><div class="v">' + solvedCount + '</div></div>' +
+      '<div class="mcell"><div class="k">내가 낸 문제</div><div class="v">' + authored + '</div></div>' +
+      '<div class="mcell"><div class="k">방어 성공</div><div class="v">' + defenses + '</div></div>' +
+      '</div>';
+
+    var at = state.attend || { days: 0, passes: 0 };
+    var inWeek = ((at.days - 1) % 7) + 1;
+    html += '<section class="sec"><div class="sec-head"><h2>연속 출석</h2><span class="more">7일마다 열람권 1장</span></div>' +
+      '<div class="card streakcard">' +
+      '<div class="sh"><span class="fl">🔥</span><b>' + at.days + '일 연속</b>' +
+      '<span class="sm">' + (at.days >= 7 ? '이번 주 달성' : (7 - inWeek) + '일 남음') + '</span></div>' +
+      '<div class="streak-dots">' + [1,2,3,4,5,6,7].map(function (i) {
+        return '<i class="' + (i <= inWeek ? 'on' : '') + '"></i>';
+      }).join('') + '</div>' +
+      '<p class="small muted" style="margin-top:9px;line-height:1.55">7일 연속 출석하면 <b>유료 챕터 1개를 24시간 열람</b>할 수 있는 권한을 받습니다. 24시간이 지나면 다시 잠깁니다.</p>' +
+      (at.passes > 0
+        ? '<div class="passchip">무료 열람권 ' + at.passes + '장 보유 · 전자책 잠금 챕터에서 사용</div>'
+        : '') +
+      '<div style="margin-top:11px"><button class="sim-btn" data-act="streak-sim">7일 연속 시뮬레이션</button></div>' +
+      '</div></section>';
+
+    html += '<section class="sec"><div class="sec-head"><h2>내 문제 방어 알림</h2><span class="more">도전자 오답 시 +1P</span></div>' +
+      '<div class="card" style="padding:14px 16px">' +
+      '<p class="small muted" style="line-height:1.55">누군가 내 문제를 틀리면 바로 알려드립니다. 알림은 홈 상단에 표시되고, 방어 1회당 1P가 적립됩니다.</p>' +
+      '<div style="display:flex;gap:8px;margin-top:11px"><button class="sim-btn" data-act="defense-sim">방어 알림 테스트 (2명)</button></div>' +
+      '</div></section>';
+
+    html += '<section class="sec"><div class="sec-head"><h2>출금</h2><span class="more">5,000P 단위</span></div>' +
+      '<div class="card" style="padding:14px 16px">' +
+      '<div class="stat-line"><span>출금 가능 금액</span><b>' + fmtNum(state.points) + 'P</b></div>' +
+      '<div class="stat-line"><span>정산 방식</span><b>전자책 판매 수익 기반</b></div>' +
+      '<button class="btn block" style="margin-top:6px" data-act="withdraw"' + (gap > 0 ? ' disabled' : '') + '>' +
+      (gap > 0 ? fmtNum(gap) + 'P 더 모으면 출금 신청' : '출금 신청하기') + '</button>' +
+      '<p class="small muted" style="margin-top:9px;line-height:1.5">실제 정산은 사업자등록과 결제사(PG) 심사 이후에 열립니다. 지금은 화면 동작을 확인하는 시뮬레이션입니다.</p>' +
+      '</div></section>';
+
+    html += '<section class="sec"><div class="sec-head"><h2>적립 내역</h2><span class="more">' + state.ledger.length + '건</span></div>' +
+      '<div class="card" style="padding:2px 16px"><div class="ledger">';
+    var rows = state.ledger.slice().sort(function (a, b) { return b.ts - a.ts; });
+    if (!rows.length) html += '<div class="empty" style="border:0">아직 내역이 없습니다.</div>';
+    rows.forEach(function (e) {
+      var sign = e.amount > 0 ? '+' : (e.amount < 0 ? '−' : '');
+      var cls = e.status === 'pending' ? 'hold' : (e.status === 'rejected' ? 'cancel' : (e.amount > 0 ? 'plus' : 'minus'));
+      var iconMap = { solve: '✓', author: '✎', defense: '★', payout: '₩', seize: '!', withdraw: '↓' };
+      var statusTxt = e.status === 'pending' ? ' · 검증 대기' : (e.status === 'rejected' ? ' · 몰수' : '');
+      html += '<div class="led-row"><span class="ic">' + (iconMap[e.kind] || '·') + '</span>' +
+        '<span class="tx"><span class="l">' + esc(e.label) + '</span><span class="d">' + dayLabel(e.ts) + statusTxt + '</span></span>' +
+        '<span class="am ' + cls + '">' + (e.amount > 0 ? '+' : (e.amount < 0 ? '−' : '')) + Math.abs(e.amount) + 'P</span></div>';
+    });
+    html += '</div></div></section>';
+
+    html += '<section class="sec"><div class="sec-head"><h2>규칙</h2></div>' +
+      '<div class="rules" style="margin-top:0"><ul>' +
+      '<li>전문 방 정답 <b>+5P</b> · 출제 <b>+5P</b>(유익함 2개 시 확정)</li>' +
+      '<li>무료 방(상식·넌센스) 정답 <b>+1P</b> · 유입용이라 적립이 작습니다</li>' +
+      '<li>방어 <b>+1P</b> · 도전자가 오답·시간초과로 놓치거나 48시간 미해결이면 출제자에게 적립</li>' +
+      '<li>포인트 1P는 1원으로 계산합니다. 엉터리 신고 3회 누적 시 문제와 해당 포인트는 몰수됩니다.</li>' +
+      '<li>최소 출금 ' + fmtNum(MIN_WITHDRAW) + 'P, 계좌이체 수수료를 고려한 단위입니다.</li>' +
+      '<li>미해결 문제는 48시간 뒤 정답이 자동 공개됩니다.</li>' +
+      '</ul></div>' +
+      '<div style="text-align:center;margin-top:18px"><button class="sim-btn" data-act="reset">데모 데이터 초기화</button></div>' +
+      '</section>';
+
+    return html;
+  }
+
+  /* ---------- 렌더 ---------- */
+  function render() {
+    var screen = $('#screen');
+    var y = screen.scrollTop;
+    if (ui.tab === 'rooms') screen.innerHTML = ui.roomId ? viewRoom() : viewRooms();
+    else if (ui.tab === 'add') screen.innerHTML = viewAdd();
+    else if (ui.tab === 'ebook') screen.innerHTML = viewEbook();
+    else screen.innerHTML = viewPoints();
+    screen.scrollTop = y;
+    renderAppbar();
+    renderTabbar();
+    renderOverlay();
+  }
+
+  /* ---------- 퀴즈 오버레이 ---------- */
+  var quizTimer = null;
+
+  function paintTimer(rem) {
+    var num = document.getElementById('timerNum');
+    var ring = document.getElementById('timerRing');
+    var wrap = document.getElementById('timerWrap');
+    if (!num || !ring) return;
+    var r = 23, c = 2 * Math.PI * r;
+    num.textContent = Math.ceil(rem) + '';
+    ring.setAttribute('stroke-dasharray', c.toFixed(1));
+    ring.setAttribute('stroke-dashoffset', (c * (1 - rem / 10)).toFixed(1));
+    ring.setAttribute('stroke', rem <= 3 ? '#d43b3b' : '#2b59ff');
+    if (wrap) wrap.classList.toggle('danger', rem <= 3);
+  }
+
+  function startQuizTimer() {
+    var t0 = Date.now();
+    clearInterval(quizTimer);
+    paintTimer(10);
+    quizTimer = setInterval(function () {
+      if (!ui.quiz) { clearInterval(quizTimer); return; }
+      var rem = 10 - (Date.now() - t0) / 1000;
+      if (rem <= 0) {
+        clearInterval(quizTimer);
+        paintTimer(0);
+        answerQuiz(-1, true);
+        return;
+      }
+      paintTimer(rem);
+    }, 80);
+  }
+
+  function openQuiz(pid) {
+    var p = findProblem(pid);
+    if (!p) return;
+    var answered = !!state.solved[pid];
+    ui.quiz = { id: pid, answered: answered, choice: answered ? (state.picks[pid] == null ? -1 : state.picks[pid]) : null, timedOut: answered && state.picks[pid] === -1 };
+    renderOverlay();
+    if (!answered) startQuizTimer();
+    else paintTimer(0);
+  }
+
+  function answerQuiz(idx, timedOut) {
+    if (!ui.quiz || ui.quiz.answered) return;
+    clearInterval(quizTimer);
+    var p = findProblem(ui.quiz.id);
+    if (!p) return;
+    var correct = idx === p.answer;
+    ui.quiz.answered = true;
+    ui.quiz.choice = idx;
+    ui.quiz.timedOut = !!timedOut;
+    state.solved[p.id] = true;
+    state.picks[p.id] = idx;
+    var gain = roomOf(p.roomId).free ? 1 : 5;
+    if (correct) {
+      p.solves = (p.solves || 0) + 1;
+      state.points += gain;
+      addLedger('정답 적립 · ' + roomOf(p.roomId).name, gain, 'solve', { problemId: p.id, roomId: p.roomId });
+    } else {
+      p.defenses = (p.defenses || 0) + 1;
+      if (p.mine) {
+        state.points += 1;
+        addLedger('방어 보너스 · 도전자 ' + (timedOut ? '시간 초과' : '오답'), 1, 'defense', { problemId: p.id, roomId: p.roomId });
+      }
+    }
+    save();
+    render();
+    if (correct) toast('정답이에요. +' + gain + 'P 적립됐습니다.');
+    else if (timedOut) toast('시간 초과! 해설을 확인해 보세요.');
+    else toast('아쉬워요. 해설을 확인해 보세요.');
+  }
+
+  function viewQuiz() {
+    var q = ui.quiz;
+    var p = findProblem(q.id);
+    if (!p) return '';
+    var r = roomOf(p.roomId);
+    var answered = q.answered;
+    var correct = answered && q.choice === p.answer;
+
+    var html = '<div class="quiz">';
+    html += '<div class="quiz-top"><span class="roomtag">' + r.emoji + ' ' + esc(r.name) +
+      (r.free ? ' · 무료 방' : '') + '</span><span class="spacer"></span>' +
+      '<button class="icon-btn" data-act="quiz-close" aria-label="닫기">' +
+      '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>';
+
+    html += '<div class="quiz-scroll">';
+
+    if (!answered) {
+      html += '<div class="timer-wrap"><div class="timer" id="timerWrap">' +
+        '<svg width="54" height="54" viewBox="0 0 54 54"><circle cx="27" cy="27" r="23" fill="none" stroke="#eef0f4" stroke-width="4"/>' +
+        '<circle id="timerRing" cx="27" cy="27" r="23" fill="none" stroke="#2b59ff" stroke-width="4" stroke-linecap="round" stroke-dasharray="144.5" stroke-dashoffset="0"/></svg>' +
+        '<div class="num" id="timerNum">10</div></div>' +
+        '<div class="timer-label">10초 안에 답을 골라야 적립됩니다.<br>검색할 시간은 없어요.</div></div>';
+
+      html += '<h1 class="q-big">' + esc(p.question) + '</h1>';
+      html += '<div class="qmeta"><span>출제 ' + (p.mine ? '내가 낸 문제' : esc(p.author)) + '</span><span>유익함 ' + p.useful + '</span><span>푼 사람 ' + p.solves + '</span></div>';
+      if (p.promo) html += '<div class="qpromo">' + esc(p.promo) + '</div>';
+      html += '<div class="quiz-fill"></div>';
+      html += '<div class="opts">';
+      p.options.forEach(function (o, i) {
+        html += '<button class="opt" data-act="answer" data-idx="' + i + '"><span class="key">' + (i + 1) + '</span><span>' + esc(o) + '</span></button>';
+      });
+      html += '</div>';
+      var rate = r.free ? 1 : 5;
+      html += '<div class="quiz-note">' +
+        '<div>정답 <b>+' + rate + 'P</b> · 오답과 시간 초과는 해설만 열립니다</div>' +
+        (p.solves === 0
+          ? '<div>아직 아무도 못 푼 문제 · <b>' + fmtHMS(p.createdAt + REVEAL_MS - Date.now()) + '</b> 뒤 정답 자동 공개</div>'
+          : '<div>지금까지 ' + p.solves + '명이 도전했고, 유익함 ' + p.useful + '개를 받았습니다</div>') +
+        '</div>';
+    } else {
+      var verdict = correct ? '정답입니다' : (q.timedOut ? '시간 초과' : '오답입니다');
+      html += '<div class="result-head"><span class="verdict ' + (correct ? 'ok' : 'no') + '">' + verdict + '</span>' +
+        (correct ? '<span class="gain">+' + (r.free ? 1 : 5) + 'P</span>' : '') + '</div>';
+      html += '<h1 class="q-big" style="margin-top:10px">' + esc(p.question) + '</h1>';
+      html += '<div class="opts">';
+      p.options.forEach(function (o, i) {
+        var cls = 'opt';
+        if (i === p.answer) cls += ' correct';
+        else if (i === q.choice) cls += ' wrong';
+        else cls += ' dim';
+        html += '<div class="' + cls + '"><span class="key">' + (i + 1) + '</span><span>' + esc(o) + '</span></div>';
+      });
+      html += '</div>';
+
+      html += '<div class="explain"><div class="lab">정답</div>' +
+        '<div class="ans">' + (p.answer + 1) + '. ' + esc(p.options[p.answer]) + '</div>' +
+        '<p>' + esc(p.explain) + '</p></div>';
+
+      var usefulOn = !!state.usefulByMe[p.id];
+      var reportOn = !!state.reportsByMe[p.id];
+      html += '<div class="fb">' +
+        '<button class="' + (usefulOn ? 'on' : '') + '" data-act="useful" data-pid="' + p.id + '">유익함 ' + p.useful + '</button>' +
+        '<button class="' + (reportOn ? 'on' : '') + '" data-act="report" data-pid="' + p.id + '">엉터리 신고 ' + p.reports + '/3</button>' +
+        '</div>';
+      html += '<p class="small muted" style="margin-top:10px;line-height:1.55">유익함 2개를 받은 문제만 전자책에 실립니다. 신고 3회가 쌓이면 문제와 포인트가 몰수됩니다.</p>';
+    }
+
+    html += '</div>';
+
+    html += '<div class="quiz-foot">';
+    if (answered) {
+      var next = nextUnsolved(p.roomId, p.id);
+      html += '<button class="btn sec" data-act="quiz-close">닫기</button>';
+      if (next) html += '<button class="btn" data-act="quiz" data-pid="' + next.id + '">다음 문제</button>';
+      else html += '<button class="btn" data-act="go-add">나도 출제하기</button>';
+    } else {
+      html += '<button class="btn sec" data-act="quiz-close" style="flex:0 0 auto;padding-left:22px;padding-right:22px">나가기</button>' +
+        '<button class="btn" data-act="skip" disabled id="skipBtn">답을 고르면 적립</button>';
+    }
+    html += '</div></div>';
+    return html;
+  }
+
+  function nextUnsolved(roomId, excludeId) {
+    var ps = state.problems.filter(function (p) {
+      return p.roomId === roomId && p.id !== excludeId && p.status !== 'seized' && !state.solved[p.id];
+    });
+    ps.sort(function (a, b) { return (a.solves === 0 ? 0 : 1) - (b.solves === 0 ? 0 : 1); });
+    return ps[0] || null;
+  }
+
+  /* ---------- 전자책 리더 ---------- */
+  function viewReader() {
+    var verified = state.problems.filter(isBookProblem);
+    var chapters = ROOMS.filter(function (r) { return !r.free; }).map(function (r) {
+      return { room: r, items: verified.filter(function (p) { return p.roomId === r.id; }) };
+    }).filter(function (c) { return c.items.length > 0; });
+
+    var html = '<div class="reader"><div class="reader-top">' +
+      '<button class="icon-btn" data-act="close-reader" aria-label="닫기">' +
+      '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' +
+      '<span class="ttl">현장에서 배운 것들 · 2026</span>' +
+      '<span class="pg">' + verified.length + '문항</span></div>' +
+      '<div class="reader-scroll">';
+
+    html += '<div class="r-cover"><div class="k">FIELD KNOWLEDGE VOL.1</div>' +
+      '<h2>현장에서 배운 것들<br>2026 실무 지식</h2>' +
+      '<div class="v">현장 엔지니어·주방장·전기기사가 직접 남긴 ' + verified.length + '문항</div>' +
+      '<div class="rule"></div>' +
+      '<div class="small muted">유익함 검증을 통과한 문제만 실시간으로 편찬됩니다.<br>마지막 갱신 ' + dayLabel(Date.now()) + '</div></div>';
+
+    html += '<div class="r-toc"><h3>목차</h3><ol>';
+    chapters.forEach(function (c, i) {
+      html += '<li><span class="i">' + pad(i + 1) + '</span><span>' + esc(c.room.name) +
+        '<span class="s">' + c.items.length + '문항 · ' + (state.paid[c.room.id] ? '심화 포함' : '심화 챕터 잠금') + '</span></span></li>';
+    });
+    html += '</ol></div>';
+
+    chapters.forEach(function (c, ci) {
+      html += '<section class="chapter"><div class="chead"><div class="cnum">CHAPTER ' + pad(ci + 1) + '</div>' +
+        '<h2>' + c.room.emoji + ' ' + esc(c.room.name) + '</h2>' +
+        '<div class="csub">' + esc(c.room.intro) + '</div></div>';
+      c.items.forEach(function (p, qi) {
+        html += '<div class="qa"><div class="q"><span class="qn">Q' + (qi + 1) + '</span><span>' + esc(p.question) + '</span></div>' +
+          '<div class="a">' + esc(p.options[p.answer]) + '</div>' +
+          '<p class="ex">' + esc(p.explain) + '</p>' +
+          '<div class="by">' + (p.mine ? '내가 낸 문제' : esc(p.author)) + (p.promo ? ' · ' + esc(p.promo) : '') +
+          ' · 유익함 ' + p.useful + '</div></div>';
+      });
+      html += lockedBlock(c.room);
+      html += '</section>';
+    });
+
+    html += '<div style="margin-top:30px;text-align:center" class="small muted">— 끝 —</div>';
+    html += '</div></div>';
+    return html;
+  }
+
+  function lockedBlock(room) {
+    var open = chapterOpen(room.id);
+    if (open === 'paid') {
+      return '<div class="locked unlocked"><div class="small" style="line-height:1.7;color:#2f5d4a">' +
+        '전체 소장판에 포함된 심화 챕터입니다. 계속 열람할 수 있습니다.<br>' +
+        '<b>' + esc(room.deep) + '</b></div></div>';
+    }
+    if (open === 'pass24' || open === 'pass1h') {
+      var until = open === 'pass24' ? state.passes24[room.id] : state.shortPass[room.id];
+      return '<div class="locked unlocked"><div class="small" style="line-height:1.7;color:#2f5d4a">' +
+        (open === 'pass24' ? '24시간 열람권' : '1시간 긴급 열람권') + '으로 열린 심화 챕터입니다.<br>' +
+        '<b>' + esc(room.deep) + '</b><br>' +
+        '<span class="pass-left" data-pass-left="' + until + '">남은 시간 ' + fmtLeft(passLeft(room.id)) + '</span>' +
+        ' 후 다시 잠깁니다.</div></div>';
+    }
+    return '<div class="locked">' +
+      '<div class="blur" aria-hidden="true">' +
+      '심화 · 케이블 단선과 간헐 인터록 / 통신 국번이 겹칠 때 / 예열 후 편차가 남는 이유<br>' +
+      '절연저항이 정상인데 트립이 뜰 때 / 접지 공통이 무너지는 순서 / 재현이 안 되는 고장의 기록법</div>' +
+      '<div class="veil"><div class="lockic">🔒</div>' +
+      '<div class="lt">' + esc(room.deep) + '</div>' +
+      '<div class="ls">이 분야 심화 3문항 · 유료 챕터</div>' +
+      '<div class="buy-opts">' +
+      '<button class="buy" data-act="buy-1h" data-room="' + room.id + '">1시간 긴급 열람권 · 990원</button>' +
+      '<button class="buy ghost" data-act="buy" data-room="' + room.id + '">전체 소장판 · ' + fmtNum(PRICE) + '원</button>' +
+      ((state.attend && state.attend.passes > 0)
+        ? '<button class="buy pass-buy" data-act="use-pass" data-room="' + room.id + '">무료 열람권 사용 · 24시간</button>'
+        : '') +
+      '</div></div>';
+  }
+
+  /* ---------- 오버레이 ---------- */
+  function renderOverlay() {
+    var root = $('#overlays');
+    var tr = $('#toasts');
+    if (tr && ui.sheet) tr.innerHTML = '';
+    var html = '';
+    if (ui.quiz) html += viewQuiz();
+    else if (ui.reader) html += viewReader();
+    if (ui.sheet === 'withdraw') html += withdrawSheet();
+    root.innerHTML = html;
+
+    var appbar = $('#appbar');
+    if (ui.quiz || ui.reader) appbar.style.visibility = 'hidden';
+    else appbar.style.visibility = '';
+  }
+
+  function withdrawSheet() {
+    var max = state.points;
+    var all = Math.floor(max / 1000) * 1000;
+    var amt = state._wAmt || Math.min(max, Math.max(MIN_WITHDRAW, all));
+    if (amt > max) amt = max;
+    var quick = [5000, 10000, 20000].filter(function (v) { return v <= max; });
+    var chips = quick.map(function (v) {
+      return '<button class="chip' + (amt === v ? ' on' : '') + '" data-act="w-amt" data-v="' + v + '">' + fmtNum(v) + 'P</button>';
+    }).join('');
+    if (all >= MIN_WITHDRAW && quick.indexOf(all) < 0) {
+      chips += '<button class="chip' + (amt === all ? ' on' : '') + '" data-act="w-amt" data-v="' + all + '">전액 ' + fmtNum(all) + 'P</button>';
+    }
+    return '<div class="sheet-wrap" data-act="sheet-close"><div class="sheet" data-stop="1">' +
+      '<h3>출금 신청</h3><div class="sub">최소 ' + fmtNum(MIN_WITHDRAW) + 'P부터 신청할 수 있어요.</div>' +
+      '<div class="amt-opts">' + chips + '</div>' +
+      '<div class="rows"><div class="row"><span>출금 포인트</span><b>' + fmtNum(amt) + 'P</b></div>' +
+      '<div class="row"><span>입금 계좌</span><b>등록 계좌 · 시뮬레이션</b></div>' +
+      '<div class="row"><span>신청 후 잔액</span><b>' + fmtNum(Math.max(0, state.points - amt)) + 'P</b></div></div>' +
+      '<div class="acts"><button class="btn sec" data-act="sheet-close">취소</button>' +
+      '<button class="btn" data-act="w-confirm" data-v="' + amt + '">신청하기</button></div>' +
+      '</div></div>';
+  }
+
+  /* ---------- 이벤트 ---------- */
+  document.addEventListener('click', function (ev) {
+    var t = ev.target.closest('[data-act]');
+    if (!t) return;
+    var act = t.getAttribute('data-act');
+
+    /* 시트 바깥을 눌러 닫기 (내부 클릭은 무시) */
+    if (act === 'sheet-close' && ev.target.closest('[data-stop]')) return;
+
+    switch (act) {
+      case 'tab':
+        ui.tab = t.getAttribute('data-tab');
+        ui.roomId = null;
+        $('#screen').scrollTop = 0;
+        render();
+        break;
+      case 'go-points':
+        ui.tab = 'points'; ui.roomId = null; $('#screen').scrollTop = 0; render();
+        break;
+      case 'go-add':
+        ui.tab = 'add'; ui.roomId = null; $('#screen').scrollTop = 0; render();
+        break;
+      case 'open-room':
+        ui.tab = 'rooms';
+        ui.roomId = t.getAttribute('data-room');
+        ui.rankOpen = false;
+        $('#screen').scrollTop = 0;
+        render();
+        break;
+      case 'room-back':
+        ui.roomId = null; $('#screen').scrollTop = 0; render();
+        break;
+      case 'quiz':
+        openQuiz(t.getAttribute('data-pid'));
+        break;
+      case 'quiz-close':
+        clearInterval(quizTimer);
+        ui.quiz = null;
+        render();
+        break;
+      case 'answer':
+        answerQuiz(parseInt(t.getAttribute('data-idx'), 10), false);
+        break;
+      case 'useful':
+        markUseful(t.getAttribute('data-pid'));
+        break;
+      case 'report':
+        reportProblem(t.getAttribute('data-pid'));
+        break;
+      case 'notice-close':
+        ev.stopPropagation();
+        (state.notices || []).forEach(function (n) { n.read = true; });
+        save(); render();
+        break;
+      case 'streak-sim': {
+        var a0 = state.attend;
+        var y = new Date(Date.now() - 24 * HOUR);
+        a0.last = y.getFullYear() + '-' + pad(y.getMonth() + 1) + '-' + pad(y.getDate());
+        a0.days = 6;
+        save();
+        var got = ensureAttendance();
+        render();
+        toast(got ? '7일 연속 달성! 유료 챕터 24시간 열람권 1장을 받았어요.' : '출석일을 7일로 맞췄어요.');
+        break;
+      }
+      case 'defense-sim':
+        simulateDefense();
+        break;
+      case 'use-pass': {
+        var rid = t.getAttribute('data-room');
+        if (!state.attend || !state.attend.passes) { toast('사용할 무료 열람권이 없어요.'); break; }
+        state.attend.passes -= 1;
+        state.passes24 = state.passes24 || {};
+        state.passes24[rid] = Date.now() + 24 * HOUR;
+        save(); render();
+        toast('24시간 열람권을 사용했어요. 내일 이맘때 다시 잠깁니다.');
+        break;
+      }
+      case 'rank-open':
+        ui.rankOpen = !ui.rankOpen;
+        render();
+        break;
+      case 'rank-kind':
+        ui.rankKind = t.getAttribute('data-kind');
+        render();
+        break;
+      case 'simulate48':
+        simulate48(t.getAttribute('data-room'));
+        break;
+      case 'open-reader':
+        ui.reader = true;
+        renderOverlay();
+        break;
+      case 'close-reader':
+        ui.reader = null;
+        renderOverlay();
+        break;
+      case 'buy':
+        buyRoom(t.getAttribute('data-room'));
+        break;
+      case 'buy-1h':
+        buyShort(t.getAttribute('data-room'));
+        break;
+      case 'withdraw':
+        if (state.points < MIN_WITHDRAW) { toast('최소 ' + fmtNum(MIN_WITHDRAW) + 'P부터 출금할 수 있어요.'); break; }
+        state._wAmt = Math.min(state.points, MIN_WITHDRAW);
+        ui.sheet = 'withdraw';
+        renderOverlay();
+        break;
+      case 'w-amt':
+        state._wAmt = parseInt(t.getAttribute('data-v'), 10);
+        renderOverlay();
+        break;
+      case 'w-confirm': {
+        var v = parseInt(t.getAttribute('data-v'), 10);
+        if (!v || v < MIN_WITHDRAW || v > state.points) { toast('출금 가능한 금액이 아니에요.'); break; }
+        state.points -= v;
+        addLedger('출금 신청 (시뮬레이션)', -v, 'withdraw');
+        ui.sheet = null;
+        save();
+        render();
+        toast(fmtNum(v) + 'P 출금을 신청했어요. (시뮬레이션)');
+        break;
+      }
+      case 'sheet-close':
+        ui.sheet = null;
+        renderOverlay();
+        break;
+      case 'pick-room':
+        ui.addRoom = t.getAttribute('data-room');
+        [].forEach.call(document.querySelectorAll('#roomChips .chip'), function (c) {
+          c.classList.toggle('on', c.getAttribute('data-room') === ui.addRoom);
+        });
+        break;
+      case 'pick-answer':
+        ui.correct = parseInt(t.getAttribute('data-idx'), 10);
+        [].forEach.call(document.querySelectorAll('#optRows .opt-row'), function (row) {
+          var on = parseInt(row.getAttribute('data-idx'), 10) === ui.correct;
+          row.classList.toggle('on', on);
+          row.querySelector('.pick').textContent = on ? '정답 ✓' : '정답';
+        });
+        break;
+      case 'reset':
+        if (confirm('데모 데이터를 처음 상태로 되돌릴까요?')) {
+          try { localStorage.removeItem(LS_KEY); } catch (e) { }
+          state = seedState();
+          ui.tab = 'rooms'; ui.roomId = null; ui.quiz = null; ui.reader = null;
+          ensureAttendance();
+          save();
+          render();
+          toast('데모 데이터를 초기화했어요.');
+        }
+        break;
+      default:
+        break;
+    }
+  });
+
+  document.addEventListener('input', function (ev) {
+    if (ev.target.id === 'f-q') {
+      var n = ev.target.value.trim().length;
+      var el = document.getElementById('qLen');
+      if (el) { el.textContent = n; el.style.color = n >= 10 ? '#0e9f6e' : '#d43b3b'; }
+    }
+    if (ev.target.id === 'f-ex') {
+      var m = ev.target.value.trim().length;
+      var el2 = document.getElementById('exLen');
+      if (el2) { el2.textContent = m; el2.style.color = m >= 10 ? '#0e9f6e' : '#d43b3b'; }
+    }
+  });
+
+  document.addEventListener('submit', function (ev) {
+    if (ev.target.id !== 'addForm') return;
+    ev.preventDefault();
+    submitProblem();
+  });
+
+  function submitProblem() {
+    var errEl = document.getElementById('addErr');
+    function fail(msg, field) {
+      errEl.hidden = false;
+      errEl.textContent = msg;
+      if (field) { field.focus(); field.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+      toast(msg);
+    }
+    errEl.hidden = true;
+
+    if ((state.created[todayKey()] || 0) >= DAILY_LIMIT) {
+      return fail('오늘 출제 한도(' + DAILY_LIMIT + '문제)를 다 채웠어요. 내일 다시 가능합니다.');
+    }
+
+    var qEl = document.getElementById('f-q');
+    var exEl = document.getElementById('f-ex');
+    var q = qEl.value.trim();
+    var ex = exEl.value.trim();
+    var opts = [0, 1, 2, 3].map(function (i) { return document.getElementById('opt-' + i).value.trim(); });
+
+    if (q.length < 10) return fail('질문이 너무 짧아요. 10자 이상으로 적어 주세요. (' + q.length + '자)', qEl);
+    if (opts.some(function (o) { return !o; })) {
+      return fail('보기 4개를 모두 채워 주세요.', document.getElementById('opt-' + opts.indexOf('')));
+    }
+    if (ui.correct < 0) return fail('보기 중 하나를 정답으로 지정해 주세요.');
+    if (ex.length < 10) return fail('실전 해설을 10자 이상 적어 주세요. 해설이 없으면 반려됩니다.', exEl);
+
+    var dup = state.problems.some(function (p) { return p.question.replace(/\s/g, '') === q.replace(/\s/g, '') && p.status !== 'seized'; });
+    if (dup) return fail('같은 질문이 이미 등록돼 있어요. 다른 각도로 적어 주세요.');
+
+    var promoEl = document.getElementById('f-promo');
+    var promo = promoEl ? promoEl.value.trim() : '';
+    if (promo) state.myPromo = promo;
+
+    var p = {
+      id: 'p-' + Date.now(), roomId: ui.addRoom, question: q, options: opts, answer: ui.correct,
+      explain: ex, author: '이강호', mine: true, createdAt: Date.now(),
+      solves: 0, useful: 0, reports: 0, defenses: 0, promo: promo, status: 'open'
+    };
+    state.problems.unshift(p);
+    state.created[todayKey()] = (state.created[todayKey()] || 0) + 1;
+    addLedger('출제 포인트 · 검증 대기', 5, 'author', { status: 'pending', problemId: p.id, roomId: p.roomId });
+    save();
+
+    ui.tab = 'rooms'; ui.roomId = p.roomId;
+    ui.correct = -1;
+    $('#screen').scrollTop = 0;
+    render();
+    toast('문제를 등록했어요. 방에 바로 올라갔고, 유익함 2개를 받으면 포인트가 확정됩니다.');
+  }
+
+  function markUseful(pid) {
+    if (state.usefulByMe[pid]) { toast('이미 유익함을 눌렀어요.'); return; }
+    var p = findProblem(pid);
+    if (!p) return;
+    state.usefulByMe[pid] = true;
+    p.useful += 1;
+    var confirmed = false;
+    if (p.mine && p.useful >= 2) {
+      state.ledger.forEach(function (e) {
+        if (e.problemId === pid && e.status === 'pending') {
+          e.status = 'done';
+          state.points += e.amount;
+          confirmed = true;
+        }
+      });
+    }
+    save();
+    render();
+    toast(confirmed
+      ? '유익함 2개를 받아 출제 포인트 5P가 확정됐어요.'
+      : '유익함으로 표시했어요. 이 문제가 전자책 후보에 반영됩니다.');
+  }
+
+  function reportProblem(pid) {
+    if (state.reportsByMe[pid]) { toast('이미 신고한 문제예요.'); return; }
+    var p = findProblem(pid);
+    if (!p) return;
+    state.reportsByMe[pid] = true;
+    p.reports = (p.reports || 0) + 1;
+    var seized = p.reports >= 3;
+    if (seized) {
+      p.status = 'seized';
+      var lost = 0;
+      state.ledger.forEach(function (e) {
+        if (e.problemId === pid && (e.status === 'done' || e.status === 'pending')) {
+          if (e.status === 'done') lost += e.amount;
+          e.status = 'rejected';
+        }
+      });
+      if (lost) state.points -= lost;
+    }
+    save();
+    if (seized) { clearInterval(quizTimer); ui.quiz = null; }
+    render();
+    toast(seized
+      ? '신고 3회 누적. 문제가 몰수되고 관련 포인트가 회수됐어요.'
+      : '신고를 접수했어요. (' + p.reports + '/3)');
+  }
+
+  function simulate48(roomId) {
+    var now = Date.now(), n = 0;
+    state.problems.forEach(function (p) {
+      if (p.roomId === roomId && p.status === 'open' && p.solves === 0) {
+        p.createdAt = now - 49 * HOUR;
+        n++;
+      }
+    });
+    if (!n) { toast('미해결 문제가 없어 시뮬레이션할 대상이 없어요.'); return; }
+    save();
+    var changed = sweep();
+    render();
+    if (!changed) toast(n + '개 문제를 48시간 경과 상태로 옮겼어요.');
+    else if (!state.problems.some(function (p) { return p.mine; })) {
+      toast('48시간이 지나 정답이 자동 공개됐어요.');
+    }
+  }
+
+  function simulateDefense() {
+    var mine = state.problems.filter(function (p) { return p.mine && p.status !== 'seized'; });
+    if (!mine.length) { toast('먼저 내 문제를 출제해 주세요.'); return; }
+    var p = mine[0];
+    var n = 2;
+    p.defenses = (p.defenses || 0) + n;
+    state.points += n;
+    addLedger('방어 보너스 · 도전자 오답', n, 'defense', { problemId: p.id, roomId: p.roomId });
+    pushNotice(n, p.id, p.question);
+    save();
+    render();
+    toast('방어 알림: ' + n + '명이 내 문제에 걸렸어요. +' + n + 'P');
+  }
+
+  function buyRoom(roomId) {
+    if (chapterOpen(roomId) === 'paid') { toast('이미 소장 중인 챕터예요.'); return; }
+    ROOMS.forEach(function (r) { if (!r.free) state.paid[r.id] = true; });
+    save();
+    render();
+    toast(fmtNum(PRICE) + '원 전체 소장판 결제(시뮬레이션). 모든 심화 챕터가 계속 열립니다.');
+  }
+
+  function buyShort(roomId) {
+    if (chapterOpen(roomId) === 'paid') { toast('이미 소장 중인 챕터예요.'); return; }
+    state.shortPass = state.shortPass || {};
+    state.shortPass[roomId] = Date.now() + 60 * 60 * 1000;
+    save();
+    render();
+    toast('990원 1시간 긴급 열람권(시뮬레이션). 한 시간 뒤 다시 잠깁니다.');
+  }
+
+  /* ---------- 주기 갱신 ---------- */
+  setInterval(function () {
+    var pl = document.querySelectorAll('[data-pass-left]');
+    for (var k = 0; k < pl.length; k++) {
+      var left = Number(pl[k].getAttribute('data-pass-left')) - Date.now();
+      if (left <= 0) { render(); return; }
+      pl[k].textContent = '남은 시간 ' + fmtLeft(left);
+    }
+    var els = document.querySelectorAll('[data-left]');
+    var now = Date.now();
+    for (var i = 0; i < els.length; i++) {
+      var left = Number(els[i].getAttribute('data-left')) - now;
+      if (left <= 0) { if (sweep()) render(); return; }
+      els[i].textContent = fmtHMS(left) + ' 후 자동 공개';
+    }
+  }, 1000);
+
+  (function () {
+    var screen = $('#screen');
+    screen.addEventListener('scroll', function () {
+      var appbar = $('#appbar');
+      if (appbar) appbar.classList.toggle('scrolled', screen.scrollTop > 4);
+    }, { passive: true });
+  })();
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    if (ui.quiz) { clearInterval(quizTimer); ui.quiz = null; render(); }
+    else if (ui.reader) { ui.reader = null; renderOverlay(); }
+    else if (ui.sheet) { ui.sheet = null; renderOverlay(); }
+  });
+
+  /* ---------- 시작 ---------- */
+  var streakNow = ensureAttendance();
+  if (sweep()) save();
+  render();
+  if (streakNow) {
+    toast('7일 연속 출석 달성! 유료 챕터 24시간 열람권 1장이 지급됐어요.');
+  }
+
+  /* 테스트·디버그용 (화면에는 영향 없음) */
+  window.__app = {
+    state: function () { return state; },
+    ui: ui,
+    reset: function () {
+      try { localStorage.removeItem(LS_KEY); } catch (e) { }
+      state = seedState(); ensureAttendance(); save(); render();
+    }
+  };
+})();
