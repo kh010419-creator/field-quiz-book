@@ -3,14 +3,16 @@
 분야별 실무 지식 퀴즈 + 실시간 전자책 편찬 서비스의 **동작하는 모바일 웹앱 프로토타입**입니다.
 빌드 도구 없이 `index.html`을 열면 바로 실행됩니다. (데이터는 브라우저 `localStorage`에 저장)
 
+**배포 주소**: https://kh010419-creator.github.io/field-quiz-book/ (GitHub Pages, `main` 브랜치 루트)
+
 ## 실행
 
 ```bash
 # 1) 파일로 바로 열기
-open apps/field-quiz-book/index.html      # 또는 더블클릭
+open index.html      # 또는 더블클릭
 
 # 2) 로컬 서버로 열기 (권장)
-cd apps/field-quiz-book && python3 -m http.server 8123
+cd field-quiz-book && python3 -m http.server 8123
 # → http://127.0.0.1:8123
 ```
 
