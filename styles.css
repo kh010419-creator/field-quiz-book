@@ -1376,3 +1376,35 @@ textarea.field { min-height: 84px; }
 @media (prefers-reduced-motion: reduce) {
   * { animation-duration: .001ms !important; transition-duration: .001ms !important; }
 }
+
+/* ---------- 미해결 문제 블라인드 (도전 전 가림) ---------- */
+.blind-q { display: flex; flex-direction: column; gap: 7px; width: 100%; padding: 3px 0; }
+.blind-q i {
+  display: block; height: 11px; border-radius: 5px;
+  background: linear-gradient(90deg, #e7eaf1 0%, #f3f5f9 45%, #e7eaf1 100%);
+  background-size: 220% 100%;
+  animation: blindSweep 2.6s ease-in-out infinite;
+}
+.blind-q.big i { height: 14px; }
+@keyframes blindSweep { 0% { background-position: 120% 0; } 100% { background-position: -20% 0; } }
+.top1-q .blind-q { margin-top: 2px; }
+.qrow .q.blind { display: block; }
+.blindhint { color: var(--brand-ink); font-weight: 700; }
+
+.blind-gate {
+  margin-top: 16px; padding: 22px 18px 18px; text-align: center;
+  border: 1px dashed #d9dee7; border-radius: 16px; background: #fbfcfd;
+}
+.blind-gate .bg-ic { font-size: 26px; line-height: 1; }
+.blind-gate .bg-h { margin: 10px 0 0; font-size: 16px; font-weight: 800; letter-spacing: -0.03em; }
+.blind-gate .bg-p { margin: 8px 0 0; font-size: 12.5px; color: var(--muted); line-height: 1.6; }
+.blind-gate .bg-p b { color: var(--brand-ink); }
+.blind-gate .bg-meta { display: flex; justify-content: center; gap: 12px; margin-top: 14px; font-size: 11.5px; color: var(--muted); }
+.blind-gate .bg-cd { margin-top: 8px; font-size: 11.5px; font-weight: 700; color: var(--warn); font-variant-numeric: tabular-nums; }
+
+/* ---------- 수익 구조 ---------- */
+.rev-block { padding: 10px 0; border-bottom: 1px solid var(--line-2); }
+.rev-block:last-child { border-bottom: 0; }
+.rev-h { font-size: 12.5px; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 2px; }
+.stat-line.strong { color: var(--ink); font-weight: 700; }
+.stat-line.strong b { color: var(--brand-ink); }
