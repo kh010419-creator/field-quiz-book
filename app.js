@@ -7,6 +7,8 @@
   var REVEAL_MS = 48 * HOUR;
   var PRICE = 19000;
   var NET_PRICE = 16646;   /* 19,000원 웹 PG 결제 실수령 (수수료 2,354원 · 12.39%) */
+  var PASS_PRICE = 2700;   /* 긴급 열람 3회 묶음 정가 · 1회 900원꼴 (2,700원 실수령 2,365원) */
+  var PASS_USES = 3;       /* 묶음 1건에 포함된 1시간 열람 횟수 */
   var MIN_WITHDRAW = 5000;
   var DAILY_LIMIT = 3;
   var POOL_RATE = 0.6;     /* 정가 대비 출제자 풀 (실수령의 68.5%) → 운영자 마진 27.6% */
@@ -255,7 +257,12 @@
     past(6, '정답 적립', 5, 'solve', 'done', { roomId: 'robot' });
     past(5, '정답 적립', 5, 'solve', 'done', { roomId: 'kitchen' });
     past(5, '정답 적립', 5, 'solve', 'done', { roomId: 'kitchen' });
-    past(4, '엉터리 신고 3회 · 문제 몰수', -5, 'seize', 'done', { roomId: 'robot' });
+    past(4, '운영자 승인 회수 · 신고 3회 누적', -5, 'seize', 'done', { roomId: 'robot' });
+    /* 신고가 누적된 문제를 푼 기록 — 운영자 승인 시 함께 회수되는 예시 */
+    var flaggedSeed = problems.filter(function (x) { return (x.reports || 0) >= 2; })[0];
+    if (flaggedSeed) {
+      past(6, '정답 적립', 5, 'solve', 'done', { roomId: flaggedSeed.roomId, problemId: flaggedSeed.id });
+    }
     past(3, '정답 적립', 5, 'solve', 'done', { roomId: 'robot' });
     past(3, '출제 포인트 확정', 5, 'author', 'done', { roomId: 'robot' });
     past(2, '정답 적립', 5, 'solve', 'done', { roomId: 'electric' });
@@ -303,7 +310,7 @@
       v: 2, points: points, ledger: ledger, problems: problems,
       solved: {}, picks: {}, usefulByMe: {}, reportsByMe: {},
       created: {}, paid: {}, rankings: rankings, myPromo: '',
-      attend: { last: ystKey, days: 4, passes: 0 }, passes24: {}, shortPass: {},
+      attend: { last: ystKey, days: 4, passes: 0 }, passes24: {}, shortPass: {}, shortUses: 0,
       reveals: {},
       notices: mySeed ? [{
         id: 'n-seed', ts: now - 55 * 60000, amount: 2, pid: mySeed.id, read: false,
@@ -322,7 +329,7 @@
           s.reportsByMe = s.reportsByMe || {}; s.created = s.created || {}; s.paid = s.paid || {};
           s.rankings = s.rankings || {}; s.myPromo = s.myPromo || '';
           s.attend = s.attend || { last: '', days: 0, passes: 0 };
-          s.passes24 = s.passes24 || {}; s.shortPass = s.shortPass || {};
+          s.passes24 = s.passes24 || {}; s.shortPass = s.shortPass || {}; s.shortUses = s.shortUses || 0;
           s.reveals = s.reveals || {};
           s.notices = s.notices || [];
           s.ledger = s.ledger || [];
@@ -345,6 +352,11 @@
     return null;
   }
   function isUnsolved(p) { return p.status === 'open' && p.solves === 0; }
+  /* 신고 3회로 자동 비공개(검토 대기)된 문제와 회수된 문제는 목록·전자책에서 빠진다 */
+  function isReview(p) { return !!p && p.status === 'review'; }
+  function isHidden(p) {
+    return !!p && (p.status === 'seized' || p.status === 'review');
+  }
   /* 도전 전 가림 대상: 아직 아무도 못 푼 남의 문제 */
   function mustBlind(p) {
     return !!p && !p.mine && p.status === 'open' && (p.solves || 0) === 0 && !state.solved[p.id];
@@ -355,7 +367,7 @@
       '<i style="width:94%"></i><i style="width:' + (big ? '71' : '58') + '%"></i></span>';
   }
   function isVerified(p) {
-    return p.status !== 'seized' && p.useful >= 2 && (p.solves > 0 || p.status === 'revealed');
+    return !isHidden(p) && p.useful >= 2 && (p.solves > 0 || p.status === 'revealed');
   }
   /* 무료 방(상식·넌센스)은 전자책 편찬 대상이 아니다 */
   function isBookProblem(p) {
@@ -509,7 +521,7 @@
       showBack = true;
       var r = roomOf(ui.roomId);
       title = r.name;
-      sub = '문제 ' + state.problems.filter(function (p) { return p.roomId === r.id && p.status !== 'seized'; }).length + '개';
+      sub = '문제 ' + state.problems.filter(function (p) { return p.roomId === r.id && !isHidden(p); }).length + '개';
     } else if (ui.tab === 'rooms') {
       title = '현장지식 퀴즈북';
       sub = '현장 경험이 한 권의 책이 되는 곳';
@@ -552,7 +564,7 @@
       { id: 'ebook', label: '전자책' },
       { id: 'points', label: '내 포인트' }
     ];
-    var pending = state.problems.filter(function (p) { return p.mine && p.useful < 2 && p.status !== 'seized'; }).length;
+    var pending = state.problems.filter(function (p) { return p.mine && p.useful < 2 && !isHidden(p); }).length;
     $('#tabbar').innerHTML = tabs.map(function (t) {
       var on = (ui.tab === t.id) || (t.id === 'rooms' && ui.tab === 'rooms');
       var dot = (t.id === 'add' && pending > 0) ? '<i class="dot"></i>' : '';
@@ -688,7 +700,7 @@
     html += '<section class="sec"><div class="sec-head"><h2>분야별 방</h2><span class="more">' + ROOMS.length + '개 분야</span></div>' +
       '<div class="room-list">';
     ROOMS.forEach(function (r) {
-      var ps = state.problems.filter(function (p) { return p.roomId === r.id && p.status !== 'seized'; });
+      var ps = state.problems.filter(function (p) { return p.roomId === r.id && !isHidden(p); });
       var un = ps.filter(isUnsolved).length;
       var verified = ps.filter(isBookProblem).length;
       html += '<button class="room" data-act="open-room" data-room="' + r.id + '">' +
@@ -721,7 +733,7 @@
       '<div class="card" style="padding:15px 16px">' +
       '<div class="stat-line"><span>검증을 통과한 문제</span><b>' + state.problems.filter(isBookProblem).length + '문항</b></div>' +
       '<div class="stat-line"><span>자동 공개 대기 중</span><b>' + state.problems.filter(isUnsolved).length + '문항</b></div>' +
-      '<div class="stat-line"><span>내 출제 검증 대기</span><b>' + state.problems.filter(function (p) { return p.mine && p.useful < 2 && p.status !== 'seized'; }).length + '문항</b></div>' +
+      '<div class="stat-line"><span>내 출제 검증 대기</span><b>' + state.problems.filter(function (p) { return p.mine && p.useful < 2 && !isHidden(p); }).length + '문항</b></div>' +
       '</div></section>';
 
     return html;
@@ -730,7 +742,7 @@
   /* ---------- 화면: 방 상세 ---------- */
   function viewRoom() {
     var r = roomOf(ui.roomId);
-    var ps = state.problems.filter(function (p) { return p.roomId === r.id && p.status !== 'seized'; });
+    var ps = state.problems.filter(function (p) { return p.roomId === r.id && !isHidden(p); });
     ps.sort(function (a, b) {
       var sa = (state.solved[a.id] ? 1 : 0) - (state.solved[b.id] ? 1 : 0);
       if (sa !== 0) return sa;
@@ -849,7 +861,7 @@
       '<li>질문 10자 미만, 보기 누락, 정답 미지정은 등록되지 않습니다.</li>' +
       '<li>해설이 없는 문제는 지식으로 쌓이지 않아 반려됩니다.</li>' +
       '<li>출제 포인트 5P는 ‘유익함’ 2개를 받아야 확정됩니다.</li>' +
-      '<li>엉터리 신고 3회가 쌓이면 문제와 포인트가 몰수됩니다.</li>' +
+      '<li>엉터리 신고 3회가 쌓이면 문제는 자동 비공개(검토 대기)되고, 포인트 회수는 운영자 승인 후에 진행됩니다.</li>' +
       '</ul></div>';
 
     return html;
@@ -859,7 +871,7 @@
   function viewEbook() {
     var verified = state.problems.filter(isBookProblem);
     var candidates = state.problems.filter(function (p) {
-      return p.mine && p.status !== 'seized' && !roomOf(p.roomId).free && !isVerified(p);
+      return p.mine && !isHidden(p) && !roomOf(p.roomId).free && !isVerified(p);
     });
     var chapters = ROOMS.filter(function (r) { return !r.free; }).map(function (r) {
       return { room: r, items: verified.filter(function (p) { return p.roomId === r.id; }) };
@@ -871,8 +883,11 @@
       '<h2>현장에서 배운 것들<br>2026 실무 지식</h2>' +
       '<div class="vol">' + chapters.length + '개 분야 · ' + verified.length + '문항 · 실시간 편찬</div>' +
       '<div class="bline"></div>' +
-      '<div class="bmeta"><div><b>' + verified.length + '</b>검증 문항</div><div><b>990원</b>1시간 열람</div><div><b>' + fmtNum(19000) + '원</b>전체 소장</div></div>' +
+      '<div class="bmeta"><div><b>' + verified.length + '</b>검증 문항</div><div><b>' + fmtNum(PASS_PRICE) + '원</b>긴급 3회</div><div><b>' + fmtNum(19000) + '원</b>전체 소장</div></div>' +
       '<button class="read" data-act="open-reader">전자책 읽기 (미리보기)</button>' +
+      ((state.shortUses || 0) > 0
+        ? '<div class="passchip" style="margin-top:10px">긴급 열람 ' + state.shortUses + '회 남음 · 챕터에서 사용</div>'
+        : '') +
       '</div>';
 
     html += '<section class="sec"><div class="sec-head"><h2>목차</h2><span class="live"><i></i>LIVE</span></div>' +
@@ -935,11 +950,12 @@
 
     html += '<section class="sec"><div class="sec-head"><h2>수익 구조</h2><span class="more">결제 1건 기준</span></div>' +
       '<div class="card" style="padding:6px 16px">';
-    [PRICE, 990].forEach(function (price) {
+    [PRICE, PASS_PRICE].forEach(function (price) {
       var m = opMargin(price);
-      html += '<div class="rev-block"><div class="rev-h">' + (price === PRICE ? '전체 소장판 · ' : '1시간 긴급 열람권 · ') + fmtNum(price) + '원</div>' +
+      html += '<div class="rev-block"><div class="rev-h">' + (price === PRICE ? '전체 소장판 · ' : '긴급 열람 3회 묶음 · ') + fmtNum(price) + '원' +
+        (price === PRICE ? '' : ' <span class="small muted">(1회 900원)</span>') + '</div>' +
         '<div class="stat-line"><span>정가</span><b>' + fmtNum(price) + '원</b></div>' +
-        '<div class="stat-line"><span>PG 수수료 12.4%</span><b>−' + fmtNum(price - m.net) + '원</b></div>' +
+        '<div class="stat-line"><span>PG 수수료 12.39%</span><b>−' + fmtNum(price - m.net) + '원</b></div>' +
         '<div class="stat-line"><span>실수령</span><b>' + fmtNum(m.net) + '원</b></div>' +
         '<div class="stat-line"><span>출제자 풀 ' + (POOL_RATE * 100) + '%</span><b>' + fmtNum(m.pool) + '원</b></div>' +
         '<div class="stat-line strong"><span>운영자 몫 · 마진 ' + m.pct.toFixed(1) + '%</span><b>' + fmtNum(m.op) + '원</b></div></div>';
@@ -947,6 +963,7 @@
     html += '</div>' +
       '<div class="rules" style="margin-top:10px"><ul>' +
       '<li>출제자 풀 ' + (POOL_RATE * 100) + '%는 <b>유익함 가중치 ' + USEFUL_WEIGHT + '배</b>로 나뉩니다. 유익함 1개 = 정답 ' + USEFUL_WEIGHT + '건.</li>' +
+      '<li>긴급 열람은 <b>1시간 × 3회 묶음 ' + fmtNum(PASS_PRICE) + '원</b>(회당 900원) 상품 하나로만 판매합니다.</li>' +
       '<li>지분은 매달 초기화되지 않고 쌓입니다. 대신 <b>문제당 ' + (CAP_PROBLEM * 100) + '%, 출제자당 시즌 ' + (CAP_AUTHOR * 100) + '%</b> 상한을 넘지 않습니다.</li>' +
       '<li>상한을 넘은 몫은 운영자 몫으로 돌아가 다른 분야 풀을 키우는 재원이 됩니다.</li>' +
       '<li>광고는 풀이 10초 중에는 사용하지 않습니다. 정답·해설을 본 뒤 화면에서만 노출합니다.</li>' +
@@ -1026,9 +1043,10 @@
   /* ---------- 화면: 내 포인트 ---------- */
   function viewPoints() {
     var solvedCount = state.problems.filter(function (p) { return state.solved[p.id]; }).length;
-    var authored = state.problems.filter(function (p) { return p.mine && p.status !== 'seized'; }).length;
+    var authored = state.problems.filter(function (p) { return p.mine && !isHidden(p); }).length;
     var defenses = state.ledger.filter(function (e) { return e.kind === 'defense' && e.status === 'done'; }).length;
     var pendingP = state.ledger.filter(function (e) { return e.status === 'pending'; }).reduce(function (s, e) { return s + e.amount; }, 0);
+    var reviewCount = state.problems.filter(isReview).length;
     var gap = Math.max(0, MIN_WITHDRAW - state.points);
     var pct = Math.min(100, state.points / MIN_WITHDRAW * 100);
 
@@ -1071,6 +1089,13 @@
       '<button class="sim-btn" data-act="useful-sim">유익함 2개 받기</button></div>' +
       '</div></section>';
 
+    html += '<section class="sec"><div class="sec-head"><h2>운영자 검토</h2><span class="more">신고 3회 → 자동 비공개</span></div>' +
+      '<div class="card" style="padding:14px 16px">' +
+      '<p class="small muted" style="line-height:1.55">신고 3회가 쌓이면 문제만 <b>자동 비공개(검토 대기)</b>로 돌리고, 포인트 회수는 운영자가 내용을 확인하고 승인한 뒤에 진행합니다. 신고만으로 포인트가 사라지지 않습니다.</p>' +
+      '<div class="stat-line"><span>검토 대기</span><b>' + reviewCount + '건</b></div>' +
+      '<button class="sim-btn" data-act="review-sim"' + (reviewCount ? '' : ' disabled') + '>운영자 승인 시뮬레이션</button>' +
+      '</div></section>';
+
     html += '<section class="sec"><div class="sec-head"><h2>출금</h2><span class="more">5,000P 단위</span></div>' +
       '<div class="card" style="padding:14px 16px">' +
       '<div class="stat-line"><span>출금 가능 금액</span><b>' + fmtNum(state.points) + 'P</b></div>' +
@@ -1088,7 +1113,7 @@
       var sign = e.amount > 0 ? '+' : (e.amount < 0 ? '−' : '');
       var cls = e.status === 'pending' ? 'hold' : (e.status === 'rejected' ? 'cancel' : (e.amount > 0 ? 'plus' : 'minus'));
       var iconMap = { solve: '✓', author: '✎', defense: '★', payout: '₩', seize: '!', withdraw: '↓' };
-      var statusTxt = e.status === 'pending' ? ' · 검증 대기' : (e.status === 'rejected' ? ' · 몰수' : '');
+      var statusTxt = e.status === 'pending' ? ' · 검증 대기' : (e.status === 'rejected' ? ' · 운영자 회수' : '');
       html += '<div class="led-row"><span class="ic">' + (iconMap[e.kind] || '·') + '</span>' +
         '<span class="tx"><span class="l">' + esc(e.label) + '</span><span class="d">' + dayLabel(e.ts) + statusTxt + '</span></span>' +
         '<span class="am ' + cls + '">' + (e.amount > 0 ? '+' : (e.amount < 0 ? '−' : '')) + Math.abs(e.amount) + 'P</span></div>';
@@ -1100,7 +1125,7 @@
       '<li>전문 방 정답 <b>+5P</b> · 출제 <b>+5P</b>(유익함 2개 시 확정)</li>' +
       '<li>무료 방(상식·넌센스) 정답 <b>+1P</b> · 유입용이라 적립이 작습니다</li>' +
       '<li>방어 <b>+1P</b> · 도전자가 오답·시간초과로 놓치거나 48시간 미해결이면 출제자에게 적립</li>' +
-      '<li>포인트 1P는 1원으로 계산합니다. 엉터리 신고 3회 누적 시 문제와 해당 포인트는 몰수됩니다.</li>' +
+      '<li>포인트 1P는 1원으로 계산합니다. 신고 3회가 쌓이면 문제는 자동 비공개(검토 대기)되고, 포인트 회수는 운영자 승인 후에 진행됩니다.</li>' +
       '<li>신고는 <b>직접 도전한 문제</b>만 가능하고, 내가 낸 문제는 신고할 수 없습니다.</li>' +
       '<li>내가 낸 문제는 직접 풀어도 포인트·방어 적립이 없습니다.</li>' +
       '<li>최소 출금 ' + fmtNum(MIN_WITHDRAW) + 'P, 계좌이체 수수료를 고려한 단위입니다.</li>' +
@@ -1332,7 +1357,7 @@
         '<button class="' + (usefulOn ? 'on' : '') + '" data-act="useful" data-pid="' + esc(p.id) + '">유익함 ' + p.useful + '</button>' +
         '<button class="' + (reportOn ? 'on' : '') + '" data-act="report" data-pid="' + esc(p.id) + '">엉터리 신고 ' + p.reports + '/3</button>' +
         '</div>';
-      html += '<p class="small muted" style="margin-top:10px;line-height:1.55">유익함 2개를 받은 문제만 전자책에 실립니다. 신고 3회가 쌓이면 문제와 포인트가 몰수됩니다.</p>';
+      html += '<p class="small muted" style="margin-top:10px;line-height:1.55">유익함 2개를 받은 문제만 전자책에 실립니다. 신고 3회가 쌓이면 자동 비공개(검토 대기)로 전환되고, 포인트 회수는 운영자 승인 후에 진행됩니다.</p>';
     }
 
     html += '</div>';
@@ -1356,7 +1381,7 @@
 
   function nextUnsolved(roomId, excludeId) {
     var ps = state.problems.filter(function (p) {
-      return p.roomId === roomId && p.id !== excludeId && p.status !== 'seized' && !state.solved[p.id];
+      return p.roomId === roomId && p.id !== excludeId && !isHidden(p) && !state.solved[p.id];
     });
     ps.sort(function (a, b) { return (a.solves === 0 ? 0 : 1) - (b.solves === 0 ? 0 : 1); });
     return ps[0] || null;
@@ -1385,7 +1410,7 @@
     html += '<div class="r-toc"><h3>목차</h3><ol>';
     chapters.forEach(function (c, i) {
       html += '<li><span class="i">' + pad(i + 1) + '</span><span>' + esc(c.room.name) +
-        '<span class="s">' + c.items.length + '문항 · ' + (state.paid[c.room.id] ? '심화 포함' : '심화 챕터 잠금') + '</span></span></li>';
+        '<span class="s">' + c.items.length + '문항 · ' + (state.paid[c.room.id] ? '심화 포함' : (chapterOpen(c.room.id) === 'pass1h' ? '1시간 열람 중' : '심화 챕터 잠금')) + '</span></span></li>';
     });
     html += '</ol></div>';
 
@@ -1411,6 +1436,7 @@
 
   function lockedBlock(room) {
     var open = chapterOpen(room.id);
+    var uses = state.shortUses || 0;
     if (open === 'paid') {
       return '<div class="locked unlocked"><div class="small" style="line-height:1.7;color:#2f5d4a">' +
         '전체 소장판에 포함된 심화 챕터입니다. 계속 열람할 수 있습니다.<br>' +
@@ -1419,7 +1445,7 @@
     if (open === 'pass24' || open === 'pass1h') {
       var until = open === 'pass24' ? state.passes24[room.id] : state.shortPass[room.id];
       return '<div class="locked unlocked"><div class="small" style="line-height:1.7;color:#2f5d4a">' +
-        (open === 'pass24' ? '24시간 열람권' : '1시간 긴급 열람권') + '으로 열린 심화 챕터입니다.<br>' +
+        (open === 'pass24' ? '24시간 열람권' : '긴급 열람 1회') + '로 열린 심화 챕터입니다.<br>' +
         '<b>' + esc(room.deep) + '</b><br>' +
         '<span class="pass-left" data-pass-left="' + until + '">남은 시간 ' + fmtLeft(passLeft(room.id)) + '</span>' +
         ' 후 다시 잠깁니다.</div></div>';
@@ -1430,9 +1456,11 @@
       '절연저항이 정상인데 트립이 뜰 때 / 접지 공통이 무너지는 순서 / 재현이 안 되는 고장의 기록법</div>' +
       '<div class="veil"><div class="lockic">🔒</div>' +
       '<div class="lt">' + esc(room.deep) + '</div>' +
-      '<div class="ls">이 분야 심화 3문항 · 유료 챕터</div>' +
+      '<div class="ls">이 분야 심화 3문항 · 유료 챕터<br>긴급 열람 1회=1시간 · 3회 2,700원</div>' +
       '<div class="buy-opts">' +
-      '<button class="buy" data-act="buy-1h" data-room="' + room.id + '">1시간 긴급 열람권 · 990원</button>' +
+      (uses > 0
+        ? '<button class="buy" data-act="use-1h" data-room="' + room.id + '">긴급 열람 1회 사용 · 남은 ' + uses + '회</button>'
+        : '<button class="buy" data-act="buy-1h" data-room="' + room.id + '">긴급 열람 3회 묶음 · ' + fmtNum(PASS_PRICE) + '원</button>') +
       '<button class="buy ghost" data-act="buy" data-room="' + room.id + '">전체 소장판 · ' + fmtNum(PRICE) + '원</button>' +
       ((state.attend && state.attend.passes > 0)
         ? '<button class="buy pass-buy" data-act="use-pass" data-room="' + room.id + '">무료 열람권 사용 · 24시간</button>'
@@ -1553,6 +1581,9 @@
       case 'useful-sim':
         simulateUseful();
         break;
+      case 'review-sim':
+        simulateApprove();
+        break;
       case 'use-pass': {
         var rid = t.getAttribute('data-room');
         if (!state.attend || !state.attend.passes) { toast('사용할 무료 열람권이 없어요.'); break; }
@@ -1586,7 +1617,10 @@
         buyRoom(t.getAttribute('data-room'));
         break;
       case 'buy-1h':
-        buyShort(t.getAttribute('data-room'));
+        buyPassBundle();
+        break;
+      case 'use-1h':
+        useShort(t.getAttribute('data-room'));
         break;
       case 'withdraw':
         if (state.points < MIN_WITHDRAW) { toast('최소 ' + fmtNum(MIN_WITHDRAW) + 'P부터 출금할 수 있어요.'); break; }
@@ -1741,28 +1775,49 @@
     if (state.reportsByMe[pid]) { toast('이미 신고한 문제예요.'); return; }
     var p = findProblem(pid);
     if (!p) return;
+    if (isHidden(p)) { toast('이미 비공개·검토 중인 문제예요.'); return; }
     if (p.mine) { toast('내가 낸 문제는 신고할 수 없어요.'); return; }
     if (!state.solved[pid]) { toast('직접 도전한 뒤에만 신고할 수 있어요.'); return; }
     state.reportsByMe[pid] = true;
     p.reports = (p.reports || 0) + 1;
-    var seized = p.reports >= 3;
-    if (seized) {
-      p.status = 'seized';
-      var lost = 0;
-      state.ledger.forEach(function (e) {
-        if (e.problemId === pid && (e.status === 'done' || e.status === 'pending')) {
-          if (e.status === 'done') lost += e.amount;
-          e.status = 'rejected';
-        }
-      });
-      if (lost) state.points -= lost;
+    /* 신고 3회 → 자동 비공개(검토 대기)까지만. 포인트 회수는 운영자 승인 후 */
+    var flagged = p.reports >= 3;
+    if (flagged) {
+      p.status = 'review';
+      p.reviewedAt = Date.now();
     }
     save();
-    if (seized) { clearInterval(quizTimer); ui.quiz = null; }
+    if (flagged) { clearInterval(quizTimer); ui.quiz = null; }
     render();
-    toast(seized
-      ? '신고 3회 누적. 문제가 몰수되고 관련 포인트가 회수됐어요.'
+    toast(flagged
+      ? '신고 3회 누적. 문제를 자동 비공개(검토 대기)로 돌렸어요. 포인트 회수는 운영자 승인 후에 진행합니다.'
       : '신고를 접수했어요. (' + p.reports + '/3)');
+  }
+
+  /* 운영자 승인 — 검토 대기 문제를 회수하고 관련 포인트를 회수한다 */
+  function approveReview(pid) {
+    var p = findProblem(pid);
+    if (!p || !isReview(p)) return false;
+    p.status = 'seized';
+    p.seizedAt = Date.now();
+    var lost = 0;
+    state.ledger.forEach(function (e) {
+      if (e.problemId === pid && (e.status === 'done' || e.status === 'pending')) {
+        if (e.status === 'done') lost += e.amount;
+        e.status = 'rejected';
+      }
+    });
+    if (lost) state.points -= lost;
+    save();
+    render();
+    toast('운영자 승인 완료 · 문제를 회수하고 관련 포인트 ' + fmtNum(lost) + 'P를 회수했어요.');
+    return true;
+  }
+
+  function simulateApprove() {
+    var p = state.problems.filter(isReview)[0];
+    if (!p) { toast('검토 대기 중인 문제가 없어요. 신고 3회를 먼저 채워 주세요.'); return; }
+    approveReview(p.id);
   }
 
   function simulate48(roomId) {
@@ -1784,7 +1839,7 @@
   }
 
   function simulateUseful() {
-    var p = state.problems.filter(function (x) { return x.mine && x.status !== 'seized' && x.useful < 2; })[0];
+    var p = state.problems.filter(function (x) { return x.mine && !isHidden(x) && x.useful < 2; })[0];
     if (!p) { toast('유익함을 더 받을 내 문제가 없어요. 먼저 문제를 출제해 주세요.'); return; }
     p.useful = 2;
     var confirmed = false;
@@ -1803,7 +1858,7 @@
   }
 
   function simulateDefense() {
-    var mine = state.problems.filter(function (p) { return p.mine && p.status !== 'seized'; });
+    var mine = state.problems.filter(function (p) { return p.mine && !isHidden(p); });
     if (!mine.length) { toast('먼저 내 문제를 출제해 주세요.'); return; }
     var p = mine[0];
     var n = 2;
@@ -1824,13 +1879,23 @@
     toast(fmtNum(PRICE) + '원 전체 소장판 결제(시뮬레이션). 모든 심화 챕터가 계속 열립니다.');
   }
 
-  function buyShort(roomId) {
+  /* 긴급 열람 3회 묶음(2,700원) 결제 — 1회씩 챕터에서 사용 */
+  function buyPassBundle() {
+    state.shortUses = (state.shortUses || 0) + PASS_USES;
+    save();
+    render();
+    toast(fmtNum(PASS_PRICE) + '원 긴급 열람 3회 묶음 결제(시뮬레이션). 1시간 열람 3회가 충전됐어요.');
+  }
+
+  function useShort(roomId) {
     if (chapterOpen(roomId) === 'paid') { toast('이미 소장 중인 챕터예요.'); return; }
+    if ((state.shortUses || 0) <= 0) { toast('남은 긴급 열람이 없어요. 3회 묶음(2,700원)을 먼저 구매해 주세요.'); return; }
+    state.shortUses -= 1;
     state.shortPass = state.shortPass || {};
     state.shortPass[roomId] = Date.now() + 60 * 60 * 1000;
     save();
     render();
-    toast('990원 1시간 긴급 열람권(시뮬레이션). 한 시간 뒤 다시 잠깁니다.');
+    toast('긴급 열람 1회 사용 · 한 시간 뒤 다시 잠깁니다. (남은 ' + state.shortUses + '회)');
   }
 
   /* ---------- 주기 갱신 ---------- */
