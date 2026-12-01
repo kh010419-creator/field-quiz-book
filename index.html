@@ -3,18 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#ffffff">
 <title>현장지식 퀴즈북</title>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<script>
-  /* 개발 확인용 오류 수집 (동작에는 영향 없음) */
-  window.__errs = [];
-  addEventListener('error', function (e) { window.__errs.push(String(e.message)); });
-  addEventListener('unhandledrejection', function (e) { window.__errs.push('promise:' + String(e.reason)); });
-</script>
-
 <div class="phone" id="phone">
   <header class="appbar" id="appbar"></header>
   <main class="screen" id="screen"></main>
@@ -23,6 +17,7 @@
   <div class="toast-root" id="toasts" aria-live="polite"></div>
 </div>
 
+<script src="early.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
