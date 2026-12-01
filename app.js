@@ -1121,7 +1121,7 @@
       '<div class="stat-line"><span>출제자 풀 ' + (POOL_RATE * 100) + '%</span><b>' + fmtNum(um.pool) + '원</b></div>' +
       '<div class="stat-line strong"><span>운영자 몫 · 마진 ' + um.pct.toFixed(1) + '%</span><b>' + fmtNum(um.op) + '원</b></div>' +
       '<div class="small muted" style="margin-top:4px;line-height:1.5">두 번 결제해도 PG 수수료 합계는 ' +
-      fmtNum((PRICE - opMargin(PRICE).net) + PASS_PRICE - opMargin(PASS_PRICE).net) + '원으로 같아 마진 손실이 없습니다. 누적 결제 ' + fmtNum(PRICE) + '원.</div></div>';
+      fmtNum((upAmt - um.net) + (PASS_PRICE - opMargin(PASS_PRICE).net)) + '원으로 같아 마진 손실이 없습니다. 누적 결제 ' + fmtNum(PRICE) + '원.</div></div>';
 
     html += '</div>' +
       '<div class="rules" style="margin-top:10px"><ul>' +
