@@ -20,10 +20,28 @@ cd field-quiz-book && python3 -m http.server 8123
 
 | 탭 | 내용 |
 | --- | --- |
-| 퀴즈 방 | 홈(미해결 TOP 1 배너·분야별 주간 랭킹 요약) → 4개 방(자동화로봇·PLC / 요리·외식업 / 전기·설비 / 🧠 상식·넌센스) |
+| 퀴즈 방 | 홈(미해결 TOP 1 배너·분야별 주간 랭킹 요약) → 5개 방(자동화로봇·PLC / 요리·외식업 / 전기·설비 / 🏭 제조현장·안전 / 🧠 상식·넌센스) |
 | 출제하기 | 분야 선택, 질문·보기 4개·정답·해설·한 줄 홍보 입력, 하루 3문제 제한, 1차 자동 검수 |
 | 전자책 | 검증 문항 실시간 편찬(목차 + 챕터별 Q&A), 심화 챕터 19,000원 잠금, 분야별 수익 풀·기여도 |
 | 내 포인트 | 잔액, 출금(최소 5,000P), 적립 내역, 규칙 |
+
+## 문제 콘텐츠 (4일 차 확충)
+
+- **총 60문항** — 기본 16문항(`app.js`의 `BASE_SEEDS`, seed-0~15) + 확충 44문항(`seed-extra.js`, seed-16~59)
+- 분포: 자동화로봇·PLC 20 · 전기·설비 12 · 제조현장·안전 12 · 요리·외식업 9 · 상식·넌센스 7(무료)
+- 주제: 로봇 시운전·티칭(마스터링·FINE/CNT·툴/유저 좌표·페이로드·충돌 복구), PLC/전기제어(래더 자기유지·a/b접점·스캔타임·4~20mA·NPN/PNP·이더넷), 설비보전·안전(절연저항·접지·LOTO·감전 대응), 제조현장(4M 변화점·초물·5Why·OEE·MTBF/MTTR·관리도·밀폐공간·줄걸이·정전기), 요리·상식
+- 품질 규칙: 보기 4개 중복 금지 · 정답이 질문 문장에 노출되지 않을 것 · 해설 30자 이상 · 같은 방 안 유사도 85% 미만 — `test_day4.py`와 `tools/check-seeds.js` 규칙으로 검증
+- `?p=seed-<번호>` 딥링크는 문항 순서에 묶여 있으므로, **새 문제는 항상 배열 끝에 추가**한다(중간 삽입 시 기존 링크·테스트가 밀린다).
+
+## DB 전환 준비 (4일 차)
+
+- `data-adapter.js` — 저장소 접근을 한 겹 감싼 어댑터. `app.js`는 `store.load()/save()/reset()/status()/sync()`만 쓴다.
+  - `local` 모드(기본): 지금처럼 `localStorage`의 `fqb.state.v2`
+  - `api` 모드: 로컬 캐시에 먼저 쓰고 `PUT {apiBase}/state`로 서버에 밀어 넣는다(서버 실패해도 화면 유지, `pending` 표시). `sync()`는 `GET {apiBase}/state`.
+  - 켜는 법: `window.FQB_CONFIG = { mode: 'api', apiBase: 'https://<project>.supabase.co/functions/v1/fqb' }`를 `app.js` 앞에서 정의하면 된다. 이때 CSP `connect-src`에 해당 오리진을 추가해야 요청이 나간다(지금은 `'self'`만 허용).
+- `schema.sql` — Supabase/PostgreSQL 스키마. `questions`·`attempts`·`profiles`·`question_votes`·`reports`·`purchases`·`chapter_unlocks`·`ledger_entries`·`payouts`·`payout_shares`·`withdrawals`·`attendance_days` + 랭킹/잔액/공개문제 뷰 + RLS + 포인트·신고·출금 RPC.
+  - 앱 규칙을 DB에서도 강제: 보기 4개·보기 중복·정답 노출·홍보 링크 차단 트리거, 신고 3회 자동 비공개, 운영자 승인 후 회수
+  - 미해결 문제 본문은 `questions_public` 뷰에서 `null`로 가려 서버에서도 블라인드를 지킨다.
 
 ## 리텐션 기능
 
@@ -50,7 +68,7 @@ cd field-quiz-book && python3 -m http.server 8123
 - **유익함**: 직접 푼 문제만, 하루 10개까지
 - **전자책**: 긴급 열람 3회 묶음 2,700원(회당 1시간) / 19,000원 전체 소장 / 7일 스트릭 시 24시간 무료 열람권
 - **방어 보너스**: 도전자가 오답·시간 초과 시, 또는 48시간 미해결 시 출제자에게 **+1P**
-- **엉터리 신고** 3회 누적 → 문제 **자동 비공개(검토 대기)**, 관련 포인트 회수는 **운영자 승인 후** (신고만으로 포인트가 사라지지 않음)
+- **엉터리 신고** 3회 누적 → 문제 **자동 비공개(검토 대기)**, 관련 포인트 회수는 **운영자 승인 후** (신고만으로 포인트가 사라지지 않음). 신고 시 **사유 선택**(틀린 정답 / 스팸·광고 / 욕설·비방 / 기타) + 한 줄 메모(선택) → 운영자 검토 카드에 사유가 쌓임
 - **48시간 미해결** → 정답 자동 공개(방 목록 배지 카운트다운, 방 상세에 `48시간 경과 시뮬레이션` 버튼)
 - **출금** 최소 5,000P (1P = 1원 기준)
 - 무료 방은 유입용: 정답 적립 1P, **전자책 편찬 제외**
@@ -59,23 +77,30 @@ cd field-quiz-book && python3 -m http.server 8123
 
 - `index.html` — 진입점 (CSS/JS 분리, 클래식 스크립트라 file://에서도 동작). CSP 메타 태그 포함
 - `early.js` — 오류 수집기 (CSP `script-src 'self'` 때문에 인라인 스크립트 분리)
+- `seed-extra.js` — 확충 문제 은행 44문항 (`window.FQB_EXTRA_SEEDS`)
+- `data-adapter.js` — localStorage ↔ 서버(DB) 교체용 저장소 어댑터
+- `schema.sql` — Supabase/PostgreSQL 스키마 (테이블·뷰·RLS·RPC)
 - `styles.css` — 디자인 (390~430px 모바일, PC에서는 중앙 모바일 프레임)
 - `app.js` — 상태·화면·타이머·랭킹·전자책 로직 (저장값 정규화 포함)
-- `test_ui.py` — 헤드리스 UI 회귀 검증 62항목 (playwright)
+- `test_ui.py` — 헤드리스 UI 회귀 검증 66항목 (playwright)
 - `test_day1.py` — 1일 차 기능 검증 41항목 (390×844)
-- `test_day2.py` — 2일 차 기능 검증 40항목 (3회 묶음·신고 검토 대기)
+- `test_day2.py` — 2일 차 기능 검증 42항목 (3회 묶음·신고 검토 대기)
 - `test_day3.py` — 3일 차 기능 검증 51항목 (보호권·공유·업그레이드·데모 격리·변조 방어)
+- `test_day4.py` — 4일 차 기능 검증 47항목 (문제 확충·품질 규칙·DB 어댑터·schema.sql·신고 사유 UI)
 - `test_live.py` — 배포본(GitHub Pages) 검증
-- `capture.py` / `capture_revenue.py` / `capture_day2.py` — 미리보기 스크린샷 생성
+- `capture.py` / `capture_revenue.py` / `capture_day2.py` / `capture_day3.py` / `capture_day4.py` — 미리보기 스크린샷 생성
+- `tools/check-seeds.js` — 문제 은행 구조·품질 검사 (node) · `tools/probe.py` — 브라우저에서 문항 수·품질·어댑터 상태 덤프
 - `fetch_deps.py` — (환경 준비용) 헤드리스 크로미움 실행에 필요한 시스템 라이브러리 로컬 설치
 
 ```bash
 # 검증 (서버가 8123에 떠 있는 상태). 시뮬레이션 버튼은 ?demo=1 에서만 보인다
 LD_LIBRARY_PATH=/workspace/.local/chromedeps python3 test_ui.py
+LD_LIBRARY_PATH=/workspace/.local/chromedeps python3 test_day4.py
 ```
 
 ## 샘플 데이터 안내
 
 방별 초기 문제·랭킹·수익 풀은 화면 동작을 확인하기 위한 **데모 데이터**입니다.
+문항은 실제 현장 용어·기준으로 작성했지만, 금형·설비별 수치는 현장 기준으로 다시 확인해야 합니다.
 `내 포인트 → 데모 데이터 초기화`로 언제든 처음 상태로 되돌릴 수 있습니다.
-실제 서비스에서는 서버·DB, 사업자등록과 결제사(PG) 심사가 필요합니다.
+실제 서비스에서는 서버·DB(`schema.sql`), 사업자등록과 결제사(PG) 심사가 필요합니다.

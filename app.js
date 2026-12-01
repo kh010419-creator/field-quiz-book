@@ -44,6 +44,12 @@
       deep: '심화 · 절연저항과 접지 측정'
     },
     {
+      id: 'factory', emoji: '🏭', name: '제조현장·안전', desc: '양산 대응·품질·위험작업',
+      tint: '#fdf1e7', sold: 18,
+      intro: '초물부터 라인 정지까지, 공정이 돌아간 뒤에 배우는 것들.',
+      deep: '심화 · 양산 대응과 위험작업 절차'
+    },
+    {
       id: 'fun', emoji: '🧠', name: '상식·넌센스', desc: '수도·사자성어·넌센스 워밍업',
       tint: '#f3edff', sold: 0, free: true,
       intro: '수도·사자성어·넌센스로 몸풀기. 여기선 점수보다 웃음이 먼저입니다.',
@@ -51,8 +57,8 @@
     }
   ];
 
-  /* 초기 샘플 문제 — 실제 현장 용어·기준으로 작성 */
-  var SEEDS = [
+  /* 초기 샘플 문제 — 실제 현장 용어·기준으로 작성 (seed-0 ~ seed-15) */
+  var BASE_SEEDS = [
     {
       room: 'robot', author: '로봇 9년차', useful: 8, solves: 14, ago: 62,
       q: '로봇 보고대를 바닥에 고정할 때, 진동과 하중이 계속 걸리는 로봇 본체 쪽에 쓰는 앵커는?',
@@ -184,6 +190,26 @@
       opts: ['무지개', '하늘개', '달개', '별개'], ans: 0,
       ex: '‘무지(무지하다)+개’ 말장난. 무지개는 선명하지만 하늘에 걸린 다리라 잡히지 않는다. 이런 문제는 10초 안에 웃고 넘어가면 됩니다.'
     }
+  ];
+
+  /* 확충 문제 은행 (seed-extra.js) — 기본 16문항 뒤에 이어 붙인다.
+     문제 id가 seed-<순서>로 매겨지므로 새 문제는 항상 배열 끝에 추가한다.
+     형식이 깨진 항목은 앱이 멈추지 않도록 여기서 거른다. */
+  var EXTRA_SEEDS = (window.FQB_EXTRA_SEEDS || []).filter(function (s) {
+    if (!s || typeof s.q !== 'string' || typeof s.ex !== 'string') return false;
+    if (!Array.isArray(s.opts) || s.opts.length !== 4) return false;
+    if (typeof s.ans !== 'number' || s.ans < 0 || s.ans > 3) return false;
+    if (s.opts.some(function (o) { return typeof o !== 'string' || !o; })) return false;
+    return ROOMS.some(function (r) { return r.id === s.room; });
+  });
+  var SEEDS = BASE_SEEDS.concat(EXTRA_SEEDS);
+
+  /* 신고 사유 — reports 테이블(schema.sql)의 reason 코드와 같다 */
+  var REPORT_REASONS = [
+    { code: 'wrong', label: '틀린 정답', hint: '정답이나 해설이 사실과 다름' },
+    { code: 'spam', label: '스팸·광고', hint: '홍보·링크·도배' },
+    { code: 'abuse', label: '욕설·비방', hint: '비하·혐오 표현' },
+    { code: 'etc', label: '기타', hint: '그 밖의 문제' }
   ];
 
   /* ---------- 유틸 ---------- */
@@ -410,6 +436,18 @@
     s.solved = boolMap(s.solved);
     s.usefulByMe = boolMap(s.usefulByMe);
     s.reportsByMe = boolMap(s.reportsByMe);
+    /* 신고 사유 기록 — 운영자 검토 화면과 reports 테이블로 넘길 값 */
+    s.reportLog = (Array.isArray(s.reportLog) ? s.reportLog : []).filter(function (r) { return r && typeof r === 'object'; })
+      .slice(-60).map(function (r) {
+        return {
+          pid: txt(r.pid, 40),
+          code: txt(r.code, 12),
+          label: txt(r.label, 20),
+          note: txt(r.note, 60),
+          ts: num(r.ts, now, 0, now + 864e5),
+          roomId: r.roomId ? roomOf(txt(r.roomId, 20)).id : undefined
+        };
+      });
     s.paid = boolMap(s.paid);
     s.picks = numMap(s.picks, -1, 3);
     s.created = numMap(s.created, 0, 99);
@@ -461,22 +499,30 @@
     return s;
   }
 
+  /* ---------- 저장소 ----------
+     화면·로직은 data-adapter.js의 인터페이스만 쓴다. 서버(DB)로 옮길 때는
+     mode: 'api', apiBase: '…'로 바꿔 끼우면 이 파일은 그대로 둔다. */
+  var store = window.FQBData ? window.FQBData.createAdapter({
+    key: LS_KEY, normalize: normalize, seed: seedState,
+    mode: (window.FQB_CONFIG && window.FQB_CONFIG.mode) || 'local',
+    apiBase: (window.FQB_CONFIG && window.FQB_CONFIG.apiBase) || ''
+  }) : null;
+
   function load() {
-    try {
-      var raw = localStorage.getItem(LS_KEY);
-      if (raw) {
-        var s = normalize(JSON.parse(raw));
-        if (s) return s;
-      }
-    } catch (e) { /* 저장소를 못 쓰면 새 데이터로 시작 */ }
+    if (store) return store.load().state;
     return seedState();
   }
 
   function save() {
-    try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch (e) { /* 무시 */ }
+    if (store) store.save(state);
   }
 
-  ui = { tab: 'rooms', roomId: null, quiz: null, reader: null, sheet: null, addRoom: 'robot', correct: -1, rankKind: 'correct', rankOpen: false };
+  function clearStore() {
+    if (store) { store.reset(); return; }
+    try { localStorage.removeItem(LS_KEY); } catch (e) { /* 무시 */ }
+  }
+
+  ui = { tab: 'rooms', roomId: null, quiz: null, reader: null, sheet: null, addRoom: 'robot', correct: -1, rankKind: 'correct', rankOpen: false, reportPid: null, reportReason: '', reportNote: '' };
   state = load();
 
   function findProblem(id) {
@@ -1279,6 +1325,15 @@
       '<div class="card" style="padding:14px 16px">' +
       '<p class="small muted" style="line-height:1.55">신고 3회가 쌓이면 문제만 <b>자동 비공개(검토 대기)</b>로 돌리고, 포인트 회수는 운영자가 내용을 확인하고 승인한 뒤에 진행합니다. 신고만으로 포인트가 사라지지 않습니다.</p>' +
       '<div class="stat-line"><span>검토 대기</span><b>' + reviewCount + '건</b></div>' +
+      (function () {
+        var rlog = (state.reportLog || []).slice(-3).reverse();
+        if (!rlog.length) return '<p class="small muted" style="line-height:1.5">신고가 들어오면 사유(틀린 정답 / 스팸·광고 / 욕설·비방 / 기타)와 함께 이곳에 쌓입니다.</p>';
+        return '<div class="rlog">' + rlog.map(function (r) {
+          var pp = findProblem(r.pid);
+          return '<div class="rlog-row"><span class="rl rl-' + esc(r.code) + '">' + esc(r.label || '기타') + '</span>' +
+            '<span class="rt">' + esc((pp ? pp.question : r.pid).slice(0, 20)) + '…<em>' + dayLabel(r.ts) + '</em></span></div>';
+        }).join('') + '</div>';
+      })() +
       (DEMO ? '<button class="sim-btn" data-act="review-sim"' + (reviewCount ? '' : ' disabled') + '>운영자 승인 시뮬레이션</button>' : '') +
       '</div></section>';
 
@@ -1327,7 +1382,7 @@
       '<li>무료 방(상식·넌센스) 정답 <b>+1P</b> · 유입용이라 적립이 작습니다</li>' +
       '<li>방어 <b>+1P</b> · 도전자가 오답·시간초과로 놓치거나 48시간 미해결이면 출제자에게 적립</li>' +
       '<li>포인트 1P는 1원으로 계산합니다. 신고 3회가 쌓이면 문제는 자동 비공개(검토 대기)되고, 포인트 회수는 운영자 승인 후에 진행됩니다.</li>' +
-      '<li>신고는 <b>직접 도전한 문제</b>만 가능하고, 내가 낸 문제는 신고할 수 없습니다.</li>' +
+      '<li>신고는 <b>직접 도전한 문제</b>만 가능하고, 내가 낸 문제는 신고할 수 없습니다. 사유(틀린 정답·스팸·욕설·기타)를 골라 접수합니다.</li>' +
       '<li>내가 낸 문제는 직접 풀어도 포인트·방어 적립이 없습니다.</li>' +
       '<li>유익함은 <b>직접 푼 문제</b>에만, 하루 ' + USEFUL_DAILY + '개까지 줄 수 있습니다.</li>' +
       '<li>연속 ' + FREEZE_EVERY + '일마다 출석 보호권 1장(최대 ' + FREEZE_MAX + '장). 하루 빼먹어도 보호권이 있으면 연속이 이어집니다.</li>' +
@@ -1698,6 +1753,7 @@
     if (ui.quiz) html += viewQuiz();
     else if (ui.reader) html += viewReader();
     if (ui.sheet === 'withdraw') html += withdrawSheet();
+    else if (ui.sheet === 'report') html += reportSheet();
     root.innerHTML = html;
 
     var appbar = $('#appbar');
@@ -1725,6 +1781,44 @@
       '<div class="row"><span>신청 후 잔액</span><b>' + fmtNum(Math.max(0, state.points - amt)) + 'P</b></div></div>' +
       '<div class="acts"><button class="btn sec" data-act="sheet-close">취소</button>' +
       '<button class="btn" data-act="w-confirm" data-v="' + amt + '">신청하기</button></div>' +
+      '</div></div>';
+  }
+
+  function openReportSheet(pid) {
+    var p = findProblem(pid);
+    if (!p) return;
+    if (state.reportsByMe[pid]) { toast('이미 신고한 문제예요.'); return; }
+    if (isHidden(p)) { toast('이미 비공개·검토 중인 문제예요.'); return; }
+    if (p.mine) { toast('내가 낸 문제는 신고할 수 없어요.'); return; }
+    if (!state.solved[pid]) { toast('직접 도전한 뒤에만 신고할 수 있어요.'); return; }
+    ui.reportPid = pid;
+    ui.reportReason = '';
+    ui.reportNote = '';
+    ui.sheet = 'report';
+    renderOverlay();
+  }
+
+  /* 신고 사유 선택 시트 — 사유 없는 신고를 막아 운영자 검토 비용을 줄인다 */
+  function reportSheet() {
+    var p = findProblem(ui.reportPid);
+    if (!p) return '';
+    var picked = ui.reportReason || '';
+    return '<div class="sheet-wrap" data-act="sheet-close"><div class="sheet" data-stop="1">' +
+      '<h3>신고 사유 선택</h3>' +
+      '<div class="sub">접수된 사유는 운영자 검토 화면에 그대로 표시됩니다.</div>' +
+      '<div class="reason-list">' +
+      REPORT_REASONS.map(function (r) {
+        return '<button class="reason' + (picked === r.code ? ' on' : '') + '" data-act="report-reason" data-code="' + r.code + '" aria-pressed="' + (picked === r.code ? 'true' : 'false') + '">' +
+          '<span class="rdot"></span><span class="rtx"><span class="rt">' + esc(r.label) + '</span>' +
+          '<span class="rs">' + esc(r.hint) + '</span></span></button>';
+      }).join('') + '</div>' +
+      '<div class="reason-sum">' + esc(p.question.slice(0, 34)) + (p.question.length > 34 ? '…' : '') +
+      ' · 지금까지 신고 ' + p.reports + '/3</div>' +
+      '<input type="text" class="field" id="reportNote" maxlength="60" autocomplete="off" value="' + esc(ui.reportNote || '') + '" ' +
+      'placeholder="한 줄 메모 (선택) — 예: 해설의 압력 단위가 틀렸어요">' +
+      '<div class="acts"><button class="btn sec" data-act="sheet-close">취소</button>' +
+      '<button class="btn" data-act="report-submit"' + (picked ? '' : ' disabled') + '>' +
+      (picked ? '신고 접수' : '사유를 고르면 접수') + '</button></div>' +
       '</div></div>';
   }
 
@@ -1843,7 +1937,14 @@
         try { location.href = location.pathname; } catch (e) { }
         break;
       case 'report':
-        reportProblem(t.getAttribute('data-pid'));
+        openReportSheet(t.getAttribute('data-pid'));
+        break;
+      case 'report-reason':
+        ui.reportReason = t.getAttribute('data-code') || '';
+        renderOverlay();
+        break;
+      case 'report-submit':
+        if (ui.reportPid) reportProblem(ui.reportPid, ui.reportReason);
         break;
       case 'notice-close':
         ev.stopPropagation();
@@ -1950,7 +2051,7 @@
         break;
       case 'reset':
         if (confirm('데모 데이터를 처음 상태로 되돌릴까요?')) {
-          try { localStorage.removeItem(LS_KEY); } catch (e) { }
+          clearStore();
           state = seedState();
           ui.tab = 'rooms'; ui.roomId = null; ui.quiz = null; ui.reader = null;
           ensureAttendance();
@@ -1965,6 +2066,9 @@
   });
 
   document.addEventListener('input', function (ev) {
+    if (ev.target.id === 'reportNote') {
+      ui.reportNote = ev.target.value;
+    }
     if (ev.target.id === 'f-q') {
       var n = ev.target.value.trim().length;
       var el = document.getElementById('qLen');
@@ -2085,7 +2189,10 @@
       : '유익함으로 표시했어요. 이 문제가 전자책 후보에 반영됩니다.');
   }
 
-  function reportProblem(pid) {
+  function reportProblem(pid, code) {
+    var reason = null;
+    for (var i = 0; i < REPORT_REASONS.length; i++) if (REPORT_REASONS[i].code === code) reason = REPORT_REASONS[i];
+    if (!reason) { toast('신고 사유를 먼저 골라 주세요.'); return; }
     if (state.reportsByMe[pid]) { toast('이미 신고한 문제예요.'); return; }
     var p = findProblem(pid);
     if (!p) return;
@@ -2094,18 +2201,22 @@
     if (!state.solved[pid]) { toast('직접 도전한 뒤에만 신고할 수 있어요.'); return; }
     state.reportsByMe[pid] = true;
     p.reports = (p.reports || 0) + 1;
-    /* 신고 3회 → 자동 비공개(검토 대기)까지만. 포인트 회수는 운영자 승인 후 */
+    /* 사유는 남겨 두고, 포인트 회수는 운영자가 내용을 보고 승인할 때만 */
+    state.reportLog = (state.reportLog || []).concat([{
+      pid: pid, code: reason.code, label: reason.label, note: txt(ui.reportNote, 60), ts: Date.now(), roomId: p.roomId
+    }]).slice(-60);
     var flagged = p.reports >= 3;
     if (flagged) {
       p.status = 'review';
       p.reviewedAt = Date.now();
     }
+    ui.sheet = null; ui.reportPid = null; ui.reportReason = ''; ui.reportNote = '';
     save();
     if (flagged) { clearInterval(quizTimer); ui.quiz = null; }
     render();
     toast(flagged
-      ? '신고 3회 누적. 문제를 자동 비공개(검토 대기)로 돌렸어요. 포인트 회수는 운영자 승인 후에 진행합니다.'
-      : '신고를 접수했어요. (' + p.reports + '/3)');
+      ? '신고 3회 누적 · 사유: ' + reason.label + '. 문제를 자동 비공개(검토 대기)로 돌렸습니다. 포인트 회수는 운영자 승인 후에 진행합니다.'
+      : '신고를 접수했어요. (' + p.reports + '/3) · 사유: ' + reason.label);
   }
 
   /* 운영자 승인 — 검토 대기 문제를 회수하고 관련 포인트를 회수한다 */
@@ -2266,8 +2377,10 @@
     ui: ui,
     demo: DEMO,
     shareLink: shareLink,
+    dataStatus: function () { return store ? store.status() : null; },
+    sync: function () { return store ? store.sync() : null; },
     reset: function () {
-      try { localStorage.removeItem(LS_KEY); } catch (e) { }
+      clearStore();
       state = seedState(); ensureAttendance(); save(); render();
     }
   };
