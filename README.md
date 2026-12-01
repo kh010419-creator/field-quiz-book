@@ -30,6 +30,7 @@ cd field-quiz-book && python3 -m http.server 8123
 - **총 60문항** — 기본 16문항(`app.js`의 `BASE_SEEDS`, seed-0~15) + 확충 44문항(`seed-extra.js`, seed-16~59)
 - 분포: 자동화로봇·PLC 20 · 전기·설비 12 · 제조현장·안전 12 · 요리·외식업 9 · 상식·넌센스 7(무료)
 - 주제: 로봇 시운전·티칭(마스터링·FINE/CNT·툴/유저 좌표·페이로드·충돌 복구), PLC/전기제어(래더 자기유지·a/b접점·스캔타임·4~20mA·NPN/PNP·이더넷), 설비보전·안전(절연저항·접지·LOTO·감전 대응), 제조현장(4M 변화점·초물·5Why·OEE·MTBF/MTTR·관리도·밀폐공간·줄걸이·정전기), 요리·상식
+- 유료 심화 챕터는 **분야당 3문항(총 12문항)** 이 실제로 들어 있다 — 잠금 상태에서는 blur 미리보기만, 24시간권/1시간권/소장판을 열면 Q&A가 펼쳐진다.
 - 품질 규칙: 보기 4개 중복 금지 · 정답이 질문 문장에 노출되지 않을 것 · 해설 30자 이상 · 같은 방 안 유사도 85% 미만 — `test_day4.py`와 `tools/check-seeds.js` 규칙으로 검증
 - `?p=seed-<번호>` 딥링크는 문항 순서에 묶여 있으므로, **새 문제는 항상 배열 끝에 추가**한다(중간 삽입 시 기존 링크·테스트가 밀린다).
 
@@ -86,7 +87,7 @@ cd field-quiz-book && python3 -m http.server 8123
 - `test_day1.py` — 1일 차 기능 검증 41항목 (390×844)
 - `test_day2.py` — 2일 차 기능 검증 42항목 (3회 묶음·신고 검토 대기)
 - `test_day3.py` — 3일 차 기능 검증 51항목 (보호권·공유·업그레이드·데모 격리·변조 방어)
-- `test_day4.py` — 4일 차 기능 검증 47항목 (문제 확충·품질 규칙·DB 어댑터·schema.sql·신고 사유 UI)
+- `test_day4.py` — 4일 차 기능 검증 52항목 (문제 확충·품질 규칙·DB 어댑터·schema.sql·신고 사유 UI·심화 챕터)
 - `test_live.py` — 배포본(GitHub Pages) 검증
 - `capture.py` / `capture_revenue.py` / `capture_day2.py` / `capture_day3.py` / `capture_day4.py` — 미리보기 스크린샷 생성
 - `tools/check-seeds.js` — 문제 은행 구조·품질 검사 (node가 있는 환경에서 `node tools/check-seeds.js`) · `tools/probe.py` — 브라우저에서 문항 수·품질·어댑터 상태 덤프 (`python3 tools/probe.py`)

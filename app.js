@@ -35,7 +35,7 @@
       id: 'kitchen', emoji: '🍳', name: '요리·외식업', desc: '육수·불 조절·염도 실전',
       tint: '#fff2e6', sold: 52,
       intro: '주방에서 몸으로 익힌 불과 간의 기준. 레시피에는 안 적히는 것들.',
-      deep: '심화 · 육수 배합과 염도 설계'
+      deep: '심화 · 염도 설계와 위생 관리'
     },
     {
       id: 'electric', emoji: '⚡', name: '전기·설비', desc: '차단기·결선·측정 기본기',
@@ -299,7 +299,7 @@
         id: 'seed-' + i, roomId: s.room, question: s.q, options: s.opts, answer: s.ans,
         explain: s.ex, author: s.author, mine: false, createdAt: now - s.ago * HOUR,
         solves: s.solves, useful: s.useful, defenses: s.defenses || 0, promo: s.promo || '',
-        reports: s.reports || 0, status: 'open', mine: !!s.mine
+        reports: s.reports || 0, status: 'open', mine: !!s.mine, deep: !!s.deep
       };
     });
 
@@ -414,6 +414,7 @@
           defenses: Math.floor(num(p.defenses, 0, 0, 1e7)),
           reports: Math.floor(num(p.reports, 0, 0, 99)),
           promo: txt(p.promo, 40),
+          deep: !!p.deep,
           status: (p.status === 'revealed' || p.status === 'review' || p.status === 'seized') ? p.status : 'open',
           revealedAt: p.revealedAt ? num(p.revealedAt, 0, 0, now + 864e5) : undefined,
           reviewedAt: p.reviewedAt ? num(p.reviewedAt, 0, 0, now + 864e5) : undefined
@@ -1070,7 +1071,12 @@
       return p.mine && !isHidden(p) && !roomOf(p.roomId).free && !isVerified(p);
     });
     var chapters = ROOMS.filter(function (r) { return !r.free; }).map(function (r) {
-      return { room: r, items: verified.filter(function (p) { return p.roomId === r.id; }) };
+      var items = verified.filter(function (p) { return p.roomId === r.id; });
+      return {
+        room: r,
+        items: items.filter(function (p) { return !p.deep; }),
+        deep: items.filter(function (p) { return p.deep; })
+      };
     }).filter(function (c) { return c.items.length > 0; });
 
     var html = '';
@@ -1096,7 +1102,7 @@
         '<span class="t">' + esc(c.room.name) + '<small>' + c.items.length + '문항 · ' + esc(c.room.desc) + '</small></span>' +
         '<span class="tag brand">공개</span></div>';
       html += '<div class="toc-item"><span class="n">' + pad(i + 1) + '-심화</span>' +
-        '<span class="t">' + esc(c.room.deep) + '<small>유료 챕터 · 미리보기</small></span>' +
+        '<span class="t">' + esc(c.room.deep) + '<small>유료 챕터 · ' + (c.deep.length ? '심화 ' + c.deep.length + '문항' : '준비 중') + '</small></span>' +
         '<span class="tag ' + (chapterOpen(c.room.id) ? 'ok' : 'warn') + '">' +
         (chapterOpen(c.room.id) === 'paid' ? '소장' : (chapterOpen(c.room.id) === 'pass24' ? '24시간' : (chapterOpen(c.room.id) === 'pass1h' ? '1시간' : '잠금'))) + '</span></div>';
     });
@@ -1653,11 +1659,24 @@
   }
 
   /* ---------- 전자책 리더 ---------- */
+  function qaHtml(p, n) {
+    return '<div class="qa"><div class="q"><span class="qn">Q' + (n + 1) + '</span><span>' + esc(p.question) + '</span></div>' +
+      '<div class="a">' + esc(p.options[p.answer]) + '</div>' +
+      '<p class="ex">' + esc(p.explain) + '</p>' +
+      '<div class="by">' + (p.mine ? '내가 낸 문제' : esc(p.author)) + (p.promo ? ' · ' + esc(p.promo) : '') +
+      ' · 유익함 ' + p.useful + '</div></div>';
+  }
+
   function viewReader() {
     var verified = state.problems.filter(isBookProblem);
     var chapters = ROOMS.filter(function (r) { return !r.free; }).map(function (r) {
-      return { room: r, items: verified.filter(function (p) { return p.roomId === r.id; }) };
-    }).filter(function (c) { return c.items.length > 0; });
+      var items = verified.filter(function (p) { return p.roomId === r.id; });
+      return {
+        room: r,
+        items: items.filter(function (p) { return !p.deep; }),
+        deep: items.filter(function (p) { return p.deep; })
+      };
+    }).filter(function (c) { return c.items.length > 0 || c.deep.length > 0; });
 
     var html = '<div class="reader"><div class="reader-top">' +
       '<button class="icon-btn" data-act="close-reader" aria-label="닫기">' +
@@ -1675,7 +1694,8 @@
     html += '<div class="r-toc"><h3>목차</h3><ol>';
     chapters.forEach(function (c, i) {
       html += '<li><span class="i">' + pad(i + 1) + '</span><span>' + esc(c.room.name) +
-        '<span class="s">' + c.items.length + '문항 · ' + (state.paid[c.room.id] ? '심화 포함' : (chapterOpen(c.room.id) === 'pass1h' ? '1시간 열람 중' : '심화 챕터 잠금')) + '</span></span></li>';
+        '<span class="s">' + c.items.length + '문항' + (c.deep.length ? ' + 심화 ' + c.deep.length : '') + ' · ' +
+        (state.paid[c.room.id] ? '심화 포함' : (chapterOpen(c.room.id) === 'pass1h' ? '1시간 열람 중' : '심화 챕터 잠금')) + '</span></span></li>';
     });
     html += '</ol></div>';
 
@@ -1684,13 +1704,9 @@
         '<h2>' + c.room.emoji + ' ' + esc(c.room.name) + '</h2>' +
         '<div class="csub">' + esc(c.room.intro) + '</div></div>';
       c.items.forEach(function (p, qi) {
-        html += '<div class="qa"><div class="q"><span class="qn">Q' + (qi + 1) + '</span><span>' + esc(p.question) + '</span></div>' +
-          '<div class="a">' + esc(p.options[p.answer]) + '</div>' +
-          '<p class="ex">' + esc(p.explain) + '</p>' +
-          '<div class="by">' + (p.mine ? '내가 낸 문제' : esc(p.author)) + (p.promo ? ' · ' + esc(p.promo) : '') +
-          ' · 유익함 ' + p.useful + '</div></div>';
+        html += qaHtml(p, qi);
       });
-      html += lockedBlock(c.room);
+      html += lockedBlock(c.room, c.deep);
       html += '</section>';
     });
 
@@ -1704,29 +1720,39 @@
     return Math.max(0, PRICE - Math.min(num(state.passSpend, 0, 0, PRICE), PRICE));
   }
 
-  function lockedBlock(room) {
+  function lockedBlock(room, deepItems) {
     var open = chapterOpen(room.id);
     var uses = state.shortUses || 0;
+    var list = deepItems || [];
+    var from = Math.max(0, state.problems.filter(function (p) {
+      return p.roomId === room.id && isBookProblem(p) && !p.deep;
+    }).length);
+    var body = list.map(function (p, i) { return qaHtml(p, from + i); }).join('');
+    var head = '<div class="deep-head"><span class="dh-k">심화</span>' +
+      '<span class="dh-t">' + esc(String(room.deep || '').replace(/^심화\s*·\s*/, '')) + '</span>' +
+      '<span class="dh-n">' + list.length + '문항</span></div>';
+
     if (open === 'paid') {
-      return '<div class="locked unlocked"><div class="small" style="line-height:1.7;color:#2f5d4a">' +
-        '전체 소장판에 포함된 심화 챕터입니다. 계속 열람할 수 있습니다.<br>' +
-        '<b>' + esc(room.deep) + '</b></div></div>';
+      return '<div class="locked unlocked">' + head + body +
+        '<div class="small" style="line-height:1.7;color:#2f5d4a">전체 소장판에 포함된 심화 챕터입니다. 계속 열람할 수 있습니다.</div></div>';
     }
     if (open === 'pass24' || open === 'pass1h') {
       var until = open === 'pass24' ? state.passes24[room.id] : state.shortPass[room.id];
-      return '<div class="locked unlocked"><div class="small" style="line-height:1.7;color:#2f5d4a">' +
+      return '<div class="locked unlocked">' + head + body +
+        '<div class="small" style="line-height:1.7;color:#2f5d4a">' +
         (open === 'pass24' ? '24시간 열람권' : '긴급 열람 1회') + '로 열린 심화 챕터입니다.<br>' +
-        '<b>' + esc(room.deep) + '</b><br>' +
         '<span class="pass-left" data-pass-left="' + until + '">남은 시간 ' + fmtLeft(passLeft(room.id)) + '</span>' +
         ' 후 다시 잠깁니다.</div></div>';
     }
     return '<div class="locked">' +
       '<div class="blur" aria-hidden="true">' +
-      '심화 · 케이블 단선과 간헐 인터록 / 통신 국번이 겹칠 때 / 예열 후 편차가 남는 이유<br>' +
-      '절연저항이 정상인데 트립이 뜰 때 / 접지 공통이 무너지는 순서 / 재현이 안 되는 고장의 기록법</div>' +
+      (list.length
+        ? list.map(function (p) { return esc(p.question); }).join('<br>')
+        : '심화 문항을 준비 중입니다.') +
+      '</div>' +
       '<div class="veil"><div class="lockic">🔒</div>' +
       '<div class="lt">' + esc(room.deep) + '</div>' +
-      '<div class="ls">이 분야 심화 3문항 · 유료 챕터<br>긴급 열람 1회=1시간 · 3회 2,700원</div>' +
+      '<div class="ls">이 분야 심화 ' + list.length + '문항 · 유료 챕터<br>긴급 열람 1회=1시간 · 3회 2,700원</div>' +
       '<div class="buy-opts">' +
       (uses > 0
         ? '<button class="buy" data-act="use-1h" data-room="' + room.id + '">긴급 열람 1회 사용 · 남은 ' + uses + '회</button>'

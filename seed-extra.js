@@ -17,7 +17,7 @@
   global.FQB_EXTRA_SEEDS = [
     /* ---------- 자동화로봇·PLC (시운전·티칭·제어) ---------- */
     {
-      room: 'robot', author: '로봇 11년차', useful: 9, solves: 23, defenses: 3, ago: 96, promo: '인스타 @robot_comm',
+      room: 'robot', author: '로봇 11년차', useful: 9, solves: 23, defenses: 3, ago: 96, promo: '인스타 @robot_comm', deep: true,
       q: '엔코더 배터리가 방전돼 축 위치가 사라졌을 때, 다시 잡아야 하는 작업을 현장에서 부르는 말은?',
       opts: ['마스터링', '캘리브레이션', '드레싱', '오버라이드'], ans: 0,
       ex: '마스터링은 각 축의 기계적 원점(제로 포지션)을 다시 잡는 작업이다. 캘리브레이션은 툴·유저 좌표나 센서 영점을 맞추는 일, 드레싱은 용접 팁을 깎는 일이다. 마스터링을 대충 하면 같은 프로그램을 돌려도 위치가 계속 어긋난다.'
@@ -40,7 +40,7 @@
       ex: 'JMOVE는 관절 보간, LMOVE는 직선 보간, CIRC는 원호 보간이다. LMOVE는 공구 끝이 두 점 사이를 직선으로 지나므로 접근·이탈 구간에 쓰고, 장애물을 돌아가야 할 때는 JMOVE로 관절을 먼저 띄운 뒤 넘어간다.'
     },
     {
-      room: 'robot', author: '시운전 9년차', useful: 8, solves: 18, defenses: 4, ago: 120,
+      room: 'robot', author: '시운전 9년차', useful: 8, solves: 18, defenses: 4, ago: 120, deep: true,
       q: '툴 좌표계(TCP)를 4점법으로 잡는 원리로 맞는 것은?',
       opts: [
         '축 네 개의 영점을 순서대로 맞춘다',
@@ -139,7 +139,7 @@
       ex: '입력은 스캔 주기마다 한 번 읽으므로 스캔이 길면 그보다 짧은 센서 펄스는 건너뛴다. 고속 카운터 모듈이나 인터럽트를 쓰는 이유이고, 프로그램이 커지고 통신 부하가 늘었을 때 먼저 의심할 부분이다.'
     },
     {
-      room: 'robot', author: '로봇 9년차', useful: 7, solves: 12, defenses: 5, ago: 84,
+      room: 'robot', author: '로봇 9년차', useful: 7, solves: 12, defenses: 5, ago: 84, deep: true,
       q: '충돌 감지로 로봇이 멈춘 뒤 재기동 전 확인 순서로 가장 맞는 것은?',
       opts: [
         '알람을 지우고 곧바로 자동 운전으로 되돌린다',
@@ -174,7 +174,7 @@
 
     /* ---------- 전기·설비 (전기제어·설비보전·안전) ---------- */
     {
-      room: 'electric', author: '전기 12년차', useful: 9, solves: 20, defenses: 4, ago: 92,
+      room: 'electric', author: '전기 12년차', useful: 9, solves: 20, defenses: 4, ago: 92, deep: true,
       q: '절연저항을 측정하기 전에 반드시 해야 하는 조치는?',
       opts: [
         '접지선을 모두 분리한다',
@@ -185,7 +185,7 @@
       ex: '메거는 자체 전압을 걸어 절연을 재므로 전원이 살아 있으면 기기와 사람이 모두 위험하다. 차단 후 검전기로 확인하고, 콘덴서·인버터는 방전을 기다린 뒤 잰다. 인버터 단자에 직접 메거를 걸면 내부 소자가 상한다.'
     },
     {
-      room: 'electric', author: '설비 10년차', useful: 7, solves: 15, ago: 66,
+      room: 'electric', author: '설비 10년차', useful: 7, solves: 15, ago: 66, deep: true,
       q: '접지저항을 3점법으로 잴 때 보조 접지극을 충분히 떨어뜨리는 이유는?',
       opts: [
         '보조극 사이의 전위 간섭을 줄여 실제 저항에 가깝게 재려고',
@@ -218,7 +218,7 @@
       ex: '차단기는 과부하·단락을 막되 기동전류(정격의 6~8배가 짧게 흐른다)에는 뜨지 않아야 한다. 정격의 1.25~1.5배를 기준으로 잡고, 전선 허용전류와 상위 차단기와의 보호 협조를 함께 확인한다.'
     },
     {
-      room: 'electric', author: '안전 11년차', useful: 9, solves: 22, defenses: 5, ago: 135,
+      room: 'electric', author: '안전 11년차', useful: 9, solves: 22, defenses: 5, ago: 135, deep: true,
       q: '설비 보수 전 잠금·표찰(LOTO) 절차의 핵심으로 맞는 것은?',
       opts: [
         '전원을 차단하고 잠근 뒤 표찰을 걸어 재투입을 막는다',
@@ -309,7 +309,7 @@
       ex: 'OEE = 시간가동률 × 성능가동률 × 양품률이다. 어느 하나만 낮아도 전체가 크게 떨어지므로, 고장 정지인지 순간 정지인지 불량인지 나눠야 개선 지점이 보인다.'
     },
     {
-      room: 'factory', author: '설비 13년차', useful: 6, solves: 9, ago: 46,
+      room: 'factory', author: '설비 13년차', useful: 6, solves: 9, ago: 46, deep: true,
       q: 'MTBF와 MTTR을 바르게 설명한 것은?',
       opts: [
         '둘 다 고장 횟수를 뜻한다',
@@ -320,7 +320,7 @@
       ex: 'MTBF가 길고 MTTR이 짧을수록 가동이 좋다. MTBF를 늘리는 예방보전과 MTTR을 줄이는 정비 표준화는 대책이 다르므로 두 지표를 나눠 관리한다.'
     },
     {
-      room: 'factory', author: '품질 10년차', useful: 5, solves: 8, ago: 29,
+      room: 'factory', author: '품질 10년차', useful: 5, solves: 8, ago: 29, deep: true,
       q: '관리도에서 점이 관리한계선을 벗어났을 때의 해석으로 가장 맞는 것은?',
       opts: [
         '우연 변동이 아닌 이상 원인이 들어왔을 가능성',
@@ -331,7 +331,7 @@
       ex: '관리한계는 공정이 안정될 때의 우연 변동 폭이다. 선을 벗어나면 이상 원인이 들어왔다는 신호이므로 4M 변화점과 원자재 로트를 먼저 확인한다. 한 점이 선을 넘었다고 제품이 곧바로 불량인 것은 아니다.'
     },
     {
-      room: 'factory', author: '안전 12년차', useful: 9, solves: 21, defenses: 6, ago: 118,
+      room: 'factory', author: '안전 12년차', useful: 9, solves: 21, defenses: 6, ago: 118, deep: true,
       q: '밀폐공간 작업 전 산소농도 확인 기준으로 맞는 것은?',
       opts: [
         '0~10%면 충분하다',
@@ -394,7 +394,7 @@
       ex: '기름은 발연점을 넘으면 분해되어 자극적인 냄새와 물질이 생긴다. 180도 안팎을 지키고, 같은 기름을 오래 쓰면 발연점이 계속 낮아지므로 교체 주기를 앞당긴다.'
     },
     {
-      room: 'kitchen', author: '한식 9년차', useful: 7, solves: 12, ago: 56,
+      room: 'kitchen', author: '한식 9년차', useful: 7, solves: 12, ago: 56, deep: true,
       q: '식중독을 막기 위해 고기 중심부를 익혀야 하는 기준으로 가장 맞는 것은?',
       opts: [
         '중심 50도에서 1분',
@@ -405,7 +405,7 @@
       ex: '식중독균은 중심 75도에서 1분 이상이면 대부분 사멸한다. 두꺼운 고기는 표면이 타도 중심이 덜 익기 쉬우므로 온도계로 확인하고, 조리 후에는 5도 이하 보관과 2시간 규칙을 지킨다.'
     },
     {
-      room: 'kitchen', author: '양식 8년차', useful: 6, solves: 9, ago: 37,
+      room: 'kitchen', author: '양식 8년차', useful: 6, solves: 9, ago: 37, deep: true,
       q: '숫돌로 칼을 갈 때 날을 세우는 각도의 일반적인 기준은?',
       opts: ['45도', '15~20도', '60도', '90도'], ans: 1,
       ex: '15~20도는 얇고 예리하지만 무르고, 30도 이상은 튼튼하지만 뭉툭해진다. 업무용은 15~20도에서 용도에 맞춰 잡고, 매일 스틸로 세우고 주 1회 숫돌로 각을 세운다.'
@@ -422,7 +422,7 @@
       ex: '정상 연소는 파란 불꽃이다. 노란 불꽃과 그을음은 공기 혼합이 부족하다는 신호로 일산화탄소가 생길 수 있다. 버너 캡을 청소하고 공기 조절구를 다시 맞춘 뒤 불꽃 색을 확인한다.'
     },
     {
-      room: 'kitchen', author: '외식 15년차', useful: 7, solves: 11, ago: 68,
+      room: 'kitchen', author: '외식 15년차', useful: 7, solves: 11, ago: 68, deep: true,
       q: '레시피의 소금 한 큰술 같은 부피 계량이 위험한 이유는?',
       opts: [
         '재료 입자 크기와 담는 방식에 따라 무게가 크게 달라져서',
