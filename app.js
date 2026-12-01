@@ -1474,9 +1474,11 @@
   /* 카톡·오픈채팅·커뮤니티에 그대로 붙여넣는 문구. 가려진 문제의 본문은 절대 넣지 않는다. */
   function challengeText(pid) {
     var head = '🧠 10초 현장 퀴즈 챌린지';
-    var stat = statsLine();
+    var st = solveStats();
+    var stat = st.n > 0 ? statsLine() : '';
     if (!pid) {
-      return head + '\n' + stat + '\n현장 실무 지식, 10초 안에 맞혀보세요\n' + appUrl() + '\n#현장지식퀴즈북';
+      return head + '\n' + (stat || '현장 실무 지식, 10초 안에 풀어보세요') + '\n' +
+        (stat ? '현장 실무 지식, 10초 안에 맞혀보세요\n' : '') + appUrl() + '\n#현장지식퀴즈북';
     }
     var p = findProblem(pid);
     if (!p) return '';
@@ -1484,8 +1486,9 @@
     var correct = state.picks[pid] === p.answer;
     var ms = correct ? solveMs(pid) : null;
     var mine = (correct ? '정답' : '이번엔 못 맞힘') + (ms != null ? ' · ' + fmtSec(ms) : '');
-    return head + '\n' + r.emoji + ' ' + r.name + ' · ' + mine + '\n' + stat +
-      '\n이 문제, 10초 안에 맞힐 수 있나요?\n' + shareLink(p.id) + '\n#현장지식퀴즈북';
+    return head + '\n' + r.emoji + ' ' + r.name + ' · ' + mine + '\n' +
+      (stat ? stat + '\n' : '') +
+      '이 문제, 10초 안에 맞힐 수 있나요?\n' + shareLink(p.id) + '\n#현장지식퀴즈북';
   }
   function copyChallenge(pid) {
     var text = challengeText(pid);
@@ -1499,7 +1502,7 @@
     return '<div class="guide">' +
       '<div class="g-head"><span class="g-ic">📘</span>' +
       '<span class="g-tx"><b>로봇 시운전·티칭 현장 가이드</b>' +
-      '<span>0~1년 차가 화면 순서대로 따라 하는 252쪽 · 기초 점검 퀴즈 3문항 무료</span></span></div>' +
+      '<span>0~1년 차가 화면 순서대로 따라 하는 252쪽 · 목차와 기초 점검 퀴즈 3문항은 무료</span></span></div>' +
       '<div class="g-acts">' +
       '<a class="g-btn" href="' + GUIDE_URL + '" target="_blank" rel="noopener noreferrer">무료로 보기</a>' +
       '<a class="g-link" href="' + GUIDE_SAMPLE_URL + '" target="_blank" rel="noopener noreferrer">영문 맛보기 PDF 14쪽</a>' +
