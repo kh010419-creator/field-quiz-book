@@ -24,6 +24,11 @@
   /* 데모 시뮬레이션 버튼은 ?demo=1 에서만 노출 — 실사용 화면에서 포인트 파밍에 쓰이지 않게 */
   var DEMO = (function () { try { return /[?&]demo=1(&|$)/.test(location.search); } catch (e) { return false; } })();
 
+  /* 현장 가이드 연계 — 로봇·제조현장 방에서만, 정답·해설을 본 뒤에만 노출한다.
+     풀이 중(10초 타이머)에는 어떤 광고·외부 링크도 띄우지 않는 원칙을 지킨다. */
+  var GUIDE_URL = 'https://kh010419-creator.github.io/robot-commissioning-ebook/';
+  var GUIDE_SAMPLE_URL = 'https://7070553352872.gumroad.com/l/sample-en-free';
+
   var ROOMS = [
     {
       id: 'robot', emoji: '🤖', name: '자동화로봇·PLC', desc: '설치·시운전·티칭 현장 감각',
@@ -167,7 +172,7 @@
       ex: '3상의 상 순서가 바뀌면 회전 자계의 방향이 바뀌어 모터가 반대로 돈다. 반드시 전원을 차단하고 작업해야 하며, 펌프처럼 방향이 정해진 설비는 시운전 전에 확인한다.'
     },
     {
-      room: 'robot', author: '이강호', mine: true, useful: 3, solves: 3, defenses: 2, ago: 30,
+      room: 'robot', author: '크로옹', mine: true, useful: 3, solves: 3, defenses: 2, ago: 30,
       q: '로봇을 처음 상하차할 때 쓰는 H빔 운반용 받침대를 현장에서 부르는 말은?',
       opts: ['스키드 빠레트', '보고대', '웨지앙카', '드레스팩'], ans: 0,
       ex: '로봇을 옮길 때 로봇을 얹어 두는 H빔 받침대를 스키드 빠레트라고 부른다. 보고대는 로봇을 지지하는 철골 베이스로, 다른 업체가 만들어 와서 초기 운반 때 함께 오지 않는 경우가 많다. 드레스팩은 로봇 암의 외부 배선·공압을 보호하는 하네스다.'
@@ -477,7 +482,8 @@
           kind: txt(e.kind, 12),
           status: (e.status === 'pending' || e.status === 'rejected') ? e.status : 'done',
           problemId: e.problemId ? txt(e.problemId, 40) : undefined,
-          roomId: e.roomId ? roomOf(txt(e.roomId, 20)).id : undefined
+          roomId: e.roomId ? roomOf(txt(e.roomId, 20)).id : undefined,
+          ms: e.ms != null ? Math.round(num(e.ms, 0, 0, BLIND_MS)) : undefined
         };
       });
 
@@ -652,7 +658,7 @@
       return { name: r.name, promo: r.promo || '', correct: r.correct || 0, defenses: r.defenses || 0, me: false };
     });
     var mine = weeklyMine(roomId);
-    rows.push({ name: '이강호', promo: state.myPromo || '', correct: mine.correct, defenses: mine.defenses, me: true });
+    rows.push({ name: '나', promo: state.myPromo || '', correct: mine.correct, defenses: mine.defenses, me: true });
 
     var key = kind === 'defense' ? 'defenses' : 'correct';
     rows = rows.filter(function (r) { return r[key] > 0; });
@@ -872,6 +878,16 @@
       '<div class="cell"><div class="k">미해결 문제</div><div class="v">' + unsolvedTotal + '<em>개</em></div></div>' +
       '<div class="cell"><div class="k">내 포인트</div><div class="v">' + fmtNum(state.points) + '<em>P</em></div></div>' +
       '</div>';
+
+    /* 오늘 성적을 한 줄 챌린지로 복사 — 퀴즈를 한 문제라도 맞힌 날에만 */
+    var st = solveStats();
+    if (st.n > 0) {
+      html += '<button class="today-share" data-act="challenge-copy" data-pid="">' +
+        '<span class="ts-i">📋</span>' +
+        '<span class="ts-t"><b>' + statsLine() + '</b><span>10초 챌린지 결과를 복사해 카톡·오픈채팅에 붙여넣기</span></span>' +
+        '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg>' +
+        '</button>';
+    }
 
     var top = topUnsolved(null);
     if (top) {
@@ -1243,7 +1259,7 @@
     items.forEach(function (x, i) {
       var p = x.p;
       var key = p.mine ? 'me' : p.author;
-      var o = map[key] || (map[key] = { key: key, name: p.mine ? '이강호 (나)' : p.author, score: 0, count: 0 });
+      var o = map[key] || (map[key] = { key: key, name: p.mine ? '나' : p.author, score: 0, count: 0 });
       o.score += vals[i];
       o.count += 1;
     });
@@ -1425,6 +1441,71 @@
   /* ---------- 퀴즈 오버레이 ---------- */
   var quizTimer = null;
 
+  /* ---------- 10초 챌린지 결과 ---------- */
+  function fmtSec(ms) {
+    if (ms == null || !isFinite(ms)) return '';
+    return ms < 1000 ? '1초 이내' : (ms / 1000).toFixed(1) + '초';
+  }
+  /* 오늘 정답 수와 평균 풀이 시간 — 정답 적립 기록(ledger)만 센다. 없는 값을 지어내지 않는다. */
+  function solveStats() {
+    var n = 0, sum = 0, cnt = 0;
+    state.ledger.forEach(function (e) {
+      if (e.kind !== 'solve' || e.status !== 'done' || dayLabel(e.ts) !== '오늘') return;
+      n++;
+      if (typeof e.ms === 'number' && e.ms >= 0) { sum += e.ms; cnt++; }
+    });
+    return { n: n, avg: cnt ? sum / cnt : null };
+  }
+  /* 이 문제를 맞히는 데 걸린 시간 (기록이 없으면 null) */
+  function solveMs(pid) {
+    var ms = null;
+    state.ledger.forEach(function (e) {
+      if (e.problemId === pid && e.kind === 'solve' && e.status === 'done' && typeof e.ms === 'number') ms = e.ms;
+    });
+    return ms;
+  }
+  function statsLine() {
+    var st = solveStats();
+    return '오늘 ' + st.n + '문제 정답' + (st.avg != null ? ' · 평균 ' + fmtSec(st.avg) : '');
+  }
+  function appUrl() {
+    return location.origin + location.pathname;
+  }
+  /* 카톡·오픈채팅·커뮤니티에 그대로 붙여넣는 문구. 가려진 문제의 본문은 절대 넣지 않는다. */
+  function challengeText(pid) {
+    var head = '🧠 10초 현장 퀴즈 챌린지';
+    var stat = statsLine();
+    if (!pid) {
+      return head + '\n' + stat + '\n현장 실무 지식, 10초 안에 맞혀보세요\n' + appUrl() + '\n#현장지식퀴즈북';
+    }
+    var p = findProblem(pid);
+    if (!p) return '';
+    var r = roomOf(p.roomId);
+    var correct = state.picks[pid] === p.answer;
+    var ms = correct ? solveMs(pid) : null;
+    var mine = (correct ? '정답' : '이번엔 못 맞힘') + (ms != null ? ' · ' + fmtSec(ms) : '');
+    return head + '\n' + r.emoji + ' ' + r.name + ' · ' + mine + '\n' + stat +
+      '\n이 문제, 10초 안에 맞힐 수 있나요?\n' + shareLink(p.id) + '\n#현장지식퀴즈북';
+  }
+  function copyChallenge(pid) {
+    var text = challengeText(pid);
+    if (!text) { toast('공유할 결과가 아직 없어요.'); return; }
+    copyText(text).then(function (ok) {
+      toast(ok ? '10초 챌린지 문구를 복사했어요. 카톡·오픈채팅에 붙여넣으세요.' : '복사가 막혔어요. 공유 버튼을 눌러 주세요.');
+    });
+  }
+  /* 현장 가이드 배너 — 정답·해설 아래, 그리고 전자책 마지막 장에서만 */
+  function guideBanner() {
+    return '<div class="guide">' +
+      '<div class="g-head"><span class="g-ic">📘</span>' +
+      '<span class="g-tx"><b>로봇 시운전·티칭 현장 가이드</b>' +
+      '<span>0~1년 차가 화면 순서대로 따라 하는 252쪽 · 기초 점검 퀴즈 3문항 무료</span></span></div>' +
+      '<div class="g-acts">' +
+      '<a class="g-btn" href="' + GUIDE_URL + '" target="_blank" rel="noopener noreferrer">무료로 보기</a>' +
+      '<a class="g-link" href="' + GUIDE_SAMPLE_URL + '" target="_blank" rel="noopener noreferrer">영문 맛보기 PDF 14쪽</a>' +
+      '</div></div>';
+  }
+
   function paintTimer(rem, span) {
     var num = document.getElementById('timerNum');
     var ring = document.getElementById('timerRing');
@@ -1443,6 +1524,7 @@
   function startQuizTimer(leftMs) {
     var span = (leftMs == null ? BLIND_MS : leftMs) / 1000;
     var t0 = Date.now();
+    if (ui.quiz) ui.quiz.startedAt = t0;
     clearInterval(quizTimer);
     paintTimer(span, span);
     quizTimer = setInterval(function () {
@@ -1504,7 +1586,7 @@
     startQuizTimer();
   }
 
-  function recordAnswer(p, idx, timedOut) {
+  function recordAnswer(p, idx, timedOut, ms) {
     var correct = !timedOut && idx === p.answer;
     /* 내가 낸 문제는 직접 풀어도 포인트·방어 적립 없음 (자기 적립 어뷰징 차단) */
     if (p.mine) {
@@ -1520,7 +1602,10 @@
     if (correct) {
       p.solves = (p.solves || 0) + 1;
       state.points += gain;
-      addLedger('정답 적립 · ' + roomOf(p.roomId).name, gain, 'solve', { problemId: p.id, roomId: p.roomId });
+      addLedger('정답 적립 · ' + roomOf(p.roomId).name, gain, 'solve', {
+        problemId: p.id, roomId: p.roomId,
+        ms: (ms == null || !isFinite(ms)) ? undefined : Math.round(Math.max(0, Math.min(BLIND_MS, ms)))
+      });
     } else {
       p.defenses = (p.defenses || 0) + 1;
       if (p.mine) {
@@ -1536,7 +1621,8 @@
     clearInterval(quizTimer);
     var p = findProblem(ui.quiz.id);
     if (!p) return;
-    var res = recordAnswer(p, idx, timedOut);
+    var elapsed = ui.quiz.startedAt ? (Date.now() - ui.quiz.startedAt) : null;
+    var res = recordAnswer(p, idx, timedOut, elapsed);
     ui.quiz.answered = true;
     ui.quiz.choice = idx;
     ui.quiz.timedOut = !!timedOut;
@@ -1628,7 +1714,20 @@
         '<button class="' + (reportOn ? 'on' : '') + '" data-act="report" data-pid="' + esc(p.id) + '">엉터리 신고 ' + p.reports + '/3</button>' +
         '</div>';
       html += '<p class="small muted" style="margin-top:10px;line-height:1.55">유익함 2개를 받은 문제만 전자책에 실립니다. 신고 3회가 쌓이면 자동 비공개(검토 대기)로 전환되고, 포인트 회수는 운영자 승인 후에 진행됩니다.</p>';
-      html += '<div class="share-row"><button class="share-btn" data-act="share" data-pid="' + esc(p.id) + '">이 문제 공유 · 10초 도전 링크</button></div>';
+
+      /* 10초 챌린지 결과 — 카톡·오픈채팅에 그대로 붙여넣는 문구를 복사한다 */
+      var myMs = correct ? solveMs(p.id) : null;
+      var todayStat = solveStats();
+      html += '<div class="challenge">' +
+        '<div class="ch-top"><span class="ch-k">10초 챌린지</span>' +
+        '<span class="ch-stat">' + verdict + (myMs != null ? ' · ' + fmtSec(myMs) : '') + '</span></div>' +
+        (todayStat.n > 1 ? '<div class="ch-today">' + statsLine() + '</div>' : '') +
+        '<button class="ch-btn" data-act="challenge-copy" data-pid="' + esc(p.id) + '">결과 복사 · 카톡에 붙여넣기</button>' +
+        '<button class="share-btn ch-share" data-act="share" data-pid="' + esc(p.id) + '">공유 시트 열기</button>' +
+        '</div>';
+
+      /* 정답·해설을 다 본 뒤에만 — 로봇·제조현장 방에서 현장 가이드로 이어진다 */
+      if (p.roomId === 'robot' || p.roomId === 'factory') html += guideBanner();
     }
 
     html += '</div>';
@@ -1711,6 +1810,8 @@
     });
 
     html += '<div style="margin-top:30px;text-align:center" class="small muted">— 끝 —</div>';
+    /* 전자책을 끝까지 읽은 사람에게만 현장 가이드로 이어진다 */
+    html += guideBanner();
     html += '</div></div>';
     return html;
   }
@@ -1956,6 +2057,9 @@
       case 'share':
         shareProblem(t.getAttribute('data-pid'));
         break;
+      case 'challenge-copy':
+        copyChallenge(t.getAttribute('data-pid') || '');
+        break;
       case 'demo-on':
         try { location.href = location.pathname + '?demo=1'; } catch (e) { }
         break;
@@ -2170,7 +2274,7 @@
 
     var p = {
       id: 'p-' + Date.now(), roomId: ui.addRoom, question: q, options: opts, answer: ui.correct,
-      explain: ex, author: '이강호', mine: true, createdAt: Date.now(),
+      explain: ex, author: '크로옹', mine: true, createdAt: Date.now(),
       solves: 0, useful: 0, reports: 0, defenses: 0, promo: promo, status: 'open'
     };
     state.problems.unshift(p);
@@ -2410,6 +2514,8 @@
     ui: ui,
     demo: DEMO,
     shareLink: shareLink,
+    challengeText: challengeText,
+    solveStats: solveStats,
     dataStatus: function () { return store ? store.status() : null; },
     sync: function () { return store ? store.sync() : null; },
     reset: function () {

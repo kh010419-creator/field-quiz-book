@@ -4,6 +4,7 @@
 빌드 도구 없이 `index.html`을 열면 바로 실행됩니다. (데이터는 브라우저 `localStorage`에 저장)
 
 **배포 주소**: https://kh010419-creator.github.io/field-quiz-book/ (GitHub Pages, `main` 브랜치 루트)
+**공유 미리보기**: `og-image.png`(1200×630) · `robots.txt` · `sitemap.xml` 포함
 
 ## 실행
 
@@ -32,6 +33,7 @@ cd field-quiz-book && python3 -m http.server 8123
 - 주제: 로봇 시운전·티칭(마스터링·FINE/CNT·툴/유저 좌표·페이로드·충돌 복구), PLC/전기제어(래더 자기유지·a/b접점·스캔타임·4~20mA·NPN/PNP·이더넷), 설비보전·안전(절연저항·접지·LOTO·감전 대응), 제조현장(4M 변화점·초물·5Why·OEE·MTBF/MTTR·관리도·밀폐공간·줄걸이·정전기), 요리·상식
 - 유료 심화 챕터는 **분야당 3문항(총 12문항)** 이 실제로 들어 있다 — 잠금 상태에서는 blur 미리보기만, 24시간권/1시간권/소장판을 열면 Q&A가 펼쳐진다.
 - 품질 규칙: 보기 4개 중복 금지 · 정답이 질문 문장에 노출되지 않을 것 · 해설 30자 이상 · 같은 방 안 유사도 85% 미만 — `test_day4.py`와 `tools/check-seeds.js` 규칙으로 검증
+- 5일 차 점검에서 수치·단위가 모호한 문항 3건을 정리: 전동기 분기회로 차단기 기준(정격의 3배 이하, 50A 초과는 2.75배), 접지저항 3점법 보조극 거리(IEEE 81 기준·62% 지점), 숫돌 날 각도(한쪽 면 기준)
 - `?p=seed-<번호>` 딥링크는 문항 순서에 묶여 있으므로, **새 문제는 항상 배열 끝에 추가**한다(중간 삽입 시 기존 링크·테스트가 밀린다).
 
 ## DB 전환 준비 (4일 차)
@@ -52,6 +54,8 @@ cd field-quiz-book && python3 -m http.server 8123
 - **주간 분야별 랭킹**: 정답왕/방어왕 TOP 3, 1위 배지와 한 줄 홍보, 내 순위 표시(접었다 펴기)
 - **실시간 미해결 TOP 1**: 홈과 각 방 상단에서 가장 오래·많이 막힌 문제로 바로 도전
 - **문제 공유**: 결과 화면에서 `?p=<문제ID>` 딥링크 공유(Web Share → 클립보드 순). 가려진 문제는 본문 없이 링크만
+- **10초 챌린지 결과 복사 (5일 차)**: 결과 화면의 `결과 복사 · 카톡에 붙여넣기` 버튼이 방 이름·정답 여부·풀이 시간·오늘 정답 수·평균 시간·딥링크·해시태그를 한 문구로 만들어 클립보드에 넣는다. 홈의 `오늘 N문제 정답 · 평균 X초` 줄에서도 같은 문구를 복사할 수 있다(그날 한 문제라도 맞혔을 때만). 가려진 문제는 본문을 넣지 않는다
+- **현장 가이드 연계 (5일 차)**: `자동화로봇·PLC`·`제조현장·안전` 방에서 **정답·해설을 본 뒤에만** 현장 가이드 배너(홍보 사이트 무료 보기 + 영문 맛보기 PDF 14쪽)가 붙는다. 풀이 중·10초 타이머 중에는 외부 링크가 하나도 없다(광고 금지 원칙). 전자책 리더 마지막 장에도 같은 배너
 - **내 출제 지분**: 포인트 탭에서 문제별 점수·지분·시즌 합계 확인
 - 테스트용 시뮬레이션: `?demo=1`로 열 때만 노출 — `7일 연속 시뮬레이션`, `방어 알림 테스트(2명)`, `48시간 경과 시뮬레이션`, `운영자 승인 시뮬레이션`, `데모 데이터 초기화`
 
@@ -76,7 +80,9 @@ cd field-quiz-book && python3 -m http.server 8123
 
 ## 파일
 
-- `index.html` — 진입점 (CSS/JS 분리, 클래식 스크립트라 file://에서도 동작). CSP 메타 태그 포함
+- `index.html` — 진입점 (CSS/JS 분리, 클래식 스크립트라 file://에서도 동작). CSP 메타 태그 + OG/Twitter 미리보기 메타
+- `og-image.png` — 카톡·커뮤니티 미리보기 이미지 1200×630 (`capture_og.py`로 다시 만든다)
+- `robots.txt` / `sitemap.xml` — 검색 수집용. 단일 페이지 앱이라 sitemap은 라이브 루트 1건
 - `early.js` — 오류 수집기 (CSP `script-src 'self'` 때문에 인라인 스크립트 분리)
 - `seed-extra.js` — 확충 문제 은행 44문항 (`window.FQB_EXTRA_SEEDS`)
 - `data-adapter.js` — localStorage ↔ 서버(DB) 교체용 저장소 어댑터
@@ -88,15 +94,15 @@ cd field-quiz-book && python3 -m http.server 8123
 - `test_day2.py` — 2일 차 기능 검증 42항목 (3회 묶음·신고 검토 대기)
 - `test_day3.py` — 3일 차 기능 검증 51항목 (보호권·공유·업그레이드·데모 격리·변조 방어)
 - `test_day4.py` — 4일 차 기능 검증 52항목 (문제 확충·품질 규칙·DB 어댑터·schema.sql·신고 사유 UI·심화 챕터)
-- `test_live.py` — 배포본(GitHub Pages) 검증
-- `capture.py` / `capture_revenue.py` / `capture_day2.py` / `capture_day3.py` / `capture_day4.py` — 미리보기 스크린샷 생성
+- `test_day5.py` — 5일 차 기능 검증 52항목 (챌린지 복사·가이드 배너·OG/robots/sitemap)
+- `capture.py` / `capture_revenue.py` / `capture_day2.py` / `capture_day3.py` / `capture_day4.py` / `capture_og.py` — 미리보기 스크린샷·OG 이미지 생성
 - `tools/check-seeds.js` — 문제 은행 구조·품질 검사 (node가 있는 환경에서 `node tools/check-seeds.js`) · `tools/probe.py` — 브라우저에서 문항 수·품질·어댑터 상태 덤프 (`python3 tools/probe.py`)
 - `fetch_deps.py` — (환경 준비용) 헤드리스 크로미움 실행에 필요한 시스템 라이브러리 로컬 설치
 
 ```bash
 # 검증 (서버가 8123에 떠 있는 상태). 시뮬레이션 버튼은 ?demo=1 에서만 보인다
 LD_LIBRARY_PATH=/workspace/.local/chromedeps python3 test_ui.py
-LD_LIBRARY_PATH=/workspace/.local/chromedeps python3 test_day4.py
+LD_LIBRARY_PATH=/workspace/.local/chromedeps python3 test_day5.py
 ```
 
 ## 샘플 데이터 안내

@@ -29,7 +29,7 @@ create extension if not exists pgcrypto;
 -- -----------------------------------------------------------------------------
 create table if not exists public.profiles (
   id            uuid primary key references auth.users (id) on delete cascade,
-  nickname      text not null default '익명',            -- 랭킹에 보이는 이름 (앱: author / '이강호')
+  nickname      text not null default '익명',            -- 랭킹에 보이는 이름 (앱: author / '크로옹')
   my_promo      text not null default '',               -- 한 줄 홍보 (가게명·지역·채널, 링크·전화 금지)
   points_balance integer not null default 0,            -- 비정규화 캐시. 정본은 ledger_entries 합계
   streak_days   integer not null default 0,
