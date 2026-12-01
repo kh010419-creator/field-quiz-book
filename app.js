@@ -2371,6 +2371,13 @@
   }
   handleDeepLink();
 
+  /* 서버(api) 모드면 시작할 때 서버 스냅숏을 당겨온다. 실패하면 로컬 캐시로 그대로 동작한다. */
+  if (store && store.mode === 'api') {
+    store.sync().then(function (res) {
+      if (res && res.ok && res.state) { state = res.state; save(); render(); }
+    });
+  }
+
   /* 테스트·디버그용 (화면에는 영향 없음) */
   window.__app = {
     state: function () { return state; },
