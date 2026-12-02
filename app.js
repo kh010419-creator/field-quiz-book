@@ -971,6 +971,19 @@
       }).join('') + '</span>' +
       '</button>';
 
+    html += '<section class="sec" id="roomsSec"><div class="sec-head"><h2>분야별 방</h2><span class="more" id="roomCount">' + roomCountText() + '</span></div>' +
+      '<div class="room-filter">' +
+      '<div class="catbar" role="tablist" aria-label="분야 카테고리">' +
+      CATS.map(function (c) {
+        return '<button class="catchip' + ((ui.roomCat || 'all') === c.id ? ' on' : '') + '" role="tab" aria-selected="' + ((ui.roomCat || 'all') === c.id ? 'true' : 'false') + '" data-act="room-cat" data-cat="' + c.id + '">' + esc(c.label) + '</button>';
+      }).join('') +
+      '</div>' +
+      '<div class="searchbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>' +
+      '<input id="roomSearch" type="search" inputmode="search" autocomplete="off" enterkeyhint="search" placeholder="분야 검색 · 예: 전기, 지게차, 세무" value="' + esc(ui.roomQuery || '') + '" aria-label="분야 검색">' +
+      '<button class="sx" data-act="room-search-clear" aria-label="검색어 지우기"' + (ui.roomQuery ? '' : ' hidden') + '>✕</button></div>' +
+      '</div>' +
+      '<div id="roomListArea">' + roomListHtml() + '</div></section>';
+
     /* 이달의 현장 고수 — 수익·지분 대신 명예와 홍보 기록으로 출제 동기를 만든다 */
     var masters = monthMasters(5);
     if (masters.length) {
@@ -987,19 +1000,6 @@
       });
       html += '</div><div class="small muted" style="margin-top:8px;line-height:1.5">유익함을 받아 책에 실린 문항과 방어 기록으로 매기는 명예 랭킹입니다.</div></section>';
     }
-
-    html += '<section class="sec" id="roomsSec"><div class="sec-head"><h2>분야별 방</h2><span class="more" id="roomCount">' + roomCountText() + '</span></div>' +
-      '<div class="room-filter">' +
-      '<div class="catbar" role="tablist" aria-label="분야 카테고리">' +
-      CATS.map(function (c) {
-        return '<button class="catchip' + ((ui.roomCat || 'all') === c.id ? ' on' : '') + '" role="tab" aria-selected="' + ((ui.roomCat || 'all') === c.id ? 'true' : 'false') + '" data-act="room-cat" data-cat="' + c.id + '">' + esc(c.label) + '</button>';
-      }).join('') +
-      '</div>' +
-      '<div class="searchbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>' +
-      '<input id="roomSearch" type="search" inputmode="search" autocomplete="off" enterkeyhint="search" placeholder="분야 검색 · 예: 전기, 지게차, 세무" value="' + esc(ui.roomQuery || '') + '" aria-label="분야 검색">' +
-      '<button class="sx" data-act="room-search-clear" aria-label="검색어 지우기"' + (ui.roomQuery ? '' : ' hidden') + '>✕</button></div>' +
-      '</div>' +
-      '<div id="roomListArea">' + roomListHtml() + '</div></section>';
 
     html += '<section class="sec"><div class="sec-head"><h2>분야별 주간 랭킹</h2><span class="more">정답왕 1위</span></div>' +
       '<div class="card rankmini">';
