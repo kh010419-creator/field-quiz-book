@@ -21,6 +21,11 @@
   var FREEZE_EVERY = 4;    /* 연속 출석 4일마다 보호권 1장 */
   var FREEZE_MAX = 2;      /* 보유 가능한 보호권 최대 2장 */
   var DAY_MIN_MS = 20 * 36e5;  /* 하루 출석 인정 최소 실제 경과시간 (기기 시계 되돌림 차단) */
+  var REVIEW_DAILY = 3;    /* 오답 복습 완료 적립 하루 상한 */
+  var REVIEW_POINT = 1;    /* 복습 완료 1문제당 적립 */
+  var REVIEW_MAX = 40;     /* 복습 목록 최대 보관 수 */
+  var VBADGE_MIN = 3;      /* '검증 출제자' 배지: 유익함 검증을 통과한 문제 3개 이상 */
+  var PASS_WARN_MS = 3 * HOUR;  /* 열람권 만료 임박 안내 (3시간 이내) */
   /* 데모 시뮬레이션 버튼은 ?demo=1 에서만 노출 — 실사용 화면에서 포인트 파밍에 쓰이지 않게 */
   var DEMO = (function () { try { return /[?&]demo=1(&|$)/.test(location.search); } catch (e) { return false; } })();
 
@@ -261,12 +266,18 @@
   }
   function txt(v, max) { return clean(v).slice(0, max || 200); }
   /* 중복·유사 문제 검사용 정규화 (공백·문장부호 무시) */
+  /* 사용자 문자열을 키로 쓰는 조회는 프로토타입 키(__proto__·constructor·toString)와
+     부딪히지 않도록 null 프로토타입 객체에 담는다. 일반 객체에 담으면
+     author가 '__proto__'인 문제 하나로 Object.prototype이 오염되거나,
+     보기 텍스트가 'constructor'일 때 중복으로 잘못 반려된다. */
+  function dict() { return Object.create(null); }
+  function has(o, k) { return !!o && Object.prototype.hasOwnProperty.call(o, k); }
   function normKey(s) {
     return String(s == null ? '' : s).toLowerCase()
       .replace(/[\s.,·、。!?~'"()\[\]{}<>\/\\:;\-_+*=]/g, '');
   }
   function shingles(s) {
-    var out = {}, i;
+    var out = dict(), i;
     for (i = 0; i < s.length - 1; i++) out[s.substr(i, 2)] = 1;
     return Object.keys(out);
   }
@@ -274,9 +285,9 @@
   function similarity(a, b) {
     var A = shingles(normKey(a)), B = shingles(normKey(b));
     if (!A.length || !B.length) return 0;
-    var set = {}, hit = 0, i;
+    var set = dict(), hit = 0, i;
     for (i = 0; i < A.length; i++) set[A[i]] = 1;
-    for (i = 0; i < B.length; i++) if (set[B[i]]) hit++;
+    for (i = 0; i < B.length; i++) if (has(set, B[i])) hit++;
     return 2 * hit / (A.length + B.length);
   }
   function opMargin(price) {
@@ -373,11 +384,13 @@
 
     return {
       v: 2, points: points, ledger: ledger, problems: problems,
-      solved: {}, picks: {}, usefulByMe: {}, reportsByMe: {},
-      created: {}, paid: {}, rankings: rankings, myPromo: '',
+      /* 문제 id·방 id를 키로 쓰는 맵은 처음부터 null 프로토타입으로 만든다.
+         ('__proto__' 같은 id가 Object.prototype을 건드리지 못하게) */
+      solved: dict(), picks: dict(), usefulByMe: dict(), reportsByMe: dict(), tried: dict(), wrong: dict(),
+      created: dict(), paid: dict(), rankings: rankings, myPromo: '',
       attend: { last: ystKey, days: 4, passes: 0, freezes: 1, lastTs: now - 24 * HOUR },
-      passes24: {}, shortPass: {}, shortUses: 0, passSpend: 0,
-      usefulDay: { d: todayKey(), n: 0 }, lastSeenTs: now,
+      passes24: dict(), shortPass: dict(), shortUses: 0, passSpend: 0,
+      usefulDay: { d: todayKey(), n: 0 }, reviewDay: { d: todayKey(), n: 0 }, lastSeenTs: now,
       reveals: {},
       notices: mySeed ? [{
         id: 'n-seed', ts: now - 55 * 60000, amount: 2, pid: mySeed.id, read: false,
@@ -393,6 +406,7 @@
     if (!s || typeof s !== 'object') return null;
     if (!Array.isArray(s.problems) || !s.problems.length) return null;
     var now = Date.now();
+    var usedIds = dict();
 
     s.points = Math.round(num(s.points, 0, 0, 1e9));
     s.shortUses = Math.floor(num(s.shortUses, 0, 0, 99));
@@ -404,8 +418,14 @@
       .slice(0, 500).map(function (p, i) {
         var opts = Array.isArray(p.options) ? p.options.slice(0, 4) : [];
         while (opts.length < 4) opts.push('');
+        /* id는 앱이 만드는 값(seed-N, p-<시각>)만 허용한다. localStorage에 넣은
+           '__proto__' 같은 id가 상태 맵 조회를 오염시키지 못하게 문자 집합을 좁힌다. */
+        var pid = String(p.id == null ? '' : p.id).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
+        if (!pid) pid = 'p-fix-' + i;
+        if (has(usedIds, pid)) pid = pid + '-' + i;
+        usedIds[pid] = 1;
         return {
-          id: txt(p.id, 40) || ('p-fix-' + i),
+          id: pid,
           roomId: roomOf(txt(p.roomId, 20)).id,
           question: txt(p.question, 200),
           options: opts.map(function (o) { return txt(o, 120); }),
@@ -430,18 +450,28 @@
     if (!s.problems.length) return null;
 
     function boolMap(o) {
-      var r = {};
+      var r = dict();
       if (o && typeof o === 'object') for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) r[txt(k, 40)] = !!o[k];
       return r;
     }
     function numMap(o, min, max) {
-      var r = {};
+      var r = dict();
       if (o && typeof o === 'object') for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) r[txt(k, 40)] = Math.round(num(o[k], 0, min, max));
       return r;
     }
     s.solved = boolMap(s.solved);
     s.usefulByMe = boolMap(s.usefulByMe);
     s.reportsByMe = boolMap(s.reportsByMe);
+    /* 도전 이력(tried)이 없던 저장값은 '푼 문제'를 도전한 것으로 채운다.
+       solved를 지우고 다시 풀어 포인트를 다시 받는 되풀이를 막는 두 번째 겹이다. */
+    s.tried = boolMap(s.tried);
+    for (var trk in s.solved) if (has(s.solved, trk)) s.tried[trk] = true;
+    /* 오답 복습 목록 — 지금 존재하는 문제만 남기고 최근 40개까지만 */
+    s.wrong = boolMap(s.wrong);
+    var present = dict();
+    s.problems.forEach(function (p) { present[p.id] = 1; });
+    Object.keys(s.wrong).forEach(function (k) { if (!has(present, k)) delete s.wrong[k]; });
+    Object.keys(s.wrong).slice(REVIEW_MAX).forEach(function (k) { delete s.wrong[k]; });
     /* 신고 사유 기록 — 운영자 검토 화면과 reports 테이블로 넘길 값 */
     s.reportLog = (Array.isArray(s.reportLog) ? s.reportLog : []).filter(function (r) { return r && typeof r === 'object'; })
       .slice(-60).map(function (r) {
@@ -471,6 +501,10 @@
     s.usefulDay = s.usefulDay && typeof s.usefulDay === 'object' ? s.usefulDay : {};
     s.usefulDay.d = txt(s.usefulDay.d, 10);
     s.usefulDay.n = Math.floor(num(s.usefulDay.n, 0, 0, USEFUL_DAILY));
+
+    s.reviewDay = s.reviewDay && typeof s.reviewDay === 'object' ? s.reviewDay : {};
+    s.reviewDay.d = txt(s.reviewDay.d, 10);
+    s.reviewDay.n = Math.floor(num(s.reviewDay.n, 0, 0, REVIEW_DAILY));
 
     s.ledger = (Array.isArray(s.ledger) ? s.ledger : []).filter(function (e) { return e && typeof e === 'object'; })
       .slice(-500).map(function (e, i) {
@@ -559,6 +593,22 @@
     return isVerified(p) && !roomOf(p.roomId).free;
   }
 
+  /* 검증 출제자 — 유익함 검증을 통과해 책에 실린 문제가 3개 이상인 사람.
+     (Kahoot!의 '검증 크리에이터' 배지처럼, 실력 있는 출제자가 눈에 띄게 한다) */
+  function verifiedCount(authorKey) {
+    var n = 0;
+    state.problems.forEach(function (p) {
+      if (!isBookProblem(p)) return;
+      if ((p.mine ? 'me' : p.author) === authorKey) n++;
+    });
+    return n;
+  }
+  function vBadge(authorKey) {
+    return verifiedCount(authorKey) >= VBADGE_MIN
+      ? '<span class="vbadge" title="유익함 검증을 통과한 문제 ' + VBADGE_MIN + '개 이상">✓ 검증 출제자</span>'
+      : '';
+  }
+
   /* ---------- 연속 출석 ---------- */
   var freezeUsedToday = false;
   function ensureAttendance() {
@@ -612,8 +662,22 @@
 
   function fmtLeft(ms) {
     var m = Math.max(0, Math.ceil(ms / 60000));
-    if (m >= 60) return Math.floor(m / 60) + '시간 ' + (m % 60) + '분';
+    if (m >= 60) return Math.floor(m / 60) + '시간' + (m % 60 ? ' ' + (m % 60) + '분' : '');
     return m + '분';
+  }
+
+  /* 3시간 안에 끝나는 열람권 (홈 만료 임박 안내용) */
+  function expiringPass() {
+    var now = Date.now(), best = null;
+    ['passes24', 'shortPass'].forEach(function (k) {
+      var m = state[k] || {};
+      Object.keys(m).forEach(function (rid) {
+        var until = m[rid];
+        if (!(until > now) || until - now > PASS_WARN_MS) return;
+        if (!best || until < best.until) best = { roomId: rid, until: until, left: until - now, kind: k };
+      });
+    });
+    return best;
   }
 
   /* ---------- 알림 ---------- */
@@ -837,7 +901,7 @@
       : '';
     return '<li class="rk' + (r.me ? ' me' : '') + ' rk-' + r.rank + '">' +
       '<span class="rn">' + r.rank + '</span>' +
-      '<span class="rb"><b>' + esc(r.name) + badge + '</b>' +
+      '<span class="rb"><b>' + esc(r.name) + badge + vBadge(r.me ? 'me' : r.name) + '</b>' +
       (r.promo ? '<span class="promo">' + esc(r.promo) + '</span>' : '') + '</span>' +
       '<span class="rs">' + value + unit + '<em>' + other + '</em></span></li>';
   }
@@ -889,10 +953,35 @@
         '</button>';
     }
 
+    /* 열람권 만료 임박 — 가장 전환 의도가 높은 순간이므로 첫 화면 위쪽에 둔다 */
+    var ep = expiringPass();
+    if (ep) {
+      html += '<button class="passwarn" data-act="tab" data-tab="ebook">' +
+        '<span class="pw-i">⏳</span>' +
+        '<span class="pw-t"><b>' + esc(roomOf(ep.roomId).name) + ' 심화 열람이 ' + fmtLeft(ep.left) + ' 뒤 잠깁니다</b>' +
+        '<span>지금 소장하면 계속 볼 수 있어요 · ' +
+        (state.passSpend > 0 ? '차액 ' : '') + fmtNum(upgradePrice()) + '원</span></span>' +
+        '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg>' +
+        '</button>';
+    }
+
     var top = topUnsolved(null);
     if (top) {
       html += '<section class="sec"><div class="sec-head"><h2>아무도 못 푼 문제</h2><span class="more">가장 오래 남은 1문제</span></div>' +
         topBanner(top) + '</section>';
+    }
+
+    /* 오답 복습 — 한 번 틀린 문제를 다시 풀어 보는 자리 (맞히면 목록에서 빠짐) */
+    var wrongs = wrongList();
+    if (wrongs.length) {
+      var wnext = wrongs.slice().sort(function (a, b) { return b.createdAt - a.createdAt; })[0];
+      html += '<button class="reviewrow" data-act="review" data-pid="' + esc(wnext.id) + '">' +
+        '<span class="fl">🔁</span>' +
+        '<span class="sb"><b>틀린 문제 ' + wrongs.length + '개 다시 풀기</b>' +
+        '<span>맞히면 복습 목록에서 빠지고 +' + REVIEW_POINT + 'P · 하루 ' + REVIEW_DAILY + '문제까지</span></span>' +
+        '<span class="cnt">' + wrongs.length + '</span>' +
+        '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg>' +
+        '</button>';
     }
 
     var a = state.attend || { days: 0, passes: 0 };
@@ -1255,11 +1344,11 @@
       if (!changed) break;
     }
 
-    var map = {};
+    var map = dict();
     items.forEach(function (x, i) {
       var p = x.p;
       var key = p.mine ? 'me' : p.author;
-      var o = map[key] || (map[key] = { key: key, name: p.mine ? '나' : p.author, score: 0, count: 0 });
+      var o = has(map, key) ? map[key] : (map[key] = { key: key, name: p.mine ? '나' : p.author, score: 0, count: 0 });
       o.score += vals[i];
       o.count += 1;
     });
@@ -1407,6 +1496,8 @@
       '<li>신고는 <b>직접 도전한 문제</b>만 가능하고, 내가 낸 문제는 신고할 수 없습니다. 사유(틀린 정답·스팸·욕설·기타)를 골라 접수합니다.</li>' +
       '<li>내가 낸 문제는 직접 풀어도 포인트·방어 적립이 없습니다.</li>' +
       '<li>유익함은 <b>직접 푼 문제</b>에만, 하루 ' + USEFUL_DAILY + '개까지 줄 수 있습니다.</li>' +
+      '<li>틀린 문제는 홈의 <b>틀린 문제 다시 풀기</b>에서 다시 풀 수 있습니다. 맞히면 복습 목록에서 빠지고 하루 ' + REVIEW_DAILY + '문제까지 1P가 적립됩니다.</li>' +
+      '<li>책에 실린 문제가 ' + VBADGE_MIN + '개 이상인 출제자에게는 랭킹·전자책에 <b>검증 출제자</b> 배지가 붙습니다.</li>' +
       '<li>연속 ' + FREEZE_EVERY + '일마다 출석 보호권 1장(최대 ' + FREEZE_MAX + '장). 하루 빼먹어도 보호권이 있으면 연속이 이어집니다.</li>' +
       '<li>출석·출제 한도는 기기 시계를 돌려도 늘어나지 않습니다(경과 20시간 미만은 새 날로 세지 않음).</li>' +
       '<li>최소 출금 ' + fmtNum(MIN_WITHDRAW) + 'P, 계좌이체 수수료를 고려한 단위입니다.</li>' +
@@ -1589,11 +1680,12 @@
     startQuizTimer();
   }
 
-  function recordAnswer(p, idx, timedOut, ms) {
+  function recordAnswer(p, idx, timedOut, ms, review) {
     var correct = !timedOut && idx === p.answer;
     /* 내가 낸 문제는 직접 풀어도 포인트·방어 적립 없음 (자기 적립 어뷰징 차단) */
     if (p.mine) {
       state.solved[p.id] = true;
+      state.tried[p.id] = true;
       state.picks[p.id] = idx;
       if (state.reveals) delete state.reveals[p.id];
       return { correct: correct, gain: 0, self: true };
@@ -1601,8 +1693,34 @@
     state.solved[p.id] = true;
     state.picks[p.id] = idx;
     if (state.reveals) delete state.reveals[p.id];
+
+    /* 복습 모드 — 이미 한 번 본 문제를 다시 푸는 것.
+       문제의 풀이 수·방어 수는 건드리지 않고, 맞히면 복습 목록에서 빠지며
+       하루 3문제까지 1P를 준다(같은 문제는 한 번만). */
+    if (review) {
+      if (!correct) return { correct: false, gain: 0, review: true };
+      if (!has(state.wrong, p.id)) return { correct: true, gain: 0, review: true, done: true };
+      delete state.wrong[p.id];
+      var rt = todayKey();
+      if (!state.reviewDay || state.reviewDay.d !== rt) state.reviewDay = { d: rt, n: 0 };
+      var rgain = 0;
+      if (state.reviewDay.n < REVIEW_DAILY) {
+        state.reviewDay.n += 1;
+        rgain = REVIEW_POINT;
+        state.points += rgain;
+        addLedger('복습 완료 · ' + roomOf(p.roomId).name, rgain, 'review', { problemId: p.id, roomId: p.roomId });
+      }
+      return { correct: true, gain: rgain, review: true, done: true };
+    }
+
+    /* 적립은 문제당 한 번. solved 같은 표시를 지우고 다시 풀어도
+       tried(도전 이력)와 적립 내역(ledger)이 남아 있어 다시 적립되지 않는다. */
+    var first = !has(state.tried, p.id);
+    state.tried[p.id] = true;
     var gain = roomOf(p.roomId).free ? 1 : 5;
     if (correct) {
+      delete state.wrong[p.id];
+      if (!first || hasSolveRecord(p.id)) { gain = 0; return { correct: true, gain: 0, repeat: true }; }
       p.solves = (p.solves || 0) + 1;
       state.points += gain;
       addLedger('정답 적립 · ' + roomOf(p.roomId).name, gain, 'solve', {
@@ -1610,13 +1728,37 @@
         ms: (ms == null || !isFinite(ms)) ? undefined : Math.round(Math.max(0, Math.min(BLIND_MS, ms)))
       });
     } else {
-      p.defenses = (p.defenses || 0) + 1;
-      if (p.mine) {
-        state.points += 1;
-        addLedger('방어 보너스 · 도전자 ' + (timedOut ? '시간 초과' : '오답'), 1, 'defense', { problemId: p.id, roomId: p.roomId });
-      }
+      if (first) p.defenses = (p.defenses || 0) + 1;
+      state.wrong[p.id] = true;
     }
     return { correct: correct, gain: gain };
+  }
+
+  /* 이 문제로 이미 적립된 정답 기록이 있는가 (적립 내역 기준) */
+  function hasSolveRecord(pid) {
+    return state.ledger.some(function (e) {
+      return e.problemId === pid && e.kind === 'solve' && e.status !== 'rejected';
+    });
+  }
+
+  /* ---------- 오답 복습 ---------- */
+  function wrongList() {
+    return state.problems.filter(function (p) {
+      return has(state.wrong, p.id) && !isHidden(p) && !p.mine && !roomOf(p.roomId).free;
+    });
+  }
+  function openReview(pid) {
+    var p = findProblem(pid);
+    if (!p || !has(state.wrong, p.id) || isHidden(p)) return;
+    clearInterval(quizTimer);
+    ui.quiz = { id: pid, answered: false, blind: false, choice: null, timedOut: false, review: true, gain: 0 };
+    renderOverlay();
+    startQuizTimer();
+  }
+  function nextReview(excludeId) {
+    var list = wrongList().filter(function (p) { return p.id !== excludeId; });
+    list.sort(function (a, b) { return b.createdAt - a.createdAt; });
+    return list[0] || null;
   }
 
   function answerQuiz(idx, timedOut) {
@@ -1625,13 +1767,21 @@
     var p = findProblem(ui.quiz.id);
     if (!p) return;
     var elapsed = ui.quiz.startedAt ? (Date.now() - ui.quiz.startedAt) : null;
-    var res = recordAnswer(p, idx, timedOut, elapsed);
+    var res = recordAnswer(p, idx, timedOut, elapsed, !!ui.quiz.review);
     ui.quiz.answered = true;
     ui.quiz.choice = idx;
     ui.quiz.timedOut = !!timedOut;
+    ui.quiz.gain = res.gain || 0;
+    ui.quiz.reviewDone = !!res.done;
     save();
     render();
     if (res.self) toast(res.correct ? '정답입니다. 내가 낸 문제는 직접 풀어도 적립되지 않아요.' : '내가 낸 문제는 직접 풀어도 적립되지 않아요.');
+    else if (res.review) {
+      if (res.correct) toast(res.gain ? '복습 완료 · +' + res.gain + 'P' : '복습 완료. 이 문제는 복습 목록에서 빠졌어요.');
+      else if (timedOut) toast('시간 초과! 해설을 보고 다시 도전해 보세요.');
+      else toast('아직이에요. 해설을 보고 다시 도전해 보세요.');
+    }
+    else if (res.repeat) toast('이 문제는 이미 적립된 문제예요.');
     else if (res.correct) toast('정답이에요. +' + res.gain + 'P 적립됐습니다.');
     else if (timedOut) toast('시간 초과! 해설을 확인해 보세요.');
     else toast('아쉬워요. 해설을 확인해 보세요.');
@@ -1647,7 +1797,7 @@
 
     var html = '<div class="quiz">';
     html += '<div class="quiz-top"><span class="roomtag">' + r.emoji + ' ' + esc(r.name) +
-      (r.free ? ' · 무료 방' : '') + '</span><span class="spacer"></span>' +
+      (r.free ? ' · 무료 방' : '') + (q.review ? ' · 복습' : '') + '</span><span class="spacer"></span>' +
       '<button class="icon-btn" data-act="quiz-close" aria-label="닫기">' +
       '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>';
 
@@ -1669,11 +1819,14 @@
         '<div>이미 열어본 문제는 남은 시간만 주어집니다.</div>' +
         '</div>';
     } else if (!answered) {
+      if (q.review) {
+        html += '<div class="review-note">🔁 <b>복습</b> · 이미 본 문제예요. 맞히면 복습 목록에서 빠지고 <b>+' + REVIEW_POINT + 'P</b>(하루 ' + REVIEW_DAILY + '문제까지)를 받습니다.</div>';
+      }
       html += '<div class="timer-wrap"><div class="timer" id="timerWrap">' +
         '<svg width="54" height="54" viewBox="0 0 54 54"><circle cx="27" cy="27" r="23" fill="none" stroke="#eef0f4" stroke-width="4"/>' +
         '<circle id="timerRing" cx="27" cy="27" r="23" fill="none" stroke="#2b59ff" stroke-width="4" stroke-linecap="round" stroke-dasharray="144.5" stroke-dashoffset="0"/></svg>' +
         '<div class="num" id="timerNum">10</div></div>' +
-        '<div class="timer-label">10초 안에 답을 골라야 적립됩니다.<br>검색할 시간은 없어요.</div></div>';
+        '<div class="timer-label">' + (q.review ? '10초 안에 다시 고르면 복습 완료.<br>해설은 이미 본 그대로예요.' : '10초 안에 답을 골라야 적립됩니다.<br>검색할 시간은 없어요.') + '</div></div>';
 
       html += '<h1 class="q-big">' + esc(p.question) + '</h1>';
       html += '<div class="qmeta"><span>출제 ' + (p.mine ? '내가 낸 문제' : esc(p.author)) + '</span><span>유익함 ' + p.useful + '</span><span>푼 사람 ' + p.solves + '</span></div>';
@@ -1685,16 +1838,26 @@
       });
       html += '</div>';
       var rate = r.free ? 1 : 5;
-      html += '<div class="quiz-note">' +
-        '<div>정답 <b>+' + rate + 'P</b> · 오답과 시간 초과는 해설만 열립니다</div>' +
-        (p.solves === 0
-          ? '<div>아직 아무도 못 푼 문제 · <b>' + fmtHMS(p.createdAt + REVEAL_MS - Date.now()) + '</b> 뒤 정답 자동 공개</div>'
-          : '<div>지금까지 ' + p.solves + '명이 도전했고, 유익함 ' + p.useful + '개를 받았습니다</div>') +
-        '</div>';
+      html += q.review
+        ? '<div class="quiz-note"><div>복습 · 정답을 맞히면 <b>+' + REVIEW_POINT + 'P</b>, 틀리면 해설만 열립니다</div>' +
+          '<div>이미 ' + p.solves + '명이 맞힌 문제입니다 · 유익함 ' + p.useful + '개</div></div>'
+        : '<div class="quiz-note">' +
+          '<div>정답 <b>+' + rate + 'P</b> · 오답과 시간 초과는 해설만 열립니다</div>' +
+          (p.solves === 0
+            ? '<div>아직 아무도 못 푼 문제 · <b>' + fmtHMS(p.createdAt + REVEAL_MS - Date.now()) + '</b> 뒤 정답 자동 공개</div>'
+            : '<div>지금까지 ' + p.solves + '명이 도전했고, 유익함 ' + p.useful + '개를 받았습니다</div>') +
+          '</div>';
     } else {
       var verdict = correct ? '정답입니다' : (q.timedOut ? '시간 초과' : '오답입니다');
+      if (q.review) verdict = correct ? '복습 완료' : '아직이에요';
+      var shownGain = q.review ? (q.gain || 0) : (correct ? (r.free ? 1 : 5) : 0);
       html += '<div class="result-head"><span class="verdict ' + (correct ? 'ok' : 'no') + '">' + verdict + '</span>' +
-        (correct ? '<span class="gain">+' + (r.free ? 1 : 5) + 'P</span>' : '') + '</div>';
+        (shownGain > 0 ? '<span class="gain">+' + shownGain + 'P</span>' : '') + '</div>';
+      if (q.review) {
+        html += '<div class="review-res">' + (correct
+          ? '이 문제는 복습 목록에서 빠졌습니다.' + (q.gain ? ' +' + q.gain + 'P 적립.' : '')
+          : '아직 복습 목록에 남아 있어요. 해설을 보고 다시 도전해 보세요.') + '</div>';
+      }
       html += '<h1 class="q-big" style="margin-top:10px">' + esc(p.question) + '</h1>';
       html += '<div class="opts">';
       p.options.forEach(function (o, i) {
@@ -1740,10 +1903,22 @@
       html += '<button class="btn sec" data-act="quiz-close">나가기</button>' +
         '<button class="btn" data-act="reveal-challenge">도전하기 · 10초 시작</button>';
     } else if (answered) {
-      var next = nextUnsolved(p.roomId, p.id);
-      html += '<button class="btn sec" data-act="quiz-close">닫기</button>';
-      if (next) html += '<button class="btn" data-act="quiz" data-pid="' + esc(next.id) + '">다음 문제</button>';
-      else html += '<button class="btn" data-act="go-add">나도 출제하기</button>';
+      if (q.review) {
+        var nextRev = nextReview(p.id);
+        html += '<button class="btn sec" data-act="quiz-close">닫기</button>';
+        if (!correct) {
+          html += '<button class="btn" data-act="review" data-pid="' + esc(p.id) + '">다시 도전</button>';
+        } else if (nextRev) {
+          html += '<button class="btn" data-act="review" data-pid="' + esc(nextRev.id) + '">다음 복습 문제</button>';
+        } else {
+          html += '<button class="btn" data-act="review-end">복습 끝 · 전자책 보기</button>';
+        }
+      } else {
+        var next = nextUnsolved(p.roomId, p.id);
+        html += '<button class="btn sec" data-act="quiz-close">닫기</button>';
+        if (next) html += '<button class="btn" data-act="quiz" data-pid="' + esc(next.id) + '">다음 문제</button>';
+        else html += '<button class="btn" data-act="go-add">나도 출제하기</button>';
+      }
     } else {
       html += '<button class="btn sec" data-act="quiz-close" style="flex:0 0 auto;padding-left:22px;padding-right:22px">나가기</button>' +
         '<button class="btn" data-act="skip" disabled id="skipBtn">답을 고르면 적립</button>';
@@ -1765,7 +1940,7 @@
     return '<div class="qa"><div class="q"><span class="qn">Q' + (n + 1) + '</span><span>' + esc(p.question) + '</span></div>' +
       '<div class="a">' + esc(p.options[p.answer]) + '</div>' +
       '<p class="ex">' + esc(p.explain) + '</p>' +
-      '<div class="by">' + (p.mine ? '내가 낸 문제' : esc(p.author)) + (p.promo ? ' · ' + esc(p.promo) : '') +
+      '<div class="by">' + (p.mine ? '내가 낸 문제' : esc(p.author)) + vBadge(p.mine ? 'me' : p.author) + (p.promo ? ' · ' + esc(p.promo) : '') +
       ' · 유익함 ' + p.useful + '</div></div>';
   }
 
@@ -1998,6 +2173,8 @@
   function handleDeepLink() {
     var pid = '';
     try { pid = new URLSearchParams(location.search).get('p') || ''; } catch (e) { pid = ''; }
+    /* 앱이 만드는 id 문자만 받는다 (길이·문자 집합 제한) */
+    pid = String(pid).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
     if (!pid) return false;
     var p = findProblem(pid);
     if (!p) { toast('공유된 문제를 찾을 수 없어요. 데모 데이터가 초기화됐을 수 있어요.'); return false; }
@@ -2042,6 +2219,17 @@
         break;
       case 'quiz':
         openQuiz(t.getAttribute('data-pid'));
+        break;
+      case 'review':
+        openReview(t.getAttribute('data-pid'));
+        break;
+      case 'review-end':
+        clearInterval(quizTimer);
+        ui.quiz = null;
+        ui.tab = 'ebook';
+        ui.roomId = null;
+        $('#screen').scrollTop = 0;
+        render();
         break;
       case 'reveal-challenge':
         revealChallenge();
@@ -2248,9 +2436,9 @@
     if (ex.length < 10) return fail('실전 해설을 10자 이상 적어 주세요. 해설이 없으면 반려됩니다.', exEl);
 
     /* 보기 4개가 서로 달라야 한다 — '보기 4개가 다 같은 문제'는 퀴즈앱 최다 불만 */
-    var optKeys = opts.map(normKey), optSeen = {}, dupIdx = -1;
+    var optKeys = opts.map(normKey), optSeen = dict(), dupIdx = -1;
     for (var oi = 0; oi < optKeys.length; oi++) {
-      if (optSeen[optKeys[oi]] != null) { dupIdx = oi; break; }
+      if (has(optSeen, optKeys[oi])) { dupIdx = oi; break; }
       optSeen[optKeys[oi]] = oi;
     }
     if (dupIdx >= 0) return fail('보기가 서로 겹칩니다. 보기 4개를 다르게 적어 주세요.', document.getElementById('opt-' + dupIdx));
@@ -2519,6 +2707,8 @@
     shareLink: shareLink,
     challengeText: challengeText,
     solveStats: solveStats,
+    wrong: function () { return wrongList().map(function (p) { return p.id; }); },
+    verifiedCount: verifiedCount,
     dataStatus: function () { return store ? store.status() : null; },
     sync: function () { return store ? store.sync() : null; },
     reset: function () {
