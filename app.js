@@ -2828,7 +2828,10 @@
       });
     } catch (e) { cloud = null; return null; }
     cloud.pullCatalog(500).then(function (cat) {
-      if (cat && cat.ok) mergeCloud(cat);
+      if (cat && cat.ok) {
+        cloud.lastCatalog = { rooms: (cat.rooms || []).length, questions: (cat.questions || []).length, at: Date.now() };
+        mergeCloud(cat);
+      }
     });
     return cloud;
   }
@@ -2854,7 +2857,8 @@
       return {
         ready: !!cloud, signedIn: !!(cloud && cloud.isSignedIn && cloud.isSignedIn()),
         lastError: cloud ? cloud.lastError : '', rooms: ROOMS.length,
-        info: state.cloud || null
+        info: state.cloud || null,
+        catalog: cloud && cloud.lastCatalog ? cloud.lastCatalog : null
       };
     },
     cloudSignIn: function (email, password) {
