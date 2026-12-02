@@ -1357,7 +1357,7 @@
     html += '</div></div></section>';
 
     /* 규칙은 핵심만 — 자세한 설명은 첫 방문 튜토리얼로 옮겼다 */
-    html += '<section class="sec"><div class="sec-head"><h2>규칙</h2><span class="more" data-act="tut-open">자세히</span></div>' +
+    html += '<section class="sec"><div class="sec-head"><h2>규칙</h2><button class="more" data-act="tut-open">자세히</button></div>' +
       '<div class="rules" style="margin-top:0"><ul>' +
       '<li>전문 방 정답 <b>+5P</b> · 무료 방(상식·넌센스) <b>+1P</b> · 방어 <b>+1P</b></li>' +
       '<li>출제 <b>+5P</b>는 <b>유익함 2개</b>를 받아야 확정됩니다. 출제는 하루 ' + DAILY_LIMIT + '문제까지.</li>' +
