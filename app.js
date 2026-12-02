@@ -29,197 +29,34 @@
   var GUIDE_URL = 'https://kh010419-creator.github.io/robot-commissioning-ebook/';
   var GUIDE_SAMPLE_URL = 'https://7070553352872.gumroad.com/l/sample-en-free';
 
-  var ROOMS = [
-    {
-      id: 'robot', emoji: '🤖', name: '자동화로봇·PLC', desc: '설치·시운전·티칭 현장 감각',
-      tint: '#eaf0ff', sold: 34,
-      intro: '설치부터 양산 대응까지, 매뉴얼에는 순서만 있고 감각은 없는 일들.',
-      deep: '심화 · 인터록과 통신 트러블슈팅'
-    },
-    {
-      id: 'kitchen', emoji: '🍳', name: '요리·외식업', desc: '육수·불 조절·염도 실전',
-      tint: '#fff2e6', sold: 52,
-      intro: '주방에서 몸으로 익힌 불과 간의 기준. 레시피에는 안 적히는 것들.',
-      deep: '심화 · 염도 설계와 위생 관리'
-    },
-    {
-      id: 'electric', emoji: '⚡', name: '전기·설비', desc: '차단기·결선·측정 기본기',
-      tint: '#e9f7ef', sold: 27,
-      intro: '결선 한 가닥, 차단기 한 개에서 갈리는 현장 실수.',
-      deep: '심화 · 절연저항과 접지 측정'
-    },
-    {
-      id: 'factory', emoji: '🏭', name: '제조현장·안전', desc: '양산 대응·품질·위험작업',
-      tint: '#fdf1e7', sold: 18,
-      intro: '초물부터 라인 정지까지, 공정이 돌아간 뒤에 배우는 것들.',
-      deep: '심화 · 양산 대응과 위험작업 절차'
-    },
-    {
-      id: 'fun', emoji: '🧠', name: '상식·넌센스', desc: '수도·사자성어·넌센스 워밍업',
-      tint: '#f3edff', sold: 0, free: true,
-      intro: '수도·사자성어·넌센스로 몸풀기. 여기선 점수보다 웃음이 먼저입니다.',
-      deep: ''
-    }
-  ];
+  /* 분야 정의는 seeds/rooms.js(window.FQB_ROOMS), 문항은 seeds/*.js가 단일 출처다.
+     서버(Supabase)에서 받아 온 방은 ROOMS 뒤에 덧붙인다. */
+  var CATS = (window.FQB_CATS || [{ id: 'all', label: '전체' }]).slice();
+  var ROOMS = (window.FQB_ROOMS || []).slice();
 
-  /* 초기 샘플 문제 — 실제 현장 용어·기준으로 작성 (seed-0 ~ seed-15) */
-  var BASE_SEEDS = [
-    {
-      room: 'robot', author: '로봇 9년차', useful: 8, solves: 14, ago: 62,
-      q: '로봇 보고대를 바닥에 고정할 때, 진동과 하중이 계속 걸리는 로봇 본체 쪽에 쓰는 앵커는?',
-      opts: ['케미칼앙카', '웨지앙카', '스프링너트', '리벳너트'], ans: 0,
-      ex: '보고대처럼 진동·하중이 큰 곳은 케미칼앙카로 고정한다. 정치건·ATD·ATE 같은 주변 설비는 주로 웨지앙카를 쓴다. 둘을 바꿔 시공하면 풀림이나 바닥 크랙으로 이어지고, 나중에 로봇 정밀도가 흔들린다.',
-      img: 'assets/robot-anchor-types.png',
-      imgCaption: '케미칼앙카는 구멍 전체를 레진으로 채워 진동을 잡고, 웨지앙카는 쐐기로 벽을 밀어 고정합니다.'
-    },
-    {
-      room: 'robot', author: '로봇 12년차', useful: 6, solves: 9, ago: 27,
-      q: '스폿 용접 팁을 자동으로 깎아 다듬는 장치를 현장에서 부르는 약자는?',
-      opts: ['ATC', 'ATD', 'ATE', 'TC'], ans: 1,
-      ex: 'ATC는 공구 자동 교체(Auto Tool Change), ATD는 팁 드레싱(Auto Tip Dresser), ATE는 팁 자동 교환, TC는 용접기 타이머 컨트롤러다. 팁이 뭉개지면 용접 품질이 바로 떨어지므로 ATD 관리 주기가 중요하다.'
-    },
-    {
-      room: 'robot', author: '로봇 7년차', useful: 9, solves: 21, defenses: 5, ago: 41, promo: '인스타 @plc_note',
-      q: '화낙(FANUC) 티칭에서 CNT 값을 크게 주면 어떻게 되는가?',
-      opts: [
-        '코너에서 완전히 정지한 뒤 다음 점으로 이동한다',
-        '코너 감속이 줄고 궤적이 둥글게 이어져 사이클 타임이 짧아진다',
-        '속도 오버라이드가 100%로 고정된다',
-        '충돌 감지 기능이 꺼진다'
-      ], ans: 1,
-      ex: 'CNT(Continuous)는 코너 블렌딩 값이다. 값이 클수록 코너를 덜 꺾고 부드럽게 이어서 빨라지지만 위치 정밀도는 떨어진다. 실러 타점이나 정밀 삽입 구간에서는 CNT를 낮춰야 위치가 밀리지 않는다.',
-      img: 'assets/robot-cnt-corner.png',
-      imgCaption: 'CNT 0은 코너에서 한 번 멈추고, CNT 100은 둥글게 이어서 돕니다. 정밀 구간은 낮게 잡습니다.'
-    },
-    {
-      room: 'robot', author: '로봇 5년차', useful: 4, solves: 0, defenses: 3, ago: 6,
-      q: '도면에 4G 6sq로 적힌 전선에서 6sq가 뜻하는 것은?',
-      opts: ['길이 6m', '도체 단면적 6mm²', '허용전류 6A', '절연 등급 600V'], ans: 1,
-      ex: '4G는 심선 4가닥, 6sq는 도체 단면적 6스퀘어(6mm²)다. 같은 4가닥이라도 2.5sq와 6sq는 허용전류가 크게 다르므로, 기존 배선과 같은 굵기인지 눈으로 확인하지 않고 그대로 따라 깔면 안 된다.'
-    },
-    {
-      room: 'kitchen', author: '중식 12년차', useful: 7, solves: 18, defenses: 4, ago: 70, promo: '수완동 ○○국수',
-      q: '국물 요리의 간(염도)을 마지막에 잡는 이유로 가장 맞는 것은?',
-      opts: [
-        '끓이면서 수분이 날아가 염도가 올라가기 때문에',
-        '소금을 나중에 넣어야 간이 더 강하게 느껴져서',
-        '초반에 넣은 소금은 조리 중에 다 없어져서',
-        '마지막에 넣어야 국물 색이 맑아져서'
-      ], ans: 0,
-      ex: '조리 중 수분이 증발하면 같은 소금량에도 염도가 올라간다. 그래서 처음엔 0.7~0.8%로 약하게 잡아 두고, 마무리에서 1% 근처로 맞춘다. 처음부터 1%로 맞추면 졸아들면서 짜진다.'
-    },
-    {
-      room: 'kitchen', author: '한식 10년차', useful: 6, solves: 11, defenses: 2, ago: 33, promo: '광주 ○○한정식',
-      q: '맑은 육수를 낼 때 잡내를 줄이는 첫 단계로 맞는 것은?',
-      opts: [
-        '끓는 물에 재료를 넣고 센 불로 끓인다',
-        '찬물에 재료를 넣고 끓어오르면 불을 낮춰 거품을 걷는다',
-        '소금을 처음부터 넣고 끓인다',
-        '재료를 기름에 볶은 뒤 물을 붓는다'
-      ], ans: 1,
-      ex: '찬물부터 시작하면 단백질이 천천히 우러나고, 끓어오를 때 올라온 거품을 걷어내기 쉽다. 처음부터 센 불로 끓이면 거품이 부서져 국물이 탁해지고 잡내가 남는다.'
-    },
-    {
-      room: 'kitchen', author: '양식 8년차', useful: 5, solves: 8, defenses: 1, ago: 52, promo: '○○비스트로 수완점',
-      q: '파스타 면을 삶아 건질 때 면수를 한 컵 남겨두는 이유는?',
-      opts: [
-        '면을 식히기 위해',
-        '소스가 타지 않게 물을 더 넣기 위해',
-        '전분이 든 면수로 소스를 유화시켜 농도와 감칠맛을 잡기 위해',
-        '남은 면을 보관하기 위해'
-      ], ans: 2,
-      ex: '면수에는 전분이 녹아 있어 소스와 섞으면 유화가 되면서 농도가 잡히고 맛이 붙는다. 기름만으로 볶으면 소스가 겉돌아서 면과 따로 논다.'
-    },
-    {
-      room: 'kitchen', author: '외식 15년차', useful: 1, solves: 0, defenses: 2, ago: 3,
-      q: '국물 1L를 염도 1%로 맞추려면 소금은 몇 g 정도 넣어야 하는가?',
-      opts: ['약 3g', '약 10g', '약 30g', '약 100g'], ans: 1,
-      ex: '1%는 총량의 100분의 1이다. 물 1L가 약 1kg이므로 소금 10g이 1%다. 간장·된장처럼 염분이 있는 양념을 먼저 넣었다면 그만큼 빼고 계산해야 한다.'
-    },
-    {
-      room: 'electric', author: '전기 15년차', useful: 8, solves: 16, ago: 80,
-      q: '3상 유도전동기의 Y-Δ 기동을 하는 목적은?',
-      opts: [
-        '기동 시 권선에 걸리는 전압을 낮춰 기동전류를 줄인다',
-        '운전 중 회전속도를 2배로 올린다',
-        '역상 운전을 막는다',
-        '절연저항을 측정하기 위해'
-      ], ans: 0,
-      ex: 'Y결선으로 기동하면 권선에 걸리는 전압이 1/√3로 낮아져 기동전류가 1/3 수준으로 줄어든다. 어느 정도 회전한 뒤 Δ로 전환해 정격 운전을 한다.'
-    },
-    {
-      room: 'electric', author: '설비 10년차', useful: 6, solves: 12, defenses: 3, ago: 29, promo: '인스타 @sulbi.tip',
-      q: '누전차단기(ELB)와 배선용차단기(MCB)의 차이로 맞는 것은?',
-      opts: [
-        'ELB는 과부하만, MCB는 단락만 차단한다',
-        'ELB는 누설(지락) 전류를 검출해 차단하고, MCB는 과부하·단락을 차단한다',
-        '둘은 이름만 다르고 기능이 같다',
-        'MCB는 3상 전용이고 ELB는 단상 전용이다'
-      ], ans: 1,
-      ex: 'ELB는 영상변류기로 누설전류를 검출해 감전·화재를 막고, MCB는 과전류(과부하·단락)를 차단한다. 누전으로 차단됐는데 MCB만 올려놓으면 원인은 그대로 남는다.'
-    },
-    {
-      room: 'electric', author: '전기 9년차', useful: 4, solves: 6, ago: 45, reports: 2,
-      q: '220V 단상 전열기 2kW에 흐르는 전류는 약 얼마인가?',
-      opts: ['약 4.5A', '약 9A', '약 18A', '약 220A'], ans: 1,
-      ex: 'P = V × I 이므로 I = 2000 ÷ 220 ≈ 9.1A. 차단기 용량과 전선 굵기를 고를 때 이 전류를 기준으로 여유를 둔다.'
-    },
-    {
-      room: 'electric', author: '설비 6년차', useful: 3, solves: 0, defenses: 7, ago: 9,
-      q: '3상 유도전동기 결선에서 세 가닥 중 두 가닥을 맞바꾸면 어떻게 되는가?',
-      opts: [
-        '회전방향이 반대로 바뀐다',
-        '회전속도가 두 배가 된다',
-        '전류가 절반으로 줄어든다',
-        '아무 변화가 없다'
-      ], ans: 0,
-      ex: '3상의 상 순서가 바뀌면 회전 자계의 방향이 바뀌어 모터가 반대로 돈다. 반드시 전원을 차단하고 작업해야 하며, 펌프처럼 방향이 정해진 설비는 시운전 전에 확인한다.'
-    },
-    {
-      room: 'robot', author: '크로옹', mine: true, useful: 3, solves: 3, defenses: 2, ago: 30,
-      q: '로봇을 처음 상하차할 때 쓰는 H빔 운반용 받침대를 현장에서 부르는 말은?',
-      opts: ['스키드 빠레트', '보고대', '웨지앙카', '드레스팩'], ans: 0,
-      ex: '로봇을 옮길 때 로봇을 얹어 두는 H빔 받침대를 스키드 빠레트라고 부른다. 보고대는 로봇을 지지하는 철골 베이스로, 다른 업체가 만들어 와서 초기 운반 때 함께 오지 않는 경우가 많다. 드레스팩은 로봇 암의 외부 배선·공압을 보호하는 하네스다.'
-    },
-    {
-      room: 'fun', author: '퀴즈 수집가', useful: 5, solves: 22, ago: 36,
-      q: '캐나다의 수도는 어디일까요? (가장 큰 도시는 토론토입니다)',
-      opts: ['토론토', '밴쿠버', '오타와', '몬트리올'], ans: 2,
-      ex: '캐나다에서 인구가 가장 많은 도시는 토론토지만 수도는 오타와다. 호주(시드니·멜버른이 아니라 캔버라), 브라질(리우가 아니라 브라질리아), 터키(이스탄불이 아니라 앙카라)도 같은 함정이다.'
-    },
-    {
-      room: 'fun', author: '상식방 운영자', useful: 6, solves: 17, ago: 50,
-      q: '‘전화위복(轉禍爲福)’의 뜻으로 맞는 것은?',
-      opts: ['겉과 속이 다르다', '화가 바뀌어 오히려 복이 된다', '어려울 때 도움을 준다', '근심이 사라지고 기쁨이 온다'], ans: 1,
-      ex: '화(禍)가 전(轉)해서 복(福)이 된다는 뜻. 잘못된 일이 오히려 좋은 결과로 이어질 때 쓴다. 비슷한 말로 새옹지마(塞翁之馬)가 있다.'
-    },
-    {
-      room: 'fun', author: '넌센스 담당', useful: 3, solves: 9, defenses: 2, ago: 14,
-      q: '세상에서 가장 큰 개는 무엇일까요?',
-      opts: ['무지개', '하늘개', '달개', '별개'], ans: 0,
-      ex: '‘무지(무지하다)+개’ 말장난. 무지개는 선명하지만 하늘에 걸린 다리라 잡히지 않는다. 이런 문제는 10초 안에 웃고 넘어가면 됩니다.'
-    }
-  ];
-
-  /* 확충 문제 은행 (seed-extra.js) — 기본 16문항 뒤에 이어 붙인다.
-     문제 id가 seed-<순서>로 매겨지므로 새 문제는 항상 배열 끝에 추가한다.
-     형식이 깨진 항목은 앱이 멈추지 않도록 여기서 거른다. */
-  var EXTRA_SEEDS = (window.FQB_EXTRA_SEEDS || []).filter(function (s) {
+  /* 문항 검증 — 형식이 깨진 항목 하나로 앱 전체가 멈추지 않게 거른다.
+     id는 배열 위치(seed-N)로 매기므로 기본 16 → 4일 차 44 → 신규 순서를 지킨다. */
+  function validSeed(s) {
     if (!s || typeof s.q !== 'string' || typeof s.ex !== 'string') return false;
     if (!Array.isArray(s.opts) || s.opts.length !== 4) return false;
     if (typeof s.ans !== 'number' || s.ans < 0 || s.ans > 3) return false;
     if (s.opts.some(function (o) { return typeof o !== 'string' || !o; })) return false;
     return ROOMS.some(function (r) { return r.id === s.room; });
-  });
-  var SEEDS = BASE_SEEDS.concat(EXTRA_SEEDS);
+  }
+  var SEEDS = (window.FQB_CORE_SEEDS || []).filter(validSeed)
+    .concat((window.FQB_SEEDS || []).filter(validSeed));
+
 
   /* 신고 사유 — reports 테이블(schema.sql)의 reason 코드와 같다 */
   var REPORT_REASONS = [
     { code: 'wrong', label: '틀린 정답', hint: '정답이나 해설이 사실과 다름' },
+    { code: 'context', label: '현장마다 다름', hint: '다른 현장·브랜드는 기준이 다름' },
     { code: 'spam', label: '스팸·광고', hint: '홍보·링크·도배' },
     { code: 'abuse', label: '욕설·비방', hint: '비하·혐오 표현' },
     { code: 'etc', label: '기타', hint: '그 밖의 문제' }
   ];
+  /* 신고 3회 누적 시 자동 보류(검토 대기) — 현장 차이 제보도 같은 기준으로 센다 */
+  var HOLD_REPORTS = 3;
 
   /* ---------- 유틸 ---------- */
   function $(sel, root) { return (root || document).querySelector(sel); }
@@ -244,9 +81,39 @@
     if (todayKey() === d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate())) return '오늘';
     return (d.getMonth() + 1) + '.' + pad(d.getDate());
   }
-  function roomOf(id) {
+  function findRoom(id) {
     for (var i = 0; i < ROOMS.length; i++) if (ROOMS[i].id === id) return ROOMS[i];
-    return ROOMS[0];
+    return null;
+  }
+  function roomOf(id) {
+    return findRoom(id) || ROOMS[0] || { id: 'robot', name: '자동화로봇·PLC', emoji: '🤖', desc: '', intro: '', deep: '', tint: '#eef2f7' };
+  }
+  function catLabel(catId) {
+    for (var i = 0; i < CATS.length; i++) if (CATS[i].id === catId) return CATS[i].label;
+    return '기타';
+  }
+  /* 출제자 이름에 붙은 경력(‘로봇 12년차’ → 12년)과 한 줄 홍보의 채널 종류를 배지로 보여 준다.
+     명예·홍보 목적만 담고 금전·수익 배분 이야기는 넣지 않는다. */
+  function careerOf(name) {
+    var m = /(\d+)\s*년차/.exec(String(name || ''));
+    return m ? m[1] + '년' : '';
+  }
+  function channelOf(promo) {
+    var s = String(promo || '');
+    if (/인스타|instagram|@[a-z0-9._]+/i.test(s)) return { cls: 'ig', label: '인스타' };
+    if (/유튜브|youtube|유튜버/i.test(s)) return { cls: 'yt', label: '유튜브' };
+    if (/블로그|blog|티스토리|네이버/i.test(s)) return { cls: 'bg', label: '블로그' };
+    if (/가게|식당|국수|정비|상회|마트|카페|베이커리|미용|스튜디오/.test(s)) return { cls: 'shop', label: '가게' };
+    return null;
+  }
+  function authorBadges(name, promo, authorKey) {
+    var out = '';
+    var car = careerOf(name);
+    if (car) out += '<span class="abadge career" title="현장 경력">' + esc(car) + '</span>';
+    var ch = channelOf(promo);
+    if (ch) out += '<span class="abadge ch-' + ch.cls + '" title="외부 채널">' + esc(ch.label) + '</span>';
+    out += vBadge(authorKey);
+    return out;
   }
   /* 보이지 않는 문자·연속 공백 제거 (도배·중복 우회 방지) */
   function clean(s) {
@@ -296,7 +163,7 @@
   }
 
   /* ---------- 상태 ---------- */
-  var state, ui;
+  var state, ui, cloud = null;
 
   function addLedger(label, amount, kind, extra) {
     var e = { id: 'led-' + (++seq), ts: Date.now(), label: label, amount: amount, kind: kind, status: 'done' };
@@ -306,18 +173,21 @@
   }
   var seq = 0;
 
+  /* 시드 한 건 → 앱 문제 객체. 새 시드를 기존 저장값에 덧붙일 때도 같은 규칙을 쓴다. */
+  function problemFromSeed(s, i, now) {
+    return {
+      id: 'seed-' + i, roomId: s.room, question: s.q, options: s.opts, answer: s.ans,
+      explain: s.ex, author: s.author, mine: false, createdAt: now - s.ago * HOUR,
+      solves: s.solves, useful: s.useful, defenses: s.defenses || 0, promo: s.promo || '',
+      reports: s.reports || 0, status: 'open', mine: !!s.mine, deep: !!s.deep,
+      img: imgOk(s.img) ? s.img : '', imgCaption: txt(s.imgCaption, 100)
+    };
+  }
+
   function seedState() {
     var now = Date.now();
     seq = 0;
-    var problems = SEEDS.map(function (s, i) {
-      return {
-        id: 'seed-' + i, roomId: s.room, question: s.q, options: s.opts, answer: s.ans,
-        explain: s.ex, author: s.author, mine: false, createdAt: now - s.ago * HOUR,
-        solves: s.solves, useful: s.useful, defenses: s.defenses || 0, promo: s.promo || '',
-        reports: s.reports || 0, status: 'open', mine: !!s.mine, deep: !!s.deep,
-        img: imgOk(s.img) ? s.img : '', imgCaption: txt(s.imgCaption, 100)
-      };
-    });
+    var problems = SEEDS.map(function (s, i) { return problemFromSeed(s, i, now); });
 
     var ledger = [];
     function past(days, label, amount, kind, status, extra) {
@@ -452,6 +322,15 @@
       .filter(function (p) { return p.question && p.options.some(function (o) { return !!o; }); });
     if (!s.problems.length) return null;
 
+    /* 새 시드가 추가된 뒤에도 기존 저장값을 쓰는 사용자가 260문항을 모두 보게 한다.
+       이미 있는 seed-N(풀었거나 신고로 숨긴 문제 포함)은 건드리지 않고 빠진 것만 덧붙인다. */
+    var haveSeed = dict();
+    s.problems.forEach(function (p) { if (p.id.indexOf('seed-') === 0) haveSeed[p.id] = 1; });
+    SEEDS.forEach(function (sd, i) {
+      if (has(haveSeed, 'seed-' + i)) return;
+      s.problems.push(problemFromSeed(sd, i, now));
+    });
+
     /* 도해가 없던 시절에 저장된 상태를 쓰는 사용자도 그림을 볼 수 있게,
        시드 문제에 한해 비어 있는 img/imgCaption만 채운다(사용자가 고친 값은 그대로 둔다). */
     var seedImg = dict();
@@ -578,7 +457,7 @@
     try { localStorage.removeItem(LS_KEY); } catch (e) { /* 무시 */ }
   }
 
-  ui = { tab: 'rooms', roomId: null, quiz: null, reader: null, sheet: null, addRoom: 'robot', correct: -1, rankKind: 'correct', rankOpen: false, reportPid: null, reportReason: '', reportNote: '', tut: null, zoom: null };
+  ui = { tab: 'rooms', roomId: null, quiz: null, reader: null, sheet: null, addRoom: 'robot', correct: -1, rankKind: 'correct', rankOpen: false, reportPid: null, reportReason: '', reportNote: '', tut: null, zoom: null, roomCat: 'all', roomQuery: '' };
   state = load();
 
   function findProblem(id) {
@@ -866,7 +745,7 @@
       (blind
         ? '<span class="top1-q">' + blindPreview(true) + '</span>'
         : '<p class="top1-q">' + esc(p.question) + '</p>') +
-      '<span class="top1-meta">' + r.emoji + ' ' + esc(r.name) + ' · ' + (p.mine ? '내가 낸 문제' : esc(p.author)) +
+      '<span class="top1-meta">' + r.emoji + ' ' + esc(r.name) + ' · ' + (p.mine ? '내가 낸 문제' : esc(p.author) + authorBadges(p.author, p.promo, p.author)) +
       (p.defenses ? ' · <b>방어 ' + p.defenses + '회</b>' : '') + '</span>' +
       (p.promo ? '<span class="top1-promo">' + esc(p.promo) + '</span>' : '') +
       '<span class="top1-cta">' + (blind ? '가려진 문제 · 도전하면 열립니다 →' : '10초 도전하기 →') + '</span>' +
@@ -920,6 +799,83 @@
       '<span class="rb"><b>' + esc(r.name) + badge + vBadge(r.me ? 'me' : r.name) + '</b>' +
       (r.promo ? '<span class="promo">' + esc(r.promo) + '</span>' : '') + '</span>' +
       '<span class="rs">' + value + unit + '<em>' + other + '</em></span></li>';
+  }
+
+  /* ---------- 홈: 분야 필터·검색·현장 고수 ---------- */
+  function roomMatches(r) {
+    var cat = ui.roomCat || 'all';
+    var q = normKey(ui.roomQuery);
+    /* 검색어가 있으면 카테고리를 넘어 전체 분야에서 찾는다 (없는 결과로 헤매지 않게) */
+    if (!q) return cat === 'all' || r.category === cat;
+    var hay = [r.name, r.desc, r.intro, r.deep, catLabel(r.category), r.id].join(' ');
+    return normKey(hay).indexOf(q) >= 0;
+  }
+  function filteredRooms() { return ROOMS.filter(roomMatches); }
+  function roomProblems(r) {
+    return state.problems.filter(function (p) { return p.roomId === r.id && !isHidden(p); });
+  }
+  function roomCountText() {
+    var list = filteredRooms();
+    var n = list.reduce(function (s, r) { return s + roomProblems(r).length; }, 0);
+    var head = (ui.roomCat && ui.roomCat !== 'all') || ui.roomQuery ? '검색 ' : '';
+    return head + list.length + '개 분야 · ' + n + '문항';
+  }
+  function roomCardHtml(r) {
+    var ps = roomProblems(r);
+    var un = ps.filter(isUnsolved).length;
+    var verified = ps.filter(isBookProblem).length;
+    return '<button class="room" data-act="open-room" data-room="' + esc(r.id) + '">' +
+      '<span class="tile" style="background:' + esc(r.tint || '#eef2f7') + '">' + r.emoji + '</span>' +
+      '<span class="body"><span class="nm">' + esc(r.name) + '</span><span class="ds">' + esc(r.desc) + '</span>' +
+      '<span class="meta"><span class="tag">' + ps.length + '문항</span>' +
+      (un ? '<span class="tag warn">미해결 ' + un + '</span>' : '<span class="tag ok">전부 풀림</span>') +
+      (r.free ? '<span class="tag free">무료</span>' : (verified ? '<span class="tag brand">책 ' + verified + '</span>' : '')) +
+      '</span></span>' +
+      '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg>' +
+      '</button>';
+  }
+  function roomListHtml() {
+    var list = filteredRooms();
+    if (!list.length) {
+      return '<div class="empty room-empty">검색 결과가 없어요.<br><span class="small muted">다른 말로 찾거나 전체 분야를 보세요.</span>' +
+        '<div style="margin-top:10px"><button class="sim-btn" data-act="room-filter-reset">전체 분야 보기</button></div></div>';
+    }
+    return '<div class="room-grid">' + list.map(roomCardHtml).join('') + '</div>';
+  }
+  /* 검색은 입력할 때마다 목록 영역만 갈아 끼운다 — 입력창 포커스가 끊기지 않게 */
+  function patchRoomList() {
+    var area = document.getElementById('roomListArea');
+    if (area) area.innerHTML = roomListHtml();
+    var cnt = document.getElementById('roomCount');
+    if (cnt) cnt.textContent = roomCountText();
+    var sx = document.querySelector('.searchbox .sx');
+    if (sx) sx.hidden = !ui.roomQuery;
+  }
+  /* 이달의 현장 고수 — 명예·홍보 기록만. 수익·지분 같은 금전 표현은 쓰지 않는다. */
+  function monthMasters(limit) {
+    var map = dict();
+    state.problems.forEach(function (p) {
+      if (!p || p.mine || isHidden(p) || roomOf(p.roomId).free) return;
+      var key = p.author || '익명';
+      var m = map[key];
+      if (!m) {
+        m = map[key] = { name: key, promo: p.promo || '', useful: 0, defenses: 0, solves: 0, book: 0, rooms: dict(), score: 0 };
+      }
+      m.useful += p.useful || 0;
+      m.defenses += p.defenses || 0;
+      m.solves += p.solves || 0;
+      if (isBookProblem(p)) m.book += 1;
+      m.rooms[p.roomId] = 1;
+      if (!m.promo && p.promo) m.promo = p.promo;
+    });
+    return Object.keys(map).map(function (k) {
+      var m = map[k];
+      m.score = m.useful * 2 + m.defenses * 3 + Math.min(30, m.solves) + m.book * 4;
+      m.roomCount = Object.keys(m.rooms).length;
+      return m;
+    }).filter(function (m) { return m.book >= 1 || m.defenses >= 2; })
+      .sort(function (a, b) { return b.score - a.score || b.book - a.book; })
+      .slice(0, limit || 5);
   }
 
   /* ---------- 화면: 퀴즈 방 목록 ---------- */
@@ -1015,33 +971,50 @@
       }).join('') + '</span>' +
       '</button>';
 
-    html += '<section class="sec"><div class="sec-head"><h2>분야별 방</h2><span class="more">' + ROOMS.length + '개 분야</span></div>' +
-      '<div class="room-list">';
-    ROOMS.forEach(function (r) {
-      var ps = state.problems.filter(function (p) { return p.roomId === r.id && !isHidden(p); });
-      var un = ps.filter(isUnsolved).length;
-      var verified = ps.filter(isBookProblem).length;
-      html += '<button class="room" data-act="open-room" data-room="' + r.id + '">' +
-        '<span class="tile" style="background:' + r.tint + '">' + r.emoji + '</span>' +
-        '<span class="body"><span class="nm">' + esc(r.name) + '</span><span class="ds">' + esc(r.desc) + '</span>' +
-        '<span class="meta"><span class="tag">문제 ' + ps.length + '</span>' +
-        (un ? '<span class="tag warn">미해결 ' + un + '</span>' : '<span class="tag ok">전부 풀림</span>') +
-        (r.free ? '<span class="tag free">무료 · 유입용</span>' : (verified ? '<span class="tag brand">책 수록 ' + verified + '</span>' : '')) +
-        '</span></span>' +
-        '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg>' +
-        '</button>';
-    });
-    html += '</div></section>';
+    /* 이달의 현장 고수 — 수익·지분 대신 명예와 홍보 기록으로 출제 동기를 만든다 */
+    var masters = monthMasters(5);
+    if (masters.length) {
+      html += '<section class="sec"><div class="sec-head"><h2>이달의 현장 고수</h2><span class="more">책 수록 · 방어 기록</span></div>' +
+        '<div class="card masters">';
+      masters.forEach(function (m, i) {
+        html += '<div class="master-row' + (i === 0 ? ' top' : '') + '">' +
+          '<span class="mr-n">' + (i + 1) + '</span>' +
+          '<span class="mr-b"><b>' + esc(m.name) + authorBadges(m.name, m.promo, m.name) +
+          (i === 0 ? '<span class="rk-badge ans">이달의 고수</span>' : '') + '</b>' +
+          '<span class="mr-m">책 수록 ' + m.book + ' · 방어 ' + m.defenses + ' · 정답 ' + m.solves + ' · ' + m.roomCount + '개 분야</span>' +
+          (m.promo ? '<span class="mr-p">' + esc(m.promo) + '</span>' : '') +
+          '</span></div>';
+      });
+      html += '</div><div class="small muted" style="margin-top:8px;line-height:1.5">유익함을 받아 책에 실린 문항과 방어 기록으로 매기는 명예 랭킹입니다.</div></section>';
+    }
+
+    html += '<section class="sec" id="roomsSec"><div class="sec-head"><h2>분야별 방</h2><span class="more" id="roomCount">' + roomCountText() + '</span></div>' +
+      '<div class="room-filter">' +
+      '<div class="catbar" role="tablist" aria-label="분야 카테고리">' +
+      CATS.map(function (c) {
+        return '<button class="catchip' + ((ui.roomCat || 'all') === c.id ? ' on' : '') + '" role="tab" aria-selected="' + ((ui.roomCat || 'all') === c.id ? 'true' : 'false') + '" data-act="room-cat" data-cat="' + c.id + '">' + esc(c.label) + '</button>';
+      }).join('') +
+      '</div>' +
+      '<div class="searchbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>' +
+      '<input id="roomSearch" type="search" inputmode="search" autocomplete="off" enterkeyhint="search" placeholder="분야 검색 · 예: 전기, 지게차, 세무" value="' + esc(ui.roomQuery || '') + '" aria-label="분야 검색">' +
+      '<button class="sx" data-act="room-search-clear" aria-label="검색어 지우기"' + (ui.roomQuery ? '' : ' hidden') + '>✕</button></div>' +
+      '</div>' +
+      '<div id="roomListArea">' + roomListHtml() + '</div></section>';
 
     html += '<section class="sec"><div class="sec-head"><h2>분야별 주간 랭킹</h2><span class="more">정답왕 1위</span></div>' +
       '<div class="card rankmini">';
-    ROOMS.forEach(function (r) {
-      var res = rankFor(r.id, 'correct');
-      var one = res.top[0];
-      html += '<button class="rkminirow" data-act="open-room" data-room="' + r.id + '">' +
-        '<span class="em">' + r.emoji + '</span>' +
-        '<span class="nm">' + esc(r.name) + '</span>' +
-        '<span class="who">' + (one ? esc(one.name) + ' · ' + one.correct + '정답' + (one.promo ? ' · ' + esc(one.promo) : '') : '기록 없음') + '</span>' +
+    var rankRooms = filteredRooms().map(function (r) { return { r: r, res: rankFor(r.id, 'correct') }; })
+      .filter(function (x) { return x.res.top[0]; })
+      .sort(function (a, b) { return b.res.top[0].correct - a.res.top[0].correct; })
+      .slice(0, 6);
+    if (!rankRooms.length) html += '<div class="rkminirow"><span class="who">아직 이번 주 기록이 없어요. 첫 문제를 풀어 보세요.</span></div>';
+    rankRooms.forEach(function (x) {
+      var one = x.res.top[0];
+      html += '<button class="rkminirow" data-act="open-room" data-room="' + x.r.id + '">' +
+        '<span class="em">' + x.r.emoji + '</span>' +
+        '<span class="nm">' + esc(x.r.name) + '</span>' +
+        '<span class="who">' + esc(one.name) + authorBadges(one.name, one.promo, one.name) + ' · ' + one.correct + '정답' +
+        (one.promo ? ' · ' + esc(one.promo) : '') + '</span>' +
         '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg>' +
         '</button>';
     });
@@ -1116,7 +1089,7 @@
         : '';
 
       html += '<button class="' + cls + '" data-act="quiz" data-pid="' + esc(p.id) + '">' +
-        '<span class="top">' + badge + '<span class="by">' + (p.mine ? '내가 낸 문제' : esc(p.author)) + '</span></span>' +
+        '<span class="top">' + badge + '<span class="by">' + (p.mine ? '내가 낸 문제' : esc(p.author) + authorBadges(p.author, p.promo, p.author)) + '</span></span>' +
         (mustBlind(p)
           ? '<span class="q blind">' + blindPreview(false) + '</span>'
           : '<p class="q">' + esc(p.question) + '</p>') +
@@ -1143,11 +1116,25 @@
       '<div class="counter-dots">' + dots + '</div></div></div>';
 
     html += '<form id="addForm" novalidate>';
-    html += '<div class="form-sec"><label class="lb">분야 <span class="hint">방을 고르세요</span></label>' +
-      '<div class="chips" id="roomChips">';
-    ROOMS.forEach(function (r) {
-      html += '<button type="button" class="chip' + (ui.addRoom === r.id ? ' on' : '') + '" data-act="pick-room" data-room="' + r.id + '">' + r.emoji + ' ' + esc(r.name) + '</button>';
+    html += '<div class="form-sec"><label class="lb">분야 <span class="hint">' + ROOMS.length + '개 방 · 카테고리별</span></label>' +
+      '<div id="roomChips" class="room-chips">';
+    var usedCat = dict();
+    CATS.forEach(function (cat) {
+      if (cat.id === 'all') return;
+      var rs = ROOMS.filter(function (r) { return r.category === cat.id; });
+      if (!rs.length) return;
+      usedCat[cat.id] = 1;
+      html += '<div class="cg"><span class="cgl">' + esc(cat.label) + '</span><div class="chips">' +
+        rs.map(function (r) {
+          return '<button type="button" class="chip' + (ui.addRoom === r.id ? ' on' : '') + '" data-act="pick-room" data-room="' + esc(r.id) + '">' + r.emoji + ' ' + esc(r.name) + '</button>';
+        }).join('') + '</div></div>';
     });
+    var rest = ROOMS.filter(function (r) { return !has(usedCat, r.category); });
+    if (rest.length) {
+      html += '<div class="cg"><span class="cgl">기타</span><div class="chips">' + rest.map(function (r) {
+        return '<button type="button" class="chip' + (ui.addRoom === r.id ? ' on' : '') + '" data-act="pick-room" data-room="' + esc(r.id) + '">' + r.emoji + ' ' + esc(r.name) + '</button>';
+      }).join('') + '</div></div>';
+    }
     html += '</div></div>';
 
     html += '<div class="form-sec"><label class="lb" for="f-q">질문 <span class="hint"><span id="qLen">0</span>자 · 최소 10자</span></label>' +
@@ -1706,7 +1693,7 @@
         '<div class="timer-label">' + (q.review ? '10초 안에 다시 고르면 복습 완료.<br>해설은 이미 본 그대로예요.' : '10초 안에 답을 골라야 적립됩니다.<br>검색할 시간은 없어요.') + '</div></div>';
 
       html += '<h1 class="q-big">' + esc(p.question) + '</h1>';
-      html += '<div class="qmeta"><span>출제 ' + (p.mine ? '내가 낸 문제' : esc(p.author)) + '</span><span>유익함 ' + p.useful + '</span><span>푼 사람 ' + p.solves + '</span></div>';
+      html += '<div class="qmeta"><span>출제 ' + (p.mine ? '내가 낸 문제' : esc(p.author) + authorBadges(p.author, p.promo, p.author)) + '</span><span>유익함 ' + p.useful + '</span><span>푼 사람 ' + p.solves + '</span></div>';
       if (p.promo) html += '<div class="qpromo">' + esc(p.promo) + '</div>';
       html += '<div class="quiz-fill"></div>';
       html += '<div class="opts">';
@@ -1748,13 +1735,15 @@
 
       html += '<div class="explain"><div class="lab">정답</div>' +
         '<div class="ans">' + (p.answer + 1) + '. ' + esc(p.options[p.answer]) + '</div>' +
-        '<p>' + esc(p.explain) + '</p>' + figHtml(p) + '</div>';
+        '<p>' + esc(p.explain) + '</p>' + figHtml(p) +
+        '<div class="field-note"><span>현장·브랜드마다 기준이 다를 수 있어요.</span>' +
+        '<button class="fn-btn" data-act="supplement" data-pid="' + esc(p.id) + '">보충 의견·예외 제보</button></div></div>';
 
       var usefulOn = !!state.usefulByMe[p.id];
       var reportOn = !!state.reportsByMe[p.id];
       html += '<div class="fb">' +
         '<button class="' + (usefulOn ? 'on' : '') + '" data-act="useful" data-pid="' + esc(p.id) + '">유익함 ' + p.useful + '</button>' +
-        '<button class="' + (reportOn ? 'on' : '') + '" data-act="report" data-pid="' + esc(p.id) + '">엉터리 신고 ' + p.reports + '/3</button>' +
+        '<button class="' + (reportOn ? 'on' : '') + '" data-act="report" data-pid="' + esc(p.id) + '">신고 ' + p.reports + '/3</button>' +
         '</div>';
       html += '<p class="small muted" style="margin-top:10px;line-height:1.55">유익함 2개를 받은 문제만 전자책에 실립니다. 신고 3회가 쌓이면 자동 비공개(검토 대기)로 전환되고, 포인트 회수는 운영자 승인 후에 진행됩니다.</p>';
 
@@ -1829,7 +1818,8 @@
     return '<div class="qa"><div class="q"><span class="qn">Q' + (n + 1) + '</span><span>' + esc(p.question) + '</span></div>' +
       '<div class="a">' + esc(p.options[p.answer]) + '</div>' +
       '<p class="ex">' + esc(p.explain) + '</p>' + figHtml(p) +
-      '<div class="by">' + (p.mine ? '내가 낸 문제' : esc(p.author)) + vBadge(p.mine ? 'me' : p.author) + (p.promo ? ' · ' + esc(p.promo) : '') +
+      '<div class="field-note quiet">현장·브랜드마다 기준이 다를 수 있어요.</div>' +
+      '<div class="by">' + (p.mine ? '내가 낸 문제' : esc(p.author)) + authorBadges(p.author, p.promo, p.mine ? 'me' : p.author) + (p.promo ? ' · ' + esc(p.promo) : '') +
       ' · 유익함 ' + p.useful + '</div></div>';
   }
 
@@ -1980,15 +1970,15 @@
       '</div></div>';
   }
 
-  function openReportSheet(pid) {
+  function openReportSheet(pid, preset) {
     var p = findProblem(pid);
     if (!p) return;
     if (state.reportsByMe[pid]) { toast('이미 신고한 문제예요.'); return; }
     if (isHidden(p)) { toast('이미 비공개·검토 중인 문제예요.'); return; }
     if (p.mine) { toast('내가 낸 문제는 신고할 수 없어요.'); return; }
-    if (!state.solved[pid]) { toast('직접 도전한 뒤에만 신고할 수 있어요.'); return; }
+    if (!state.solved[pid]) { toast('직접 도전한 뒤에만 의견을 보낼 수 있어요.'); return; }
     ui.reportPid = pid;
-    ui.reportReason = '';
+    ui.reportReason = preset || '';
     ui.reportNote = '';
     ui.sheet = 'report';
     renderOverlay();
@@ -1999,9 +1989,12 @@
     var p = findProblem(ui.reportPid);
     if (!p) return '';
     var picked = ui.reportReason || '';
+    var sup = picked === 'context';
     return '<div class="sheet-wrap" data-act="sheet-close"><div class="sheet" data-stop="1">' +
-      '<h3>신고 사유 선택</h3>' +
-      '<div class="sub">접수된 사유는 운영자 검토 화면에 그대로 표시됩니다.</div>' +
+      '<h3>' + (sup ? '보충 의견 · 현장 예외 제보' : '신고 사유 선택') + '</h3>' +
+      '<div class="sub">' + (sup
+        ? '같은 분야라도 현장·브랜드마다 기준이 다를 수 있어요. 어디서 어떻게 다른지 알려 주시면 검토에 반영합니다.'
+        : '접수된 사유는 운영자 검토 화면에 그대로 표시됩니다.') + '</div>' +
       '<div class="reason-list">' +
       REPORT_REASONS.map(function (r) {
         return '<button class="reason' + (picked === r.code ? ' on' : '') + '" data-act="report-reason" data-code="' + r.code + '" aria-pressed="' + (picked === r.code ? 'true' : 'false') + '">' +
@@ -2011,7 +2004,7 @@
       '<div class="reason-sum">' + esc(p.question.slice(0, 34)) + (p.question.length > 34 ? '…' : '') +
       ' · 지금까지 신고 ' + p.reports + '/3</div>' +
       '<input type="text" class="field" id="reportNote" maxlength="60" autocomplete="off" value="' + esc(ui.reportNote || '') + '" ' +
-      'placeholder="한 줄 메모 (선택) — 예: 해설의 압력 단위가 틀렸어요">' +
+      'placeholder="' + (sup ? '예: ○○브랜드 설비는 기준 압력이 0.5MPa예요' : '한 줄 메모 (선택) — 예: 해설의 압력 단위가 틀렸어요') + '">' +
       '<div class="acts"><button class="btn sec" data-act="sheet-close">취소</button>' +
       '<button class="btn" data-act="report-submit"' + (picked ? '' : ' disabled') + '>' +
       (picked ? '신고 접수' : '사유를 고르면 접수') + '</button></div>' +
@@ -2198,6 +2191,19 @@
         $('#screen').scrollTop = 0;
         render();
         break;
+      case 'room-cat':
+        ui.roomCat = t.getAttribute('data-cat') || 'all';
+        render();
+        break;
+      case 'room-search-clear':
+        ui.roomQuery = '';
+        render();
+        break;
+      case 'room-filter-reset':
+        ui.roomCat = 'all';
+        ui.roomQuery = '';
+        render();
+        break;
       case 'room-back':
         ui.roomId = null; $('#screen').scrollTop = 0; render();
         break;
@@ -2243,6 +2249,9 @@
         break;
       case 'report':
         openReportSheet(t.getAttribute('data-pid'));
+        break;
+      case 'supplement':
+        openReportSheet(t.getAttribute('data-pid'), 'context');
         break;
       case 'report-reason':
         ui.reportReason = t.getAttribute('data-code') || '';
@@ -2405,6 +2414,10 @@
   });
 
   document.addEventListener('input', function (ev) {
+    if (ev.target.id === 'roomSearch') {
+      ui.roomQuery = ev.target.value;
+      patchRoomList();
+    }
     if (ev.target.id === 'reportNote') {
       ui.reportNote = ev.target.value;
     }
@@ -2490,6 +2503,7 @@
     state.created[todayKey()] = (state.created[todayKey()] || 0) + 1;
     addLedger('출제 포인트 · 검증 대기', 5, 'author', { status: 'pending', problemId: p.id, roomId: p.roomId });
     save();
+    cloudPushProblem(p);
 
     ui.tab = 'rooms'; ui.roomId = p.roomId;
     ui.correct = -1;
@@ -2548,6 +2562,9 @@
     if (flagged) {
       p.status = 'review';
       p.reviewedAt = Date.now();
+    }
+    if (cloud && cloud.isSignedIn && cloud.isSignedIn()) {
+      cloud.pushReport({ code: reason.code, note: ui.reportNote }, null);
     }
     ui.sheet = null; ui.reportPid = null; ui.reportReason = ''; ui.reportNote = '';
     save();
@@ -2719,6 +2736,108 @@
       if (res && res.ok && res.state) { state = res.state; save(); render(); }
     });
   }
+  /* Supabase 카탈로그(방·문제)를 합쳐 온다. 실패·빈 DB면 조용히 시드/로컬로 계속한다. */
+  initCloud();
+
+  /* ---------- Supabase 연동 / PWA ----------
+     서버 카탈로그는 ‘합쳐서’ 쓴다. 서버가 비었거나 실패해도 시드·로컬 저장값이 남아
+     빈 화면이 되지 않는다. 쓰기는 로그인 세션이 있을 때만 조용히 시도한다.
+     로컬(127.0.0.1·file)에서는 자동 호출하지 않고 ?cloud=1로만 켠다. */
+  function cloudAllowed() {
+    var cfg = window.FQB_SUPABASE || {};
+    if (!cfg.url || !(cfg.anonKey || cfg.key) || cfg.enabled === false) return false;
+    try {
+      if (location.protocol === 'https:') return true;
+      return /[?&]cloud=1(&|$)/.test(location.search);
+    } catch (e) { return false; }
+  }
+
+  function mergeCloudRoom(r) {
+    if (!r || typeof r.id !== 'string' || !/^[a-z0-9_-]{1,20}$/i.test(r.id)) return false;
+    if (findRoom(r.id)) return false;
+    ROOMS.push({
+      id: r.id,
+      emoji: txt(r.emoji, 4) || '📌',
+      name: txt(r.name, 20) || r.id,
+      desc: txt(r.description || r.desc, 40),
+      intro: txt(r.intro, 120),
+      deep: txt(r.deep_title || r.deep, 40),
+      free: r.kind === 'free',
+      category: txt(r.category, 8) || '',
+      tint: '#eef2f7',
+      remote: true
+    });
+    return true;
+  }
+
+  function mergeCloudQuestion(q) {
+    if (!q || !q.id || typeof q.body !== 'string') return false;
+    var rid = String(q.room_id || '');
+    if (!findRoom(rid)) return false;
+    var pid = 'db-' + String(q.id).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 32);
+    if (pid === 'db-' || findProblem(pid)) return false;
+    var opts = Array.isArray(q.options) ? q.options.slice(0, 4).map(function (o) { return txt(o, 120); }) : [];
+    if (opts.length !== 4 || opts.some(function (o) { return !o; })) return false;
+    var question = txt(q.body, 200);
+    var explain = txt(q.explanation, 500);
+    if (question.length < 10 || explain.length < 10) return false;
+    var created = q.created_at ? Date.parse(q.created_at) : NaN;
+    if (!isFinite(created)) created = Date.now();
+    state.problems.push({
+      id: pid, roomId: rid, question: question, options: opts,
+      answer: Math.floor(num(q.answer_index, 0, 0, 3)), explain: explain,
+      author: txt(q.author_label, 24) || '익명', mine: false,
+      createdAt: Math.min(created, Date.now()),
+      solves: Math.floor(num(q.solves, 0, 0, 1e7)),
+      useful: Math.floor(num(q.useful_count, 0, 0, 1e7)),
+      defenses: Math.floor(num(q.defenses, 0, 0, 1e7)),
+      reports: Math.floor(num(q.report_count, 0, 0, 99)),
+      promo: txt(q.promo, 40), status: 'open', deep: false, img: '', imgCaption: ''
+    });
+    return true;
+  }
+
+  function mergeCloud(cat) {
+    if (!cat || cat.ok === false) return 0;
+    var n = 0;
+    (cat.rooms || []).forEach(function (r) { if (mergeCloudRoom(r)) n++; });
+    (cat.questions || []).forEach(function (q) { if (mergeCloudQuestion(q)) n++; });
+    if (n) {
+      state.cloud = { rooms: (cat.rooms || []).length, questions: (cat.questions || []).length, at: Date.now() };
+      save();
+      render();
+    }
+    return n;
+  }
+
+  function cloudPushProblem(p) {
+    if (!cloud || !cloud.isSignedIn || !cloud.isSignedIn()) return;
+    state.cloudPushed = state.cloudPushed || dict();
+    if (has(state.cloudPushed, p.id)) return;
+    cloud.pushQuestion(p).then(function (res) {
+      if (res && res.ok) { state.cloudPushed[p.id] = Date.now(); save(); }
+    });
+  }
+
+  function initCloud() {
+    if (!cloudAllowed() || !window.FQBData || !window.FQBData.createSupabase) return null;
+    try {
+      cloud = window.FQBData.createSupabase({
+        url: window.FQB_SUPABASE.url,
+        key: window.FQB_SUPABASE.anonKey || window.FQB_SUPABASE.key
+      });
+    } catch (e) { cloud = null; return null; }
+    cloud.pullCatalog(500).then(function (cat) {
+      if (cat && cat.ok) mergeCloud(cat);
+    });
+    return cloud;
+  }
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('./sw.js').catch(function () { /* 오프라인 캐시는 부가 기능 */ });
+    });
+  }
 
   /* 테스트·디버그용 (화면에는 영향 없음) */
   window.__app = {
@@ -2731,6 +2850,18 @@
     wrong: function () { return wrongList().map(function (p) { return p.id; }); },
     verifiedCount: verifiedCount,
     dataStatus: function () { return store ? store.status() : null; },
+    cloud: function () {
+      return {
+        ready: !!cloud, signedIn: !!(cloud && cloud.isSignedIn && cloud.isSignedIn()),
+        lastError: cloud ? cloud.lastError : '', rooms: ROOMS.length,
+        info: state.cloud || null
+      };
+    },
+    cloudSignIn: function (email, password) {
+      return cloud ? (password ? cloud.signInWithPassword(email, password) : cloud.signInAnonymously()) : null;
+    },
+    rooms: function () { return ROOMS.map(function (r) { return r.id; }); },
+    roomCatalog: function () { return ROOMS.slice(); },
     sync: function () { return store ? store.sync() : null; },
     reset: function () {
       clearStore();

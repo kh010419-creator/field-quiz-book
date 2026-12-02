@@ -1,21 +1,10 @@
-/* 현장지식 퀴즈북 — 확충 문제 은행 (4일 차)
- *
- * app.js의 기본 16문항(seed-0 ~ seed-15) 뒤에 이어 붙는다. 순서를 바꾸면
- * 기존 테스트의 문제 ID(seed-3, seed-10, seed-11 …)가 밀리므로 새 문제는 항상 끝에 추가한다.
- *
- * 문항 작성 규칙 (test_day4.py가 자동 검증):
- *  - 보기 4개는 서로 달라야 한다 (공백·문장부호 무시하고 비교)
- *  - 정답 텍스트가 질문 문장 안에 그대로 노출되면 안 된다
- *  - 해설은 30자 이상, 현장에서 확인하는 방법까지 적는다
- *  - 같은 방 안에서 질문이 겹치거나 85% 이상 비슷하면 안 된다
- *
- * 필드: room / author / useful / solves / ago(시간) / defenses / promo / q / opts / ans / ex /
- *       img(assets/ 상대경로, 선택) / imgCaption(도해 캡션, 선택)
+/* 현장지식 퀴즈북 — 4일 차 확충 44문항 (seed-16 ~ seed-59)
+ * 기존 seed-extra.js를 그대로 옮겼다. 문제 id가 배열 순서로 매겨지므로
+ * 이 파일의 순서(robot 15 → electric 8 → factory 12 → kitchen 5 → fun 4)는 바꾸지 않는다.
  */
 (function (global) {
   'use strict';
-
-  global.FQB_EXTRA_SEEDS = [
+  (global.FQB_SEEDS = (global.FQB_SEEDS || []).concat([
     /* ---------- 자동화로봇·PLC (시운전·티칭·제어) ---------- */
     {
       room: 'robot', author: '로봇 11년차', useful: 9, solves: 23, defenses: 3, ago: 96, promo: '인스타 @robot_comm', deep: true,
@@ -474,5 +463,5 @@
       opts: ['한강', '낙동강', '금강', '섬진강'], ans: 1,
       ex: '남한에서는 낙동강이 약 510km로 가장 길고, 한강이 그 뒤를 잇는다. 한반도 전체로 보면 압록강이 가장 길어, 기준을 어디에 두느냐로 답이 달라지는 대표적인 문제다.'
     }
-  ];
+  ]));
 })(window);

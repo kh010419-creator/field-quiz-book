@@ -178,6 +178,210 @@
     return s;
   };
 
+  /* ---------------------------------------------------------------------------
+     Supabase 연동 (REST + Auth)
+     ---------------------------------------------------------------------------
+     - 카탈로그(rooms·questions)는 anonKey로 읽어 앱 상태에 ‘합쳐’ 쓴다.
+       서버가 비어 있거나 실패해도 시드/로컬 데이터가 그대로 남아 빈 화면이 되지 않는다.
+     - 쓰기(문제·신고·도전 기록)는 로그인 세션이 있을 때만 시도한다.
+       세션이 없으면 { ok:false, reason:'no_session' }으로 조용히 돌려준다.
+     - 익명 로그인은 프로젝트 설정이 켜져 있어야 한다(꺼져 있으면 422). 앱은 이 실패를
+       화면에 드러내지 않고 로컬 모드로 계속 동작한다.
+
+       GET  {url}/rest/v1/rooms?select=*&order=sort_order.asc
+       GET  {url}/rest/v1/questions?select=...&status=eq.open&limit=500
+       POST {url}/rest/v1/questions       (로그인 시, 내가 낸 문제)
+       POST {url}/rest/v1/reports         (로그인 시, 신고·현장 예외 제보)
+       POST {url}/auth/v1/signup          (익명 로그인 — 설정 필요)
+       POST {url}/auth/v1/token?grant_type=password
+     --------------------------------------------------------------------------- */
+  var UNREACHABLE = 'network';
+
+  function SupabaseClient(cfg) {
+    cfg = cfg || {};
+    this.url = String(cfg.url || '').replace(/\/+$/, '');
+    this.key = cfg.key || '';
+    this.fetchImpl = cfg.fetchImpl || (global.fetch ? global.fetch.bind(global) : null);
+    this.storage = cfg.storage || usableStorage();
+    this.sessionKey = cfg.sessionKey || 'fqb.sb.session';
+    this.session = this.readSession();
+    this.lastError = '';
+  }
+
+  SupabaseClient.prototype.readSession = function () {
+    try {
+      var raw = this.storage.getItem(this.sessionKey);
+      if (!raw) return null;
+      var s = JSON.parse(raw);
+      if (!s || !s.access_token) return null;
+      if (s.expires_at && Date.now() > s.expires_at * 1000) return null;
+      return s;
+    } catch (e) { return null; }
+  };
+
+  SupabaseClient.prototype.writeSession = function (s) {
+    this.session = s;
+    try {
+      if (s) this.storage.setItem(this.sessionKey, JSON.stringify(s));
+      else this.storage.removeItem(this.sessionKey);
+    } catch (e) { /* 저장 실패해도 이번 세션은 유지 */ }
+  };
+
+  SupabaseClient.prototype.token = function () {
+    return (this.session && this.session.access_token) || this.key;
+  };
+
+  SupabaseClient.prototype.headers = function (extra, auth) {
+    var h = { apikey: this.key, Accept: 'application/json' };
+    if (auth !== false) h.Authorization = 'Bearer ' + this.token();
+    if (extra) for (var k in extra) if (Object.prototype.hasOwnProperty.call(extra, k)) h[k] = extra[k];
+    return h;
+  };
+
+  SupabaseClient.prototype.request = function (url, opts) {
+    var self = this;
+    if (!this.fetchImpl) return Promise.reject(new Error('no_fetch'));
+    return this.fetchImpl(url, opts || {}).then(function (res) {
+      return res.text().then(function (text) {
+        var body = null;
+        if (text) { try { body = JSON.parse(text); } catch (e) { body = text; } }
+        if (!res.ok) {
+          var msg = (body && (body.error_code || body.message || body.msg)) || ('HTTP ' + res.status);
+          var err = new Error(msg);
+          err.status = res.status;
+          err.body = body;
+          throw err;
+        }
+        return body;
+      });
+    }).catch(function (e) {
+      self.lastError = String((e && e.message) || UNREACHABLE);
+      throw e;
+    });
+  };
+
+  SupabaseClient.prototype.rest = function (path, opts) {
+    opts = opts || {};
+    return this.request(this.url + '/rest/v1/' + path, {
+      method: opts.method || 'GET',
+      headers: this.headers(opts.headers, opts.auth),
+      body: opts.body
+    });
+  };
+
+  SupabaseClient.prototype.authRequest = function (path, body) {
+    return this.request(this.url + '/auth/v1/' + path, {
+      method: 'POST',
+      headers: { apikey: this.key, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body || {})
+    });
+  };
+
+  function sessionFromAuth(b) {
+    if (!b || !b.access_token) return null;
+    return {
+      access_token: b.access_token,
+      refresh_token: b.refresh_token || '',
+      expires_at: b.expires_at || Math.floor(Date.now() / 1000) + (b.expires_in || 3600),
+      user_id: (b.user && b.user.id) || ''
+    };
+  }
+
+  /* 익명 로그인 — 프로젝트에서 Allow anonymous sign-ins가 켜져 있어야 한다 */
+  SupabaseClient.prototype.signInAnonymously = function () {
+    var self = this;
+    return this.authRequest('signup', {}).then(function (b) {
+      var s = sessionFromAuth(b);
+      if (!s) throw new Error('no_token');
+      self.writeSession(s);
+      return { ok: true, user: (b && b.user) || null };
+    }).catch(function (e) {
+      return { ok: false, reason: String((e && e.message) || e), status: e && e.status };
+    });
+  };
+
+  SupabaseClient.prototype.signInWithPassword = function (email, password) {
+    var self = this;
+    return this.authRequest('token?grant_type=password', { email: email, password: password })
+      .then(function (b) {
+        var s = sessionFromAuth(b);
+        if (!s) throw new Error('no_token');
+        self.writeSession(s);
+        return { ok: true, user: (b && b.user) || null };
+      }).catch(function (e) {
+        return { ok: false, reason: String((e && e.message) || e), status: e && e.status };
+      });
+  };
+
+  SupabaseClient.prototype.signOut = function () {
+    this.writeSession(null);
+    return { ok: true };
+  };
+
+  SupabaseClient.prototype.isSignedIn = function () { return !!(this.session && this.session.access_token); };
+
+  /* 서버 카탈로그(방·문제) 읽기 — 실패해도 예외를 던지지 않는다 */
+  SupabaseClient.prototype.pullCatalog = function (limit) {
+    var self = this;
+    var q = 'id,room_id,author_label,body,options,answer_index,explanation,promo,status,solves,useful_count,defenses,report_count,created_at';
+    return Promise.all([
+      this.rest('rooms?select=*&order=sort_order.asc'),
+      this.rest('questions?select=' + encodeURIComponent(q) + '&status=eq.open&limit=' + (limit || 500))
+    ]).then(function (res) {
+      return {
+        ok: true,
+        rooms: Array.isArray(res[0]) ? res[0] : [],
+        questions: Array.isArray(res[1]) ? res[1] : []
+      };
+    }).catch(function (e) {
+      return { ok: false, reason: String((e && e.message) || e), status: e && e.status };
+    });
+  };
+
+  /* 내가 낸 문제를 서버에 올린다 (로그인 필요). 이미 올린 id는 state.pushed로 거른다. */
+  SupabaseClient.prototype.pushQuestion = function (p, roomId) {
+    if (!this.isSignedIn()) return Promise.resolve({ ok: false, reason: 'no_session' });
+    var row = {
+      room_id: roomId || p.roomId,
+      author_label: String(p.author || '').slice(0, 24),
+      body: p.question,
+      options: p.options,
+      answer_index: p.answer,
+      explanation: p.explain,
+      promo: p.promo || '',
+      status: 'open'
+    };
+    return this.rest('questions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Prefer: 'return=representation' },
+      body: JSON.stringify(row)
+    }).then(function (b) {
+      return { ok: true, row: Array.isArray(b) ? b[0] : b };
+    }).catch(function (e) {
+      return { ok: false, reason: String((e && e.message) || e) };
+    });
+  };
+
+  /* 신고·현장 예외 제보를 서버에 남긴다 (로그인 필요) */
+  SupabaseClient.prototype.pushReport = function (report, questionRef) {
+    if (!this.isSignedIn()) return Promise.resolve({ ok: false, reason: 'no_session' });
+    var row = {
+      question_id: questionRef || null,
+      reason: String(report.code || 'etc').slice(0, 12),
+      note: String(report.note || '').slice(0, 60)
+    };
+    return this.rest('reports', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+      body: JSON.stringify(row)
+    }).then(function () { return { ok: true }; })
+      .catch(function (e) { return { ok: false, reason: String((e && e.message) || e) }; });
+  };
+
+  function createSupabase(cfg) {
+    return new SupabaseClient(cfg || {});
+  }
+
   function createAdapter(cfg) {
     cfg = cfg || {};
     return cfg.mode === 'api' ? new ApiAdapter(cfg) : new LocalAdapter(cfg);
@@ -185,6 +389,8 @@
 
   global.FQBData = {
     createAdapter: createAdapter,
+    createSupabase: createSupabase,
+    SupabaseClient: SupabaseClient,
     LocalAdapter: LocalAdapter,
     ApiAdapter: ApiAdapter,
     memoryStorage: memoryStorage

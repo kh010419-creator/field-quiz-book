@@ -3,19 +3,28 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<meta name="theme-color" content="#ffffff">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://fjwmfhaebfjtekrtavdj.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#2b59ff">
 <title>현장지식 퀴즈북 · 10초 현장 퀴즈 챌린지</title>
-<meta name="description" content="현장에서 부딪혀 아는 지식만 문제가 됩니다. 자동화로봇·PLC, 전기·설비, 제조현장·안전 5개 분야 60문항을 10초 안에 풀고, 검증된 문제는 실시간 전자책으로 엮입니다.">
-<meta name="keywords" content="현장지식, 퀴즈, 자동화로봇, PLC, 전기설비, 제조현장, 안전, 시운전, 티칭">
+<meta name="description" content="현장에서 부딪혀 아는 지식만 문제가 됩니다. 자동화로봇·PLC부터 전기·설비, 제조현장·안전, 반도체·클린룸, 회계·세무까지 22개 분야 260문항을 10초 안에 풀고, 검증된 문제는 실시간 전자책으로 엮입니다.">
+<meta name="keywords" content="현장지식, 퀴즈, 자동화로봇, PLC, 전기설비, 제조현장, 안전, 시운전, 티칭, 반도체, 클린룸, CNC, 용접, 냉동공조, 품질, 물류, 세무, 노무, 부동산">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://kh010419-creator.github.io/field-quiz-book/">
+
+<!-- PWA: 홈 화면에 추가하면 네이티브 앱처럼 열린다 -->
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="현장퀴즈북">
 
 <!-- 카톡·오픈채팅·커뮤니티 미리보기 -->
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="현장지식 퀴즈북">
 <meta property="og:title" content="현장지식 퀴즈북 · 10초 현장 퀴즈 챌린지">
-<meta property="og:description" content="10초 안에 풀어야 적립됩니다. 아무도 못 푼 문제는 본문도 가려집니다. 로봇·PLC·전기·제조현장 60문항, 맞히면 한 권의 책이 됩니다.">
+<meta property="og:description" content="10초 안에 풀어야 적립됩니다. 아무도 못 푼 문제는 본문도 가려집니다. 22개 분야 260문항, 맞히면 한 권의 책이 됩니다.">
 <meta property="og:url" content="https://kh010419-creator.github.io/field-quiz-book/">
 <meta property="og:image" content="https://kh010419-creator.github.io/field-quiz-book/og-image.png">
 <meta property="og:image:type" content="image/png">
@@ -25,7 +34,7 @@
 <meta property="og:locale" content="ko_KR">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="현장지식 퀴즈북 · 10초 현장 퀴즈 챌린지">
-<meta name="twitter:description" content="로봇·PLC·전기·제조현장 60문항. 10초 안에 풀고, 맞히면 한 권의 책이 됩니다.">
+<meta name="twitter:description" content="로봇·PLC·전기·제조현장부터 반도체·세무까지 22개 분야 260문항. 10초 안에 풀고, 맞히면 한 권의 책이 됩니다.">
 <meta name="twitter:image" content="https://kh010419-creator.github.io/field-quiz-book/og-image.png">
 <link rel="stylesheet" href="styles.css">
 </head>
@@ -38,9 +47,36 @@
   <div class="toast-root" id="toasts" aria-live="polite"></div>
 </div>
 
+<!-- 데이터: 분야 정의 → 기본 16문항 → 4일 차 44문항 → 신규 분야별 문항
+     (문제 id가 이 순서로 seed-N이 되므로 순서를 바꾸지 않는다) -->
+<script src="seeds/rooms.js"></script>
+<script src="seeds/base.js"></script>
+<script src="seeds/legacy.js"></script>
+<script src="seeds/robot.js"></script>
+<script src="seeds/electric.js"></script>
+<script src="seeds/factory.js"></script>
+<script src="seeds/cnc.js"></script>
+<script src="seeds/pneumatic.js"></script>
+<script src="seeds/welding.js"></script>
+<script src="seeds/hvac.js"></script>
+<script src="seeds/quality.js"></script>
+<script src="seeds/logistics.js"></script>
+<script src="seeds/semiconductor.js"></script>
+<script src="seeds/sensor.js"></script>
+<script src="seeds/it.js"></script>
+<script src="seeds/data.js"></script>
+<script src="seeds/kitchen-fun.js"></script>
+<script src="seeds/coffee.js"></script>
+<script src="seeds/auto.js"></script>
+<script src="seeds/fire.js"></script>
+<script src="seeds/construction.js"></script>
+<script src="seeds/tax.js"></script>
+<script src="seeds/labor.js"></script>
+<script src="seeds/realestate.js"></script>
+
 <script src="early.js"></script>
-<script src="seed-extra.js"></script>
 <script src="data-adapter.js"></script>
+<script src="supabase-config.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

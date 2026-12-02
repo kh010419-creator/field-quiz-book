@@ -21,17 +21,19 @@ cd field-quiz-book && python3 -m http.server 8123
 
 | 탭 | 내용 |
 | --- | --- |
-| 퀴즈 방 | 홈(미해결 TOP 1 배너·분야별 주간 랭킹 요약) → 5개 방(자동화로봇·PLC / 요리·외식업 / 전기·설비 / 🏭 제조현장·안전 / 🧠 상식·넌센스) |
+| 퀴즈 방 | 홈(미해결 TOP 1 · 이달의 현장 고수 · **22개 분야 카테고리 필터·검색**) → 22개 방(제조·설비 9 / IT·기술 4 / 생활·전문 9) |
 | 출제하기 | 분야 선택, 질문·보기 4개·정답·해설·한 줄 홍보 입력, 하루 3문제 제한, 1차 자동 검수 |
 | 전자책 | 검증 문항 실시간 편찬(목차 + 챕터별 Q&A·도해), 심화 챕터 19,000원 잠금, 열람 안내(가격·혜택) |
 | 내 포인트 | 잔액, 출금(최소 5,000P), 적립 내역, 규칙 |
 
-## 문제 콘텐츠 (4일 차 확충)
+## 문제 콘텐츠 (8일 차 22개 분야·260문항)
 
-- **총 60문항** — 기본 16문항(`app.js`의 `BASE_SEEDS`, seed-0~15) + 확충 44문항(`seed-extra.js`, seed-16~59)
-- 분포: 자동화로봇·PLC 20 · 전기·설비 12 · 제조현장·안전 12 · 요리·외식업 9 · 상식·넌센스 7(무료)
+- **총 260문항 / 22개 분야** — `seeds/` 폴더에 분야별 파일로 분리: `rooms.js`(방 정의 22개) · `base.js`(기본 16, seed-0~15) · `legacy.js`(4일 차 44, seed-16~59) · 분야별 신규 200문항
+- 분포: 자동화로봇·PLC 26 · 전기·설비 22 · 제조현장·안전 20 · 기계가공·CNC 10 · 유압·공압 10 · 용접·배관 10 · 냉동공조·HVAC 10 · 품질·측정 10 · 물류·지게차 10 · 반도체·클린룸 10 · 계측·센서 10 · IT·네트워크 10 · 데이터·AI 10 · 요리·외식업 12 · 커피·베이커리 10 · 자동차정비 10 · 소방·방재 10 · 건축·시공 10 · 회계·세무 10 · 노무·인사 10 · 부동산·경매 10 · 상식·넌센스 10(무료)
+- **문항 id는 로드 순서(seed-N)** 로 매겨진다. 기존 id·딥링크·테스트를 지키려면 새 문항은 항상 `seeds/`의 **마지막 로드 파일에 추가**하고, 기본 16 → 4일 차 44 순서는 바꾸지 않는다. (기존 저장값 사용자에게는 `normalize()`가 빠진 시드만 덧붙인다)
+- 정답 위치는 파일마다 0~3번이 고르게 분포하도록 섞었다(한 번호 60% 미만). 4지선다 중복·정답 노출·유사도 85% 검사는 `test_day8.py`가 데이터 전체를 훑는다.
 - 주제: 로봇 시운전·티칭(마스터링·FINE/CNT·툴/유저 좌표·페이로드·충돌 복구), PLC/전기제어(래더 자기유지·a/b접점·스캔타임·4~20mA·NPN/PNP·이더넷), 설비보전·안전(절연저항·접지·LOTO·감전 대응), 제조현장(4M 변화점·초물·5Why·OEE·MTBF/MTTR·관리도·밀폐공간·줄걸이·정전기), 요리·상식
-- 유료 심화 챕터는 **분야당 3문항(총 12문항)** 이 실제로 들어 있다 — 잠금 상태에서는 blur 미리보기만, 24시간권/1시간권/소장판을 열면 Q&A가 펼쳐진다.
+- 유료 심화 챕터는 분야별로 `deep: true` 문항이 실제로 들어 있다 — 잠금 상태에서는 blur 미리보기만, 24시간권/1시간권/소장판을 열면 Q&A가 펼쳐진다.
 - 품질 규칙: 보기 4개 중복 금지 · 정답이 질문 문장에 노출되지 않을 것 · 해설 30자 이상 · 같은 방 안 유사도 85% 미만 — `test_day4.py`와 `tools/check-seeds.js` 규칙으로 검증
 - 5일 차 점검에서 수치·단위가 모호한 문항 3건을 정리: 전동기 분기회로 차단기 기준(정격의 3배 이하, 50A 초과는 2.75배), 접지저항 3점법 보조극 거리(IEEE 81 기준·62% 지점), 숫돌 날 각도(한쪽 면 기준)
 - `?p=seed-<번호>` 딥링크는 문항 순서에 묶여 있으므로, **새 문제는 항상 배열 끝에 추가**한다(중간 삽입 시 기존 링크·테스트가 밀린다).
@@ -41,7 +43,12 @@ cd field-quiz-book && python3 -m http.server 8123
 - `data-adapter.js` — 저장소 접근을 한 겹 감싼 어댑터. `app.js`는 `store.load()/save()/reset()/status()/sync()`만 쓴다.
   - `local` 모드(기본): 지금처럼 `localStorage`의 `fqb.state.v2`
   - `api` 모드: 로컬 캐시에 먼저 쓰고 `PUT {apiBase}/state`로 서버에 밀어 넣는다(서버 실패해도 화면 유지, `pending` 표시). `sync()`는 `GET {apiBase}/state`.
-  - 켜는 법: `window.FQB_CONFIG = { mode: 'api', apiBase: 'https://<project>.supabase.co/functions/v1/fqb' }`를 `app.js` 앞에서 정의하면 된다. 이때 CSP `connect-src`에 해당 오리진을 추가해야 요청이 나간다(지금은 `'self'`만 허용).
+  - 켜는 법: `window.FQB_CONFIG = { mode: 'api', apiBase: 'https://<project>.supabase.co/functions/v1/fqb' }`를 `app.js` 앞에서 정의하면 된다.
+- **Supabase 실제 연동 (8일 차)** — `supabase-config.js`의 공개 anonKey로 REST/Auth를 직접 호출한다.
+  - `rooms`(22개)와 `questions`를 읽어 앱 상태에 **병합**한다. 서버가 비었거나 실패하면 시드/로컬 값이 그대로 남아 빈 화면이 되지 않는다.
+  - 쓰기(내가 낸 문제·신고)는 로그인 세션이 있을 때만 시도하고, 없으면 조용히 로컬에만 쌓는다. 익명 로그인은 프로젝트 설정에서 허용해야 동작한다(현재 비활성 → `signInAnonymously()`가 `anonymous_provider_disabled`를 돌려주고 앱은 계속 로컬 모드).
+  - CSP `connect-src`에 `https://fjwmfhaebfjtekrtavdj.supabase.co`를 허용했다. 로컬(127.0.0.1)에서는 자동 호출하지 않고 `?cloud=1`로만 켠다.
+  - DB의 22개 방 반영 SQL: `work/supabase-rooms-22.sql` (Supabase SQL Editor에서 실행, `category` 열 추가 + upsert).
 - `schema.sql` — Supabase/PostgreSQL 스키마. `questions`·`attempts`·`profiles`·`question_votes`·`reports`·`purchases`·`chapter_unlocks`·`ledger_entries`·`payouts`·`payout_shares`·`withdrawals`·`attendance_days` + 랭킹/잔액/공개문제 뷰 + RLS + 포인트·신고·출금 RPC.
   - 앱 규칙을 DB에서도 강제: 보기 4개·보기 중복·정답 노출·홍보 링크 차단 트리거, 신고 3회 자동 비공개, 운영자 승인 후 회수
   - 미해결 문제 본문은 `questions_public` 뷰에서 `null`로 가려 서버에서도 블라인드를 지킨다.
@@ -70,10 +77,17 @@ cd field-quiz-book && python3 -m http.server 8123
 ## 실전해설 도해 (7일 차)
 
 - 문제 데이터에 `img`(경로)·`imgCaption`(캡션)을 두면 **정답을 본 뒤 실전해설 아래**와 **전자책 Q&A**에 도해가 붙는다. 문제 풀이 중(10초 타이머)에는 이미지를 띄우지 않는다
-- 지금 도해 7종: 앵커 두 종류(seed-0) · CNT 코너 궤적(seed-2) · TCP 4점법(seed-19) · 4~20mA(seed-29) · 접지 3점법(seed-32) · 380/220V(seed-33) · 줄걸이 각도(seed-47)
+- 지금 도해 15종: 앵커 두 종류(seed-0) · CNT 코너 궤적(seed-2) · TCP 4점법(seed-19) · 4~20mA(seed-29) · 접지 3점법(seed-32) · 380/220V(seed-33) · 줄걸이 각도(seed-47) + 8일 차 신규 8종(절연저항 측정 순서 · 5/2 밸브 · 냉동 사이클 · 지게차 안정성 · 공차 · 서브넷 · 추출 수율 · 용접 각도)
 - `assets/` 안 정적 PNG만 쓴다(파일당 24~33KB). 경로는 `imgOk()`가 `^assets/[a-z0-9-]+\.(png|webp)$`만 통과시켜, 저장값을 변조해도 외부 URL·`javascript:`가 `<img src>`로 들어가지 않는다. 캡션은 `esc()`를 거친다
 - 누르면 어두운 전체 화면으로 크게 보고, 한 번 더 누르면 200%로 확대해 밀어 볼 수 있다
 - 도해는 `python3 make_quiz_assets.py`로 다시 그린다(PIL, 760폭, 한국어 폰트 Noto Sans CJK KR)
+
+## 앱 설치(PWA) — 8일 차
+
+- Android Chrome·iPhone Safari에서 **홈 화면에 추가**하면 주소창 없는 앱처럼 열린다(`display: standalone`, 세로 고정).
+- `manifest.json`: 이름·짧은 이름·테마색(#2b59ff)·아이콘 192/512/maskable·바로가기. `apple-touch-icon` 180px 포함.
+- `sw.js`: 앱 껍데기(index·css·js·seeds 24개·도해·아이콘)를 설치 때 캐시한다. 이동 요청은 네트워크 우선 → 실패 시 캐시된 index, 정적 파일은 캐시 우선 + 백그라운드 갱신. Supabase 등 외부 오리진은 건드리지 않는다.
+- `app.js`가 `load` 이벤트에서 `./sw.js`를 등록한다(실패해도 앱은 그대로 동작). 캐시 버전(`VERSION`)을 올리면 다음 방문에 이전 캐시가 정리된다.
 
 ## 전자책 가격 옵션
 
@@ -89,7 +103,7 @@ cd field-quiz-book && python3 -m http.server 8123
 - **유익함**: 직접 푼 문제만, 하루 10개까지
 - **전자책**: 긴급 열람 3회 묶음 2,700원(회당 1시간) / 19,000원 전체 소장 / 7일 스트릭 시 24시간 무료 열람권
 - **방어 보너스**: 도전자가 오답·시간 초과 시, 또는 48시간 미해결 시 출제자에게 **+1P**
-- **엉터리 신고** 3회 누적 → 문제 **자동 비공개(검토 대기)**, 관련 포인트 회수는 **운영자 승인 후** (신고만으로 포인트가 사라지지 않음). 신고 시 **사유 선택**(틀린 정답 / 스팸·광고 / 욕설·비방 / 기타) + 한 줄 메모(선택) → 운영자 검토 카드에 사유가 쌓임
+- **신고** 3회 누적 → 문제 **자동 비공개(검토 대기)**, 관련 포인트 회수는 **운영자 승인 후** (신고만으로 포인트가 사라지지 않음). 신고 시 **사유 선택**(틀린 정답 / **현장마다 다름** / 스팸·광고 / 욕설·비방 / 기타) + 한 줄 메모(선택) → 운영자 검토 카드에 사유가 쌓임. 해설 하단의 `보충 의견·예외 제보`는 ‘현장마다 다름’ 사유로 바로 열린다
 - **48시간 미해결** → 정답 자동 공개(방 목록 배지 카운트다운, 방 상세에 `48시간 경과 시뮬레이션` 버튼)
 - **출금** 최소 5,000P (1P = 1원 기준)
 - 무료 방은 유입용: 정답 적립 1P, **전자책 편찬 제외**
@@ -100,13 +114,16 @@ cd field-quiz-book && python3 -m http.server 8123
 - `og-image.png` — 카톡·커뮤니티 미리보기 이미지 1200×630 (`capture_og.py`로 다시 만든다)
 - `robots.txt` / `sitemap.xml` — 검색 수집용. 단일 페이지 앱이라 sitemap은 라이브 루트 1건
 - `early.js` — 오류 수집기 (CSP `script-src 'self'` 때문에 인라인 스크립트 분리)
-- `seed-extra.js` — 확충 문제 은행 44문항 (`window.FQB_EXTRA_SEEDS`)
 - `data-adapter.js` — localStorage ↔ 서버(DB) 교체용 저장소 어댑터
 - `schema.sql` — Supabase/PostgreSQL 스키마 (테이블·뷰·RLS·RPC)
 - `styles.css` — 디자인 (390~430px 모바일, PC에서는 중앙 모바일 프레임)
 - `app.js` — 상태·화면·타이머·랭킹·전자책 로직 (저장값 정규화 포함)
-- `assets/` — 실전해설 도해 7종 (정적 PNG)
-- `make_quiz_assets.py` — 도해를 PIL로 그리는 스크립트
+- `assets/` — 실전해설 도해 15종 + PWA 아이콘 4종 (정적 PNG)
+- `make_quiz_assets.py` / `make_quiz_assets2.py` — 도해를 PIL로 그리는 스크립트
+- `make_pwa_icons.py` — PWA 아이콘(180·192·512·maskable) 생성
+- `seeds/` — 22개 분야 방 정의와 분야별 문항(총 260)
+- `manifest.json` + `sw.js` — PWA(홈 화면 추가·오프라인 캐시). `app.js`가 `./sw.js`를 등록
+- `supabase-config.js` — Supabase 공개 URL·anonKey (RLS가 보호, service_role은 넣지 않음)
 - `test_ui.py` — 헤드리스 UI 회귀 검증 67항목 (playwright)
 - `test_day1.py` — 1일 차 기능 검증 40항목 (390×844)
 - `test_day2.py` — 2일 차 기능 검증 40항목 (3회 묶음·신고 검토 대기)
@@ -114,7 +131,8 @@ cd field-quiz-book && python3 -m http.server 8123
 - `test_day4.py` — 4일 차 기능 검증 52항목 (문제 확충·품질 규칙·DB 어댑터·schema.sql·신고 사유 UI·심화 챕터)
 - `test_day5.py` — 5일 차 기능 검증 54항목 (챌린지 복사·가이드 배너·OG/robots/sitemap)
 - `test_day6.py` — 6일 차 기능 검증 51항목 (오답 복습·검증 배지·열람권 만료·프로토타입 키 방어)
-- `test_day7.py` — 7일 차 기능 검증 45항목 (첫 방문 이용 안내·실전해설 도해·수익구조 문구 제거)
+- `test_day7.py` — 7일 차 기능 검증 46항목 (첫 방문 이용 안내·실전해설 도해·수익구조 문구 제거)
+- `test_day8.py` — 8일 차 기능 검증 49항목 (22개 분야·260문항·정답 분산 / 카테고리 필터·검색 / 현장 예외 제보 / 배지·현장 고수 / PWA manifest·sw·아이콘 / Supabase 병합·폴백·XSS)
 - `capture.py` / `capture_revenue.py` / `capture_day2.py` / `capture_day3.py` / `capture_day4.py` / `capture_og.py` — 미리보기 스크린샷·OG 이미지 생성
 - `tools/check-seeds.js` — 문제 은행 구조·품질 검사 (node가 있는 환경에서 `node tools/check-seeds.js`) · `tools/probe.py` — 브라우저에서 문항 수·품질·어댑터 상태 덤프 (`python3 tools/probe.py`)
 - `fetch_deps.py` — (환경 준비용) 헤드리스 크로미움 실행에 필요한 시스템 라이브러리 로컬 설치

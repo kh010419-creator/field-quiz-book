@@ -55,6 +55,7 @@ create table if not exists public.rooms (
   intro       text not null default '',
   deep_title  text not null default '',                 -- 유료 심화 챕터 제목
   kind        text not null default 'paid' check (kind in ('paid', 'free')),
+  category    text not null default 'mfg',              -- mfg / tech / life (앱 홈 카테고리 필터)
   sort_order  smallint not null default 0,
   created_at  timestamptz not null default now()
 );

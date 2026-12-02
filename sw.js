@@ -1,0 +1,126 @@
+/* 현장지식 퀴즈북 — 서비스 워커 (오프라인 캐시)
+ *
+ * 홈 화면에 추가(PWA)한 뒤 인터넷이 끊겨도 앱 껍데기와 저장된 문제·도해가 열리게 한다.
+ *  - 설치: 앱 껍데기(index·css·js·seeds·아이콘·도해)를 미리 캐시
+ *  - 이동 요청: 네트워크 우선 → 실패하면 캐시된 index.html
+ *  - 정적 파일: 캐시 우선 → 백그라운드에서 갱신(stale-while-revalidate)
+ *  - Supabase 등 외부 오리진 요청은 건드리지 않는다(캐시하지 않음)
+ *
+ * 캐시 이름의 버전을 올리면 다음 방문 때 이전 캐시가 정리된다.
+ */
+'use strict';
+
+var VERSION = 'fqb-v3-2026-12-02';
+var CACHE = VERSION;
+var ASSETS = [
+  './',
+  './index.html',
+  './styles.css',
+  './early.js',
+  './data-adapter.js',
+  './supabase-config.js',
+  './app.js',
+  './manifest.json',
+  './seeds/rooms.js',
+  './seeds/base.js',
+  './seeds/legacy.js',
+  './seeds/robot.js',
+  './seeds/electric.js',
+  './seeds/factory.js',
+  './seeds/cnc.js',
+  './seeds/pneumatic.js',
+  './seeds/welding.js',
+  './seeds/hvac.js',
+  './seeds/quality.js',
+  './seeds/logistics.js',
+  './seeds/semiconductor.js',
+  './seeds/sensor.js',
+  './seeds/it.js',
+  './seeds/data.js',
+  './seeds/kitchen-fun.js',
+  './seeds/coffee.js',
+  './seeds/auto.js',
+  './seeds/fire.js',
+  './seeds/construction.js',
+  './seeds/tax.js',
+  './seeds/labor.js',
+  './seeds/realestate.js',
+  './assets/icon-180.png',
+  './assets/icon-192.png',
+  './assets/icon-512.png',
+  './assets/icon-512-maskable.png',
+  './assets/robot-anchor-types.png',
+  './assets/robot-cnt-corner.png',
+  './assets/robot-tcp-4point.png',
+  './assets/robot-4-20ma.png',
+  './assets/electric-380-220.png',
+  './assets/electric-earth-3pole.png',
+  './assets/factory-sling-angle.png',
+  './assets/electric-insulation-test.png',
+  './assets/pneumatic-5port-valve.png',
+  './assets/hvac-cycle.png',
+  './assets/forklift-stability.png',
+  './assets/quality-tolerance.png',
+  './assets/it-subnet.png',
+  './assets/coffee-extraction.png',
+  './assets/welding-angle.png'
+];
+
+self.addEventListener('install', function (event) {
+  event.waitUntil(
+    caches.open(CACHE).then(function (cache) {
+      /* 한 파일이 없어도 설치가 통째로 실패하지 않게 개별로 담는다 */
+      return Promise.all(ASSETS.map(function (url) {
+        return cache.add(new Request(url, { cache: 'reload' })).catch(function () { return null; });
+      }));
+    }).then(function () { return self.skipWaiting(); })
+  );
+});
+
+self.addEventListener('activate', function (event) {
+  event.waitUntil(
+    caches.keys().then(function (keys) {
+      return Promise.all(keys.map(function (k) {
+        if (k !== CACHE && k.indexOf('fqb-') === 0) return caches.delete(k);
+        return null;
+      }));
+    }).then(function () { return self.clients.claim(); })
+  );
+});
+
+self.addEventListener('fetch', function (event) {
+  var req = event.request;
+  if (req.method !== 'GET') return;
+
+  var url;
+  try { url = new URL(req.url); } catch (e) { return; }
+  if (url.origin !== self.location.origin) return;   /* Supabase 등 외부 요청은 그대로 통과 */
+
+  if (req.mode === 'navigate') {
+    event.respondWith(
+      fetch(req).then(function (res) {
+        var copy = res.clone();
+        caches.open(CACHE).then(function (c) { c.put('./index.html', copy); });
+        return res;
+      }).catch(function () {
+        return caches.match('./index.html').then(function (hit) {
+          return hit || caches.match('./');
+        });
+      })
+    );
+    return;
+  }
+
+  event.respondWith(
+    caches.match(req).then(function (hit) {
+      var network = fetch(req).then(function (res) {
+        if (res && res.ok) {
+          var copy = res.clone();
+          caches.open(CACHE).then(function (c) { c.put(req, copy); });
+        }
+        return res;
+      }).catch(function () { return hit; });
+      return hit || network;
+    })
+  );
+});
