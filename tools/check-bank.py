@@ -17,11 +17,12 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SEED_DIR = os.path.join(ROOT, "seeds")
 
 TARGET = {
-    "robot": 40, "electric": 40, "factory": 40,
+    "robot": 65, "electric": 65, "factory": 65,
 }
-OTHER_MIN = 25
-TOTAL_MIN = 610
-NEW_FROM = 260          # 2차 확충 문항의 첫 id (seed-260)
+OTHER_MIN = 42
+TOTAL_MIN = 1022
+NEW_FROM = 622          # 3차 확충 문항의 첫 id (seed-622)
+IMG_KIND_MIN = 28       # 도해 종류 수 (3차에서 8종 추가)
 NEW_ANSWER_MIN = 0.22
 NEW_ANSWER_MAX = 0.28
 
@@ -149,9 +150,10 @@ def main():
     print("신규 문항 %d · 정답 분포 %s (%.1f%% / %.1f%% / %.1f%% / %.1f%%)" % (
         total_new, [new_dist.get(i, 0) for i in range(4)],
         shares[0] * 100, shares[1] * 100, shares[2] * 100, shares[3] * 100))
-    print("도해 연결 문항 %d종/문항 %d개" % (
-        len({p["img"] for p in problems if p["img"]}),
-        sum(1 for p in problems if p["img"])))
+    img_kinds = len({p["img"] for p in problems if p["img"]})
+    print("도해 연결 문항 %d종/문항 %d개" % (img_kinds, sum(1 for p in problems if p["img"])))
+    if img_kinds < IMG_KIND_MIN:
+        fail("도해 종류 %d < %d" % (img_kinds, IMG_KIND_MIN))
     print("유사 85%% 이상 %d건" % dup)
 
     if bad:
