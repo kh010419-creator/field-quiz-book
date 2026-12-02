@@ -6,15 +6,10 @@
   var HOUR = 36e5;
   var REVEAL_MS = 48 * HOUR;
   var PRICE = 19000;
-  var NET_PRICE = 16646;   /* 19,000원 웹 PG 결제 실수령 (수수료 2,354원 · 12.39%) */
-  var PASS_PRICE = 2700;   /* 긴급 열람 3회 묶음 정가 · 1회 900원꼴 (2,700원 실수령 2,365원) */
+  var PASS_PRICE = 2700;   /* 긴급 열람 3회 묶음 정가 · 1회 900원꼴 */
   var PASS_USES = 3;       /* 묶음 1건에 포함된 1시간 열람 횟수 */
   var MIN_WITHDRAW = 5000;
   var DAILY_LIMIT = 3;
-  var POOL_RATE = 0.6;     /* 정가 대비 출제자 풀 (실수령의 68.5%) → 운영자 마진 27.6% */
-  var USEFUL_WEIGHT = 6;   /* 유익함 가중치: 유익함 1개 = 정답 6건 */
-  var CAP_PROBLEM = 0.40;  /* 문제(권)별 지분 상한 */
-  var CAP_AUTHOR = 0.40;   /* 출제자별 시즌 누적 지분 상한 */
   var BLIND_MS = 10000;    /* 미해결 문제 열람 즉시 시작되는 10초 */
   var LS_KEY = 'fqb.state.v2';
   var USEFUL_DAILY = 10;   /* 하루 '유익함' 상한 — 다중 계정 품앗이로 유익함을 몰아주는 것을 완화 */
@@ -73,7 +68,9 @@
       room: 'robot', author: '로봇 9년차', useful: 8, solves: 14, ago: 62,
       q: '로봇 보고대를 바닥에 고정할 때, 진동과 하중이 계속 걸리는 로봇 본체 쪽에 쓰는 앵커는?',
       opts: ['케미칼앙카', '웨지앙카', '스프링너트', '리벳너트'], ans: 0,
-      ex: '보고대처럼 진동·하중이 큰 곳은 케미칼앙카로 고정한다. 정치건·ATD·ATE 같은 주변 설비는 주로 웨지앙카를 쓴다. 둘을 바꿔 시공하면 풀림이나 바닥 크랙으로 이어지고, 나중에 로봇 정밀도가 흔들린다.'
+      ex: '보고대처럼 진동·하중이 큰 곳은 케미칼앙카로 고정한다. 정치건·ATD·ATE 같은 주변 설비는 주로 웨지앙카를 쓴다. 둘을 바꿔 시공하면 풀림이나 바닥 크랙으로 이어지고, 나중에 로봇 정밀도가 흔들린다.',
+      img: 'assets/robot-anchor-types.png',
+      imgCaption: '케미칼앙카는 구멍 전체를 레진으로 채워 진동을 잡고, 웨지앙카는 쐐기로 벽을 밀어 고정합니다.'
     },
     {
       room: 'robot', author: '로봇 12년차', useful: 6, solves: 9, ago: 27,
@@ -90,7 +87,9 @@
         '속도 오버라이드가 100%로 고정된다',
         '충돌 감지 기능이 꺼진다'
       ], ans: 1,
-      ex: 'CNT(Continuous)는 코너 블렌딩 값이다. 값이 클수록 코너를 덜 꺾고 부드럽게 이어서 빨라지지만 위치 정밀도는 떨어진다. 실러 타점이나 정밀 삽입 구간에서는 CNT를 낮춰야 위치가 밀리지 않는다.'
+      ex: 'CNT(Continuous)는 코너 블렌딩 값이다. 값이 클수록 코너를 덜 꺾고 부드럽게 이어서 빨라지지만 위치 정밀도는 떨어진다. 실러 타점이나 정밀 삽입 구간에서는 CNT를 낮춰야 위치가 밀리지 않는다.',
+      img: 'assets/robot-cnt-corner.png',
+      imgCaption: 'CNT 0은 코너에서 한 번 멈추고, CNT 100은 둥글게 이어서 돕니다. 정밀 구간은 낮게 잡습니다.'
     },
     {
       room: 'robot', author: '로봇 5년차', useful: 4, solves: 0, defenses: 3, ago: 6,
@@ -265,6 +264,11 @@
     return (typeof n === 'number' && isFinite(n)) ? n : def;
   }
   function txt(v, max) { return clean(v).slice(0, max || 200); }
+  /* 도해 이미지 경로 — 레포 안 assets/ 폴더의 png·webp만 허용한다.
+     저장값 변조로 외부 URL이나 javascript:가 <img src>에 들어가지 않게 막는다. */
+  function imgOk(src) {
+    return /^assets\/[a-z0-9-]+\.(png|webp)$/.test(String(src == null ? '' : src));
+  }
   /* 중복·유사 문제 검사용 정규화 (공백·문장부호 무시) */
   /* 사용자 문자열을 키로 쓰는 조회는 프로토타입 키(__proto__·constructor·toString)와
      부딪히지 않도록 null 프로토타입 객체에 담는다. 일반 객체에 담으면
@@ -290,11 +294,6 @@
     for (i = 0; i < B.length; i++) if (has(set, B[i])) hit++;
     return 2 * hit / (A.length + B.length);
   }
-  function opMargin(price) {
-    var net = Math.round(price * NET_PRICE / PRICE);
-    var pool = Math.round(price * POOL_RATE);
-    return { net: net, pool: pool, op: net - pool, pct: (net - pool) / price * 100 };
-  }
 
   /* ---------- 상태 ---------- */
   var state, ui;
@@ -315,7 +314,8 @@
         id: 'seed-' + i, roomId: s.room, question: s.q, options: s.opts, answer: s.ans,
         explain: s.ex, author: s.author, mine: false, createdAt: now - s.ago * HOUR,
         solves: s.solves, useful: s.useful, defenses: s.defenses || 0, promo: s.promo || '',
-        reports: s.reports || 0, status: 'open', mine: !!s.mine, deep: !!s.deep
+        reports: s.reports || 0, status: 'open', mine: !!s.mine, deep: !!s.deep,
+        img: imgOk(s.img) ? s.img : '', imgCaption: txt(s.imgCaption, 100)
       };
     });
 
@@ -325,7 +325,7 @@
       if (extra) for (var k in extra) e[k] = extra[k];
       ledger.push(e);
     }
-    past(9, '전자책 수익 정산 · 로봇·PLC 방 기여 14%', 4939, 'payout', 'done');
+    past(9, '전자책 채택 적립 · 로봇·PLC 방', 4939, 'payout', 'done');
     past(8, '출제 포인트 확정', 5, 'author', 'done', { roomId: 'robot' });
     past(8, '출제 포인트 확정', 5, 'author', 'done', { roomId: 'kitchen' });
     past(7, '방어 보너스 · 도전자 오답', 1, 'defense', 'done', { roomId: 'robot' });
@@ -439,6 +439,9 @@
           defenses: Math.floor(num(p.defenses, 0, 0, 1e7)),
           reports: Math.floor(num(p.reports, 0, 0, 99)),
           promo: txt(p.promo, 40),
+          /* 도해 경로는 레포 안 assets/ 상대경로만 허용 (외부 URL·javascript: 차단) */
+          img: imgOk(p.img) ? p.img : '',
+          imgCaption: txt(p.imgCaption, 100),
           deep: !!p.deep,
           status: (p.status === 'revealed' || p.status === 'review' || p.status === 'seized') ? p.status : 'open',
           revealedAt: p.revealedAt ? num(p.revealedAt, 0, 0, now + 864e5) : undefined,
@@ -563,7 +566,7 @@
     try { localStorage.removeItem(LS_KEY); } catch (e) { /* 무시 */ }
   }
 
-  ui = { tab: 'rooms', roomId: null, quiz: null, reader: null, sheet: null, addRoom: 'robot', correct: -1, rankKind: 'correct', rankOpen: false, reportPid: null, reportReason: '', reportNote: '' };
+  ui = { tab: 'rooms', roomId: null, quiz: null, reader: null, sheet: null, addRoom: 'robot', correct: -1, rankKind: 'correct', rankOpen: false, reportPid: null, reportReason: '', reportNote: '', tut: null, zoom: null };
   state = load();
 
   function findProblem(id) {
@@ -799,11 +802,12 @@
       sub = '검증된 문제만 편찬됩니다';
     } else {
       title = '내 포인트';
-      sub = '적립 내역과 정산';
+      sub = '적립 내역과 출금';
     }
 
     var chip = showChip
-      ? '<div class="point-chip" data-act="go-points">' + fmtNum(state.points) + '<span class="p">P</span></div>'
+      ? '<button class="guide-btn" data-act="tut-open" aria-label="이용 안내 다시 보기">?</button>' +
+        '<div class="point-chip" data-act="go-points">' + fmtNum(state.points) + '<span class="p">P</span></div>'
       : '';
 
     el.innerHTML =
@@ -1227,156 +1231,20 @@
       html += '</div></section>';
     }
 
-    html += '<section class="sec"><div class="sec-head"><h2>수익 정산 풀</h2><span class="more">분야별 분리 정산</span></div>';
-    ROOMS.filter(function (r) { return !r.free; }).forEach(function (r) {
-      var sold = r.sold + (state.paid[r.id] ? 1 : 0);
-      var pool = Math.round(sold * PRICE * POOL_RATE);
-      var c = contributions(r.id);
-      html += '<div class="pool">' +
-        '<div class="head"><span class="nm">' + r.emoji + ' ' + esc(r.name) + '</span>' +
-        (state.paid[r.id] ? '<span class="tag ok">소장 1권</span>' : '<span class="tag">판매 ' + sold + '권</span>') + '</div>' +
-        '<div class="amount tnum">' + fmtNum(pool) + '원</div>' +
-        '<div class="formula">' + sold + '권 × ' + fmtNum(PRICE) + '원 × ' + (POOL_RATE * 100) + '% · 출제자 몫</div>' +
-        '<div class="bars">';
-      if (!c.list.length) {
-        html += '<div class="small muted">아직 검증된 기여가 없습니다.</div>';
-      }
-      c.list.slice(0, 3).forEach(function (x) {
-        html += '<div class="bar-row' + (x.key === 'me' ? ' me' : '') + '">' +
-          '<div class="top"><b>' + esc(x.name) + '</b><span>' + x.pct.toFixed(0) + '% · ' + fmtNum(pool * x.pct / 100) + '원</span></div>' +
-          '<div class="bar-track"><div class="bar-fill" style="width:' + Math.max(3, x.pct).toFixed(1) + '%"></div></div></div>';
-      });
-      var me = c.list.filter(function (x) { return x.key === 'me'; })[0];
-      html += '<div class="small muted" style="margin-top:2px">내 기여 ' + (me ? me.pct.toFixed(0) + '% · ' + fmtNum(pool * me.pct / 100) + '원' : '0% · 문제를 내고 유익함을 받으면 쌓입니다') + '</div>';
-      if (c.undistributed > 0.5) {
-        html += '<div class="small muted">상한(문제당 ' + (CAP_PROBLEM * 100) + '%) 초과 미지분 ' + c.undistributed.toFixed(0) + '% · 운영자 몫으로 귀속</div>';
-      }
-      html += '</div></div>';
-    });
-    html += '</section>';
-
-    html += '<section class="sec"><div class="sec-head"><h2>수익 구조</h2><span class="more">결제 1건 기준</span></div>' +
-      '<div class="card" style="padding:6px 16px">';
-    [PRICE, PASS_PRICE].forEach(function (price) {
-      var m = opMargin(price);
-      html += '<div class="rev-block"><div class="rev-h">' + (price === PRICE ? '전체 소장판 · ' : '긴급 열람 3회 묶음 · ') + fmtNum(price) + '원' +
-        (price === PRICE ? '' : ' <span class="small muted">(1회 900원)</span>') + '</div>' +
-        '<div class="stat-line"><span>정가</span><b>' + fmtNum(price) + '원</b></div>' +
-        '<div class="stat-line"><span>PG 수수료 12.39%</span><b>−' + fmtNum(price - m.net) + '원</b></div>' +
-        '<div class="stat-line"><span>실수령</span><b>' + fmtNum(m.net) + '원</b></div>' +
-        '<div class="stat-line"><span>출제자 풀 ' + (POOL_RATE * 100) + '%</span><b>' + fmtNum(m.pool) + '원</b></div>' +
-        '<div class="stat-line strong"><span>운영자 몫 · 마진 ' + m.pct.toFixed(1) + '%</span><b>' + fmtNum(m.op) + '원</b></div></div>';
-    });
-    /* 묶음 구매자 → 소장판 업그레이드 (차액 결제) */
+    /* 열람 안내 — 구매자가 알아야 하는 가격·혜택만 남긴다.
+       (수익 배분·수수료·마진 같은 내부 정산 구조는 화면에 노출하지 않는다) */
     var upAmt = PRICE - PASS_PRICE;
-    var um = opMargin(upAmt);
-    html += '<div class="rev-block"><div class="rev-h">소장 전환 업그레이드 · ' + fmtNum(upAmt) + '원 ' +
-      '<span class="small muted">(3회 묶음 구매자 차액)</span></div>' +
-      '<div class="stat-line"><span>이미 낸 묶음</span><b>' + fmtNum(PASS_PRICE) + '원</b></div>' +
-      '<div class="stat-line"><span>차액 결제</span><b>' + fmtNum(upAmt) + '원</b></div>' +
-      '<div class="stat-line"><span>PG 수수료 12.39%</span><b>−' + fmtNum(upAmt - um.net) + '원</b></div>' +
-      '<div class="stat-line"><span>출제자 풀 ' + (POOL_RATE * 100) + '%</span><b>' + fmtNum(um.pool) + '원</b></div>' +
-      '<div class="stat-line strong"><span>운영자 몫 · 마진 ' + um.pct.toFixed(1) + '%</span><b>' + fmtNum(um.op) + '원</b></div>' +
-      '<div class="small muted" style="margin-top:4px;line-height:1.5">두 번 결제해도 PG 수수료 합계는 ' +
-      fmtNum((upAmt - um.net) + (PASS_PRICE - opMargin(PASS_PRICE).net)) + '원으로 같아 마진 손실이 없습니다. 누적 결제 ' + fmtNum(PRICE) + '원.</div></div>';
-
-    html += '</div>' +
-      '<div class="rules" style="margin-top:10px"><ul>' +
-      '<li>출제자 풀 ' + (POOL_RATE * 100) + '%는 <b>유익함 가중치 ' + USEFUL_WEIGHT + '배</b>로 나뉩니다. 유익함 1개 = 정답 ' + USEFUL_WEIGHT + '건.</li>' +
-      '<li>긴급 열람은 <b>1시간 × 3회 묶음 ' + fmtNum(PASS_PRICE) + '원</b>(회당 900원) 상품 하나로만 판매합니다.</li>' +
+    html += '<section class="sec"><div class="sec-head"><h2>열람 안내</h2><span class="more">심화 챕터 기준</span></div>' +
+      '<div class="rules" style="margin-top:0"><ul>' +
+      '<li><b>긴급 열람 3회 묶음 · ' + fmtNum(PASS_PRICE) + '원</b> — 1회 900원꼴, 1회당 1시간. 챕터에서 1회씩 사용합니다.</li>' +
+      '<li><b>전체 소장판 · ' + fmtNum(PRICE) + '원</b> — 모든 심화 챕터를 계속 열람합니다.</li>' +
       '<li>3회 묶음을 산 뒤 소장판으로 바꾸면 <b>이미 낸 ' + fmtNum(PASS_PRICE) + '원을 빼고 ' + fmtNum(upAmt) + '원</b>만 결제합니다.</li>' +
-      '<li>지분은 매달 초기화되지 않고 쌓입니다. 대신 <b>문제당 ' + (CAP_PROBLEM * 100) + '%, 출제자당 시즌 ' + (CAP_AUTHOR * 100) + '%</b> 상한을 넘지 않습니다.</li>' +
-      '<li>상한을 넘은 몫은 운영자 몫으로 돌아가 다른 분야 풀을 키우는 재원이 됩니다.</li>' +
-      '<li>광고는 풀이 10초 중에는 사용하지 않습니다. 정답·해설을 본 뒤 화면에서만 노출합니다.</li>' +
+      '<li>7일 연속 출석하면 <b>24시간 무료 열람권</b> 1장을 받아 심화 챕터 하나를 열 수 있습니다.</li>' +
       '</ul></div>' +
-      '<div class="small muted" style="margin-top:8px;line-height:1.55">판매 권수·기여도는 데모용 샘플 값입니다.</div>' +
+      '<div class="small muted" style="margin-top:8px;line-height:1.55">지금 화면의 문제·랭킹은 데모용 샘플 값입니다.</div>' +
       '</section>';
 
     return html;
-  }
-
-  /* 상한을 넘는 지분을 잘라내는 물채우기 분배 */
-  function capShares(scores, cap) {
-    var n = scores.length;
-    if (!n) return [];
-    var share = scores.slice();
-    var free = scores.map(function () { return true; });
-    var remaining = 1;
-    for (var it = 0; it < n + 2; it++) {
-      var freeSum = 0;
-      for (var i = 0; i < n; i++) if (free[i]) freeSum += scores[i];
-      if (freeSum <= 0) break;
-      var over = false;
-      for (var j = 0; j < n; j++) {
-        if (free[j] && remaining * scores[j] / freeSum > cap + 1e-9) {
-          share[j] = cap; free[j] = false; remaining -= cap; over = true;
-        }
-      }
-      if (remaining <= 1e-9) {
-        for (var m = 0; m < n; m++) if (free[m]) share[m] = 0;
-        break;
-      }
-      if (!over) {
-        for (var k = 0; k < n; k++) if (free[k]) share[k] = remaining * scores[k] / freeSum;
-        break;
-      }
-    }
-    return share;
-  }
-
-  /* 문제별 상한(권별)을 먼저 적용한 뒤 출제자별 시즌 상한 적용 */
-  function contributions(roomId) {
-    var items = [];
-    state.problems.forEach(function (p) {
-      if (p.roomId !== roomId || !isBookProblem(p)) return;
-      items.push({ p: p, score: USEFUL_WEIGHT * (p.useful || 0) + (p.solves || 0) });
-    });
-
-    /* 문제(권)별 지분 상한: 한 문제가 풀의 15%를 넘지 않도록 점수를 깎는다 */
-    var vals = items.map(function (x) { return x.score; });
-    for (var it = 0; it < 40; it++) {
-      var sum = vals.reduce(function (a, b) { return a + b; }, 0);
-      if (sum <= 0) break;
-      var changed = false;
-      for (var i = 0; i < vals.length; i++) {
-        if (vals[i] / sum > CAP_PROBLEM + 1e-9) { vals[i] = sum * CAP_PROBLEM; changed = true; }
-      }
-      if (!changed) break;
-    }
-
-    var map = dict();
-    items.forEach(function (x, i) {
-      var p = x.p;
-      var key = p.mine ? 'me' : p.author;
-      var o = has(map, key) ? map[key] : (map[key] = { key: key, name: p.mine ? '나' : p.author, score: 0, count: 0 });
-      o.score += vals[i];
-      o.count += 1;
-    });
-
-    var list = Object.keys(map).map(function (k) { return map[k]; }).sort(function (a, b) { return b.score - a.score; });
-    var total = list.reduce(function (s, x) { return s + x.score; }, 0);
-    var shares = capShares(list.map(function (x) { return x.score; }), CAP_AUTHOR);
-    var given = 0;
-    list.forEach(function (x, i) { x.pct = (shares[i] || 0) * 100; given += x.pct; });
-    return { list: list, total: total, undistributed: Math.max(0, 100 - given) };
-  }
-
-  /* 내 문제별 지분 — '지분이 쌓이는' 화면용 */
-  function myShares() {
-    var totalScore = 0;
-    state.problems.forEach(function (p) {
-      if (isBookProblem(p)) totalScore += USEFUL_WEIGHT * (p.useful || 0) + (p.solves || 0);
-    });
-    var list = state.problems.filter(function (p) { return p.mine && isBookProblem(p); }).map(function (p) {
-      var score = USEFUL_WEIGHT * (p.useful || 0) + (p.solves || 0);
-      var pct = totalScore > 0 ? Math.min(CAP_PROBLEM * 100, score / totalScore * 100) : 0;
-      return {
-        q: p.question.slice(0, 20) + (p.question.length > 20 ? '…' : ''),
-        useful: p.useful, solves: p.solves, score: score, pct: pct
-      };
-    }).sort(function (a, b) { return b.score - a.score; });
-    var total = list.reduce(function (s, x) { return s + x.pct; }, 0);
-    return { list: list, total: Math.min(total, CAP_AUTHOR * 100) };
   }
 
   /* ---------- 화면: 내 포인트 ---------- */
@@ -1448,28 +1316,29 @@
       (DEMO ? '<button class="sim-btn" data-act="review-sim"' + (reviewCount ? '' : ' disabled') + '>운영자 승인 시뮬레이션</button>' : '') +
       '</div></section>';
 
-    /* 내 출제 지분이 쌓이는 화면 */
-    var mySh = myShares();
-    html += '<section class="sec"><div class="sec-head"><h2>내 출제 지분</h2><span class="more">시즌 누적</span></div>' +
+    /* 내 문제 성과 — 지분·정산 같은 내부 배분 대신, 책에 실린 내 문제의 반응만 보여준다 */
+    var myBook = state.problems.filter(function (p) { return p.mine && isBookProblem(p); });
+    html += '<section class="sec"><div class="sec-head"><h2>내 문제 성과</h2><span class="more">전자책 수록</span></div>' +
       '<div class="card" style="padding:14px 16px">';
-    if (!mySh.list.length) {
-      html += '<p class="small muted" style="line-height:1.55">아직 전자책에 실린 내 문제가 없어요. 문제를 내고 <b>유익함 2개</b>를 받으면 지분이 쌓입니다.</p>';
+    if (!myBook.length) {
+      html += '<p class="small muted" style="line-height:1.55">아직 전자책에 실린 내 문제가 없어요. 문제를 내고 <b>유익함 2개</b>를 받으면 책에 실립니다.</p>';
     } else {
-      mySh.list.forEach(function (x) {
-        html += '<div class="stat-line"><span>' + esc(x.q) + '</span><b>' + x.pct.toFixed(0) + '%</b></div>';
+      myBook.forEach(function (p) {
+        html += '<div class="stat-line"><span>' + esc(p.question.slice(0, 20)) + (p.question.length > 20 ? '…' : '') + '</span>' +
+          '<b>유익함 ' + p.useful + ' · 정답 ' + p.solves + '</b></div>';
       });
-      html += '<div class="stat-line strong"><span>이번 시즌 내 지분 합계</span><b>' + mySh.total.toFixed(0) + '%</b></div>' +
-        '<div class="small muted" style="margin-top:6px;line-height:1.5">점수 = 유익함 × ' + USEFUL_WEIGHT + ' + 정답 수 · 문제당 ' + (CAP_PROBLEM * 100) + '% · 출제자당 시즌 ' + (CAP_AUTHOR * 100) + '% 상한</div>';
+      html += '<div class="stat-line strong"><span>책에 실린 내 문제</span><b>' + myBook.length + '개</b></div>' +
+        '<div class="small muted" style="margin-top:6px;line-height:1.5">유익함을 받은 문제가 전자책에 실리고, 책에 ' + VBADGE_MIN + '개 이상 실리면 <b>검증 출제자</b> 배지가 붙습니다.</div>';
     }
     html += '</div></section>';
 
     html += '<section class="sec"><div class="sec-head"><h2>출금</h2><span class="more">5,000P 단위</span></div>' +
       '<div class="card" style="padding:14px 16px">' +
       '<div class="stat-line"><span>출금 가능 금액</span><b>' + fmtNum(state.points) + 'P</b></div>' +
-      '<div class="stat-line"><span>정산 방식</span><b>전자책 판매 수익 기반</b></div>' +
+      '<div class="stat-line"><span>포인트 환산</span><b>1P = 1원</b></div>' +
       '<button class="btn block" style="margin-top:6px" data-act="withdraw"' + (gap > 0 ? ' disabled' : '') + '>' +
       (gap > 0 ? fmtNum(gap) + 'P 더 모으면 출금 신청' : '출금 신청하기') + '</button>' +
-      '<p class="small muted" style="margin-top:9px;line-height:1.5">실제 정산은 사업자등록과 결제사(PG) 심사 이후에 열립니다. 지금은 화면 동작을 확인하는 시뮬레이션입니다.</p>' +
+      '<p class="small muted" style="margin-top:9px;line-height:1.5">실제 출금은 사업자등록과 결제사 심사 이후에 열립니다. 지금은 화면 동작을 확인하는 시뮬레이션입니다.</p>' +
       '</div></section>';
 
     html += '<section class="sec"><div class="sec-head"><h2>적립 내역</h2><span class="more">' + state.ledger.length + '건</span></div>' +
@@ -1487,24 +1356,20 @@
     });
     html += '</div></div></section>';
 
-    html += '<section class="sec"><div class="sec-head"><h2>규칙</h2></div>' +
+    /* 규칙은 핵심만 — 자세한 설명은 첫 방문 튜토리얼로 옮겼다 */
+    html += '<section class="sec"><div class="sec-head"><h2>규칙</h2><span class="more" data-act="tut-open">자세히</span></div>' +
       '<div class="rules" style="margin-top:0"><ul>' +
-      '<li>전문 방 정답 <b>+5P</b> · 출제 <b>+5P</b>(유익함 2개 시 확정)</li>' +
-      '<li>무료 방(상식·넌센스) 정답 <b>+1P</b> · 유입용이라 적립이 작습니다</li>' +
-      '<li>방어 <b>+1P</b> · 도전자가 오답·시간초과로 놓치거나 48시간 미해결이면 출제자에게 적립</li>' +
-      '<li>포인트 1P는 1원으로 계산합니다. 신고 3회가 쌓이면 문제는 자동 비공개(검토 대기)되고, 포인트 회수는 운영자 승인 후에 진행됩니다.</li>' +
-      '<li>신고는 <b>직접 도전한 문제</b>만 가능하고, 내가 낸 문제는 신고할 수 없습니다. 사유(틀린 정답·스팸·욕설·기타)를 골라 접수합니다.</li>' +
-      '<li>내가 낸 문제는 직접 풀어도 포인트·방어 적립이 없습니다.</li>' +
-      '<li>유익함은 <b>직접 푼 문제</b>에만, 하루 ' + USEFUL_DAILY + '개까지 줄 수 있습니다.</li>' +
-      '<li>틀린 문제는 홈의 <b>틀린 문제 다시 풀기</b>에서 다시 풀 수 있습니다. 맞히면 복습 목록에서 빠지고 하루 ' + REVIEW_DAILY + '문제까지 1P가 적립됩니다.</li>' +
-      '<li>책에 실린 문제가 ' + VBADGE_MIN + '개 이상인 출제자에게는 랭킹·전자책에 <b>검증 출제자</b> 배지가 붙습니다.</li>' +
-      '<li>연속 ' + FREEZE_EVERY + '일마다 출석 보호권 1장(최대 ' + FREEZE_MAX + '장). 하루 빼먹어도 보호권이 있으면 연속이 이어집니다.</li>' +
-      '<li>출석·출제 한도는 기기 시계를 돌려도 늘어나지 않습니다(경과 20시간 미만은 새 날로 세지 않음).</li>' +
-      '<li>최소 출금 ' + fmtNum(MIN_WITHDRAW) + 'P, 계좌이체 수수료를 고려한 단위입니다.</li>' +
-      '<li>미해결 문제는 48시간 뒤 정답이 자동 공개됩니다.</li>' +
-      '<li>지금 화면의 문제·랭킹·판매 권수는 데모용 샘플입니다.</li>' +
+      '<li>전문 방 정답 <b>+5P</b> · 무료 방(상식·넌센스) <b>+1P</b> · 방어 <b>+1P</b></li>' +
+      '<li>출제 <b>+5P</b>는 <b>유익함 2개</b>를 받아야 확정됩니다. 출제는 하루 ' + DAILY_LIMIT + '문제까지.</li>' +
+      '<li>틀린 문제는 <b>다시 풀기</b>로 복습 · 맞히면 하루 ' + REVIEW_DAILY + '문제까지 <b>+' + REVIEW_POINT + 'P</b></li>' +
+      '<li>신고 3회가 쌓이면 문제는 자동 비공개(검토 대기)되고, 포인트 회수는 운영자 승인 후에 진행됩니다.</li>' +
+      '<li>유익함은 직접 푼 문제에만 하루 ' + USEFUL_DAILY + '개까지 · 미해결 문제는 <b>48시간</b> 뒤 정답 자동 공개</li>' +
+      '<li>최소 출금 ' + fmtNum(MIN_WITHDRAW) + 'P · 1P = 1원</li>' +
       '</ul></div>' +
-      '<div style="text-align:center;margin-top:18px">' +
+      '<div style="text-align:center;margin-top:14px">' +
+      '<button class="sim-btn" data-act="tut-open">이용 안내 다시 보기</button></div>' +
+      '<div class="small muted" style="text-align:center;margin-top:10px;line-height:1.5">지금 화면의 문제·랭킹은 데모용 샘플입니다.</div>' +
+      '<div style="text-align:center;margin-top:14px">' +
       (DEMO
         ? '<button class="sim-btn" data-act="reset">데모 데이터 초기화</button> ' +
           '<button class="sim-btn" data-act="demo-off">데모 모드 끄기</button>'
@@ -1871,7 +1736,7 @@
 
       html += '<div class="explain"><div class="lab">정답</div>' +
         '<div class="ans">' + (p.answer + 1) + '. ' + esc(p.options[p.answer]) + '</div>' +
-        '<p>' + esc(p.explain) + '</p></div>';
+        '<p>' + esc(p.explain) + '</p>' + figHtml(p) + '</div>';
 
       var usefulOn = !!state.usefulByMe[p.id];
       var reportOn = !!state.reportsByMe[p.id];
@@ -1936,10 +1801,22 @@
   }
 
   /* ---------- 전자책 리더 ---------- */
+  /* 실전해설 도해 — 정답을 본 뒤에만 나온다. 경로는 assets/ 상대경로만 허용(imgOk),
+     캐션은 esc()를 거치므로 <img>로 들어가는 값에 태그가 삼킬 여지가 없다. */
+  function figHtml(p) {
+    if (!p || !imgOk(p.img)) return '';
+    var cap = p.imgCaption ? '<figcaption>' + esc(p.imgCaption) + '</figcaption>' : '';
+    return '<figure class="qfig">' +
+      '<button type="button" class="qfig-btn" data-act="zoom-img" data-src="' + esc(p.img) +
+      '" data-cap="' + esc(p.imgCaption || '') + '" aria-label="실전해설 도해 크게 보기">' +
+      '<img src="' + esc(p.img) + '" alt="' + esc(p.imgCaption || '실전해설 도해') + '" loading="lazy" decoding="async">' +
+      '<span class="qfig-zoom" aria-hidden="true">크게 보기</span></button>' + cap + '</figure>';
+  }
+
   function qaHtml(p, n) {
     return '<div class="qa"><div class="q"><span class="qn">Q' + (n + 1) + '</span><span>' + esc(p.question) + '</span></div>' +
       '<div class="a">' + esc(p.options[p.answer]) + '</div>' +
-      '<p class="ex">' + esc(p.explain) + '</p>' +
+      '<p class="ex">' + esc(p.explain) + '</p>' + figHtml(p) +
       '<div class="by">' + (p.mine ? '내가 낸 문제' : esc(p.author)) + vBadge(p.mine ? 'me' : p.author) + (p.promo ? ' · ' + esc(p.promo) : '') +
       ' · 유익함 ' + p.useful + '</div></div>';
   }
@@ -2059,6 +1936,8 @@
     else if (ui.reader) html += viewReader();
     if (ui.sheet === 'withdraw') html += withdrawSheet();
     else if (ui.sheet === 'report') html += reportSheet();
+    if (ui.zoom) html += zoomView();
+    if (ui.tut !== null) html += viewTutorial();
     root.innerHTML = html;
 
     var appbar = $('#appbar');
@@ -2127,6 +2006,97 @@
       '</div></div>';
   }
 
+  /* ---------- 첫 방문 안내(튜토리얼) ----------
+     처음 온 사람에게 규칙을 화면 하나로 보여 주고, 본 뒤에는 다시 뜨지 않는다.
+     상단 '?'·포인트 탭 '자세히'로 언제든 다시 연다. 내부 수익 구조·정산 이야기는 담지 않는다. */
+  var TUT_KEY = 'fqb.tutorial.v1';
+  var TUT_SLIDES = [
+    {
+      ic: '⏱', h: '10초 안에, 현장 지식',
+      p: '현장에서 부딪혀 아는 것만 문제가 됩니다. 타이머가 끝나기 전에 답을 골라야 적립됩니다.',
+      li: [
+        '전문 방 정답 <b>+5P</b> · 무료 방(상식·넌센스) <b>+1P</b>',
+        '10초를 넘기면 오답 처리 · 검색할 시간은 없습니다',
+        '아무도 못 푼 문제는 도전 전까지 본문이 가려지고, 48시간 뒤 정답이 자동 공개됩니다'
+      ]
+    },
+    {
+      ic: '🔁', h: '틀린 문제는 다시, 매일 이어서',
+      p: '틀린 문제를 그냥 지나치지 않게 복습과 출석으로 다시 돌아옵니다.',
+      li: [
+        '홈의 <b>틀린 문제 다시 풀기</b> · 맞히면 하루 3문제까지 <b>+1P</b>',
+        '7일 연속 출석하면 <b>유료 챕터 24시간 열람권</b> 1장',
+        '연속 4일마다 보호권 1장 — 하루를 빠져도 연속 출석이 이어집니다'
+      ]
+    },
+    {
+      ic: '✍️', h: '문제를 내면 한 권의 책이 됩니다',
+      p: '내가 아는 것을 문제로 남기면, 검증을 거쳐 전자책에 실립니다.',
+      li: [
+        '하루 3문제까지 출제 · <b>유익함 2개</b>를 받으면 전자책에 수록',
+        '책에 ' + VBADGE_MIN + '문제 이상 실리면 <b>검증 출제자</b> 배지',
+        '누가 내 문제를 틀리면 알림과 함께 <b>방어 +1P</b>'
+      ]
+    },
+    {
+      ic: '📖', h: '전자책 · 심화 챕터',
+      p: '검증된 문제가 분야별 챕터로 엮입니다. 심화 챕터는 유료로 열립니다.',
+      li: [
+        '긴급 열람 <b>3회 2,700원</b> (1회 1시간)',
+        '전체 소장판 <b>19,000원</b> · 3회 산 뒤엔 차액 <b>16,300원</b>',
+        '7일 출석 무료 열람권으로 24시간 열람'
+      ]
+    }
+  ];
+  function tutSeen() {
+    try { return localStorage.getItem(TUT_KEY) === '1'; } catch (e) { return true; }
+  }
+  function markTutSeen() {
+    try { localStorage.setItem(TUT_KEY, '1'); } catch (e) { /* 저장 실패해도 진행 */ }
+  }
+
+  function viewTutorial() {
+    var i = Math.max(0, Math.min(TUT_SLIDES.length - 1, ui.tut | 0));
+    var s = TUT_SLIDES[i];
+    var last = i === TUT_SLIDES.length - 1;
+    var dots = TUT_SLIDES.map(function (_, k) {
+      return '<i class="' + (k === i ? 'on' : '') + '"></i>';
+    }).join('');
+    return '<div class="tut" role="dialog" aria-modal="true" aria-label="이용 안내">' +
+      '<div class="tut-card">' +
+      '<div class="tut-top"><span class="tut-brand">현장지식 퀴즈북</span>' +
+      '<button class="tut-skip" data-act="tut-close">건너뛰기</button></div>' +
+      '<div class="tut-body">' +
+      '<div class="tut-ic" aria-hidden="true">' + s.ic + '</div>' +
+      '<div class="tut-step">' + (i + 1) + ' / ' + TUT_SLIDES.length + '</div>' +
+      '<h2 class="tut-h">' + s.h + '</h2>' +
+      '<p class="tut-p">' + s.p + '</p>' +
+      '<ul class="tut-li">' + s.li.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>' +
+      '</div>' +
+      '<div class="tut-foot">' +
+      '<div class="tut-dots" aria-hidden="true">' + dots + '</div>' +
+      '<div class="tut-acts">' +
+      (i > 0 ? '<button class="btn sec" data-act="tut-prev">이전</button>' : '') +
+      '<button class="btn" data-act="' + (last ? 'tut-close' : 'tut-next') + '">' + (last ? '시작하기' : '다음') + '</button>' +
+      '</div></div>' +
+      '</div></div>';
+  }
+
+  /* ---------- 도해 크게 보기 ---------- */
+  function zoomView() {
+    var z = ui.zoom;
+    return '<div class="zoom-wrap" role="dialog" aria-modal="true" aria-label="도해 크게 보기">' +
+      '<div class="zoom-bar"><span class="zoom-ttl">실전해설 도해</span>' +
+      '<button class="zoom-x" data-act="zoom-x" aria-label="닫기">✕</button></div>' +
+      '<div class="zoom-body" data-act="zoom-close">' +
+      '<div class="zoom-inner" data-stop="1">' +
+      '<img class="zoom-img" src="' + esc(z.src) + '" alt="' + esc(z.cap || '실전해설 도해') + '" data-act="zoom-toggle">' +
+      '</div></div>' +
+      '<div class="zoom-cap">' + (z.cap ? esc(z.cap) : '') +
+      '<span class="zoom-hint">도해를 한 번 누르면 더 크게 볼 수 있어요</span></div>' +
+      '</div>';
+  }
+
   /* ---------- 공유 · 딥링크 ---------- */
   function shareLink(pid) {
     return location.origin + location.pathname + '?p=' + encodeURIComponent(pid);
@@ -2181,6 +2151,8 @@
     ui.tab = 'rooms';
     ui.roomId = p.roomId;
     if (isHidden(p)) { toast('이 문제는 지금 공개되지 않아요.'); render(); return true; }
+    /* 공유 링크로 들어왔으면 문제를 먼저 보여 준다 (안내는 다음 방문에) */
+    ui.tut = null;
     openQuiz(p.id);
     return true;
   }
@@ -2191,8 +2163,8 @@
     if (!t) return;
     var act = t.getAttribute('data-act');
 
-    /* 시트 바깥을 눌러 닫기 (내부 클릭은 무시) */
-    if (act === 'sheet-close' && ev.target.closest('[data-stop]')) return;
+    /* 시트·도해·튜토리얼 바깥을 눌러 닫기 (내부 클릭은 무시) */
+    if ((act === 'sheet-close' || act === 'zoom-close') && ev.target.closest('[data-stop]')) return;
 
     switch (act) {
       case 'tab':
@@ -2356,6 +2328,40 @@
         ui.sheet = null;
         renderOverlay();
         break;
+      case 'tut-open':
+        ui.tut = 0;
+        renderOverlay();
+        break;
+      case 'tut-next':
+        ui.tut = Math.min(TUT_SLIDES.length - 1, (ui.tut | 0) + 1);
+        renderOverlay();
+        break;
+      case 'tut-prev':
+        ui.tut = Math.max(0, (ui.tut | 0) - 1);
+        renderOverlay();
+        break;
+      case 'tut-close':
+        markTutSeen();
+        ui.tut = null;
+        renderOverlay();
+        break;
+      case 'zoom-img': {
+        var src = t.getAttribute('data-src') || '';
+        if (!imgOk(src)) { toast('도해를 열 수 없어요.'); break; }
+        ui.zoom = { src: src, cap: t.getAttribute('data-cap') || '' };
+        renderOverlay();
+        break;
+      }
+      case 'zoom-close':
+      case 'zoom-x':
+        ui.zoom = null;
+        renderOverlay();
+        break;
+      case 'zoom-toggle': {
+        var zinner = t.closest('.zoom-inner');
+        if (zinner) zinner.classList.toggle('big');
+        break;
+      }
       case 'pick-room':
         ui.addRoom = t.getAttribute('data-room');
         [].forEach.call(document.querySelectorAll('#roomChips .chip'), function (c) {
@@ -2675,12 +2681,15 @@
 
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;
-    if (ui.quiz) { clearInterval(quizTimer); ui.quiz = null; render(); }
+    if (ui.tut !== null) { markTutSeen(); ui.tut = null; renderOverlay(); }
+    else if (ui.zoom) { ui.zoom = null; renderOverlay(); }
+    else if (ui.quiz) { clearInterval(quizTimer); ui.quiz = null; render(); }
     else if (ui.reader) { ui.reader = null; renderOverlay(); }
     else if (ui.sheet) { ui.sheet = null; renderOverlay(); }
   });
 
   /* ---------- 시작 ---------- */
+  if (!tutSeen()) ui.tut = 0;   /* 처음 온 사람에게만 이용 안내를 먼저 보여 준다 */
   var streakNow = ensureAttendance();
   if (sweep()) save();
   render();
