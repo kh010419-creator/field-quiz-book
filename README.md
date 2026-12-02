@@ -86,7 +86,8 @@ cd field-quiz-book && python3 -m http.server 8123
 
 - Android Chrome·iPhone Safari에서 **홈 화면에 추가**하면 주소창 없는 앱처럼 열린다(`display: standalone`, 세로 고정).
 - `manifest.json`: 이름·짧은 이름·테마색(#2b59ff)·아이콘 192/512/maskable·바로가기. `apple-touch-icon` 180px 포함.
-- `sw.js`: 앱 껍데기(index·css·js·seeds 24개·도해·아이콘)를 설치 때 캐시한다. 이동 요청은 네트워크 우선 → 실패 시 캐시된 index, 정적 파일은 캐시 우선 + 백그라운드 갱신. Supabase 등 외부 오리진은 건드리지 않는다.
+- `sw.js`: 앱 껍데기(index·css·js·seeds 25개·도해·아이콘)를 설치 때 캐시한다. 이동 요청은 네트워크 우선 → 실패 시 캐시된 index, 정적 파일은 캐시 우선 + 백그라운드 갱신. Supabase 등 외부 오리진은 건드리지 않는다.
+- **파일을 고쳐 배포할 때는 `sw.js`의 `VERSION`을 올린다.** 캐시 우선이라 버전을 그대로 두면 이미 설치한 사용자에게 예전 JS가 계속 보인다.
 - `app.js`가 `load` 이벤트에서 `./sw.js`를 등록한다(실패해도 앱은 그대로 동작). 캐시 버전(`VERSION`)을 올리면 다음 방문에 이전 캐시가 정리된다.
 
 ## 전자책 가격 옵션
@@ -132,7 +133,7 @@ cd field-quiz-book && python3 -m http.server 8123
 - `test_day5.py` — 5일 차 기능 검증 54항목 (챌린지 복사·가이드 배너·OG/robots/sitemap)
 - `test_day6.py` — 6일 차 기능 검증 51항목 (오답 복습·검증 배지·열람권 만료·프로토타입 키 방어)
 - `test_day7.py` — 7일 차 기능 검증 46항목 (첫 방문 이용 안내·실전해설 도해·수익구조 문구 제거)
-- `test_day8.py` — 8일 차 기능 검증 49항목 (22개 분야·260문항·정답 분산 / 카테고리 필터·검색 / 현장 예외 제보 / 배지·현장 고수 / PWA manifest·sw·아이콘 / Supabase 병합·폴백·XSS)
+- `test_day8.py` — 8일 차 기능 검증 51항목 (22개 분야·260문항·정답 분산 / 카테고리 필터·검색 / 현장 예외 제보 / 배지·현장 고수 / PWA manifest·sw·아이콘 / Supabase 병합·폴백·XSS)
 - `capture.py` / `capture_revenue.py` / `capture_day2.py` / `capture_day3.py` / `capture_day4.py` / `capture_og.py` — 미리보기 스크린샷·OG 이미지 생성
 - `tools/check-seeds.js` — 문제 은행 구조·품질 검사 (node가 있는 환경에서 `node tools/check-seeds.js`) · `tools/probe.py` — 브라우저에서 문항 수·품질·어댑터 상태 덤프 (`python3 tools/probe.py`)
 - `fetch_deps.py` — (환경 준비용) 헤드리스 크로미움 실행에 필요한 시스템 라이브러리 로컬 설치
