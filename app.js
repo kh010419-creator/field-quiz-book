@@ -452,6 +452,18 @@
       .filter(function (p) { return p.question && p.options.some(function (o) { return !!o; }); });
     if (!s.problems.length) return null;
 
+    /* 도해가 없던 시절에 저장된 상태를 쓰는 사용자도 그림을 볼 수 있게,
+       시드 문제에 한해 비어 있는 img/imgCaption만 채운다(사용자가 고친 값은 그대로 둔다). */
+    var seedImg = dict();
+    SEEDS.forEach(function (sd, i) {
+      if (imgOk(sd.img)) seedImg['seed-' + i] = { img: sd.img, cap: txt(sd.imgCaption, 100) };
+    });
+    s.problems.forEach(function (p) {
+      if (imgOk(p.img) || !has(seedImg, p.id)) return;
+      p.img = seedImg[p.id].img;
+      if (!p.imgCaption) p.imgCaption = seedImg[p.id].cap;
+    });
+
     function boolMap(o) {
       var r = dict();
       if (o && typeof o === 'object') for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) r[txt(k, 40)] = !!o[k];

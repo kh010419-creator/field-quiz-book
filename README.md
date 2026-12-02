@@ -114,7 +114,7 @@ cd field-quiz-book && python3 -m http.server 8123
 - `test_day4.py` — 4일 차 기능 검증 52항목 (문제 확충·품질 규칙·DB 어댑터·schema.sql·신고 사유 UI·심화 챕터)
 - `test_day5.py` — 5일 차 기능 검증 54항목 (챌린지 복사·가이드 배너·OG/robots/sitemap)
 - `test_day6.py` — 6일 차 기능 검증 51항목 (오답 복습·검증 배지·열람권 만료·프로토타입 키 방어)
-- `test_day7.py` — 7일 차 기능 검증 41항목 (첫 방문 이용 안내·실전해설 도해·수익구조 문구 제거)
+- `test_day7.py` — 7일 차 기능 검증 45항목 (첫 방문 이용 안내·실전해설 도해·수익구조 문구 제거)
 - `capture.py` / `capture_revenue.py` / `capture_day2.py` / `capture_day3.py` / `capture_day4.py` / `capture_og.py` — 미리보기 스크린샷·OG 이미지 생성
 - `tools/check-seeds.js` — 문제 은행 구조·품질 검사 (node가 있는 환경에서 `node tools/check-seeds.js`) · `tools/probe.py` — 브라우저에서 문항 수·품질·어댑터 상태 덤프 (`python3 tools/probe.py`)
 - `fetch_deps.py` — (환경 준비용) 헤드리스 크로미움 실행에 필요한 시스템 라이브러리 로컬 설치
