@@ -10,7 +10,7 @@
  */
 'use strict';
 
-var VERSION = 'fqb-v3.2-2026-12-02';
+var VERSION = 'fqb-v3.3-2026-12-02';
 var CACHE = VERSION;
 var ASSETS = [
   './',
@@ -45,6 +45,9 @@ var ASSETS = [
   './seeds/tax.js',
   './seeds/labor.js',
   './seeds/realestate.js',
+  './seeds/b2-mfg.js',
+  './seeds/b2-tech.js',
+  './seeds/b2-life.js',
   './assets/icon-180.png',
   './assets/icon-192.png',
   './assets/icon-512.png',
@@ -63,7 +66,15 @@ var ASSETS = [
   './assets/quality-tolerance.png',
   './assets/it-subnet.png',
   './assets/coffee-extraction.png',
-  './assets/welding-angle.png'
+  './assets/welding-angle.png',
+  './assets/robot-pnp-npn.png',
+  './assets/plc-scan-cycle.png',
+  './assets/electric-phase-rotation.png',
+  './assets/pneumatic-meter-out.png',
+  './assets/hvac-superheat-subcool.png',
+  './assets/quality-gage-rr.png',
+  './assets/factory-loto.png',
+  './assets/fire-extinguisher-class.png'
 ];
 
 self.addEventListener('install', function (event) {

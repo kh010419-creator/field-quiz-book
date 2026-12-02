@@ -26,10 +26,11 @@ cd field-quiz-book && python3 -m http.server 8123
 | 전자책 | 검증 문항 실시간 편찬(목차 + 챕터별 Q&A·도해), 심화 챕터 19,000원 잠금, 열람 안내(가격·혜택) |
 | 내 포인트 | 잔액, 출금(최소 5,000P), 적립 내역, 규칙 |
 
-## 문제 콘텐츠 (8일 차 22개 분야·260문항)
+## 문제 콘텐츠 (9일 차 22개 분야·622문항)
 
-- **총 260문항 / 22개 분야** — `seeds/` 폴더에 분야별 파일로 분리: `rooms.js`(방 정의 22개) · `base.js`(기본 16, seed-0~15) · `legacy.js`(4일 차 44, seed-16~59) · 분야별 신규 200문항
-- 분포: 자동화로봇·PLC 26 · 전기·설비 22 · 제조현장·안전 20 · 기계가공·CNC 10 · 유압·공압 10 · 용접·배관 10 · 냉동공조·HVAC 10 · 품질·측정 10 · 물류·지게차 10 · 반도체·클린룸 10 · 계측·센서 10 · IT·네트워크 10 · 데이터·AI 10 · 요리·외식업 12 · 커피·베이커리 10 · 자동차정비 10 · 소방·방재 10 · 건축·시공 10 · 회계·세무 10 · 노무·인사 10 · 부동산·경매 10 · 상식·넌센스 10(무료)
+- **총 622문항 / 22개 분야** — `seeds/` 폴더에 분야별 파일로 분리: `rooms.js`(방 정의 22개) · `base.js`(기본 16, seed-0~15) · `legacy.js`(4일 차 44, seed-16~59) · 분야별 1차 200문항 · **2차 362문항**(`b2-mfg.js` 156 · `b2-tech.js` 64 · `b2-life.js` 142, seed-260~621)
+- 분포(2차 확충 후): 자동화로봇·PLC 44 · 전기·설비 42 · 제조현장·안전 42 · 나머지 19개 분야 각 26(요리·외식업 포함, 상식·넌센스는 무료) — 전 분야 25문항 이상, 핵심 3분야 40문항 이상
+- 2차 확충의 신규 362문항은 정답 번호 0~3번이 91·89·92·90(25.1/24.6/25.4/24.9%)으로 고르게 분산된다
 - **문항 id는 로드 순서(seed-N)** 로 매겨진다. 기존 id·딥링크·테스트를 지키려면 새 문항은 항상 `seeds/`의 **마지막 로드 파일에 추가**하고, 기본 16 → 4일 차 44 순서는 바꾸지 않는다. (기존 저장값 사용자에게는 `normalize()`가 빠진 시드만 덧붙인다)
 - 정답 위치는 파일마다 0~3번이 고르게 분포하도록 섞었다(한 번호 60% 미만). 4지선다 중복·정답 노출·유사도 85% 검사는 `test_day8.py`가 데이터 전체를 훑는다.
 - 주제: 로봇 시운전·티칭(마스터링·FINE/CNT·툴/유저 좌표·페이로드·충돌 복구), PLC/전기제어(래더 자기유지·a/b접점·스캔타임·4~20mA·NPN/PNP·이더넷), 설비보전·안전(절연저항·접지·LOTO·감전 대응), 제조현장(4M 변화점·초물·5Why·OEE·MTBF/MTTR·관리도·밀폐공간·줄걸이·정전기), 요리·상식
@@ -77,7 +78,7 @@ cd field-quiz-book && python3 -m http.server 8123
 ## 실전해설 도해 (7일 차)
 
 - 문제 데이터에 `img`(경로)·`imgCaption`(캡션)을 두면 **정답을 본 뒤 실전해설 아래**와 **전자책 Q&A**에 도해가 붙는다. 문제 풀이 중(10초 타이머)에는 이미지를 띄우지 않는다
-- 지금 도해 15종: 앵커 두 종류(seed-0) · CNT 코너 궤적(seed-2) · TCP 4점법(seed-19) · 4~20mA(seed-29) · 접지 3점법(seed-32) · 380/220V(seed-33) · 줄걸이 각도(seed-47) + 8일 차 신규 8종(절연저항 측정 순서 · 5/2 밸브 · 냉동 사이클 · 지게차 안정성 · 공차 · 서브넷 · 추출 수율 · 용접 각도)
+- 지금 도해 23종: 앵커 두 종류(seed-0) · CNT 코너 궤적(seed-2) · TCP 4점법(seed-19) · 4~20mA(seed-29) · 접지 3점법(seed-32) · 380/220V(seed-33) · 줄걸이 각도(seed-47) · 8일 차 8종(절연저항 측정 순서 · 5/2 밸브 · 냉동 사이클 · 지게차 안정성 · 공차 · 서브넷 · 추출 수율 · 용접 각도) + 9일 차 8종(PNP/NPN 결선 · PLC 스캔 사이클 · 상회전 · 미터아웃 · 과열도/과냉도 · Gage R&R · LOTO 6단계 · 화재 종류별 소화기)
 - `assets/` 안 정적 PNG만 쓴다(파일당 24~33KB). 경로는 `imgOk()`가 `^assets/[a-z0-9-]+\.(png|webp)$`만 통과시켜, 저장값을 변조해도 외부 URL·`javascript:`가 `<img src>`로 들어가지 않는다. 캡션은 `esc()`를 거친다
 - 누르면 어두운 전체 화면으로 크게 보고, 한 번 더 누르면 200%로 확대해 밀어 볼 수 있다
 - 도해는 `python3 make_quiz_assets.py`로 다시 그린다(PIL, 760폭, 한국어 폰트 Noto Sans CJK KR)
@@ -86,7 +87,7 @@ cd field-quiz-book && python3 -m http.server 8123
 
 - Android Chrome·iPhone Safari에서 **홈 화면에 추가**하면 주소창 없는 앱처럼 열린다(`display: standalone`, 세로 고정).
 - `manifest.json`: 이름·짧은 이름·테마색(#2b59ff)·아이콘 192/512/maskable·바로가기. `apple-touch-icon` 180px 포함.
-- `sw.js`: 앱 껍데기(index·css·js·seeds 25개·도해·아이콘)를 설치 때 캐시한다. 이동 요청은 네트워크 우선 → 실패 시 캐시된 index, 정적 파일은 캐시 우선 + 백그라운드 갱신. Supabase 등 외부 오리진은 건드리지 않는다.
+- `sw.js`: 앱 껍데기(index·css·js·seeds 28개·도해·아이콘)를 설치 때 캐시한다. 이동 요청은 네트워크 우선 → 실패 시 캐시된 index, 정적 파일은 캐시 우선 + 백그라운드 갱신. Supabase 등 외부 오리진은 건드리지 않는다.
 - **파일을 고쳐 배포할 때는 `sw.js`의 `VERSION`을 올린다.** 캐시 우선이라 버전을 그대로 두면 이미 설치한 사용자에게 예전 JS가 계속 보인다.
 - `app.js`가 `load` 이벤트에서 `./sw.js`를 등록한다(실패해도 앱은 그대로 동작). 캐시 버전(`VERSION`)을 올리면 다음 방문에 이전 캐시가 정리된다.
 
@@ -119,10 +120,10 @@ cd field-quiz-book && python3 -m http.server 8123
 - `schema.sql` — Supabase/PostgreSQL 스키마 (테이블·뷰·RLS·RPC)
 - `styles.css` — 디자인 (390~430px 모바일, PC에서는 중앙 모바일 프레임)
 - `app.js` — 상태·화면·타이머·랭킹·전자책 로직 (저장값 정규화 포함)
-- `assets/` — 실전해설 도해 15종 + PWA 아이콘 4종 (정적 PNG)
-- `make_quiz_assets.py` / `make_quiz_assets2.py` — 도해를 PIL로 그리는 스크립트
+- `assets/` — 실전해설 도해 23종 + PWA 아이콘 4종 (정적 PNG)
+- `make_quiz_assets.py` / `make_quiz_assets2.py` / `make_quiz_assets3.py` — 도해를 PIL로 그리는 스크립트
 - `make_pwa_icons.py` — PWA 아이콘(180·192·512·maskable) 생성
-- `seeds/` — 22개 분야 방 정의와 분야별 문항(총 260)
+- `seeds/` — 22개 분야 방 정의와 분야별 문항(총 622)
 - `manifest.json` + `sw.js` — PWA(홈 화면 추가·오프라인 캐시). `app.js`가 `./sw.js`를 등록
 - `supabase-config.js` — Supabase 공개 URL·anonKey (RLS가 보호, service_role은 넣지 않음)
 - `test_ui.py` — 헤드리스 UI 회귀 검증 67항목 (playwright)
@@ -133,9 +134,10 @@ cd field-quiz-book && python3 -m http.server 8123
 - `test_day5.py` — 5일 차 기능 검증 54항목 (챌린지 복사·가이드 배너·OG/robots/sitemap)
 - `test_day6.py` — 6일 차 기능 검증 51항목 (오답 복습·검증 배지·열람권 만료·프로토타입 키 방어)
 - `test_day7.py` — 7일 차 기능 검증 46항목 (첫 방문 이용 안내·실전해설 도해·수익구조 문구 제거)
-- `test_day8.py` — 8일 차 기능 검증 51항목 (22개 분야·260문항·정답 분산 / 카테고리 필터·검색 / 현장 예외 제보 / 배지·현장 고수 / PWA manifest·sw·아이콘 / Supabase 병합·폴백·XSS)
+- `test_day8.py` — 8일 차 기능 검증 51항목 (22개 분야·문항 수·정답 분산 / 카테고리 필터·검색 / 현장 예외 제보 / 배지·현장 고수 / PWA manifest·sw·아이콘 / Supabase 병합·폴백·XSS)
+- `test_day9.py` — 9일 차 2차 확충 검증 (622문항·분야별 최소 기준·신규 정답 분포·중복/유사/정답 노출·도해 23종·캐시 버전·모바일 뷰)
 - `capture.py` / `capture_revenue.py` / `capture_day2.py` / `capture_day3.py` / `capture_day4.py` / `capture_og.py` — 미리보기 스크린샷·OG 이미지 생성
-- `tools/check-seeds.js` — 문제 은행 구조·품질 검사 (node가 있는 환경에서 `node tools/check-seeds.js`) · `tools/probe.py` — 브라우저에서 문항 수·품질·어댑터 상태 덤프 (`python3 tools/probe.py`)
+- `tools/check-bank.py` — 문제 은행 구조·품질 전수 검사(622문항·분야별 기준·보기 중복·정답 노출·유사도 85%·신규 정답 분포·도해 경로) · `python3 tools/check-bank.py`
 - `fetch_deps.py` — (환경 준비용) 헤드리스 크로미움 실행에 필요한 시스템 라이브러리 로컬 설치
 
 ```bash

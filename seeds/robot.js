@@ -29,7 +29,9 @@
       room: 'robot', author: 'PLC 14년차', useful: 6, solves: 14, defenses: 2, ago: 40,
       q: 'PLC 입력에 PNP형 근접센서를 연결할 때 입력 공통(COM)은 어디에 물리는가?',
       opts: ['24V(플러스)', '접지봉', '0V(마이너스)', '아무 곳이나 상관없다'], ans: 2,
-      ex: 'PNP는 신호선으로 플러스를 내보내는 방식이라 PLC 입력의 공통을 0V에 물려야 전류가 흐른다. NPN은 반대로 공통을 24V에 물린다. 센서 형과 입력 공통을 바꿔 결선하면 신호가 들어오지 않거나 입력이 상시 켜진 것처럼 보인다.'
+      ex: 'PNP는 신호선으로 플러스를 내보내는 방식이라 PLC 입력의 공통을 0V에 물려야 전류가 흐른다. NPN은 반대로 공통을 24V에 물린다. 센서 형과 입력 공통을 바꿔 결선하면 신호가 들어오지 않거나 입력이 상시 켜진 것처럼 보인다.',
+      img: 'assets/robot-pnp-npn.png',
+      imgCaption: 'PNP는 공통을 0V, NPN은 24V에 물린다. 센서 형과 입력 공통이 반대면 신호가 안 들어온다.'
     },
     {
       room: 'robot', author: '로봇 9년차', useful: 5, solves: 11, defenses: 1, ago: 33,

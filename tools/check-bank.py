@@ -1,0 +1,167 @@
+#!/usr/bin/env python3
+"""현장지식 퀴즈북 — 문항 은행 품질 검사 (node 없이 실행).
+
+seeds/*.js 를 읽어 분야별 문항 수, 보기 4개·중복, 정답 노출, 해설 길이,
+같은 방 안 85% 이상 유사 문항, 신규 문항 정답 번호 분포, 도해 연결을 검사한다.
+
+사용: python3 tools/check-bank.py
+"""
+import glob
+import os
+import re
+import sys
+from collections import Counter, defaultdict
+from itertools import combinations
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SEED_DIR = os.path.join(ROOT, "seeds")
+
+TARGET = {
+    "robot": 40, "electric": 40, "factory": 40,
+}
+OTHER_MIN = 25
+TOTAL_MIN = 610
+NEW_FROM = 260          # 2차 확충 문항의 첫 id (seed-260)
+NEW_ANSWER_MIN = 0.22
+NEW_ANSWER_MAX = 0.28
+
+OBJ_RE = re.compile(r"\n    \{")
+
+
+def unescape(s):
+    return s.replace("\\'", "'").replace("\\\\", "\\")
+
+
+def field(block, key, default=""):
+    m = re.search(r"(?:^|\n)\s*" + key + r":\s*'((?:\\.|[^'])*)'", block, re.S)
+    return unescape(m.group(1)) if m else default
+
+
+def seed_order():
+    """index.html이 불러오는 순서 = 문제 id(seed-N) 순서"""
+    html = open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()
+    return [os.path.join(ROOT, m) for m in re.findall(r'<script src="(seeds/[^"]+\.js)"', html)
+            if not m.endswith("rooms.js")]
+
+
+def parse():
+    problems = []
+    for path in seed_order():
+        text = open(path, encoding="utf-8").read()
+        # 배열 안의 객체만: 줄 시작 4칸 + {
+        for block in OBJ_RE.split(text)[1:]:
+            room = field(block, "room")
+            if not room:
+                continue
+            q = field(block, "q")
+            ex = field(block, "ex")
+            ans_m = re.search(r"\bans:\s*([0-3])", block)
+            ans = int(ans_m.group(1)) if ans_m else -1
+            opts_m = re.search(r"\bopts:\s*\[(.*?)\]\s*,\s*ans:", block, re.S)
+            opts = []
+            if opts_m:
+                opts = [unescape(x) for x in re.findall(r"'((?:\\.|[^'])*)'", opts_m.group(1), re.S)]
+            img = field(block, "img")
+            problems.append(dict(room=room, q=q, ex=ex, ans=ans, opts=opts, img=img,
+                                 file=os.path.basename(path)))
+    return problems
+
+
+def norm_key(s):
+    return re.sub(r"[\s.,·、。!?~'\"()\[\]{}<>/\\:;\-_+*=]", "", (s or "").lower())
+
+
+def shingles(s):
+    s = norm_key(s)
+    return {s[i:i + 2] for i in range(len(s) - 1)}
+
+
+def similarity(a, b):
+    A, B = shingles(a), shingles(b)
+    if not A or not B:
+        return 0.0
+    hit = len(A & B)
+    return 2 * hit / (len(A) + len(B))
+
+
+def main():
+    problems = parse()
+    bad = []
+
+    def fail(msg):
+        bad.append(msg)
+
+    if len(problems) < TOTAL_MIN:
+        fail("총 문항 %d < %d" % (len(problems), TOTAL_MIN))
+
+    by_room = Counter(p["room"] for p in problems)
+    for room, cnt in sorted(by_room.items()):
+        need = TARGET.get(room, OTHER_MIN)
+        if cnt < need:
+            fail("분야 %s 문항 %d < 기준 %d" % (room, cnt, need))
+
+    for i, p in enumerate(problems):
+        tag = "%s/%s" % (p["room"], (p["q"] or "")[:18])
+        if len(p["q"].strip()) < 10:
+            fail("[%s] 질문 10자 미만" % tag)
+        if len(p["opts"]) != 4:
+            fail("[%s] 보기 4개 아님 (%d)" % (tag, len(p["opts"])))
+            continue
+        keys = [norm_key(o) for o in p["opts"]]
+        if len(set(keys)) != 4 or any(not k for k in keys):
+            fail("[%s] 보기 중복 또는 빈 보기" % tag)
+        if not (0 <= p["ans"] < 4):
+            fail("[%s] 정답 인덱스 오류" % tag)
+            continue
+        ans_key = norm_key(p["opts"][p["ans"]])
+        if len(ans_key) >= 4 and ans_key in norm_key(p["q"]):
+            fail("[%s] 정답이 질문에 노출" % tag)
+        if len(p["ex"].strip()) < 30:
+            fail("[%s] 해설 30자 미만" % tag)
+        if any(len(o) > 118 for o in p["opts"]):
+            fail("[%s] 보기 118자 초과" % tag)
+        if p["img"] and not os.path.exists(os.path.join(ROOT, p["img"])):
+            fail("[%s] 도해 파일 없음 %s" % (tag, p["img"]))
+
+    # 같은 방 안 유사도 85% 이상
+    per_room = defaultdict(list)
+    for p in problems:
+        per_room[p["room"]].append(p)
+    dup = 0
+    for room, items in per_room.items():
+        for a, b in combinations(items, 2):
+            sim = similarity(a["q"], b["q"])
+            if sim >= 0.85:
+                dup += 1
+                fail("유사 %.2f [%s] %s / %s" % (sim, room, a["q"][:22], b["q"][:22]))
+
+    # 신규 문항 정답 번호 분포
+    new = problems[NEW_FROM:]
+    new_dist = Counter(p["ans"] for p in new)
+    total_new = len(new)
+    shares = {k: new_dist.get(k, 0) / max(1, total_new) for k in range(4)}
+    for k, share in shares.items():
+        if not (NEW_ANSWER_MIN <= share <= NEW_ANSWER_MAX):
+            fail("신규 정답 %d번 비율 %.1f%% (22~28%% 벗어남)" % (k, share * 100))
+
+    print("총 문항 %d / 22개 분야" % len(problems))
+    print("분야 분포: " + ", ".join("%s %d" % (r, by_room[r]) for r in sorted(by_room)))
+    print("신규 문항 %d · 정답 분포 %s (%.1f%% / %.1f%% / %.1f%% / %.1f%%)" % (
+        total_new, [new_dist.get(i, 0) for i in range(4)],
+        shares[0] * 100, shares[1] * 100, shares[2] * 100, shares[3] * 100))
+    print("도해 연결 문항 %d종/문항 %d개" % (
+        len({p["img"] for p in problems if p["img"]}),
+        sum(1 for p in problems if p["img"])))
+    print("유사 85%% 이상 %d건" % dup)
+
+    if bad:
+        print("\n=== 문제 %d건 ===" % len(bad))
+        for msg in bad[:60]:
+            print("FAIL", msg)
+        return 1
+    print("\n모든 규칙 통과")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

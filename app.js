@@ -285,7 +285,8 @@
     s.lastSeenTs = num(s.lastSeenTs, now, 0, now + 864e5);
 
     s.problems = s.problems.filter(function (p) { return p && typeof p === 'object'; })
-      .slice(0, 500).map(function (p, i) {
+      /* 문항 은행이 600개를 넘어도 사용자가 낸 문제가 뒤에서 잘리지 않게 2000개까지 보관한다. */
+      .slice(0, 2000).map(function (p, i) {
         var opts = Array.isArray(p.options) ? p.options.slice(0, 4) : [];
         while (opts.length < 4) opts.push('');
         /* id는 앱이 만드는 값(seed-N, p-<시각>)만 허용한다. localStorage에 넣은
@@ -322,7 +323,7 @@
       .filter(function (p) { return p.question && p.options.some(function (o) { return !!o; }); });
     if (!s.problems.length) return null;
 
-    /* 새 시드가 추가된 뒤에도 기존 저장값을 쓰는 사용자가 260문항을 모두 보게 한다.
+    /* 새 시드가 추가된 뒤에도 기존 저장값을 쓰는 사용자가 622문항을 모두 보게 한다.
        이미 있는 seed-N(풀었거나 신고로 숨긴 문제 포함)은 건드리지 않고 빠진 것만 덧붙인다. */
     var haveSeed = dict();
     s.problems.forEach(function (p) { if (p.id.indexOf('seed-') === 0) haveSeed[p.id] = 1; });
