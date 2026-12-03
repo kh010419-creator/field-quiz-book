@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>IT·네트워크 현장 Q&amp;A 44문항 — 현장지식 퀴즈북</title>
+<meta name="description" content="IT·네트워크 현장 Q&amp;A 44문항. IT·네트워크 분야 실무자들이 직접 낸 문제와 해설을 검색으로 찾아보고, 10초 퀴즈로 내 실력을 확인하세요.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://kh010419-creator.github.io/field-quiz-book/guide/it.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="현장지식 퀴즈북">
+<meta property="og:title" content="IT·네트워크 현장 Q&amp;A 44문항 — 현장지식 퀴즈북">
+<meta property="og:description" content="IT·네트워크 현장 Q&amp;A 44문항. IT·네트워크 분야 실무자들이 직접 낸 문제와 해설을 검색으로 찾아보고, 10초 퀴즈로 내 실력을 확인하세요.">
+<meta property="og:url" content="https://kh010419-creator.github.io/field-quiz-book/guide/it.html">
+<meta name="theme-color" content="#2b59ff">
+<style>
+:root{--ink:#15181d;--ink2:#3d434d;--muted:#737a86;--line:#e7e9ee;--brand:#2b59ff;--brand-ink:#1c3ec8;--tint:#eef2ff;--ok:#0b7a56}
+*{box-sizing:border-box}
+body{margin:0;background:#f2f4f7;color:var(--ink);font:15px/1.6 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;letter-spacing:-.01em;word-break:keep-all;overflow-wrap:anywhere}
+a{color:var(--brand-ink)}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px 64px}
+header.top{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.top-in{max-width:760px;margin:0 auto;padding:11px 16px;display:flex;align-items:center;gap:10px}
+.brand{font-weight:800;letter-spacing:-.03em;text-decoration:none;color:var(--ink);font-size:15px}
+.brand small{display:block;font-size:10.5px;font-weight:600;color:var(--muted);letter-spacing:0}
+.top .cta{margin-left:auto}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 14px;border-radius:12px;background:var(--brand);color:#fff;font-weight:800;font-size:12.5px;text-decoration:none;border:0}
+.btn.ghost{background:#fff;color:var(--brand-ink);border:1px solid #cfd9f7}
+.btn.block{display:flex;width:100%}
+.hero{margin:16px 0 10px;padding:18px 16px;border-radius:18px;background:linear-gradient(150deg,#eef3ff,#e3ebff);border:1px solid #d6e0fb}
+.hero .k{font-size:11px;font-weight:800;color:var(--brand-ink);letter-spacing:.03em}
+.hero h1{margin:6px 0 6px;font-size:22px;line-height:1.35;letter-spacing:-.035em}
+.hero p{margin:0;font-size:12.5px;color:#3f4b63}
+.hero .btn{margin-top:12px}
+nav.crumbs{font-size:11.5px;color:var(--muted);margin:14px 0 0}
+nav.crumbs a{color:var(--muted);text-decoration:none}
+.list{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+@media (max-width:560px){.list{grid-template-columns:1fr}}
+.room{display:flex;align-items:center;gap:10px;padding:12px 13px;border-radius:14px;background:#fff;border:1px solid var(--line);text-decoration:none;color:var(--ink)}
+.room .em{font-size:20px}
+.room b{display:block;font-size:13px;letter-spacing:-.02em}
+.room span{font-size:11px;color:var(--muted)}
+.room .ct{margin-left:auto;font-size:11px;font-weight:800;color:var(--brand-ink);white-space:nowrap}
+section.sec{margin-top:22px}
+section.sec > h2{font-size:15px;margin:0 0 10px;letter-spacing:-.02em}
+.qa{padding:15px 16px;border-radius:16px;background:#fff;border:1px solid var(--line);margin-bottom:10px}
+.qa h3{margin:0 0 8px;font-size:14.5px;line-height:1.55;letter-spacing:-.02em}
+.qa .a{display:inline-block;padding:4px 10px;border-radius:99px;background:#e8f7f1;color:#0b7a56;font-weight:800;font-size:12px}
+.qa .ex{margin:9px 0 0;font-size:12.5px;line-height:1.7;color:var(--ink2)}
+.qa figure{margin:10px 0 0}
+.qa img{display:block;width:100%;max-width:520px;height:auto;border-radius:12px;border:1px solid var(--line);background:#fff}
+.qa figcaption{margin-top:5px;font-size:11px;color:var(--muted)}
+.qa .by{margin-top:9px;font-size:11px;color:var(--muted)}
+.qa .by b{color:var(--ink2);font-weight:700}
+.cta-box{margin-top:18px;padding:16px;border-radius:16px;background:#fff;border:1px solid #d6e0fb;text-align:center}
+.cta-box b{display:block;font-size:14px;letter-spacing:-.02em}
+.cta-box p{margin:4px 0 12px;font-size:11.5px;color:var(--muted)}
+.others{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.others a{padding:5px 9px;border-radius:99px;background:#fff;border:1px solid var(--line);font-size:11px;text-decoration:none;color:var(--ink2)}
+footer.foot{margin-top:30px;padding-top:14px;border-top:1px solid var(--line);font-size:11px;line-height:1.7;color:var(--muted)}
+footer.foot a{color:var(--muted)}
+</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "192.168.0.0/24 서브넷에서 실제로 단말에 줄 수 있는 IP 주소는 몇 개인가?", "acceptedAnswer": {"@type": "Answer", "text": "254개\n/24는 256개 주소 중 네트워크 주소(.0)와 브로드캐스트 주소(.255)를 제외한 254개를 단말에 쓸 수 있다. 서브넷이 작아질수록 사용 가능한 주소도 줄어든다. 설비 IP를 정할 때 이 범위와 게이트웨이를 먼저 확인한다."}}, {"@type": "Question", "name": "STP가 하는 일은?", "acceptedAnswer": {"@type": "Answer", "text": "루프가 생길 수 있는 경로를 논리적으로 막아 폭풍을 예방한다\nSTP는 경로를 하나만 남기고 나머지를 대기 상태로 둔다. 장애가 나면 대기 경로를 살려 끊김을 줄인다."}}, {"@type": "Question", "name": "방화벽의 DMZ에 외부 공개 서버를 두는 이유는?", "acceptedAnswer": {"@type": "Answer", "text": "내부망과 분리해 침해가 내부로 번지지 않게 하기 위해\nDMZ는 외부에서 접근 가능한 구역이라 서버가 뚫려도 내부 업무망과 직접 연결되지 않는다. 외부 공개 서버는 DMZ에 두고 내부 접근을 제한한다."}}, {"@type": "Question", "name": "SNMP를 쓰는 목적은?", "acceptedAnswer": {"@type": "Answer", "text": "네트워크 장비의 상태와 트래픽을 모니터링하고 장애를 파악한다\nSNMP로 장비의 포트 상태와 사용률, 온도 같은 정보를 수집한다. 임계값을 넘으면 알람을 보내 장애를 빨리 찾게 한다."}}, {"@type": "Question", "name": "케이블 테스터의 TDR 기능으로 알 수 있는 것은?", "acceptedAnswer": {"@type": "Answer", "text": "단선이나 단락이 생긴 지점까지의 거리\nTDR은 신호가 반사되어 돌아오는 시간으로 고장 지점까지의 거리를 계산한다. 긴 트레이 배선에서 손상 위치를 좁히는 데 쓴다."}}, {"@type": "Question", "name": "사설 IP 주소 대역으로 맞는 것은?", "acceptedAnswer": {"@type": "Answer", "text": "10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16\n사설 IP는 인터넷에서 라우팅되지 않아 내부망에서 자유롭게 쓸 수 있다. 공유기·공장망은 이 대역을 쓰고 NAT로 외부와 연결한다. 같은 사설 대역을 쓰는 두 망을 연결하면 IP가 겹쳐 통신이 꼬일 수 있다."}}, {"@type": "Question", "name": "스위치 사이 트렁크 포트로 여러 VLAN을 보낼 때 무엇으로 구분하는가?", "acceptedAnswer": {"@type": "Answer", "text": "프레임에 붙는 VLAN 태그(802.1Q)\n트렁크는 프레임에 태그를 붙여 어느 VLAN인지 표시한다. 양쪽 스위치의 허용 VLAN과 네이티브 VLAN이 맞지 않으면 통신이 끊긴다."}}, {"@type": "Question", "name": "싱글모드와 멀티모드 광케이블의 차이로 맞는 것은?", "acceptedAnswer": {"@type": "Answer", "text": "싱글모드는 코어가 가늘고 먼 거리, 멀티모드는 굵고 짧은 거리에 쓴다\n싱글모드는 코어가 작아 빛이 거의 곧게 진행해 장거리에 유리하다. 멀티모드는 여러 경로로 퍼져 가까운 거리에서 저렴하게 쓴다."}}, {"@type": "Question", "name": "EtherCAT의 특징으로 맞는 것은?", "acceptedAnswer": {"@type": "Answer", "text": "프레임이 각 슬레이브를 지나며 데이터를 읽고 쓰는 실시간 통신이다\nEtherCAT은 마스터가 보낸 프레임이 노드를 순서대로 통과하며 각자의 데이터를 처리한다. 짧은 주기로 많은 축을 제어하는 데 적합하다."}}, {"@type": "Question", "name": "Cat6 케이블이 Cat5e와 다른 점으로 맞는 것은?", "acceptedAnswer": {"@type": "Answer", "text": "더 높은 대역과 속도를 지원하도록 내부 분리체와 규격이 강화됐다\nCat6는 250MHz 대역과 10G를 제한 거리에서 지원한다. 십자 분리체로 선간 간섭을 줄이지만, 시공 불량이나 커넥터 등급이 낮으면 성능이 나오지 않는다."}}, {"@type": "Question", "name": "DHCP의 역할은?", "acceptedAnswer": {"@type": "Answer", "text": "단말에 IP·게이트웨이·DNS를 자동으로 할당한다\nDHCP는 단말이 네트워크에 접속하면 주소를 빌려 주는 서버다. 수동으로 IP를 잡는 설비(PLC·프린터)는 고정 IP로 두고 DHCP 범위와 겹치지 않게 한다. 주소 임대 기간과 예약 설정도 확인한다."}}, {"@type": "Question", "name": "VLAN을 나누는 가장 큰 이유는?", "acceptedAnswer": {"@type": "Answer", "text": "물리 스위치를 공유하면서도 브로드캐스트 도메인과 보안 구역을 분리하기 위해\nVLAN은 한 스위치 안에서 논리적으로 네트워크를 나눠 브로드캐스트 트래픽과 장애 범위를 줄인다. 설비망과 사무망을 분리하면 보안과 안정성이 함께 올라간다. VLAN 간 통신은 라우터나 L3 스위치를 거치게 해 통제한다."}}, {"@type": "Question", "name": "PLC와 HMI 통신이 갑자기 끊겼고 같은 망의 다른 설비는 정상이다. 먼저 확인할 것은?", "acceptedAnswer": {"@type": "Answer", "text": "해당 설비의 IP 충돌과 랜선·포트 상태\n한 대만 끊기면 그 설비의 IP 충돌, 랜선·커넥터, 포트 다운을 먼저 본다. 새 설비를 같은 IP로 넣으면 두 대가 번갈아 응답해 간헐 장애처럼 보인다. 스위치 포트 램프와 ARP로 중복 IP를 확인한다."}}, {"@type": "Question", "name": "TCP와 UDP의 차이로 맞는 것은?", "acceptedAnswer": {"@type": "Answer", "text": "TCP는 연결과 재전송으로 신뢰성을 보장하고 UDP는 빠르지만 보장이 없다\nTCP는 순서와 도착을 확인하고 잃은 패킷을 다시 보낸다. UDP는 확인 없이 보내 지연이 적지만 손실될 수 있다. 제어 신호는 빠른 UDP, 설정·파일 전송은 TCP를 주로 쓴다."}}, {"@type": "Question", "name": "방화벽의 기본 역할은?", "acceptedAnswer": {"@type": "Answer", "text": "허용된 트래픽만 통과시키고 나머지는 막는다\n방화벽은 포트와 주소 기준으로 통신을 허용하거나 차단한다. 인버터·PLC 제어 포트를 무분별하게 열면 외부 공격에 노출된다. 필요한 통신만 예외로 열고 규칙을 문서화한다."}}, {"@type": "Question", "name": "같은 망에 같은 IP 주소를 가진 장치가 두 대 있으면?", "acceptedAnswer": {"@type": "Answer", "text": "한쪽 또는 둘 다 통신이 불안정해진다\nIP 충돌이 나면 응답이 오락가락하거나 통신이 끊긴다. DHCP를 쓰면 주소 충돌이 줄지만 설비는 고정 IP를 쓰는 경우가 많다. IP 관리대장을 두고 설치 전에 중복을 확인한다."}}, {"@type": "Question", "name": "백업 3-2-1 원칙이 뜻하는 것은?", "acceptedAnswer": {"@type": "Answer", "text": "3벌을 만들고 2가지 매체에, 1벌은 외부에 보관한다\n한 곳에만 백업하면 화재나 랜섬웨어로 원본과 백업이 함께 사라진다. 매체와 장소를 나눠 사고 범위를 피한다. 백업은 실제로 복원해 봐야 의미가 있다."}}, {"@type": "Question", "name": "RJ45 커넥터 결선이 불량일 때 나타나는 증상으로 맞는 것은?", "acceptedAnswer": {"@type": "Answer", "text": "링크는 뜨는데 속도가 떨어지거나 간헐적으로 끊긴다\n8가닥 중 일부가 접촉 불량이면 1G가 100M로 떨어지거나 재전송이 늘어난다. 테스터로 배선과 거리를 확인하고 커넥터를 다시 찍는다."}}, {"@type": "Question", "name": "공장 설비망을 사무망과 분리하는 이유는?", "acceptedAnswer": {"@type": "Answer", "text": "인터넷에서 들어온 악성코드가 설비까지 확산되는 것을 막기 위해\n생산 설비는 보안 패치와 백신 적용이 어려워 공격에 취약하다. 방화벽과 망 분리로 사무망과 통로를 최소화하고 필요한 통신만 허용한다."}}, {"@type": "Question", "name": "포트 미러링을 쓰는 이유는?", "acceptedAnswer": {"@type": "Answer", "text": "특정 포트의 트래픽을 복제해 분석 장비로 보기 위해\n미러링 포트에 분석기를 물리면 실제 통신을 방해하지 않고 패킷을 볼 수 있다. 통신 장애 원인을 찾을 때 유용하다."}}]}</script>
+</head>
+<body>
+<header class="top"><div class="top-in">
+<a class="brand" href="../">현장지식 퀴즈북<small>현장 실무 Q&amp;A 아카이브</small></a>
+<a class="btn cta" href="../?src=seo">10초 퀴즈로 실력 테스트하기 →</a>
+</div></header>
+<div class="wrap">
+<nav class="crumbs"><a href="./">분야 전체</a> › IT·네트워크</nav>
+<div class="hero"><div class="k">🖥️ IT·네트워크 · 공개 Q&amp;A 44문항</div><h1>IT·네트워크 현장 Q&amp;A</h1><p>케이블은 꽂혀 있는데 안 되는 이유를 한 단계씩 좁히는 일.</p><a class="btn" href="../?src=seo">10초 퀴즈로 실력 테스트하기 →</a></div>
+<section class="sec"><h2>IT·네트워크 문항 44개</h2>
+<article class="qa" id="q-164">
+<h3>Q. 192.168.0.0/24 서브넷에서 실제로 단말에 줄 수 있는 IP 주소는 몇 개인가?</h3>
+<div class="a">정답 · 254개</div>
+<p class="ex">/24는 256개 주소 중 네트워크 주소(.0)와 브로드캐스트 주소(.255)를 제외한 254개를 단말에 쓸 수 있다. 서브넷이 작아질수록 사용 가능한 주소도 줄어든다. 설비 IP를 정할 때 이 범위와 게이트웨이를 먼저 확인한다.</p>
+<figure><img src="../assets/it-subnet.png" alt="/24는 256개 중 네트워크·브로드캐스트 주소를 뺀 254개를 씁니다. PLC·HMI IP는 이 범위 안에서 겹치지 않게 잡습니다." loading="lazy" decoding="async"></figure>
+<div class="by">출제 <b>네트워크 12년차</b> · 유익함 9 · 정답 24명</div>
+</article>
+<article class="qa" id="q-844">
+<h3>Q. STP가 하는 일은?</h3>
+<div class="a">정답 · 루프가 생길 수 있는 경로를 논리적으로 막아 폭풍을 예방한다</div>
+<p class="ex">STP는 경로를 하나만 남기고 나머지를 대기 상태로 둔다. 장애가 나면 대기 경로를 살려 끊김을 줄인다.</p>
+<div class="by">출제 <b>IT 12년차</b> · 유익함 9 · 정답 19명</div>
+</article>
+<article class="qa" id="q-849">
+<h3>Q. 방화벽의 DMZ에 외부 공개 서버를 두는 이유는?</h3>
+<div class="a">정답 · 내부망과 분리해 침해가 내부로 번지지 않게 하기 위해</div>
+<p class="ex">DMZ는 외부에서 접근 가능한 구역이라 서버가 뚫려도 내부 업무망과 직접 연결되지 않는다. 외부 공개 서버는 DMZ에 두고 내부 접근을 제한한다.</p>
+<div class="by">출제 <b>설비 9년차</b> · 유익함 9 · 정답 17명</div>
+</article>
+<article class="qa" id="q-854">
+<h3>Q. SNMP를 쓰는 목적은?</h3>
+<div class="a">정답 · 네트워크 장비의 상태와 트래픽을 모니터링하고 장애를 파악한다</div>
+<p class="ex">SNMP로 장비의 포트 상태와 사용률, 온도 같은 정보를 수집한다. 임계값을 넘으면 알람을 보내 장애를 빨리 찾게 한다.</p>
+<div class="by">출제 <b>네트워크 10년차</b> · 유익함 9 · 정답 15명</div>
+</article>
+<article class="qa" id="q-859">
+<h3>Q. 케이블 테스터의 TDR 기능으로 알 수 있는 것은?</h3>
+<div class="a">정답 · 단선이나 단락이 생긴 지점까지의 거리</div>
+<p class="ex">TDR은 신호가 반사되어 돌아오는 시간으로 고장 지점까지의 거리를 계산한다. 긴 트레이 배선에서 손상 위치를 좁히는 데 쓴다.</p>
+<div class="by">출제 <b>제어 8년차</b> · 유익함 9 · 정답 13명</div>
+</article>
+<article class="qa" id="q-165">
+<h3>Q. 사설 IP 주소 대역으로 맞는 것은?</h3>
+<div class="a">정답 · 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16</div>
+<p class="ex">사설 IP는 인터넷에서 라우팅되지 않아 내부망에서 자유롭게 쓸 수 있다. 공유기·공장망은 이 대역을 쓰고 NAT로 외부와 연결한다. 같은 사설 대역을 쓰는 두 망을 연결하면 IP가 겹쳐 통신이 꼬일 수 있다.</p>
+<div class="by">출제 <b>인프라 10년차</b> · 유익함 8 · 정답 20명</div>
+</article>
+<article class="qa" id="q-842">
+<h3>Q. 스위치 사이 트렁크 포트로 여러 VLAN을 보낼 때 무엇으로 구분하는가?</h3>
+<div class="a">정답 · 프레임에 붙는 VLAN 태그(802.1Q)</div>
+<p class="ex">트렁크는 프레임에 태그를 붙여 어느 VLAN인지 표시한다. 양쪽 스위치의 허용 VLAN과 네이티브 VLAN이 맞지 않으면 통신이 끊긴다.</p>
+<figure><img src="../assets/it-vlan-trunk.png" alt="VLAN은 스위치를 나누고, 트렁크는 태그를 붙여 여러 VLAN을 한 선으로 보낸다." loading="lazy" decoding="async"></figure>
+<div class="by">출제 <b>네트워크 10년차</b> · 유익함 8 · 정답 42명</div>
+</article>
+<article class="qa" id="q-847">
+<h3>Q. 싱글모드와 멀티모드 광케이블의 차이로 맞는 것은?</h3>
+<div class="a">정답 · 싱글모드는 코어가 가늘고 먼 거리, 멀티모드는 굵고 짧은 거리에 쓴다</div>
+<p class="ex">싱글모드는 코어가 작아 빛이 거의 곧게 진행해 장거리에 유리하다. 멀티모드는 여러 경로로 퍼져 가까운 거리에서 저렴하게 쓴다.</p>
+<div class="by">출제 <b>제어 8년차</b> · 유익함 8 · 정답 40명</div>
+</article>
+<article class="qa" id="q-852">
+<h3>Q. EtherCAT의 특징으로 맞는 것은?</h3>
+<div class="a">정답 · 프레임이 각 슬레이브를 지나며 데이터를 읽고 쓰는 실시간 통신이다</div>
+<p class="ex">EtherCAT은 마스터가 보낸 프레임이 노드를 순서대로 통과하며 각자의 데이터를 처리한다. 짧은 주기로 많은 축을 제어하는 데 적합하다.</p>
+<div class="by">출제 <b>IT 12년차</b> · 유익함 8 · 정답 38명</div>
+</article>
+<article class="qa" id="q-857">
+<h3>Q. Cat6 케이블이 Cat5e와 다른 점으로 맞는 것은?</h3>
+<div class="a">정답 · 더 높은 대역과 속도를 지원하도록 내부 분리체와 규격이 강화됐다</div>
+<p class="ex">Cat6는 250MHz 대역과 10G를 제한 거리에서 지원한다. 십자 분리체로 선간 간섭을 줄이지만, 시공 불량이나 커넥터 등급이 낮으면 성능이 나오지 않는다.</p>
+<div class="by">출제 <b>설비 9년차</b> · 유익함 8 · 정답 36명</div>
+</article>
+<article class="qa" id="q-166">
+<h3>Q. DHCP의 역할은?</h3>
+<div class="a">정답 · 단말에 IP·게이트웨이·DNS를 자동으로 할당한다</div>
+<p class="ex">DHCP는 단말이 네트워크에 접속하면 주소를 빌려 주는 서버다. 수동으로 IP를 잡는 설비(PLC·프린터)는 고정 IP로 두고 DHCP 범위와 겹치지 않게 한다. 주소 임대 기간과 예약 설정도 확인한다.</p>
+<div class="by">출제 <b>네트워크 9년차</b> · 유익함 7 · 정답 18명</div>
+</article>
+<article class="qa" id="q-168">
+<h3>Q. VLAN을 나누는 가장 큰 이유는?</h3>
+<div class="a">정답 · 물리 스위치를 공유하면서도 브로드캐스트 도메인과 보안 구역을 분리하기 위해</div>
+<p class="ex">VLAN은 한 스위치 안에서 논리적으로 네트워크를 나눠 브로드캐스트 트래픽과 장애 범위를 줄인다. 설비망과 사무망을 분리하면 보안과 안정성이 함께 올라간다. VLAN 간 통신은 라우터나 L3 스위치를 거치게 해 통제한다.</p>
+<div class="by">출제 <b>네트워크 13년차</b> · 유익함 7 · 정답 19명</div>
+</article>
+<article class="qa" id="q-173">
+<h3>Q. PLC와 HMI 통신이 갑자기 끊겼고 같은 망의 다른 설비는 정상이다. 먼저 확인할 것은?</h3>
+<div class="a">정답 · 해당 설비의 IP 충돌과 랜선·포트 상태</div>
+<p class="ex">한 대만 끊기면 그 설비의 IP 충돌, 랜선·커넥터, 포트 다운을 먼저 본다. 새 설비를 같은 IP로 넣으면 두 대가 번갈아 응답해 간헐 장애처럼 보인다. 스위치 포트 램프와 ARP로 중복 IP를 확인한다.</p>
+<div class="by">출제 <b>자동화 12년차</b> · 유익함 7 · 정답 17명</div>
+</article>
+<article class="qa" id="q-449">
+<h3>Q. TCP와 UDP의 차이로 맞는 것은?</h3>
+<div class="a">정답 · TCP는 연결과 재전송으로 신뢰성을 보장하고 UDP는 빠르지만 보장이 없다</div>
+<p class="ex">TCP는 순서와 도착을 확인하고 잃은 패킷을 다시 보낸다. UDP는 확인 없이 보내 지연이 적지만 손실될 수 있다. 제어 신호는 빠른 UDP, 설정·파일 전송은 TCP를 주로 쓴다.</p>
+<div class="by">출제 <b>네트워크 11년차</b> · 유익함 7 · 정답 22명</div>
+</article>
+<article class="qa" id="q-456">
+<h3>Q. 방화벽의 기본 역할은?</h3>
+<div class="a">정답 · 허용된 트래픽만 통과시키고 나머지는 막는다</div>
+<p class="ex">방화벽은 포트와 주소 기준으로 통신을 허용하거나 차단한다. 인버터·PLC 제어 포트를 무분별하게 열면 외부 공격에 노출된다. 필요한 통신만 예외로 열고 규칙을 문서화한다.</p>
+<div class="by">출제 <b>IT 14년차</b> · 유익함 7 · 정답 20명</div>
+</article>
+<article class="qa" id="q-460">
+<h3>Q. 같은 망에 같은 IP 주소를 가진 장치가 두 대 있으면?</h3>
+<div class="a">정답 · 한쪽 또는 둘 다 통신이 불안정해진다</div>
+<p class="ex">IP 충돌이 나면 응답이 오락가락하거나 통신이 끊긴다. DHCP를 쓰면 주소 충돌이 줄지만 설비는 고정 IP를 쓰는 경우가 많다. IP 관리대장을 두고 설치 전에 중복을 확인한다.</p>
+<div class="by">출제 <b>네트워크 9년차</b> · 유익함 7 · 정답 19명</div>
+</article>
+<article class="qa" id="q-463">
+<h3>Q. 백업 3-2-1 원칙이 뜻하는 것은?</h3>
+<div class="a">정답 · 3벌을 만들고 2가지 매체에, 1벌은 외부에 보관한다</div>
+<p class="ex">한 곳에만 백업하면 화재나 랜섬웨어로 원본과 백업이 함께 사라진다. 매체와 장소를 나눠 사고 범위를 피한다. 백업은 실제로 복원해 봐야 의미가 있다.</p>
+<div class="by">출제 <b>IT 15년차</b> · 유익함 7 · 정답 20명</div>
+</article>
+<article class="qa" id="q-845">
+<h3>Q. RJ45 커넥터 결선이 불량일 때 나타나는 증상으로 맞는 것은?</h3>
+<div class="a">정답 · 링크는 뜨는데 속도가 떨어지거나 간헐적으로 끊긴다</div>
+<p class="ex">8가닥 중 일부가 접촉 불량이면 1G가 100M로 떨어지거나 재전송이 늘어난다. 테스터로 배선과 거리를 확인하고 커넥터를 다시 찍는다.</p>
+<div class="by">출제 <b>설비 9년차</b> · 유익함 7 · 정답 26명</div>
+</article>
+<article class="qa" id="q-850">
+<h3>Q. 공장 설비망을 사무망과 분리하는 이유는?</h3>
+<div class="a">정답 · 인터넷에서 들어온 악성코드가 설비까지 확산되는 것을 막기 위해</div>
+<p class="ex">생산 설비는 보안 패치와 백신 적용이 어려워 공격에 취약하다. 방화벽과 망 분리로 사무망과 통로를 최소화하고 필요한 통신만 허용한다.</p>
+<div class="by">출제 <b>네트워크 10년차</b> · 유익함 7 · 정답 24명</div>
+</article>
+<article class="qa" id="q-855">
+<h3>Q. 포트 미러링을 쓰는 이유는?</h3>
+<div class="a">정답 · 특정 포트의 트래픽을 복제해 분석 장비로 보기 위해</div>
+<p class="ex">미러링 포트에 분석기를 물리면 실제 통신을 방해하지 않고 패킷을 볼 수 있다. 통신 장애 원인을 찾을 때 유용하다.</p>
+<div class="by">출제 <b>제어 8년차</b> · 유익함 7 · 정답 22명</div>
+</article>
+<article class="qa" id="q-167">
+<h3>Q. DNS가 하는 일은?</h3>
+<div class="a">정답 · 도메인 이름을 IP 주소로 바꾼다</div>
+<p class="ex">사람은 이름으로, 컴퓨터는 IP로 통신하므로 DNS가 이름을 주소로 풀어 준다. DNS가 안 되면 웹은 안 열리지만 IP로 직접 접속은 되는 경우가 많다. 장애 시 ping은 IP로, nslookup은 이름으로 확인해 원인을 나눈다.</p>
+<div class="by">출제 <b>인프라 11년차</b> · 유익함 6 · 정답 16명</div>
+</article>
+<article class="qa" id="q-169">
+<h3>Q. 통신이 안 될 때 ping과 tracert를 쓰는 이유는?</h3>
+<div class="a">정답 · ping은 도달 여부, tracert는 어느 구간에서 끊기는지 보여 주기 위해</div>
+<p class="ex">ping으로 상대까지 응답이 오는지 확인하고, tracert로 경로상 어느 라우터에서 멈추는지 본다. 같은 대역은 되는데 게이트웨이가 안 되면 내부 설정, 외부만 안 되면 상위 회선을 의심한다. 방화벽이 ICMP를 막는 경우도 있다.</p>
+<div class="by">출제 <b>장애 8년차</b> · 유익함 6 · 정답 15명</div>
+</article>
+<article class="qa" id="q-172">
+<h3>Q. 공장 설비망을 외부 인터넷과 분리할 때 가장 기본이 되는 것은?</h3>
+<div class="a">정답 · 방화벽으로 필요한 통신만 허용하고 설비망을 별도 구역으로 둔다</div>
+<p class="ex">설비망은 한 번 뚫리면 생산이 멈출 수 있어 인터넷과 분리하고 꼭 필요한 통신만 허용한다. 원격 점검은 VPN과 승인 절차를 거친다. 기본 비밀번호 변경과 펌웨어 업데이트도 함께 해야 한다.</p>
+<div class="by">출제 <b>보안 11년차</b> · 유익함 6 · 정답 14명</div>
+</article>
+<article class="qa" id="q-448">
+<h3>Q. OSI 7계층에서 IP 주소와 라우팅을 담당하는 계층은?</h3>
+<div class="a">정답 · 네트워크 계층</div>
+<p class="ex">네트워크 계층은 IP 주소로 목적지를 찾고 라우터를 거쳐 다른 망으로 보낸다. 데이터링크는 같은 망 안의 MAC, 전송 계층은 포트와 연결을 담당한다. 통신 문제를 계층별로 나눠 확인하면 원인을 빨리 좁힌다.</p>
+<div class="by">출제 <b>네트워크 13년차</b> · 유익함 6 · 정답 18명</div>
+</article>
+<article class="qa" id="q-450">
+<h3>Q. Modbus TCP가 기본으로 쓰는 포트 번호는?</h3>
+<div class="a">정답 · 502</div>
+<p class="ex">Modbus TCP는 502번 포트로 통신한다. 방화벽에서 이 포트를 막으면 ping이 되어도 데이터가 오가지 않는다. 통신 문제를 볼 때 포트 개방과 IP 설정을 함께 확인한다.</p>
+<div class="by">출제 <b>PLC 12년차</b> · 유익함 6 · 정답 16명</div>
+</article>
+<article class="qa" id="q-451">
+<h3>Q. 네트워크에서 NAT의 역할은?</h3>
+<div class="a">정답 · 사설 IP를 공인 IP로 변환해 외부와 통신하게 한다</div>
+<p class="ex">공유기와 방화벽은 내부 사설 IP를 공인 IP 하나로 바꿔 인터넷에 내보낸다. 외부에서 내부 설비로 직접 접속하려면 포트 포워딩이 필요하다. 설비망을 인터넷에 열 때는 이 경로를 특히 조심한다.</p>
+<div class="by">출제 <b>네트워크 14년차</b> · 유익함 6 · 정답 17명</div>
+</article>
+<article class="qa" id="q-452">
+<h3>Q. 서브넷 마스크가 /26일 때 한 망에서 단말에 줄 수 있는 IP 주소는 몇 개인가?</h3>
+<div class="a">정답 · 62개</div>
+<p class="ex">/26은 호스트 비트가 6개라 주소가 64개이고 네트워크와 브로드캐스트를 빼면 62개다. 서브넷이 작을수록 주소를 아껴 쓰지만 관리할 망이 늘어난다. 설비 수와 향후 증설을 고려해 나눈다.</p>
+<div class="by">출제 <b>네트워크 12년차</b> · 유익함 6 · 정답 18명</div>
+</article>
+<article class="qa" id="q-453">
+<h3>Q. 단말에 게이트웨이 주소를 설정하는 이유는?</h3>
+<div class="a">정답 · 같은 망 밖으로 나가는 출구를 알려 주기 위해</div>
+<p class="ex">같은 서브넷 안은 직접 통신하지만 다른 망은 게이트웨이를 거쳐야 한다. 게이트웨이가 틀리면 같은 망은 되는데 인터넷만 안 된다. IP·서브넷·게이트웨이 세 값을 함께 확인한다.</p>
+<div class="by">출제 <b>네트워크 10년차</b> · 유익함 6 · 정답 15명</div>
+</article>
+<article class="qa" id="q-455">
+<h3>Q. VPN을 사용하는 목적은 무엇인가?</h3>
+<div class="a">정답 · 공용망에서 암호화된 사설 연결을 만든다</div>
+<p class="ex">VPN은 공용 인터넷 위에 암호화 터널을 만들어 사내망처럼 접속하게 한다. 외부에서 설비에 접근할 때 평문 노출을 막는다. 계정 권한과 접속 기록을 함께 관리한다.</p>
+<div class="by">출제 <b>IT 13년차</b> · 유익함 6 · 정답 16명</div>
+</article>
+<article class="qa" id="q-457">
+<h3>Q. 산업용 이더넷 케이블이 사무용과 다른 점은?</h3>
+<div class="a">정답 · 노이즈 차폐와 내진동·내유 성능을 갖춘다</div>
+<p class="ex">공장에는 모터와 인버터의 전자기 노이즈, 기름, 진동이 많다. 산업용 케이블은 차폐와 피복 내구성이 강화되어 있다. 커넥터도 RJ45 잠금이 있는 산업용을 쓴다.</p>
+<div class="by">출제 <b>설비 11년차</b> · 유익함 6 · 정답 15명</div>
+</article>
+<article class="qa" id="q-458">
+<h3>Q. PROFINET이 기반으로 하는 통신 방식은?</h3>
+<div class="a">정답 · 산업용 이더넷</div>
+<p class="ex">PROFINET은 이더넷 위에서 실시간 제어 데이터를 주고받는 산업 표준이다. 일반 IT 트래픽과 섞이면 지연이 생길 수 있어 망 분리나 QoS를 검토한다. 장비의 GSD 파일과 IP 설정을 맞춘다.</p>
+<div class="by">출제 <b>PLC 14년차</b> · 유익함 6 · 정답 17명</div>
+</article>
+<article class="qa" id="q-459">
+<h3>Q. RS-485 버스 양 끝에 종단저항을 다는 이유는?</h3>
+<div class="a">정답 · 신호 반사를 줄이기 위해</div>
+<p class="ex">긴 케이블 끝에서 신호가 반사되면 파형이 찌그러져 통신 오류가 생긴다. 버스 양 끝에 규정 저항을 달아 반사를 흡수한다. 중간 분기와 스터브 길이도 짧게 유지한다.</p>
+<div class="by">출제 <b>계측 13년차</b> · 유익함 6 · 정답 16명</div>
+</article>
+<article class="qa" id="q-461">
+<h3>Q. 랜 케이블 테스터로 확인할 수 있는 것은?</h3>
+<div class="a">정답 · 8가닥의 연결 순서와 단선·쇼트</div>
+<p class="ex">테스터는 끝단의 핀 연결을 하나씩 확인해 잘못된 순서와 끊긴 선을 찾는다. 배선은 되었는데 통신이 느리면 간섭과 길이를 의심한다. 산업 현장에서는 차폐 연결도 함께 본다.</p>
+<div class="by">출제 <b>네트워크 10년차</b> · 유익함 6 · 정답 14명</div>
+</article>
+<article class="qa" id="q-843">
+<h3>Q. 스위치 사이에 루프가 생겼을 때 나타나는 현상은?</h3>
+<div class="a">정답 · 브로드캐스트 폭풍으로 망 전체가 마비된다</div>
+<p class="ex">루프에서는 브로드캐스트가 끝없이 돌아 대역폭을 채운다. STP나 루프 방지 기능을 켜고, 배선도를 확인해 이중 경로를 관리한다.</p>
+<div class="by">출제 <b>제어 8년차</b> · 유익함 6 · 정답 12명</div>
+</article>
+<article class="qa" id="q-848">
+<h3>Q. 스위치에 SFP 모듈을 꽂아 쓰는 이유는?</h3>
+<div class="a">정답 · 포트를 바꾸지 않고 광이나 구리 등 매체를 선택할 수 있어서</div>
+<p class="ex">SFP 슬롯에 매체에 맞는 모듈을 꽂으면 광케이블과 구리선을 모두 지원한다. 모듈 규격과 전송 거리, 파장이 양쪽에서 맞아야 한다.</p>
+<div class="by">출제 <b>IT 12년차</b> · 유익함 6 · 정답 47명</div>
+</article>
+<article class="qa" id="q-853">
+<h3>Q. NTP와 PTP의 차이로 맞는 것은?</h3>
+<div class="a">정답 · PTP가 더 정밀한 시간 동기를 제공한다</div>
+<p class="ex">NTP는 밀리초 수준, PTP는 하드웨어 타임스탬프로 마이크로초 이하를 목표로 한다. 정밀한 동기가 필요한 제어와 계측에는 PTP를 쓴다.</p>
+<div class="by">출제 <b>설비 9년차</b> · 유익함 6 · 정답 45명</div>
+</article>
+<article class="qa" id="q-858">
+<h3>Q. IP 주소 충돌을 막는 방법으로 맞는 것은?</h3>
+<div class="a">정답 · DHCP 예약과 고정 IP 관리대장으로 중복을 관리한다</div>
+<p class="ex">충돌이 나면 두 장비가 간헐적으로 끊긴다. DHCP 예약으로 같은 주소를 고정 부여하고, 수동 설정 장비는 대장으로 중복을 확인한다.</p>
+<div class="by">출제 <b>네트워크 10년차</b> · 유익함 6 · 정답 43명</div>
+</article>
+<article class="qa" id="q-170">
+<h3>Q. 스위치와 허브의 차이는?</h3>
+<div class="a">정답 · 스위치는 MAC 주소를 보고 해당 포트로만 보내고, 허브는 모든 포트로 뿌린다</div>
+<p class="ex">허브는 들어온 신호를 모든 포트로 전달해 충돌과 대역폭 낭비가 크다. 스위치는 목적지 MAC을 학습해 필요한 포트로만 보낸다. 요즘 현장은 대부분 스위치를 쓰지만, 루프 방지를 위해 STP 설정을 확인한다.</p>
+<div class="by">출제 <b>네트워크 10년차</b> · 유익함 5 · 정답 13명</div>
+</article>
+<article class="qa" id="q-171">
+<h3>Q. 일반 이더넷(Cat5e/Cat6) 케이블의 최대 전송 거리는?</h3>
+<div class="a">정답 · 약 100m</div>
+<p class="ex">구리 이더넷은 100m를 넘으면 신호 감쇠로 속도가 떨어지거나 끊긴다. 그보다 멀리는 중계 장비나 광케이블을 쓴다. 현장에서는 커넥터 작업 불량과 전원선과의 간섭도 함께 확인한다.</p>
+<div class="by">출제 <b>케이블 9년차</b> · 유익함 5 · 정답 12명</div>
+</article>
+<article class="qa" id="q-454">
+<h3>Q. ARP가 하는 일은?</h3>
+<div class="a">정답 · IP 주소로 MAC 주소를 찾는다</div>
+<p class="ex">같은 망에서 IP만으로는 프레임을 보낼 수 없어 상대의 MAC 주소가 필요하다. ARP가 IP를 물어 MAC을 알아낸다. 통신이 안 될 때 ARP 테이블에 상대가 있는지 확인한다.</p>
+<div class="by">출제 <b>네트워크 11년차</b> · 유익함 5 · 정답 14명</div>
+</article>
+<article class="qa" id="q-462">
+<h3>Q. PoE가 뜻하는 것은?</h3>
+<div class="a">정답 · 랜 케이블로 데이터와 전원을 함께 보낸다</div>
+<p class="ex">PoE는 이더넷 케이블의 여유 선으로 전원을 공급해 CCTV와 무선 AP 배선을 줄인다. 장비의 전력 등급과 스위치 포트 출력이 맞아야 한다. 케이블 길이에 따른 전압 강하도 고려한다.</p>
+<div class="by">출제 <b>IT 12년차</b> · 유익함 5 · 정답 13명</div>
+</article>
+<article class="qa" id="q-846">
+<h3>Q. 듀플렉스 설정이 한쪽은 전이중, 다른 쪽은 반이중일 때 생기는 문제는?</h3>
+<div class="a">정답 · 충돌과 재전송이 늘어 속도가 크게 떨어진다</div>
+<p class="ex">양쪽 설정이 다르면 한쪽은 동시 송수신을 기대하고 다른 쪽은 충돌 처리를 한다. 양쪽을 자동 협상이나 같은 설정으로 맞춘다.</p>
+<div class="by">출제 <b>네트워크 10년차</b> · 유익함 5 · 정답 33명</div>
+</article>
+<article class="qa" id="q-851">
+<h3>Q. OPC UA의 장점으로 맞는 것은?</h3>
+<div class="a">정답 · 제조사가 달라도 표준 방식으로 데이터를 주고받고 보안을 갖춘다</div>
+<p class="ex">OPC UA는 정보 모델과 보안, 인증을 규정해 이기종 장비와 시스템을 연결한다. 주소 공간으로 데이터 의미까지 주고받을 수 있다.</p>
+<div class="by">출제 <b>제어 8년차</b> · 유익함 5 · 정답 31명</div>
+</article>
+<article class="qa" id="q-856">
+<h3>Q. 통신실에 UPS를 두는 이유는?</h3>
+<div class="a">정답 · 순간 정전에 장비를 보호하고 정상 종료 시간을 확보하기 위해</div>
+<p class="ex">UPS는 정전 순간 축전지로 전원을 이어 장비가 꺼지거나 데이터가 깨지는 것을 막는다. 정전이 길면 정상 종료 절차를 밟을 시간을 번다.</p>
+<div class="by">출제 <b>IT 12년차</b> · 유익함 5 · 정답 29명</div>
+</article>
+</section>
+<div class="cta-box"><b>이 문제, 10초 안에 맞힐 수 있나요?</b><p>같은 분야 문제를 앱에서 바로 풀고, 틀리면 해설로 확인하세요.</p><a class="btn block" href="../?src=seo">10초 퀴즈로 실력 테스트하기 →</a></div>
+<div class="others"><a href="./robot.html">🤖 자동화로봇·PLC</a><a href="./electric.html">⚡ 전기·설비</a><a href="./factory.html">🏭 제조현장·안전</a><a href="./cnc.html">⚙️ 기계가공·CNC</a><a href="./pneumatic.html">🛠️ 유압·공압</a><a href="./welding.html">🔥 용접·배관</a><a href="./hvac.html">❄️ 냉동공조·HVAC</a><a href="./quality.html">📏 품질·측정</a><a href="./">전체 분야</a></div>
+<footer class="foot">
+<p>이 페이지는 현장 실무자들이 직접 낸 문제 중 <b>이미 정답이 검증된 공개 문항</b>만 모아 자동 생성됩니다. 아직 아무도 못 푼 문제는 앱에서 도전하기 전까지 공개되지 않습니다.</p>
+<p><a href="../">앱 열기</a> · <a href="./">분야 전체 목록</a> · 문항·해설은 실제 현장 경험을 바탕으로 하지만 장비·브랜드마다 기준이 다를 수 있습니다.</p>
+</footer>
+</div>
+</body>
+</html>

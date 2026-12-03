@@ -2128,3 +2128,182 @@ textarea.field { min-height: 84px; }
 /* 전자책 해설 줄 — 최초 해결자 칩과 별 버튼을 한 줄에 */
 .qa .by { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
 .qa .by .star-btn { margin-left: auto; }
+
+/* ================= 2차 기능 — ⚔️ 1:1 맞짱 · 📸 현장 사진 · 🆘 현장 SOS ================= */
+
+/* ---------- 📸 현장 사진 ---------- */
+.photo-input {
+  width: 100%; padding: 10px 12px; border-radius: 12px;
+  border: 1.5px dashed #c9d3e8; background: #f8faff; color: var(--ink-2);
+  font-size: 12px;
+}
+.photo-input::file-selector-button {
+  margin-right: 10px; padding: 7px 11px; border-radius: 9px; border: 0;
+  background: var(--brand); color: #fff; font-weight: 800; font-size: 11.5px; cursor: pointer;
+}
+.photo-box { margin-top: 10px; }
+.photo-prev {
+  display: block; width: 100%; max-height: 240px; object-fit: contain;
+  border-radius: 12px; background: #0f1522;
+}
+.photo-meta {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin-top: 6px; font-size: 10.8px; color: var(--muted);
+}
+.photo-del {
+  padding: 5px 10px; border-radius: 9px; border: 1px solid var(--line);
+  background: #fff; font-size: 10.8px; font-weight: 800; color: var(--danger);
+}
+
+.qphoto { margin: 10px 0 0; }
+.qphoto-btn {
+  position: relative; display: block; width: 100%; padding: 0; border-radius: 14px;
+  overflow: hidden; background: #0f1522; border: 1px solid #dfe5f1;
+}
+.qphoto-btn img { display: block; width: 100%; max-height: 280px; object-fit: contain; }
+.qphoto-zoom {
+  position: absolute; right: 8px; bottom: 8px; padding: 4px 9px; border-radius: 99px;
+  background: rgba(11, 17, 30, .72); color: #fff; font-size: 10px; font-weight: 800;
+}
+.qphoto.in-explain { margin-top: 12px; }
+.qphoto.in-explain .qphoto-btn img { max-height: 320px; }
+.qphoto.in-sos { margin-top: 12px; }
+.qphoto.in-quiz { margin-top: 4px; margin-bottom: 2px; }
+.qthumb {
+  display: block; margin-top: 8px; border-radius: 10px; overflow: hidden;
+  background: #0f1522;
+}
+.qthumb img { display: block; width: 100%; max-height: 130px; object-fit: cover; }
+.fc-photo { display: block; margin-top: 10px; border-radius: 12px; overflow: hidden; background: #0f1522; }
+.fc-photo img { display: block; width: 100%; max-height: 190px; object-fit: contain; }
+
+/* ---------- ⚔️ 1:1 맞짱 ---------- */
+.duelhub { background: linear-gradient(135deg, #fff6f0 0%, #ffe9df 100%); border-color: #f3d6c6; }
+.duel-btn { margin-top: 4px; }
+.duel-wrap {
+  position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center;
+  padding: 22px 18px; background: rgba(12, 18, 32, .62); backdrop-filter: blur(3px);
+  overflow-y: auto;
+}
+.duel-card {
+  width: 100%; max-width: 380px; padding: 22px 20px; border-radius: 22px;
+  background: linear-gradient(165deg, #1d2740 0%, #2b3a60 62%, #3b4f80 100%);
+  color: #fff; box-shadow: 0 22px 50px rgba(10, 16, 30, .4); text-align: center;
+}
+.duel-card .duel-k { font-size: 10.8px; font-weight: 800; letter-spacing: .05em; color: #ffd48a; }
+.duel-card .duel-h { margin: 8px 0 6px; font-size: 22px; font-weight: 800; letter-spacing: -0.035em; line-height: 1.3; }
+.duel-card .duel-sub { font-size: 12px; color: #c8d2ea; }
+.duel-card .duel-sub b { color: #ffd48a; font-size: 14px; }
+.duel-card .duel-p { margin: 14px 0 12px; font-size: 11.8px; line-height: 1.7; color: #c8d2ea; }
+.duel-card .duel-rooms { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-bottom: 16px; }
+.duel-card .dchip {
+  padding: 4px 9px; border-radius: 99px; background: rgba(255, 255, 255, .1);
+  border: 1px solid rgba(255, 255, 255, .16); font-size: 10.5px; color: #e6ecff;
+}
+.duel-card .btn { background: #ffd479; color: #2a2210; }
+.duel-card .btn.sec { background: transparent; color: #c8d2ea; border: 1px solid rgba(255, 255, 255, .25); }
+.duel-card .btn + .btn { margin-top: 8px; }
+
+.duel-note {
+  margin: 0 0 12px; padding: 10px 12px; border-radius: 12px;
+  background: #fff6ea; border: 1px solid #f1ddc0; font-size: 11.3px; line-height: 1.6; color: #7a5a2a;
+}
+.duel-note.vs { background: #eef3ff; border-color: #cfdbf8; color: #2a3f76; }
+.duel-note b { color: inherit; }
+
+.duel-sheet { text-align: center; }
+.duel-sheet .duel-ic { font-size: 40px; line-height: 1.2; }
+.duel-sheet h3 { margin: 4px 0 2px; font-size: 20px; }
+.duel-sheet .duel-p { margin: 12px 0 10px; font-size: 11.8px; line-height: 1.65; color: var(--ink-2); }
+.duel-score { display: flex; align-items: baseline; justify-content: center; gap: 8px; margin: 10px 0 2px; font-size: 12px; color: var(--muted); }
+.duel-score b { font-size: 22px; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; }
+.duel-score .me b { color: var(--brand-ink); }
+.duel-score .vs { font-weight: 800; color: var(--muted); }
+.duel-link {
+  margin: 10px 0 12px; padding: 10px 11px; border-radius: 12px;
+  background: #f5f7fb; border: 1px solid var(--line); text-align: left;
+}
+.duel-link code {
+  display: block; font-size: 10.2px; line-height: 1.5; color: var(--ink-2);
+  word-break: break-all; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.duel-sheet .btn + .btn { margin-top: 8px; }
+.duel-sheet .duel-note { margin-top: 12px; background: #f7f8fa; border-color: var(--line); color: var(--muted); text-align: center; }
+
+/* ---------- 🆘 현장 SOS ---------- */
+.sos-hero {
+  margin-top: 8px; padding: 18px 16px 15px; border-radius: 20px;
+  background: linear-gradient(150deg, #fff1f1 0%, #ffe3e3 100%);
+  border: 1px solid #f6cfcf;
+}
+.sos-hero .sos-k { font-size: 10.8px; font-weight: 800; letter-spacing: .04em; color: #a33a3a; }
+.sos-hero h1 { margin: 6px 0 6px; font-size: 19px; font-weight: 800; letter-spacing: -0.035em; color: #4a2020; }
+.sos-hero p { margin: 0; font-size: 11.8px; line-height: 1.65; color: #855151; }
+.sos-hero .sos-stat {
+  display: flex; gap: 14px; margin: 12px 0 12px; padding-top: 10px;
+  border-top: 1px dashed #f0c6c6; font-size: 11px; color: #8a5a5a;
+}
+.sos-hero .sos-stat b { font-size: 14px; font-weight: 800; color: #4a2020; font-variant-numeric: tabular-nums; }
+.sos-hero .btn { background: #d64545; }
+.sos-form { margin-top: 10px; padding: 15px 15px 16px; }
+.sos-form .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 4px; }
+.sos-form .chips .chip { font-size: 11px; }
+.sos-list { display: flex; flex-direction: column; gap: 8px; }
+.sos-row {
+  display: block; width: 100%; padding: 12px 13px; border-radius: 14px; text-align: left;
+  border: 1px solid var(--line); background: var(--surface);
+}
+.sos-row:active { background: var(--brand-tint); }
+.sos-row .sos-top { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 6px; }
+.sos-row .sos-t { display: block; font-size: 13.5px; font-weight: 800; letter-spacing: -0.02em; color: var(--ink); }
+.sos-row .sos-meta { display: block; margin-top: 4px; font-size: 10.8px; color: var(--muted); }
+.sos-sheet { text-align: left; max-height: 88vh; overflow-y: auto; }
+.sos-sheet .sos-dtop { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 8px; }
+.sos-sheet h3 { margin: 2px 0 2px; font-size: 17px; letter-spacing: -0.03em; }
+.sos-sheet .sos-body { margin: 12px 0 2px; font-size: 12.5px; line-height: 1.7; color: var(--ink-2); white-space: pre-wrap; }
+.sos-best {
+  margin-top: 12px; padding: 12px 13px; border-radius: 13px;
+  background: #eefaf3; border: 1px solid #c8ecda;
+}
+.sos-best b { display: block; font-size: 11.5px; color: #0b7a56; }
+.sos-best p { margin: 6px 0 4px; font-size: 12px; line-height: 1.65; color: #23503f; }
+.sos-best span { font-size: 10.5px; color: #4d7a68; }
+.sos-anshead { margin: 16px 0 8px; font-size: 11.5px; font-weight: 800; color: var(--muted); }
+.sos-ans { padding: 10px 0; border-top: 1px solid var(--line-2); }
+.sos-ans.adopted { background: transparent; }
+.sos-ans .sos-anshead2 { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); }
+.sos-ans .sos-anshead2 b { font-size: 11.5px; color: var(--ink); }
+.sos-ans p { margin: 6px 0 0; font-size: 12px; line-height: 1.7; color: var(--ink-2); white-space: pre-wrap; }
+.sos-adopt {
+  margin-top: 8px; padding: 7px 11px; border-radius: 9px;
+  background: var(--ok-tint); border: 1px solid #bfe7d6; color: #0b7a56;
+  font-size: 11px; font-weight: 800;
+}
+.sos-answerform { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--line); }
+.sos-answerform .btn { margin-top: 8px; }
+.sos-answerform .field { min-height: 74px; }
+
+/* 검색 유입용 공개 Q&A 아카이브 링크 */
+.seo-foot {
+  display: flex; flex-direction: column; gap: 3px; margin: 18px 2px 6px;
+  padding: 12px 13px; border-radius: 14px; background: #f7f9ff; border: 1px dashed #cfd9f7;
+}
+.seo-foot a { font-size: 12px; font-weight: 800; color: var(--brand-ink); text-decoration: none; }
+.seo-foot span { font-size: 10.6px; line-height: 1.55; color: var(--muted); }
+
+/* ⚔️ 1:1 맞짱 · 🆘 SOS 입구 (내 수첩·티어 줄 아래 한 줄 더) */
+.dash2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+.dashcard {
+  display: flex; flex-direction: column; gap: 1px; align-items: flex-start;
+  padding: 11px 12px; border-radius: 15px;
+  border: 1px solid var(--line); background: var(--surface); text-align: left;
+  min-width: 0;
+}
+.dashcard:active { background: var(--brand-tint); }
+.dashcard .hc-i { font-size: 15px; line-height: 1.3; }
+.dashcard b { font-size: 12.5px; font-weight: 800; letter-spacing: -0.02em; color: var(--ink); }
+.dashcard .hc-s { font-size: 10.8px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+
+/* 자바스크립트 없이 들어온 검색 방문자용 아카이브 안내 */
+.nojs { max-width: 760px; margin: 16px auto; padding: 13px 16px; border-radius: 14px; background: #fff; border: 1px solid var(--line); font-size: 12.5px; line-height: 1.7; color: var(--ink-2); }
+.nojs a { color: var(--brand-ink); font-weight: 800; }

@@ -26,6 +26,17 @@
   var DAILY_BONUS = 2;     /* 오늘의 5문제를 다 풀면 +2P (하루 1회) */
   var SUBMIT_MIN_MS = 400; /* 이보다 빠른 정답은 적립하지 않는다 — 서버(fn_record_attempt)와 같은 기준 */
   var SUBMIT_GAP_MS = 700; /* 연속 제출 최소 간격 — 연타·매크로로 문제를 쓸어담는 것을 완화 */
+  /* ⚔️ 1:1 맞짱 · 📸 현장 사진 · 🆘 긴급 SOS (2차 기능) */
+  var DUEL_N = 5;              /* 맞짱 문제 수 — 양쪽이 똑같은 5문제를 푼다 */
+  var DUEL_VER = 1;            /* 링크 페이로드 버전 */
+  var DUEL_NICK_RX = /^[가-힣A-Za-z0-9 ._@-]{1,14}$/;  /* 링크에 실리는 닉네임 형식 */
+  var PHOTO_W = 720;           /* 첨부 사진 가로 최대 px — canvas에서 축소 */
+  var PHOTO_H = 960;           /* 세로 최대 px (세로 사진 대비) */
+  var PHOTO_MAX = 170000;      /* data URL 최대 길이(약 125KB) — localStorage 보호 */
+  var PHOTO_RAW_MAX = 12 * 1024 * 1024;  /* 원본 파일 최대 12MB */
+  var SOS_DAILY = 3;           /* 하루 SOS 글 상한 */
+  var SOS_MAX = 60;            /* 기기에 보관하는 SOS 글 수 */
+  var SOS_ANSWERS_MAX = 20;    /* 글 하나에 붙는 답변 수 */
   /* 데모 시뮬레이션 버튼은 ?demo=1 에서만 노출 — 실사용 화면에서 포인트 파밍에 쓰이지 않게 */
   var DEMO = (function () { try { return /[?&]demo=1(&|$)/.test(location.search); } catch (e) { return false; } })();
 
@@ -174,11 +185,37 @@
     return (typeof n === 'number' && isFinite(n)) ? n : def;
   }
   function txt(v, max) { return clean(v).slice(0, max || 200); }
+  /* 공개 입력(문제·SOS) 공통 위험 문구 검사 — 링크·전화·메일·반복 문자
+     서버 questions_validate()와 같은 기준을 앱에서 먼저 본다. */
+  function textRisk(s) {
+    var t = String(s == null ? '' : s);
+    if (/(https?:\/\/|www\.)/i.test(t)) return 'link';
+    if (/([a-z0-9-]+\.)+(com|net|kr|co|io|me|org)\b/i.test(t)) return 'link';
+    if (/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/.test(t)) return 'mail';
+    if (/(\+?82[-.\s]?)?0?1[016-9][-.\s]?\d{3,4}[-.\s]?\d{4}/.test(t) ||
+        /\b0\d{1,2}[-.\s]?\d{3,4}[-.\s]?\d{4}\b/.test(t)) return 'phone';
+    if (/(.)\1{9,}/.test(t)) return 'repeat';
+    return '';
+  }
+  function textRiskMsg(code) {
+    return code === 'link' ? '링크는 넣을 수 없어요.'
+      : code === 'mail' ? '메일 주소는 넣을 수 없어요.'
+        : code === 'phone' ? '전화번호는 넣을 수 없어요. 현장·브랜드 이름으로 적어 주세요.'
+          : '같은 문자를 너무 많이 반복했어요. 자연스럽게 적어 주세요.';
+  }
   /* 도해 이미지 경로 — 레포 안 assets/ 폴더의 png·webp만 허용한다.
      저장값 변조로 외부 URL이나 javascript:가 <img src>에 들어가지 않게 막는다. */
   function imgOk(src) {
     return /^assets\/[a-z0-9-]+\.(png|webp)$/.test(String(src == null ? '' : src));
   }
+  /* 현장 사진 — 브라우저 canvas에서 줄여 JPEG data URL로만 보관한다.
+     저장값 변조로 외부 URL이나 javascript:가 <img src>에 들어가지 않게 형식과 길이를 다시 본다. */
+  function photoOk(src) {
+    var s = String(src == null ? '' : src);
+    return s.length > 64 && s.length <= PHOTO_MAX &&
+      /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s);
+  }
+  function imgSrcOk(src) { return imgOk(src) || photoOk(src); }
   /* 중복·유사 문제 검사용 정규화 (공백·문장부호 무시) */
   /* 사용자 문자열을 키로 쓰는 조회는 프로토타입 키(__proto__·constructor·toString)와
      부딪히지 않도록 null 프로토타입 객체에 담는다. 일반 객체에 담으면
@@ -195,6 +232,33 @@
     for (i = 0; i < s.length - 1; i++) out[s.substr(i, 2)] = 1;
     return Object.keys(out);
   }
+  /* ---------- 링크 페이로드 (1:1 맞짱) ----------
+     URL에 실을 값은 Base64URL로 감싸고, 닉네임·티어·점수·문제 ID를 서명(체크섬)해
+     손으로 고친 링크가 '다른 사람의 도전장'으로 둔갑하지 않게 한다. */
+  function hash32(s) {
+    var h = 2166136261;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = (h * 16777619) >>> 0; }
+    return h >>> 0;
+  }
+  function hex8(n) { return ('00000000' + (n >>> 0).toString(16)).slice(-8); }
+  function b64url(s) {
+    var bin = '';
+    try {
+      var bytes = new TextEncoder().encode(s);
+      for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    } catch (e) {
+      bin = unescape(encodeURIComponent(s));
+    }
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function unb64url(s) {
+    var t = String(s == null ? '' : s).replace(/-/g, '+').replace(/_/g, '/');
+    while (t.length % 4) t += '=';
+    var bin = atob(t), out = '';
+    for (var i = 0; i < bin.length; i++) out += '%' + ('00' + bin.charCodeAt(i).toString(16)).slice(-2);
+    try { return decodeURIComponent(out); } catch (e) { return ''; }
+  }
+
   /* 문자 2-gram Dice 계수 (0~1) */
   function similarity(a, b) {
     var A = shingles(normKey(a)), B = shingles(normKey(b));
@@ -224,9 +288,42 @@
       solves: s.solves, useful: s.useful, defenses: s.defenses || 0, promo: s.promo || '',
       reports: s.reports || 0, status: 'open', mine: !!s.mine, deep: !!s.deep,
       img: imgOk(s.img) ? s.img : '', imgCaption: txt(s.imgCaption, 100),
+      photo: photoOk(s.photo) ? s.photo : '',
       /* 이 문제를 가장 먼저 맞힌 사람 — 아무도 못 잡은 상태에서 처음 맞히면 기록된다 */
       firstSolver: ''
     };
+  }
+
+  /* 🆘 현장 긴급 SOS — 처음 열어도 빈 게시판이 아니도록 현장 사례 3건을 넣어 둔다.
+     글쓴이는 닉네임이고, 채택된 답변이 있는 글은 '해결'로 보인다. */
+  function sosSeedState(now) {
+    return [
+      {
+        id: 'sos-seed-1', roomId: 'robot', title: '펜던트에 SERVO-1430 알람이 계속 뜹니다',
+        body: '전원을 넣고 축을 움직이면 곧바로 SERVO-1430이 뜨고 서보가 꺼집니다. 브레이크는 정상으로 들리는 것 같고 다른 축은 괜찮습니다. 확인해 볼 순서가 있을까요?',
+        author: '현장 3년차', mine: false, createdAt: now - 5 * HOUR,
+        answers: [
+          { id: 'sa-seed-1', author: '로봇 12년차', body: '알람 코드가 서보 과부하 계열이면 먼저 축을 손으로 돌려 걸리는 곳이 있는지 보세요. 기계적 간섭이 없으면 브레이크 해제 타이밍과 엔코더 케이블 체결을 확인합니다.', ts: now - 4 * HOUR, mine: false, adopted: false },
+          { id: 'sa-seed-2', author: 'PLC 14년차', body: '같은 축만 그러면 드라이브 파라미터(부하율·감속)를 확인하고 서보 모듈과 모터 사이 케이블을 한 번 갈아 보세요. 케이블 단선 직전에도 같은 알람이 납니다.', ts: now - 3 * HOUR, mine: false, adopted: true }
+        ],
+        adoptedId: 'sa-seed-2', status: 'solved'
+      },
+      {
+        id: 'sos-seed-2', roomId: 'electric', title: '분전반 차단기를 올리면 바로 떨어집니다',
+        body: '분전반 메인 차단기를 올리면 잠깐 붙었다가 바로 떨어집니다. 부하는 다 내려 둔 상태인데도 그러는데 어디부터 확인해야 할까요?',
+        author: '설비 9년차', mine: false, createdAt: now - 26 * HOUR,
+        answers: [
+          { id: 'sa-seed-3', author: '전기 15년차', body: '부하를 모두 내렸는데도 떨어지면 누전이나 차단기 자체 고장을 먼저 봅니다. 메거로 절연저항을 재고, 차단기 2차 측을 분리한 뒤 올려 보세요.', ts: now - 25 * HOUR, mine: false, adopted: true }
+        ],
+        adoptedId: 'sa-seed-3', status: 'solved'
+      },
+      {
+        id: 'sos-seed-3', roomId: 'factory', title: '컨베이어가 간헐적으로 멈추고 알람 이력이 없습니다',
+        body: '컨베이어가 하루에 두세 번씩 멈추는데 HMI 알람 이력에는 남는 게 없습니다. 안전 회로 쪽인지 프로그램 쪽인지 어떻게 좁혀야 할까요?',
+        author: '생산 6년차', mine: false, createdAt: now - 40 * 60000,
+        answers: [], adoptedId: '', status: 'open'
+      }
+    ];
   }
 
   function seedState() {
@@ -317,6 +414,9 @@
       /* 🔖 내 수첩(북마크) · 📊 실력 티어 (포인트와 무관한 재미 요소) */
       bookmarks: dict(),
       tier: { i: 0, xp: 0, placed: false, tries: 0 },
+      /* ⚔️ 1:1 맞짱 전적 · 🆘 현장 SOS */
+      duelRec: { w: 0, d: 0, l: 0 },
+      sos: sosSeedState(now), sosDay: { d: todayKey(), n: 0 },
       notices: mySeed ? [{
         id: 'n-seed', ts: now - 55 * 60000, amount: 2, pid: mySeed.id, read: false,
         text: mySeed.question.slice(0, 22) + '…'
@@ -371,6 +471,8 @@
           /* 도해 경로는 레포 안 assets/ 상대경로만 허용 (외부 URL·javascript: 차단) */
           img: imgOk(p.img) ? p.img : '',
           imgCaption: txt(p.imgCaption, 100),
+          /* 현장 사진 — data:image JPEG/PNG/WebP만, 길이 상한 이하만 */
+          photo: photoOk(p.photo) ? p.photo : '',
           deep: !!p.deep,
           status: (p.status === 'revealed' || p.status === 'review' || p.status === 'seized') ? p.status : 'open',
           /* 최초 해결자 닉네임 — 공개 화면에 실명이 들어가지 않게 24자만 남긴다 */
@@ -511,6 +613,55 @@
       tries: Math.floor(num(tierIn.tries, 0, 0, 9999))
     };
 
+    /* ⚔️ 맞짱 전적 — 0~9999 범위, 없는 값은 0 */
+    var drIn = (s.duelRec && typeof s.duelRec === 'object') ? s.duelRec : {};
+    s.duelRec = {
+      w: Math.floor(num(drIn.w, 0, 0, 9999)),
+      d: Math.floor(num(drIn.d, 0, 0, 9999)),
+      l: Math.floor(num(drIn.l, 0, 0, 9999))
+    };
+
+    /* 🆘 현장 SOS — 글이 고칠 수 있는 저장값이므로 필드를 전부 다시 다듬는다.
+       - 방은 지금 있는 방만, 사진은 data URL 형식·길이를 통과한 것만
+       - 답변은 id가 겹치지 않게 하고, 채택은 실제 답변 하나만 가리키게 한다 */
+    var sosIn = Array.isArray(s.sos) ? s.sos : sosSeedState(now);
+    var sosOut = [];
+    var sosIds = dict();
+    (sosIn || []).slice(0, SOS_MAX).forEach(function (x, i) {
+      if (!x || typeof x !== 'object') return;
+      var sid = String(x.id == null ? '' : x.id).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40) || ('sos-fix-' + i);
+      if (has(sosIds, sid)) sid = sid + '-' + i;
+      sosIds[sid] = 1;
+      var ansIn = Array.isArray(x.answers) ? x.answers : [];
+      var ansIds = dict();
+      var answers = ansIn.slice(0, SOS_ANSWERS_MAX).filter(function (a) { return a && typeof a === 'object'; })
+        .map(function (a, j) {
+          var aid = String(a.id == null ? '' : a.id).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40) || ('sa-fix-' + i + '-' + j);
+          if (has(ansIds, aid)) aid = aid + '-' + j;
+          ansIds[aid] = 1;
+          return {
+            id: aid, author: txt(a.author, 24) || '익명', body: txt(a.body, 500),
+            ts: num(a.ts, now, 0, now + 864e5), mine: !!a.mine, adopted: !!a.adopted
+          };
+        })
+        .filter(function (a) { return !!a.body; });
+      var adoptedId = txt(x.adoptedId, 40);
+      var adopted = null;
+      answers.forEach(function (a) { if (a.id === adoptedId) adopted = a; });
+      if (!adopted) adoptedId = '';
+      answers.forEach(function (a) { a.adopted = !!adoptedId && a.id === adoptedId; });
+      sosOut.push({
+        id: sid, roomId: roomOf(txt(x.roomId, 20)).id, title: txt(x.title, 60), body: txt(x.body, 500),
+        photo: photoOk(x.photo) ? x.photo : '', author: txt(x.author, 24) || '익명', mine: !!x.mine,
+        createdAt: num(x.createdAt, now, 0, now + 864e5), answers: answers,
+        adoptedId: adoptedId, status: adoptedId ? 'solved' : 'open'
+      });
+    });
+    s.sos = sosOut.filter(function (x) { return !!x.title && !!x.body; });
+    s.sosDay = s.sosDay && typeof s.sosDay === 'object' ? s.sosDay : {};
+    s.sosDay.d = txt(s.sosDay.d, 10);
+    s.sosDay.n = Math.floor(num(s.sosDay.n, 0, 0, SOS_DAILY));
+
     s.attend = s.attend && typeof s.attend === 'object' ? s.attend : {};
     s.attend.last = /^\d{4}-\d{2}-\d{2}$/.test(String(s.attend.last || '')) ? s.attend.last : '';
     s.attend.days = Math.floor(num(s.attend.days, 0, 0, 3650));
@@ -594,7 +745,7 @@
     try { localStorage.removeItem(LS_KEY); } catch (e) { /* 무시 */ }
   }
 
-  ui = { tab: 'rooms', roomId: null, quiz: null, reader: null, sheet: null, addRoom: 'robot', correct: -1, rankKind: 'correct', rankOpen: false, reportPid: null, reportReason: '', reportNote: '', tut: null, zoom: null, roomCat: 'all', roomQuery: '', bookCat: 'all', bookQuery: '', readerJump: null, readerDeep: false, daily: null };
+  ui = { tab: 'rooms', roomId: null, quiz: null, reader: null, sheet: null, addRoom: 'robot', correct: -1, rankKind: 'correct', rankOpen: false, reportPid: null, reportReason: '', reportNote: '', tut: null, zoom: null, roomCat: 'all', roomQuery: '', bookCat: 'all', bookQuery: '', readerJump: null, readerDeep: false, daily: null, addPhoto: '', sosPhoto: '', sosRoom: 'robot', sosWrite: false, sosOpen: null, duel: null, duelIntro: null, duelResult: null };
   state = load();
   ensureDaily();
 
@@ -939,6 +1090,10 @@
       var tt = tierState();
       title = '📊 내 실력 티어';
       sub = !tt.placed ? '배치고사 전' : (tierMaxed() ? '최고 티어 · ' + tierOf(tt.i).name : tierOf(tt.i).name + ' · XP ' + tierGauge() + '%');
+    } else if (ui.tab === 'sos') {
+      showBack = true;
+      title = '🆘 현장 긴급 SOS';
+      sub = '답변 대기 ' + openSosCount() + '건 · 해결 ' + (sosList().length - openSosCount()) + '건';
     } else {
       title = '내 포인트';
       sub = '적립 내역과 출금';
@@ -975,7 +1130,7 @@
     ];
     var pending = state.problems.filter(function (p) { return p.mine && p.useful < 2 && !isHidden(p); }).length;
     $('#tabbar').innerHTML = tabs.map(function (t) {
-      var on = (ui.tab === t.id) || (t.id === 'rooms' && (ui.tab === 'rooms' || ui.tab === 'notebook' || ui.tab === 'tier'));
+      var on = (ui.tab === t.id) || (t.id === 'rooms' && (ui.tab === 'rooms' || ui.tab === 'notebook' || ui.tab === 'tier' || ui.tab === 'sos'));
       var dot = (t.id === 'add' && pending > 0) ? '<i class="dot"></i>' : '';
       return '<button class="tab' + (on ? ' on' : '') + '" data-act="tab" data-tab="' + t.id + '" aria-current="' + (on ? 'page' : 'false') + '">' +
         '<span class="tabwrap">' + ICONS[t.id] + dot + '</span>' + t.label + '</button>';
@@ -1215,6 +1370,17 @@
         : '5문제 배치고사') + '</span></button>' +
       '</div>';
 
+    /* ⚔️ 1:1 맞짱 · 🆘 현장 SOS — 바이럴과 현장 해결의 두 입구 */
+    var drec = duelRec();
+    html += '<div class="dash2">' +
+      '<button class="dashcard duelhub" data-act="duel-create">' +
+      '<span class="hc-i" aria-hidden="true">⚔️</span><b>1:1 현장 맞짱</b>' +
+      '<span class="hc-s">' + ((drec.w + drec.d + drec.l) ? drec.w + '승 ' + drec.d + '무 ' + drec.l + '패' : '5문제 도전장 링크') + '</span></button>' +
+      '<button class="dashcard" data-act="open-sos">' +
+      '<span class="hc-i" aria-hidden="true">🆘</span><b>현장 긴급 SOS</b>' +
+      '<span class="hc-s">답변 대기 ' + openSosCount() + '건</span></button>' +
+      '</div>';
+
     /* 오늘 성적을 한 줄 챌린지로 복사 — 퀴즈를 한 문제라도 맞힌 날에만 */
     var st = solveStats();
     if (st.n > 0) {
@@ -1327,6 +1493,10 @@
       '<div class="stat-line"><span>내 출제 검증 대기</span><b>' + state.problems.filter(function (p) { return p.mine && p.useful < 2 && !isHidden(p); }).length + '문항</b></div>' +
       '</div></section>';
 
+    /* 검색 유입용 공개 Q&A 아카이브 — 이미 정답이 검증된 문항만 모은 정적 페이지 */
+    html += '<div class="seo-foot"><a href="guide/">📚 분야별 공개 Q&amp;A 아카이브</a>' +
+      '<span>검색으로 찾아온 사람도 바로 볼 수 있는 정적 페이지 · 아무도 못 푼 문제는 공개하지 않습니다</span></div>';
+
     return html;
   }
 
@@ -1392,8 +1562,9 @@
         '<span class="top">' + badge + '<span class="by">' + (p.mine ? '내가 낸 문제' : esc(p.author) + authorBadges(p.author, p.promo, p.author)) + '</span></span>' +
         (mustBlind(p)
           ? '<span class="q blind">' + blindPreview(false) + '</span>'
-          : '<p class="q">' + esc(p.question) + '</p>') +
-        '<span class="bottom"><span>유익함 ' + p.useful + '</span><span>푼 사람 ' + p.solves + '</span>' +
+          : '<p class="q">' + esc(p.question) + '</p>' +
+            (photoOk(p.photo) ? '<span class="qthumb"><img src="' + esc(p.photo) + '" alt="현장 사진" loading="lazy" decoding="async"></span>' : '')) +
+        '<span class="bottom"><span>유익함 ' + p.useful + '</span><span>푼 사람 ' + p.solves + '</span>' + +
         (p.defenses ? '<span>방어 ' + p.defenses + '</span>' : '') +
         (mustBlind(p) ? '<span class="blindhint">도전 전 가림 · 10초</span>' : '') + cd + '</span>' +
         '</button>';
@@ -1456,6 +1627,13 @@
 
     html += '<div class="form-sec"><label class="lb" for="f-ex">실전 해설 <span class="hint"><span id="exLen">0</span>자 · 최소 10자</span></label>' +
       '<textarea class="field" id="f-ex" placeholder="왜 그런지, 현장에서 어떻게 확인하는지 적어 주세요." maxlength="500"></textarea></div>';
+
+    /* 📸 현장 사진 — 글 대신 사진 한 장으로 내는 실물 퀴즈.
+       선택 사항이고, 올리면 브라우저에서 가로 720px·JPEG로 줄여 저장한다. */
+    html += '<div class="form-sec"><label class="lb" for="photoInput">📷 현장 사진 <span class="hint">선택 · 가로 ' + PHOTO_W + 'px로 자동 축소</span></label>' +
+      '<input type="file" id="photoInput" class="photo-input" accept="image/jpeg,image/png,image/webp" aria-label="현장 사진 첨부">' +
+      '<div id="photoBox" class="photo-box"' + (photoOk(ui.addPhoto) ? '' : ' hidden') + '>' + photoPreviewHtml(ui.addPhoto, 'add') + '</div>' +
+      '<div class="small muted" style="margin-top:6px;line-height:1.5">펜던트 알람·결선·마모된 부품처럼 말로 설명하기 어려운 것을 사진 한 장으로. 아무도 못 푼 문제의 사진은 도전하기 전까지 보이지 않습니다.</div></div>';
 
     html += '<div id="addErr" class="form-err" hidden></div>';
 
@@ -1816,6 +1994,7 @@
     else if (ui.tab === 'ebook') screen.innerHTML = viewEbook();
     else if (ui.tab === 'notebook') screen.innerHTML = viewNotebook();
     else if (ui.tab === 'tier') screen.innerHTML = viewTier();
+    else if (ui.tab === 'sos') screen.innerHTML = viewSos();
     else screen.innerHTML = viewPoints();
     screen.scrollTop = y;
     renderAppbar();
@@ -2354,6 +2533,8 @@
       html += '<h1 class="q-big">' + esc(p.question) + '</h1>';
       html += '<div class="qmeta"><span>출제 ' + (p.mine ? '내가 낸 문제' : esc(p.author) + authorBadges(p.author, p.promo, p.author)) + '</span><span>유익함 ' + p.useful + '</span><span>푼 사람 ' + p.solves + '</span></div>';
       if (p.promo) html += '<div class="qpromo">' + esc(p.promo) + '</div>';
+      /* 현장 사진 — 도전 게이트를 지난 뒤에만 본문과 함께 보인다 */
+      html += photoHtml(p, 'in-quiz');
       html += '<div class="quiz-fill"></div>';
       html += '<div class="opts">';
       p.options.forEach(function (o, i) {
@@ -2399,7 +2580,7 @@
 
       html += '<div class="explain">' + firstSolverBadge(p) + '<div class="lab">정답</div>' +
         '<div class="ans">' + (p.answer + 1) + '. ' + esc(p.options[p.answer]) + '</div>' +
-        '<p>' + esc(p.explain) + '</p>' + figHtml(p) +
+        '<p>' + esc(p.explain) + '</p>' + photoHtml(p, 'in-explain') + figHtml(p) +
         '<div class="field-note"><span>현장·브랜드마다 기준이 다를 수 있어요.</span>' +
         '<button class="fn-btn" data-act="supplement" data-pid="' + esc(p.id) + '">보충 의견·예외 제보</button></div></div>';
       /* 해설을 본 뒤 내 수첩에 담기/빼기 */
@@ -2489,10 +2670,92 @@
       '<span class="qfig-zoom" aria-hidden="true">크게 보기</span></button>' + cap + '</figure>';
   }
 
+  /* ---------- 📸 현장 사진 ----------
+     첨부 사진은 문제·해설·출퇴근 카드·전자책·SOS에서 같은 규칙으로 보여 준다.
+     미해결 문제는 호출하는 쪽에서 아예 그리지 않는다(도전 게이트 전 비노출). */
+  function photoImg(src, attrs, cls) {
+    if (!photoOk(src)) return '';
+    return '<figure class="qphoto' + (cls ? ' ' + cls : '') + '">' +
+      '<button type="button" class="qphoto-btn"' + (attrs || '') + ' aria-label="현장 사진 크게 보기">' +
+      '<img src="' + esc(src) + '" alt="현장 사진" loading="lazy" decoding="async">' +
+      '<span class="qphoto-zoom">크게 보기</span></button></figure>';
+  }
+  function photoHtml(p, cls) {
+    if (!p || !photoOk(p.photo)) return '';
+    return photoImg(p.photo, ' data-act="zoom-photo" data-pid="' + esc(p.id) + '"', cls);
+  }
+  /* 출제·SOS 폼의 미리보기 — 사진을 바꾸면 이 조각만 다시 그려서 입력 중인 글을 지키다. */
+  function photoPreviewHtml(data, which) {
+    if (!photoOk(data)) return '';
+    return '<img class="photo-prev" src="' + esc(data) + '" alt="첨부한 현장 사진 미리보기">' +
+      '<div class="photo-meta"><span>' + Math.round(data.length * 0.75 / 1024) + 'KB · 자동 축소됨</span>' +
+      '<button type="button" class="photo-del" data-act="photo-remove" data-which="' + esc(which) + '">사진 빼기</button></div>';
+  }
+  /* 원본 사진을 canvas에서 가로 720px 이하·JPEG로 줄인다. 세 단계(품질·크기)로
+     다시 시도해 저장소 상한(PHOTO_MAX) 안에 들어오는 첫 결과를 쓴다. */
+  function photoResize(file, cb) {
+    var fr = new FileReader();
+    fr.onerror = function () { cb('사진을 읽지 못했어요. 다른 사진으로 다시 시도해 주세요.'); };
+    fr.onload = function () {
+      var img = new Image();
+      img.onerror = function () { cb('사진을 열지 못했어요. JPG·PNG·WebP로 다시 올려 주세요.'); };
+      img.onload = function () {
+        var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+        if (!w || !h) { cb('사진 크기를 확인하지 못했어요.'); return; }
+        var scale = Math.min(1, PHOTO_W / w, PHOTO_H / h);
+        var tries = [[0.72, 1], [0.62, 0.9], [0.52, 0.78]];
+        var best = '';
+        for (var i = 0; i < tries.length; i++) {
+          var tw = Math.max(1, Math.round(w * scale * tries[i][1]));
+          var th = Math.max(1, Math.round(h * scale * tries[i][1]));
+          var cv = document.createElement('canvas');
+          cv.width = tw; cv.height = th;
+          var ctx = cv.getContext('2d');
+          if (!ctx) break;
+          /* 투명 PNG를 JPEG로 바꿀 때 배경이 검게 나오지 않게 흰색을 깐다 */
+          ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, tw, th);
+          ctx.drawImage(img, 0, 0, tw, th);
+          var out = '';
+          try { out = cv.toDataURL('image/jpeg', tries[i][0]); } catch (e) { out = ''; }
+          if (out && out.length <= PHOTO_MAX) { best = out; break; }
+          if (out) best = out;
+        }
+        if (!photoOk(best)) { cb('사진이 너무 커요. 조금 더 작은 사진으로 올려 주세요.'); return; }
+        cb('', best);
+      };
+      img.src = String(fr.result);
+    };
+    fr.readAsDataURL(file);
+  }
+  function setPhoto(which, data) {
+    if (which === 'sos') ui.sosPhoto = data || ''; else ui.addPhoto = data || '';
+    paintPhotoBox(which);
+    if (data) toast('사진을 첨부했어요 · ' + Math.round(data.length * 0.75 / 1024) + 'KB');
+  }
+  function paintPhotoBox(which) {
+    var box = document.getElementById(which === 'sos' ? 'sosPhotoBox' : 'photoBox');
+    if (!box) return;
+    var data = which === 'sos' ? ui.sosPhoto : ui.addPhoto;
+    box.innerHTML = photoPreviewHtml(data, which);
+    box.hidden = !photoOk(data);
+  }
+  function pickPhoto(input, which) {
+    var file = input && input.files && input.files[0];
+    if (!file) return;
+    input.value = '';   /* 같은 파일을 다시 골라도 change가 오게 */
+    if (!/^image\/(jpeg|png|webp)$/i.test(file.type)) { toast('JPG·PNG·WebP 사진만 올릴 수 있어요.'); return; }
+    if (file.size > PHOTO_RAW_MAX) { toast('사진이 너무 커요. 12MB 이하로 올려 주세요.'); return; }
+    toast('사진을 줄이는 중…');
+    photoResize(file, function (err, data) {
+      if (err) { toast(err); return; }
+      setPhoto(which, data);
+    });
+  }
+
   function qaHtml(p, n) {
     return '<div class="qa"><div class="q"><span class="qn">Q' + (n + 1) + '</span><span>' + esc(p.question) + '</span></div>' +
       '<div class="a">' + esc(p.options[p.answer]) + '</div>' +
-      '<p class="ex">' + esc(p.explain) + '</p>' + figHtml(p) +
+      '<p class="ex">' + esc(p.explain) + '</p>' + photoHtml(p, 'in-explain') + figHtml(p) +
       '<div class="field-note quiet">현장·브랜드마다 기준이 다를 수 있어요.</div>' +
       '<div class="by"><span class="qa-auth">' + (p.mine ? '내가 낸 문제' : esc(p.author)) + authorBadges(p.author, p.promo, p.mine ? 'me' : p.author) + (p.promo ? ' · ' + esc(p.promo) : '') + '</span>' +
       ' · 유익함 ' + p.useful + firstSolverBadge(p, true) + starBtn(p, 'mini') + '</div></div>';
@@ -2700,16 +2963,20 @@
     else if (ui.reader) html += viewReader();
     if (ui.flash) html += viewFlash();
     if (ui.tierQuiz) html += viewTierQuiz();
+    if (ui.duel) html += viewDuelQuiz();
+    if (ui.duelIntro) html += viewDuelIntro();
     if (ui.sheet === 'withdraw') html += withdrawSheet();
     else if (ui.sheet === 'report') html += reportSheet();
     else if (ui.sheet === 'paydone') html += payDoneSheet();
+    else if (ui.sosOpen) html += viewSosDetail();
+    if (ui.duelResult) html += viewDuelResult();
     if (ui.zoom) html += zoomView();
     if (ui.tut !== null) html += viewTutorial();
     if (ui.tierResult) html += viewTierResult();
     root.innerHTML = html;
 
     var appbar = $('#appbar');
-    if (ui.quiz || ui.reader || ui.flash || ui.tierQuiz) appbar.style.visibility = 'hidden';
+    if (ui.quiz || ui.reader || ui.flash || ui.tierQuiz || ui.duel || ui.duelIntro) appbar.style.visibility = 'hidden';
     else appbar.style.visibility = '';
     if (ui.reader) bindReader();
   }
@@ -2878,15 +3145,16 @@
   /* ---------- 도해 크게 보기 ---------- */
   function zoomView() {
     var z = ui.zoom;
-    return '<div class="zoom-wrap" role="dialog" aria-modal="true" aria-label="도해 크게 보기">' +
-      '<div class="zoom-bar"><span class="zoom-ttl">실전해설 도해</span>' +
+    var isPhoto = !!z.photo;
+    return '<div class="zoom-wrap" role="dialog" aria-modal="true" aria-label="' + (isPhoto ? '현장 사진 크게 보기' : '도해 크게 보기') + '">' +
+      '<div class="zoom-bar"><span class="zoom-ttl">' + (isPhoto ? '📷 현장 사진' : '실전해설 도해') + '</span>' +
       '<button class="zoom-x" data-act="zoom-x" aria-label="닫기">✕</button></div>' +
       '<div class="zoom-body" data-act="zoom-close">' +
       '<div class="zoom-inner" data-stop="1">' +
-      '<img class="zoom-img" src="' + esc(z.src) + '" alt="' + esc(z.cap || '실전해설 도해') + '" data-act="zoom-toggle">' +
+      '<img class="zoom-img" src="' + esc(z.src) + '" alt="' + esc(z.cap || (isPhoto ? '현장 사진' : '실전해설 도해')) + '" data-act="zoom-toggle">' +
       '</div></div>' +
       '<div class="zoom-cap">' + (z.cap ? esc(z.cap) : '') +
-      '<span class="zoom-hint">도해를 한 번 누르면 더 크게 볼 수 있어요</span></div>' +
+      '<span class="zoom-hint">한 번 누르면 더 크게 볼 수 있어요</span></div>' +
       '</div>';
   }
 
@@ -2936,23 +3204,43 @@
      ?p=·?q=는 문제, ?tier=는 티어 화면, ?src=는 유입원. 이 중 하나라도 있으면
      첫 방문이어도 4장짜리 이용 안내를 건너뛰고 해당 화면부터 보여 준다. */
   function shareParams() {
-    var out = { pid: '', tier: false, src: '', any: false };
+    var out = { pid: '', tier: false, src: '', duel: '', any: false };
     try {
       var sp = new URLSearchParams(location.search);
       out.pid = sp.get('p') || sp.get('q') || '';
       out.src = sp.get('src') || '';
+      out.duel = sp.get('duel') || '';
       out.tier = sp.has('tier') && !/^(0|false|no)$/i.test(sp.get('tier') || '');
     } catch (e) { /* 구형 브라우저 — 공유 진입 없이 평소대로 */ }
     out.pid = String(out.pid).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
     out.src = String(out.src).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 32);
-    out.any = !!out.pid || !!out.src || out.tier;
+    out.duel = String(out.duel).replace(/[^A-Za-z0-9_.-]/g, '').slice(0, 900);
+    out.any = !!out.pid || !!out.src || out.tier || !!out.duel;
     return out;
   }
-  /* ?p=<문제ID>·?q=<문제ID> 로 들어오면 그 문제를 바로, ?tier 로는 티어 화면을 연다 */
+  /* ?p=<문제ID>·?q=<문제ID> 로 들어오면 그 문제를 바로, ?tier 로는 티어 화면,
+     ?duel= 로는 1:1 맞짱 도전장을 연다. */
   function handleDeepLink() {
     var sp = shareParams();
     /* 공유·초대 링크로 온 첫 방문자는 안내 대신 내용부터 (안내는 다음 방문에) */
     if (sp.any) ui.tut = null;
+    if (sp.duel) {
+      var g = duelParse(sp.duel);
+      var okAll = !!g && g.q.every(function (id) {
+        var p = findProblem(id);
+        return !!p && !isHidden(p) && (p.solves || 0) > 0;
+      });
+      if (!okAll) {
+        toast('도전장의 문제를 지금 앱에서 찾지 못했어요. 카톡에서 받은 링크를 그대로 눌러 주세요.');
+        render();
+        return false;
+      }
+      ui.tab = 'rooms';
+      ui.roomId = null;
+      ui.duelIntro = g;
+      render();
+      return true;
+    }
     if (sp.tier) {
       ui.tab = 'tier';
       ui.roomId = null;
@@ -3035,12 +3323,13 @@
       '<button class="flash-card' + (f.open ? ' open' : '') + '" data-act="flash-flip">' +
       '<span class="fc-room">' + esc(r.emoji) + ' ' + esc(r.name) + '</span>' +
       '<span class="fc-q">' + esc(p.question) + '</span>' +
+      (photoOk(p.photo) ? '<span class="fc-photo"><img src="' + esc(p.photo) + '" alt="현장 사진" loading="lazy" decoding="async"></span>' : '') +
       '<span class="fc-hint">' + (f.open ? '질문만 다시 보기' : '탭하면 정답·해설') + '</span></button>';
     if (f.open) {
       html += '<div class="flash-ans">' + firstSolverBadge(p) +
         '<div class="fa-lab">정답</div>' +
         '<div class="fa-a">' + (p.answer + 1) + '. ' + esc(p.options[p.answer]) + '</div>' +
-        '<p>' + esc(p.explain) + '</p>' + figHtml(p) +
+        '<p>' + esc(p.explain) + '</p>' + photoHtml(p, 'in-explain') + figHtml(p) +
         '<div class="field-note quiet">현장·브랜드마다 기준이 다를 수 있어요.</div>' +
         '<div class="q-actions">' + starBtn(p) + '</div></div>';
     }
@@ -3128,6 +3417,12 @@
 
     html += '<div class="th-note">티어 경험치는 포인트·적립과 별개인 재미 요소입니다. 대신 승급전은 10초씩 ' +
       BO3_N + '문제를 풀고 ' + BO3_NEED + '문제를 맞혀야 통과합니다. 실패해도 경험치 ' + TIER_FAIL_XP + '%로 복구되어 다시 도전할 수 있어요.</div>';
+
+    /* ⚔️ 1:1 맞짱 — 내 티어를 걸고 친구에게 5문제 도전장을 보낸다 */
+    var drec = duelRec();
+    html += '<button class="btn block sec duel-btn" data-act="duel-create">⚔️ 친구에게 1:1 맞짱 걸기 · 5문제</button>' +
+      '<div class="small muted" style="text-align:center;margin-top:8px;line-height:1.5">내 티어(' + esc(cur.name) + ')와 점수를 담아 링크를 만들고, 상대는 같은 5문제를 풀어 점수를 견줍니다.<br>전적 ' +
+      drec.w + '승 ' + drec.d + '무 ' + drec.l + '패 · 점수·적립과는 무관한 재미 대결입니다.</div>';
     return html;
   }
 
@@ -3321,6 +3616,456 @@
     return html;
   }
 
+  /* ================= ⚔️ 1:1 현장 맞짱 · 🆘 현장 긴급 SOS (2차 기능) ================= */
+
+  /* ---------- ⚔️ 1:1 현장 맞짱 ----------
+     공개 문제 5개를 양쪽이 똑같이 10초씩 풀고 점수를 겨루는 링크 대결.
+     링크(?_duel=)에 닉네임·티어·점수·문제 5개를 Base64URL로 담고 체크섬으로 변조를 막는다.
+     점수·적립과는 무관한 재미 요소라 반복해도 포인트 파밍이 되지 않는다. */
+  function duelPool() {
+    return state.problems.filter(function (p) {
+      return !isHidden(p) && !p.mine && (p.solves || 0) > 0 &&
+        /^seed-\d+$/.test(p.id) && !roomOf(p.roomId).free;
+    });
+  }
+  /* 다섯 분야에서 하나씩 — 한 분야 문제만 다섯 개 나오지 않게 고른다 */
+  function duelSet() {
+    var byRoom = dict(), out = [];
+    duelPool().forEach(function (p) { (byRoom[p.roomId] = byRoom[p.roomId] || []).push(p.id); });
+    shuffleIds(Object.keys(byRoom)).forEach(function (rid) {
+      if (out.length >= DUEL_N) return;
+      out.push(shuffleIds(byRoom[rid].slice())[0]);
+    });
+    if (out.length < DUEL_N) {
+      shuffleIds(duelPool().map(function (p) { return p.id; })).forEach(function (id) {
+        if (out.length < DUEL_N && out.indexOf(id) < 0) out.push(id);
+      });
+    }
+    return out.slice(0, DUEL_N);
+  }
+  function duelSig(d) {
+    return hex8(hash32(['fqbduel', d.v, d.n, d.t, d.s, d.q.join(',')].join('|')));
+  }
+  function duelLink(ids, score) {
+    var t = tierState();
+    var d = {
+      v: DUEL_VER, n: MY_NICK, t: t.placed ? t.i : 0,
+      s: Math.floor(num(score, 0, 0, DUEL_N)), q: ids.slice(0, DUEL_N)
+    };
+    d.c = duelSig(d);
+    return appUrl() + '?duel=' + b64url(JSON.stringify(d));
+  }
+  function duelParse(str) {
+    try {
+      if (!str || String(str).length > 900) return null;
+      var raw = unb64url(str);
+      if (!raw || raw.length > 600) return null;
+      var d = JSON.parse(raw);
+      if (!d || d.v !== DUEL_VER || typeof d.n !== 'string' || !DUEL_NICK_RX.test(d.n)) return null;
+      if (typeof d.t !== 'number' || typeof d.s !== 'number' || !Array.isArray(d.q) || d.q.length !== DUEL_N) return null;
+      var q = d.q.filter(function (id) { return typeof id === 'string' && /^seed-\d{1,4}$/.test(id); });
+      if (q.length !== DUEL_N) return null;
+      var s = { v: d.v, n: d.n, t: Math.floor(num(d.t, 0, 0, TIERS.length - 1)), s: Math.floor(num(d.s, 0, 0, DUEL_N)), q: q };
+      if (d.c !== duelSig(s)) return null;
+      return s;
+    } catch (e) { return null; }
+  }
+  function duelTier(t) { return tierOf(Math.floor(num(t, 0, 0, TIERS.length - 1))); }
+  function duelRec() {
+    var r = state.duelRec && typeof state.duelRec === 'object' ? state.duelRec : {};
+    return { w: Math.floor(num(r.w, 0, 0, 9999)), d: Math.floor(num(r.d, 0, 0, 9999)), l: Math.floor(num(r.l, 0, 0, 9999)) };
+  }
+
+  var duelTimer = null;
+  function startDuelCreate() {
+    if (duelPool().length < DUEL_N) { toast('맞짱을 걸 공개 문제가 아직 부족해요. 문제가 쌓이면 열립니다.'); return; }
+    clearInterval(quizTimer); clearInterval(tierTimer); clearInterval(duelTimer);
+    ui.quiz = null; ui.flash = null; ui.tierQuiz = null; ui.daily = null; ui.study = null;
+    ui.tierResult = null; ui.duelResult = null; ui.duelIntro = null;
+    ui.duel = { mode: 'create', ids: duelSet(), i: 0, got: 0, answered: false, choice: null, timedOut: false, startedAt: null };
+    renderOverlay();
+    startDuelTimer();
+  }
+  function acceptDuelIntro() {
+    var g = ui.duelIntro;
+    if (!g) return;
+    var ids = g.q.filter(function (id) {
+      var p = findProblem(id);
+      return !!p && !isHidden(p) && (p.solves || 0) > 0;
+    });
+    if (ids.length !== DUEL_N) { toast('도전장의 문제를 지금 앱에서 찾지 못했어요. 새로고침 후 다시 열어 주세요.'); return; }
+    clearInterval(quizTimer); clearInterval(tierTimer); clearInterval(duelTimer);
+    ui.quiz = null; ui.flash = null; ui.tierQuiz = null; ui.daily = null; ui.study = null;
+    ui.duelIntro = null; ui.duelResult = null;
+    ui.duel = { mode: 'accept', ids: ids.slice(), sender: g, i: 0, got: 0, answered: false, choice: null, timedOut: false, startedAt: null };
+    renderOverlay();
+    startDuelTimer();
+  }
+  function startDuelTimer() {
+    var q = ui.duel;
+    if (!q) return;
+    var span = BLIND_MS / 1000;
+    var t0 = mono();
+    q.startedAt = t0;
+    clearInterval(duelTimer);
+    paintTimer(span, span);
+    duelTimer = setInterval(function () {
+      if (!ui.duel || ui.duel.answered) { clearInterval(duelTimer); return; }
+      var rem = span - (mono() - t0) / 1000;
+      if (rem <= 0) { clearInterval(duelTimer); paintTimer(0, span); duelAnswer(-1, true); return; }
+      paintTimer(rem, span);
+    }, 80);
+  }
+  function duelAnswer(idx, timedOut) {
+    var q = ui.duel;
+    if (!q || q.answered) return;
+    clearInterval(duelTimer);
+    var p = findProblem(q.ids[q.i]);
+    if (!p) { duelNext(); return; }
+    if (!timedOut && idx === p.answer) q.got += 1;
+    q.answered = true;
+    q.choice = idx;
+    q.timedOut = !!timedOut;
+    renderOverlay();
+  }
+  function duelNext() {
+    var q = ui.duel;
+    if (!q) return;
+    clearInterval(duelTimer);
+    if (q.i + 1 >= q.ids.length) { duelFinish(); return; }
+    q.i += 1; q.answered = false; q.choice = null; q.timedOut = false; q.startedAt = null;
+    renderOverlay();
+    startDuelTimer();
+  }
+  function duelQuit() {
+    clearInterval(duelTimer);
+    ui.duel = null;
+    renderOverlay();
+  }
+  function duelFinish() {
+    clearInterval(duelTimer);
+    var q = ui.duel;
+    if (!q) return;
+    ui.duel = null;
+    if (q.mode === 'create') {
+      ui.duelResult = { mode: 'create', got: q.got, total: q.ids.length, ids: q.ids.slice(), link: duelLink(q.ids, q.got) };
+    } else {
+      var s = q.sender;
+      var res = q.got > s.s ? 'win' : (q.got === s.s ? 'draw' : 'lose');
+      var rec = state.duelRec && typeof state.duelRec === 'object' ? state.duelRec : (state.duelRec = { w: 0, d: 0, l: 0 });
+      if (res === 'win') rec.w += 1;
+      else if (res === 'draw') rec.d += 1;
+      else rec.l += 1;
+      ui.duelResult = { mode: 'accept', got: q.got, total: q.ids.length, ids: q.ids.slice(), sender: s, res: res, link: duelLink(q.ids, q.got) };
+    }
+    save();
+    ui.tab = 'rooms';
+    ui.roomId = null;
+    $('#screen').scrollTop = 0;
+    render();
+  }
+  function duelText(r) {
+    if (!r) return '';
+    if (r.mode === 'create') {
+      return '⚔️ 현장 맞짱 도전장 — 나 ' + r.got + ' / ' + r.total + ' (' + MY_NICK + ')\n' +
+        '똑같은 5문제를 10초씩. 나보다 많이 맞히면 이겨요.\n' + r.link + '\n#현장지식퀴즈북';
+    }
+    var head = r.res === 'win' ? '이겼다' : (r.res === 'draw' ? '비겼다' : '졌다');
+    return '⚔️ 현장 맞짱 결과 — ' + head + ' ' + r.got + ' : ' + r.sender.s + ' (' + r.sender.n + ')\n' +
+      '같은 5문제로 역도전 받아줘.\n' + r.link + '\n#현장지식퀴즈북';
+  }
+  function copyDuel() {
+    var r = ui.duelResult;
+    if (!r) return;
+    copyText(duelText(r)).then(function (ok) {
+      toast(ok ? (r.mode === 'create' ? '도전장 링크를 복사했어요. 카톡에 붙여넣으세요.' : '역도전 링크를 복사했어요.') : '복사가 막혔어요. 공유 버튼을 눌러 주세요.');
+    });
+  }
+  function shareDuel() {
+    var r = ui.duelResult;
+    if (!r) return;
+    var text = duelText(r);
+    if (navigator.share) {
+      navigator.share({ title: '현장지식 퀴즈북 · 1:1 맞짱', text: text }).then(function () { toast('공유했어요.'); }, function () { });
+      return;
+    }
+    copyText(text).then(function (ok) { toast(ok ? '공유 문구를 복사했어요.' : '복사가 막혔어요.'); });
+  }
+  function viewDuelQuiz() {
+    var q = ui.duel;
+    var p = findProblem(q.ids[q.i]);
+    if (!p) return '';
+    var r = roomOf(p.roomId);
+    var head = q.mode === 'create'
+      ? '⚔️ 1:1 맞짱 준비 · ' + (q.i + 1) + ' / ' + q.ids.length
+      : '⚔️ ' + q.sender.n + '님과의 맞짱 · ' + (q.i + 1) + ' / ' + q.ids.length;
+    var html = '<div class="quiz duelq" role="dialog" aria-modal="true" aria-label="1:1 맞짱">' +
+      '<div class="quiz-top"><span class="roomtag">' + esc(head) + '</span>' +
+      '<span class="spacer"></span><span class="tq-got">내 정답 ' + q.got + '</span>' +
+      '<button class="icon-btn" data-act="duel-quit" aria-label="나가기">' +
+      '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
+      '<div class="quiz-scroll">' +
+      '<div class="duel-note ' + (q.mode === 'accept' ? 'vs' : '') + '">' +
+      (q.mode === 'create'
+        ? '내가 먼저 5문제를 풀고 도전장 링크를 만들어요. 점수·적립과는 무관합니다.'
+        : esc(q.sender.n) + '님의 점수는 <b>' + q.sender.s + ' / ' + q.ids.length + '</b> · 같은 5문제를 10초씩 풀어 보세요.') +
+      '</div>';
+    if (!q.answered) {
+      html += '<div class="timer-wrap"><div class="timer" id="timerWrap">' +
+        '<svg width="54" height="54" viewBox="0 0 54 54"><circle cx="27" cy="27" r="23" fill="none" stroke="#eef0f4" stroke-width="4"/>' +
+        '<circle id="timerRing" cx="27" cy="27" r="23" fill="none" stroke="#2b59ff" stroke-width="4" stroke-linecap="round" stroke-dasharray="144.5" stroke-dashoffset="0"/></svg>' +
+        '<div class="num" id="timerNum">10</div></div>' +
+        '<div class="timer-label">10초 안에 답을 고르세요.<br>시간이 지나도 해설은 볼 수 있어요.</div></div>' +
+        '<h1 class="q-big">' + esc(p.question) + '</h1>' +
+        '<div class="qmeta"><span>' + esc(r.emoji) + ' ' + esc(r.name) + '</span><span>푼 사람 ' + p.solves + '</span></div>' +
+        photoHtml(p, 'in-quiz') +
+        '<div class="quiz-fill"></div><div class="opts">' +
+        p.options.map(function (o, i) {
+          return '<button class="opt" data-act="duel-answer" data-idx="' + i + '"><span class="key">' + (i + 1) + '</span><span>' + esc(o) + '</span></button>';
+        }).join('') + '</div>';
+    } else {
+      var correct = !q.timedOut && q.choice === p.answer;
+      html += '<div class="result-head"><span class="verdict ' + (correct ? 'ok' : 'no') + '">' +
+        (correct ? '정답입니다' : (q.timedOut ? '시간 초과' : '오답입니다')) + '</span>' +
+        '<span class="tq-prog">' + q.got + ' / ' + q.ids.length + '</span></div>' +
+        '<h1 class="q-big" style="margin-top:10px">' + esc(p.question) + '</h1><div class="opts">' +
+        p.options.map(function (o, i) {
+          var cls = 'opt';
+          if (i === p.answer) cls += ' correct';
+          else if (i === q.choice) cls += ' wrong';
+          else cls += ' dim';
+          return '<div class="' + cls + '"><span class="key">' + (i + 1) + '</span><span>' + esc(o) + '</span></div>';
+        }).join('') + '</div>' +
+        '<div class="explain">' + firstSolverBadge(p) + '<div class="lab">정답</div>' +
+        '<div class="ans">' + (p.answer + 1) + '. ' + esc(p.options[p.answer]) + '</div>' +
+        '<p>' + esc(p.explain) + '</p>' + photoHtml(p, 'in-explain') + figHtml(p) + '</div>';
+    }
+    html += '</div><div class="quiz-foot">';
+    if (!q.answered) {
+      html += '<button class="btn sec" data-act="duel-quit">나가기</button>' +
+        '<button class="btn" disabled>답을 고르면 진행</button>';
+    } else {
+      html += '<button class="btn sec" data-act="duel-quit">그만두기</button>' +
+        '<button class="btn" data-act="duel-next">' +
+        (q.i + 1 >= q.ids.length ? '결과 보기' : '다음 문제 →') + '</button>';
+    }
+    html += '</div></div>';
+    return html;
+  }
+  function viewDuelIntro() {
+    var g = ui.duelIntro;
+    if (!g) return '';
+    var rooms = g.q.map(function (id) { var p = findProblem(id); return p ? roomOf(p.roomId) : null; }).filter(Boolean);
+    var t = duelTier(g.t);
+    return '<div class="duel-wrap" role="dialog" aria-modal="true" aria-label="1:1 맞짱 도전장">' +
+      '<div class="duel-card">' +
+      '<div class="duel-k">⚔️ 1:1 현장 맞짱</div>' +
+      '<h2 class="duel-h">' + esc(g.n) + '님의<br>5문제 도전장</h2>' +
+      '<div class="duel-sub">' + esc(t.emoji) + ' ' + esc(t.name) + ' · 상대 점수 <b>' + g.s + ' / ' + DUEL_N + '</b></div>' +
+      '<p class="duel-p">똑같은 5문제를 10초씩 풀고 점수를 견줘요. 상대보다 많이 맞히면 승리입니다.<br>점수·적립과는 무관한 재미 대결입니다.</p>' +
+      '<div class="duel-rooms">' + rooms.map(function (r) { return '<span class="dchip">' + esc(r.emoji) + ' ' + esc(r.name) + '</span>'; }).join('') + '</div>' +
+      '<button class="btn block" data-act="duel-accept">도전 수락 · 5문제 시작</button>' +
+      '<button class="btn sec block" data-act="duel-intro-close">나가기</button>' +
+      '</div></div>';
+  }
+  function viewDuelResult() {
+    var r = ui.duelResult;
+    if (!r) return '';
+    var html = '<div class="sheet-wrap" data-act="duel-result-close"><div class="sheet duel-sheet" data-stop="1">';
+    if (r.mode === 'create') {
+      html += '<div class="duel-ic" aria-hidden="true">⚔️</div>' +
+        '<h3>도전장 완성!</h3>' +
+        '<div class="sub">' + MY_NICK + ' · ' + esc(tierOf(tierState().i).name) + ' · <b>' + r.got + ' / ' + r.total + '</b></div>' +
+        '<p class="duel-p">카톡·오픈채팅에 링크를 붙여넣으면, 상대는 똑같은 5문제를 풀고 바로 점수를 견줄 수 있어요.</p>' +
+        '<div class="duel-link"><code>' + esc(r.link) + '</code></div>' +
+        '<button class="btn block" data-act="duel-copy">도전장 링크 복사</button>' +
+        '<button class="btn sec block" data-act="duel-share">공유 시트 열기</button>' +
+        '<div class="duel-note">링크에는 닉네임·티어·점수·문제 5개만 담깁니다. 실명은 들어가지 않습니다.</div>';
+    } else {
+      var win = r.res === 'win', draw = r.res === 'draw';
+      html += '<div class="duel-ic" aria-hidden="true">' + (win ? '🏆' : (draw ? '🤝' : '😤')) + '</div>' +
+        '<h3>' + (win ? '승리!' : (draw ? '무승부' : '패배')) + '</h3>' +
+        '<div class="duel-score"><span class="me">나 <b>' + r.got + '</b></span><span class="vs">:</span>' +
+        '<span class="you"><b>' + r.sender.s + '</b> ' + esc(r.sender.n) + '</span></div>' +
+        '<p class="duel-p">' + (win ? '같은 5문제에서 상대를 앞섰습니다. 이 도전장을 돌려보내면 상대가 같은 문제로 다시 도전합니다.'
+          : (draw ? '점수가 똑같습니다. 같은 5문제로 한 번 더 겨뤄 보세요.'
+            : '이번엔 상대가 앞섰습니다. 같은 5문제 링크를 돌려보내면 바로 재대결입니다.')) + '</p>' +
+        '<div class="duel-link"><code>' + esc(r.link) + '</code></div>' +
+        '<button class="btn block" data-act="duel-copy">역도전 링크 복사</button>' +
+        '<button class="btn sec block" data-act="duel-share">공유 시트 열기</button>' +
+        '<div class="duel-note">맞짱은 점수·적립과 무관한 재미 대결입니다 · 전적 ' + duelRec().w + '승 ' + duelRec().d + '무 ' + duelRec().l + '패</div>';
+    }
+    html += '<div class="acts" style="margin-top:12px"><button class="btn sec" data-act="duel-result-close">닫기</button></div></div></div>';
+    return html;
+  }
+
+  /* ---------- 🆘 현장 긴급 SOS ----------
+     현장에서 막힌 증상을 올리면 다른 사용자가 답하고, 글쓴이가 베스트 답변을 채택한다.
+     기록은 이 기기(state.sos)에 남고, 입력 검증은 문제 출제와 같은 기준을 쓴다. */
+  function sosList() {
+    return (state.sos || []).slice().sort(function (a, b) { return b.createdAt - a.createdAt; });
+  }
+  function openSosCount() {
+    return (state.sos || []).filter(function (x) { return x.status !== 'solved'; }).length;
+  }
+  function findSos(id) {
+    var list = state.sos || [];
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+    return null;
+  }
+  function viewSos() {
+    var list = sosList();
+    var open = openSosCount(), solved = list.length - open;
+    var today = state.sosDay && state.sosDay.d === todayKey() ? state.sosDay.n : 0;
+    var html = '<section class="sos-hero">' +
+      '<div class="sos-k">🆘 현장 긴급 SOS</div>' +
+      '<h1>막혔을 때, 답을 받는 곳</h1>' +
+      '<p>펜던트 알람·차단기·설비 정지처럼 현장에서 바로 막힌 증상을 사진과 함께 올리면 그 분야 선배들이 해결 순서를 답합니다.</p>' +
+      '<div class="sos-stat"><span>답변 대기 <b>' + open + '</b></span><span>해결 <b>' + solved + '</b></span><span>오늘 <b>' + today + ' / ' + SOS_DAILY + '</b></span></div>' +
+      '<button class="btn block" data-act="sos-write">🆘 증상 올리기</button>' +
+      '</section>';
+    if (ui.sosWrite) html += sosFormHtml();
+    html += '<section class="sec"><div class="sec-head"><h2>올라온 질문</h2><span class="more">' + list.length + '건</span></div><div class="sos-list">';
+    if (!list.length) html += '<div class="empty">아직 올라온 질문이 없어요. 첫 증상을 남겨 보세요.</div>';
+    list.forEach(function (p) {
+      var r = roomOf(p.roomId);
+      html += '<button class="sos-row" data-act="sos-open" data-id="' + esc(p.id) + '">' +
+        '<span class="sos-top"><span class="tag">' + esc(r.emoji) + ' ' + esc(r.name) + '</span>' +
+        '<span class="tag ' + (p.status === 'solved' ? 'ok' : 'warn') + '">' + (p.status === 'solved' ? '해결' : '답변 대기') + '</span></span>' +
+        '<span class="sos-t">' + esc(p.title) + '</span>' +
+        '<span class="sos-meta">' + (p.mine ? '내가 올린 글' : esc(p.author)) + ' · ' + dayLabel(p.createdAt) + ' · 답변 ' + p.answers.length + '</span>' +
+        (photoOk(p.photo) ? '<span class="qthumb"><img src="' + esc(p.photo) + '" alt="현장 사진" loading="lazy" decoding="async"></span>' : '') +
+        '</button>';
+    });
+    html += '</div></section>';
+    return html;
+  }
+  function sosFormHtml() {
+    var html = '<form id="sosForm" class="card sos-form" novalidate>' +
+      '<div class="sec-head" style="margin:0 0 10px"><h2>증상 올리기</h2><span class="more">하루 ' + SOS_DAILY + '건</span></div>' +
+      '<label class="lb">분야</label><div class="chips" id="sosRooms">' +
+      ROOMS.filter(function (r) { return !r.free; }).map(function (r) {
+        return '<button type="button" class="chip' + ((ui.sosRoom || 'robot') === r.id ? ' on' : '') + '" data-act="sos-room" data-room="' + esc(r.id) + '">' + esc(r.emoji) + ' ' + esc(r.name) + '</button>';
+      }).join('') + '</div>' +
+      '<div class="form-sec"><label class="lb" for="sosTitle">제목 <span class="hint"><span id="sosTitleLen">0</span>/60 · 최소 5자</span></label>' +
+      '<input type="text" class="field" id="sosTitle" maxlength="60" autocomplete="off" placeholder="예: 펜던트에 SERVO-1430 알람이 계속 뜹니다"></div>' +
+      '<div class="form-sec"><label class="lb" for="sosBody">증상 설명 <span class="hint">최소 20자</span></label>' +
+      '<textarea class="field" id="sosBody" maxlength="500" placeholder="언제부터, 무엇을 했을 때, 어떤 증상인지 적어 주세요. 해 본 것은 함께 적으면 답이 빨라집니다."></textarea></div>' +
+      '<div class="form-sec"><label class="lb" for="sosPhotoInput">📷 사진 <span class="hint">선택 · 가로 ' + PHOTO_W + 'px로 자동 축소</span></label>' +
+      '<input type="file" id="sosPhotoInput" class="photo-input" accept="image/jpeg,image/png,image/webp" aria-label="현장 사진 첨부">' +
+      '<div id="sosPhotoBox" class="photo-box"' + (photoOk(ui.sosPhoto) ? '' : ' hidden') + '>' + photoPreviewHtml(ui.sosPhoto, 'sos') + '</div></div>' +
+      '<div id="sosErr" class="form-err" hidden></div>' +
+      '<button class="btn block" type="submit">SOS 올리기</button>' +
+      '<div class="small muted" style="margin-top:8px;line-height:1.5">링크·전화·메일은 넣을 수 없어요. 사진은 이 기기에만 저장됩니다.</div>' +
+      '</form>';
+    return html;
+  }
+  function viewSosDetail() {
+    var p = findSos(ui.sosOpen);
+    if (!p) return '';
+    var r = roomOf(p.roomId);
+    var adopted = (p.answers || []).filter(function (a) { return a.adopted; })[0];
+    var html = '<div class="sheet-wrap" data-act="sos-close"><div class="sheet sos-sheet" data-stop="1">' +
+      '<div class="sos-dtop"><span class="tag">' + esc(r.emoji) + ' ' + esc(r.name) + '</span>' +
+      '<span class="tag ' + (p.status === 'solved' ? 'ok' : 'warn') + '">' + (p.status === 'solved' ? '해결' : '답변 대기') + '</span></div>' +
+      '<h3>' + esc(p.title) + '</h3>' +
+      '<div class="sub">' + (p.mine ? '내가 올린 글' : esc(p.author)) + ' · ' + dayLabel(p.createdAt) + '</div>' +
+      '<p class="sos-body">' + esc(p.body) + '</p>' +
+      (photoOk(p.photo) ? photoImg(p.photo, ' data-act="zoom-photo" data-sos="' + esc(p.id) + '"', 'in-sos') : '') +
+      (adopted ? '<div class="sos-best"><b>✅ 채택된 베스트 답변</b><p>' + esc(adopted.body) + '</p><span>' + esc(adopted.author) + '</span></div>' : '') +
+      '<div class="sos-anshead">답변 ' + (p.answers || []).length + '개</div>';
+    if (!(p.answers || []).length) html += '<p class="small muted">아직 답변이 없어요. 이 분야를 아는 사람이면 답을 남겨 주세요.</p>';
+    (p.answers || []).forEach(function (a) {
+      html += '<div class="sos-ans' + (a.adopted ? ' adopted' : '') + '">' +
+        '<div class="sos-anshead2"><b>' + (a.mine ? '나' : esc(a.author)) + '</b>' +
+        '<span>' + dayLabel(a.ts) + '</span>' +
+        (a.adopted ? '<span class="tag ok">베스트</span>' : '') + '</div>' +
+        '<p>' + esc(a.body) + '</p>' +
+        (p.mine && !p.adoptedId && !a.mine
+          ? '<button class="sos-adopt" data-act="sos-adopt" data-post="' + esc(p.id) + '" data-answer="' + esc(a.id) + '">이 답변 채택</button>'
+          : '') +
+        '</div>';
+    });
+    html += '<div class="sos-answerform"><label class="lb" for="sosAnswerBody">내 답변 <span class="hint">최소 10자</span></label>' +
+      '<textarea class="field" id="sosAnswerBody" maxlength="400" placeholder="어디부터 확인하면 좋을지, 꼭 확인할 것을 적어 주세요."></textarea>' +
+      '<div id="sosAnswerErr" class="form-err" hidden></div>' +
+      '<button class="btn block" data-act="sos-answer-submit" data-post="' + esc(p.id) + '">답변 남기기</button></div>' +
+      (DEMO && p.mine && !p.adoptedId
+        ? '<button class="sim-btn" style="margin-top:10px" data-act="sos-sim-answer" data-post="' + esc(p.id) + '">데모: 다른 사람 답변 받기 (채택 연습)</button>'
+        : '') +
+      '<div class="acts" style="margin-top:10px"><button class="btn sec" data-act="sos-close">닫기</button></div>' +
+      '<p class="small muted" style="margin-top:10px;line-height:1.5">해결된 답변은 나중에 검증을 거쳐 문제은행에 다시 들어갈 수 있어요.</p>' +
+      '</div></div>';
+    return html;
+  }
+  function sosSubmit() {
+    var errEl = document.getElementById('sosErr');
+    function fail(msg, field) {
+      if (errEl) { errEl.hidden = false; errEl.textContent = msg; }
+      if (field) { try { field.focus(); } catch (e) { } }
+      toast(msg);
+    }
+    if (errEl) errEl.hidden = true;
+    var day = todayKey();
+    if (!state.sosDay || state.sosDay.d !== day) state.sosDay = { d: day, n: 0 };
+    if (state.sosDay.n >= SOS_DAILY) return fail('SOS 글은 하루 ' + SOS_DAILY + '건까지 올릴 수 있어요. 내일 다시 열립니다.');
+    var tEl = document.getElementById('sosTitle'), bEl = document.getElementById('sosBody');
+    var title = clean(tEl ? tEl.value : ''), body = clean(bEl ? bEl.value : '');
+    if (title.length < 5) return fail('제목을 5자 이상 적어 주세요. (' + title.length + '자)', tEl);
+    if (body.length < 20) return fail('증상을 20자 이상 적어 주세요. (' + body.length + '자)', bEl);
+    var risk = textRisk(title + ' ' + body);
+    if (risk) return fail(textRiskMsg(risk), bEl);
+    var dup = (state.sos || []).some(function (x) { return x.mine && normKey(x.title) === normKey(title); });
+    if (dup) return fail('같은 제목의 글을 이미 올렸어요. 다른 표현으로 적어 주세요.', tEl);
+    state.sos = state.sos || [];
+    var post = {
+      id: 'sos-' + Date.now(), roomId: ui.sosRoom || 'robot', title: title, body: body,
+      photo: photoOk(ui.sosPhoto) ? ui.sosPhoto : '', author: MY_NICK, mine: true,
+      createdAt: Date.now(), answers: [], adoptedId: '', status: 'open'
+    };
+    state.sos.unshift(post);
+    state.sosDay.n += 1;
+    state.sos = state.sos.slice(0, SOS_MAX);
+    ui.sosPhoto = '';
+    ui.sosWrite = false;
+    save();
+    render();
+    toast('SOS를 올렸어요. 답변이 달리면 이 글에서 확인할 수 있어요.');
+  }
+  function sosAnswer(postId) {
+    var p = findSos(postId);
+    if (!p) return;
+    var el = document.getElementById('sosAnswerBody');
+    var errEl = document.getElementById('sosAnswerErr');
+    var body = clean(el ? el.value : '');
+    function fail(m) { if (errEl) { errEl.hidden = false; errEl.textContent = m; } toast(m); }
+    if (body.length < 10) return fail('답변을 10자 이상 적어 주세요. (' + body.length + '자)');
+    var risk = textRisk(body);
+    if (risk) return fail(textRiskMsg(risk));
+    p.answers = p.answers || [];
+    if (p.answers.length >= SOS_ANSWERS_MAX) return fail('이 글에는 답변이 가득 찼어요.');
+    if (p.answers.some(function (a) { return a.mine && normKey(a.body) === normKey(body); })) return fail('같은 답변을 이미 올렸어요.');
+    p.answers.push({ id: 'sa-' + Date.now(), author: MY_NICK, body: body, ts: Date.now(), mine: true, adopted: false });
+    save();
+    render();
+    toast('답변을 남겼어요. 글쓴이가 채택하면 베스트 답변이 됩니다.');
+  }
+  function sosAdopt(postId, answerId) {
+    var p = findSos(postId);
+    if (!p) return;
+    if (!p.mine) { toast('글쓴이만 베스트 답변을 채택할 수 있어요.'); return; }
+    if (p.adoptedId) { toast('이미 베스트 답변을 채택했어요.'); return; }
+    var a = (p.answers || []).filter(function (x) { return x.id === answerId; })[0];
+    if (!a) return;
+    if (a.mine) { toast('내가 쓴 답변은 채택할 수 없어요.'); return; }
+    a.adopted = true;
+    p.adoptedId = a.id;
+    p.status = 'solved';
+    save();
+    render();
+    toast('베스트 답변으로 채택했어요. ' + (a.author || '답변자') + '님의 해결 순서가 이 글의 답이 됩니다.');
+  }
+
   /* ---------- 이벤트 ---------- */
   document.addEventListener('click', function (ev) {
     var t = ev.target.closest('[data-act]');
@@ -3335,6 +4080,7 @@
       case 'tab':
         ui.tab = t.getAttribute('data-tab');
         ui.roomId = null;
+        ui.sosOpen = null;
         $('#screen').scrollTop = 0;
         render();
         break;
@@ -3432,6 +4178,79 @@
           toast(ok ? '자랑 문구를 복사했어요. 단톡방에 붙여넣으세요.' : '복사가 막혔어요. 주소를 길게 눌러 복사해 주세요.');
         });
         break;
+      case 'duel-create':
+        startDuelCreate();
+        break;
+      case 'duel-accept':
+        acceptDuelIntro();
+        break;
+      case 'duel-answer':
+        duelAnswer(parseInt(t.getAttribute('data-idx'), 10), false);
+        break;
+      case 'duel-next':
+        duelNext();
+        break;
+      case 'duel-quit':
+        duelQuit();
+        break;
+      case 'duel-copy':
+        copyDuel();
+        break;
+      case 'duel-share':
+        shareDuel();
+        break;
+      case 'duel-result-close':
+        ui.duelResult = null;
+        renderOverlay();
+        break;
+      case 'duel-intro-close':
+        ui.duelIntro = null;
+        renderOverlay();
+        break;
+      case 'open-sos':
+        ui.tab = 'sos';
+        ui.roomId = null;
+        $('#screen').scrollTop = 0;
+        render();
+        break;
+      case 'sos-write':
+        ui.sosWrite = !ui.sosWrite;
+        render();
+        break;
+      case 'sos-room':
+        ui.sosRoom = t.getAttribute('data-room') || 'robot';
+        [].forEach.call(document.querySelectorAll('#sosRooms .chip'), function (c) {
+          c.classList.toggle('on', c.getAttribute('data-room') === ui.sosRoom);
+        });
+        break;
+      case 'sos-open':
+        ui.sosOpen = t.getAttribute('data-id');
+        renderOverlay();
+        break;
+      case 'sos-close':
+        ui.sosOpen = null;
+        renderOverlay();
+        break;
+      case 'sos-answer-submit':
+        sosAnswer(t.getAttribute('data-post'));
+        break;
+      case 'sos-adopt':
+        sosAdopt(t.getAttribute('data-post'), t.getAttribute('data-answer'));
+        break;
+      case 'sos-sim-answer': {
+        var sp2 = findSos(t.getAttribute('data-post'));
+        if (!sp2) break;
+        sp2.answers = sp2.answers || [];
+        sp2.answers.push({
+          id: 'sa-sim-' + Date.now(), author: '전기 15년차',
+          body: '2차 측을 분리한 상태에서 차단기를 올려 보세요. 그래도 떨어지면 차단기 고장이고, 안 떨어지면 부하 측 누전입니다. 메거로 절연저항을 재고 분기별로 하나씩 올려 원인 회로를 좁힙니다.',
+          ts: Date.now(), mine: false, adopted: false
+        });
+        save();
+        render();
+        toast('데모: 다른 사용자의 답변이 달렸어요. 아래에서 채택해 보세요.');
+        break;
+      }
       case 'study-next':
         studyNext();
         break;
@@ -3656,6 +4475,27 @@
           c.classList.toggle('on', c.getAttribute('data-room') === ui.addRoom);
         });
         break;
+      case 'photo-remove': {
+        var which = t.getAttribute('data-which') === 'sos' ? 'sos' : 'add';
+        if (which === 'sos') ui.sosPhoto = ''; else ui.addPhoto = '';
+        paintPhotoBox(which);
+        break;
+      }
+      case 'zoom-photo': {
+        var src = '';
+        var pid = t.getAttribute('data-pid');
+        var pp = pid ? findProblem(pid) : null;
+        if (pp) src = pp.photo || '';
+        if (!src) {
+          var sosId = t.getAttribute('data-sos');
+          var post = (state.sos || []).filter(function (x) { return x.id === sosId; })[0];
+          if (post) src = post.photo || '';
+        }
+        if (!photoOk(src)) { toast('사진을 열 수 없어요.'); break; }
+        ui.zoom = { src: src, cap: '현장 사진', photo: true };
+        renderOverlay();
+        break;
+      }
       case 'pick-answer':
         ui.correct = parseInt(t.getAttribute('data-idx'), 10);
         [].forEach.call(document.querySelectorAll('#optRows .opt-row'), function (row) {
@@ -3704,7 +4544,17 @@
     }
   });
 
+  document.addEventListener('change', function (ev) {
+    if (ev.target.id === 'photoInput') pickPhoto(ev.target, 'add');
+    if (ev.target.id === 'sosPhotoInput') pickPhoto(ev.target, 'sos');
+  });
+
   document.addEventListener('submit', function (ev) {
+    if (ev.target.id === 'sosForm') {
+      ev.preventDefault();
+      sosSubmit();
+      return;
+    }
     if (ev.target.id !== 'addForm') return;
     ev.preventDefault();
     submitProblem();
@@ -3783,7 +4633,8 @@
     var p = {
       id: 'p-' + Date.now(), roomId: ui.addRoom, question: q, options: opts, answer: ui.correct,
       explain: ex, author: '크로옹', mine: true, createdAt: Date.now(),
-      solves: 0, useful: 0, reports: 0, defenses: 0, promo: promo, status: 'open'
+      solves: 0, useful: 0, reports: 0, defenses: 0, promo: promo, status: 'open',
+      photo: photoOk(ui.addPhoto) ? ui.addPhoto : ''
     };
     state.problems.unshift(p);
     state.created[todayKey()] = (state.created[todayKey()] || 0) + 1;
@@ -3793,6 +4644,7 @@
 
     ui.tab = 'rooms'; ui.roomId = p.roomId;
     ui.correct = -1;
+    ui.addPhoto = '';
     $('#screen').scrollTop = 0;
     render();
     toast('문제를 등록했어요. 방에 바로 올라갔고, 유익함 2개를 받으면 포인트가 확정됩니다.');
@@ -4004,9 +4856,13 @@
     if (e.key !== 'Escape') return;
     /* 가장 위에 떠 있는 것부터 닫는다 — 결제 완료 시트는 읽기 화면 위에 열린다 */
     if (ui.tut !== null) { markTutSeen(); ui.tut = null; renderOverlay(); }
+    else if (ui.duelResult) { ui.duelResult = null; renderOverlay(); }
     else if (ui.tierResult) { ui.tierResult = null; renderOverlay(); }
     else if (ui.sheet) { ui.sheet = null; renderOverlay(); }
+    else if (ui.sosOpen) { ui.sosOpen = null; renderOverlay(); }
     else if (ui.zoom) { ui.zoom = null; renderOverlay(); }
+    else if (ui.duelIntro) { ui.duelIntro = null; renderOverlay(); }
+    else if (ui.duel) { duelQuit(); }
     else if (ui.tierQuiz) { tierQuit(); }
     else if (ui.flash) { closeFlash(); }
     else if (ui.quiz) { clearInterval(quizTimer); ui.quiz = null; ui.daily = null; ui.study = null; render(); }
@@ -4321,6 +5177,26 @@
       return state.problems.filter(function (p) { return !!p.firstSolver; })
         .map(function (p) { return { id: p.id, name: p.firstSolver, solves: p.solves }; });
     },
+    duel: function () {
+      var q = ui.duel;
+      return q ? { mode: q.mode, i: q.i, got: q.got, total: q.ids.length, answered: !!q.answered, ids: q.ids.slice(), sender: q.sender || null } : null;
+    },
+    duelIntro: function () {
+      var g = ui.duelIntro;
+      return g ? { n: g.n, t: g.t, s: g.s, q: g.q.slice() } : null;
+    },
+    duelResult: function () { return ui.duelResult; },
+    duelLink: function (ids, score) { return duelLink(ids || duelSet(), score || 0); },
+    duelParse: function (s) { return duelParse(s); },
+    duelPool: function () { return duelPool().map(function (p) { return p.id; }); },
+    duelRec: function () { return duelRec(); },
+    sos: function () {
+      return (state.sos || []).map(function (x) {
+        return { id: x.id, title: x.title, roomId: x.roomId, mine: x.mine, status: x.status, answers: x.answers.length, adoptedId: x.adoptedId, photo: photoOk(x.photo) };
+      });
+    },
+    photoOk: function (s) { return photoOk(s); },
+    photo: function (pid) { var p = findProblem(pid); return p && p.photo ? p.photo.length : 0; },
     dataStatus: function () { return store ? store.status() : null; },
     cloud: function () {
       return {

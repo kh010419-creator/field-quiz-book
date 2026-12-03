@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>반도체·클린룸 현장 Q&amp;A 44문항 — 현장지식 퀴즈북</title>
+<meta name="description" content="반도체·클린룸 현장 Q&amp;A 44문항. 반도체·클린룸 분야 실무자들이 직접 낸 문제와 해설을 검색으로 찾아보고, 10초 퀴즈로 내 실력을 확인하세요.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://kh010419-creator.github.io/field-quiz-book/guide/semiconductor.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="현장지식 퀴즈북">
+<meta property="og:title" content="반도체·클린룸 현장 Q&amp;A 44문항 — 현장지식 퀴즈북">
+<meta property="og:description" content="반도체·클린룸 현장 Q&amp;A 44문항. 반도체·클린룸 분야 실무자들이 직접 낸 문제와 해설을 검색으로 찾아보고, 10초 퀴즈로 내 실력을 확인하세요.">
+<meta property="og:url" content="https://kh010419-creator.github.io/field-quiz-book/guide/semiconductor.html">
+<meta name="theme-color" content="#2b59ff">
+<style>
+:root{--ink:#15181d;--ink2:#3d434d;--muted:#737a86;--line:#e7e9ee;--brand:#2b59ff;--brand-ink:#1c3ec8;--tint:#eef2ff;--ok:#0b7a56}
+*{box-sizing:border-box}
+body{margin:0;background:#f2f4f7;color:var(--ink);font:15px/1.6 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;letter-spacing:-.01em;word-break:keep-all;overflow-wrap:anywhere}
+a{color:var(--brand-ink)}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px 64px}
+header.top{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.top-in{max-width:760px;margin:0 auto;padding:11px 16px;display:flex;align-items:center;gap:10px}
+.brand{font-weight:800;letter-spacing:-.03em;text-decoration:none;color:var(--ink);font-size:15px}
+.brand small{display:block;font-size:10.5px;font-weight:600;color:var(--muted);letter-spacing:0}
+.top .cta{margin-left:auto}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 14px;border-radius:12px;background:var(--brand);color:#fff;font-weight:800;font-size:12.5px;text-decoration:none;border:0}
+.btn.ghost{background:#fff;color:var(--brand-ink);border:1px solid #cfd9f7}
+.btn.block{display:flex;width:100%}
+.hero{margin:16px 0 10px;padding:18px 16px;border-radius:18px;background:linear-gradient(150deg,#eef3ff,#e3ebff);border:1px solid #d6e0fb}
+.hero .k{font-size:11px;font-weight:800;color:var(--brand-ink);letter-spacing:.03em}
+.hero h1{margin:6px 0 6px;font-size:22px;line-height:1.35;letter-spacing:-.035em}
+.hero p{margin:0;font-size:12.5px;color:#3f4b63}
+.hero .btn{margin-top:12px}
+nav.crumbs{font-size:11.5px;color:var(--muted);margin:14px 0 0}
+nav.crumbs a{color:var(--muted);text-decoration:none}
+.list{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+@media (max-width:560px){.list{grid-template-columns:1fr}}
+.room{display:flex;align-items:center;gap:10px;padding:12px 13px;border-radius:14px;background:#fff;border:1px solid var(--line);text-decoration:none;color:var(--ink)}
+.room .em{font-size:20px}
+.room b{display:block;font-size:13px;letter-spacing:-.02em}
+.room span{font-size:11px;color:var(--muted)}
+.room .ct{margin-left:auto;font-size:11px;font-weight:800;color:var(--brand-ink);white-space:nowrap}
+section.sec{margin-top:22px}
+section.sec > h2{font-size:15px;margin:0 0 10px;letter-spacing:-.02em}
+.qa{padding:15px 16px;border-radius:16px;background:#fff;border:1px solid var(--line);margin-bottom:10px}
+.qa h3{margin:0 0 8px;font-size:14.5px;line-height:1.55;letter-spacing:-.02em}
+.qa .a{display:inline-block;padding:4px 10px;border-radius:99px;background:#e8f7f1;color:#0b7a56;font-weight:800;font-size:12px}
+.qa .ex{margin:9px 0 0;font-size:12.5px;line-height:1.7;color:var(--ink2)}
+.qa figure{margin:10px 0 0}
+.qa img{display:block;width:100%;max-width:520px;height:auto;border-radius:12px;border:1px solid var(--line);background:#fff}
+.qa figcaption{margin-top:5px;font-size:11px;color:var(--muted)}
+.qa .by{margin-top:9px;font-size:11px;color:var(--muted)}
+.qa .by b{color:var(--ink2);font-weight:700}
+.cta-box{margin-top:18px;padding:16px;border-radius:16px;background:#fff;border:1px solid #d6e0fb;text-align:center}
+.cta-box b{display:block;font-size:14px;letter-spacing:-.02em}
+.cta-box p{margin:4px 0 12px;font-size:11.5px;color:var(--muted)}
+.others{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.others a{padding:5px 9px;border-radius:99px;background:#fff;border:1px solid var(--line);font-size:11px;text-decoration:none;color:var(--ink2)}
+footer.foot{margin-top:30px;padding-top:14px;border-top:1px solid var(--line);font-size:11px;line-height:1.7;color:var(--muted)}
+footer.foot a{color:var(--muted)}
+</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "ISO 14644-1 클린룸 등급(Class)은 무엇을 기준으로 나누는가?", "acceptedAnswer": {"@type": "Answer", "text": "공기 1m³ 안의 지정 크기 입자 수\nISO 등급은 1m³당 0.1~5µm 입자의 허용 개수로 정한다. 숫자가 작을수록 더 청정하다. 온도·습도·기류는 별도 조건으로 관리하며, 등급은 정기 모니터링으로 유지 여부를 확인한다."}}, {"@type": "Question", "name": "노광 장비의 개구수(NA)를 높이면 생기는 변화는?", "acceptedAnswer": {"@type": "Answer", "text": "해상도는 좋아지지만 초점 심도가 얕아진다\nNA가 크면 더 작은 패턴을 그릴 수 있지만 초점이 맞는 깊이가 줄어 웨이퍼 평탄도에 민감해진다. 그래서 노광 전에 평탄도와 포커스를 엄격히 관리한다."}}, {"@type": "Question", "name": "PVD 스퍼터링에서 타깃 표면이 산화되면 생기는 문제는?", "acceptedAnswer": {"@type": "Answer", "text": "증착률이 떨어지고 막질과 파티클이 나빠진다\n산화막은 스퍼터가 잘 되지 않아 방전이 불안정하고 파티클로 떨어진다. 사용 전 프리스퍼터로 표면을 정리하고 챔버 수분과 누설을 관리한다."}}, {"@type": "Question", "name": "스핀 린스 뒤 IPA로 건조하는 이유는?", "acceptedAnswer": {"@type": "Answer", "text": "물의 표면장력으로 미세 패턴이 무너지는 것을 막기 위해\n물은 표면장력이 커 좁은 패턴 사이에서 말릴 때 서로 붙는다. 표면장력이 낮은 IPA로 치환해 건조하면 패턴 붕괴를 줄인다."}}, {"@type": "Question", "name": "클린룸에서 웨이퍼를 FOUP에 넣어 옮기는 이유는?", "acceptedAnswer": {"@type": "Answer", "text": "외부 입자와의 접촉을 막고 한 번에 여러 장을 이송하기 위해\nFOUP은 웨이퍼 25장을 밀폐해 입자 오염과 산화를 줄이고 자동 이송 장비와 호환된다. 개방형 카세트보다 오염 위험이 낮다. 도어 개폐부와 내부 청정도 관리가 수율에 직접 영향을 준다."}}, {"@type": "Question", "name": "가운을 입을 때 장갑을 가장 마지막에 끼는 이유는?", "acceptedAnswer": {"@type": "Answer", "text": "소매 위로 장갑을 덮어 피부와 파티클 노출을 막기 위해\n가운 소매와 장갑 사이가 벌어지면 손목 피부와 속옷 섬유가 오염원이 된다. 소매를 장갑 안으로 넣어 덮고, 거울로 틈이 없는지 확인한다."}}, {"@type": "Question", "name": "건식 식각에서 RF 파워를 높이면 생기는 영향은?", "acceptedAnswer": {"@type": "Answer", "text": "이온 에너지가 커져 식각률은 오르지만 선택비와 손상이 나빠질 수 있다\n파워를 올리면 이온 충격이 세져 빨리 깎이지만 마스크와 아래층도 함께 깎여 선택비가 떨어진다. 손상과 파티클도 늘어 균형점을 찾아야 한다."}}, {"@type": "Question", "name": "습식 산화가 건식 산화보다 빠른 이유와 단점으로 맞는 것은?", "acceptedAnswer": {"@type": "Answer", "text": "수증기가 산화를 촉진하지만 막의 밀도와 절연성이 조금 떨어진다\n습식은 수증기를 써서 두꺼운 산화막을 빠르게 만든다. 게이트 절연막처럼 치밀도가 중요한 곳은 건식 산화를 쓴다."}}, {"@type": "Question", "name": "가스 유량을 MFC로 공급하는 이유는?", "acceptedAnswer": {"@type": "Answer", "text": "공정 가스의 유량을 정밀하고 일정하게 유지하기 위해\nMFC는 열식이나 차압식으로 유량을 재고 밸브로 피드백 제어한다. 유량이 흔들리면 식각률과 막 두께가 달라지므로 주기적으로 검교정한다."}}, {"@type": "Question", "name": "포토리소그래피 공정의 순서로 맞는 것은?", "acceptedAnswer": {"@type": "Answer", "text": "감광액 도포 → 노광 → 현상\n웨이퍼에 감광액을 바르고 마스크를 통해 빛을 쬔 뒤, 현상액으로 노광된 부분(또는 비노광 부분)을 녹여 패턴을 만든다. 감광액 종류(포지/네거티브)에 따라 남는 영역이 반대가 된다. 이후 식각·증착으로 패턴을 옮긴다."}}, {"@type": "Question", "name": "진공 챔버에서 터보 분자펌프(TMP)를 쓰는 주된 이유는?", "acceptedAnswer": {"@type": "Answer", "text": "분자 단위의 높은 진공을 빠르게 만들기 위해\n터보 분자펌프는 고속 회전 날개로 기체 분자를 밀어내 고진공을 만든다. 러프 펌프로 1차 진공을 잡은 뒤 TMP를 가동한다. 갑작스러운 압력 상승(배기 부하)은 과속·진동으로 이어져 베어링 손상의 원인이 된다."}}, {"@type": "Question", "name": "클린룸에서 정전기(ESD)를 줄이는 방법으로 맞는 것은?", "acceptedAnswer": {"@type": "Answer", "text": "도전성 바닥과 손목 스트랩, 제전복을 규정대로 사용한다\n정전기는 웨이퍼의 패턴을 파괴하고 파티클을 끌어당긴다. 접지된 손목 스트랩, 도전성 신발·바닥, 제전복으로 전하를 흘려보낸다. 스트랩 저항은 정기 점검하고, 작업 전 접지 확인을 습관화한다."}}, {"@type": "Question", "name": "EUV 노광 장비가 쓰는 빛의 파장은?", "acceptedAnswer": {"@type": "Answer", "text": "13.5nm\nEUV는 13.5nm의 짧은 파장으로 더 미세한 회로를 그린다. 빛이 공기에 흡수되어 진공 중에서 반사 거울로 광을 전달한다. 미러 오염과 광원 출력 관리가 수율에 큰 영향을 준다."}}, {"@type": "Question", "name": "감광액을 바르기 전에 HMDS를 처리하는 이유는?", "acceptedAnswer": {"@type": "Answer", "text": "레지스트와 웨이퍼 표면의 접착력을 높이기 위해\nHMDS는 친수성 표면을 소수성으로 바꿔 감광액이 잘 붙고 들뜨지 않게 한다. 접착이 약하면 현상이나 식각 중 패턴이 떨어져 불량이 된다."}}, {"@type": "Question", "name": "CMP 후 디싱(dishing)이란?", "acceptedAnswer": {"@type": "Answer", "text": "넓은 금속 패턴이 주변보다 과도하게 깎여 움푹 들어가는 현상\n연한 금속이 넓게 깔린 곳은 압력이 집중돼 더 많이 깎인다. 디싱이 생기면 배선 두께가 달라져 저항이 변하므로 패턴 밀도와 슬러리, 압력을 조정한다."}}, {"@type": "Question", "name": "진공 챔버에서 러프 펌프와 터보 펌프를 함께 쓰는 이유는?", "acceptedAnswer": {"@type": "Answer", "text": "러프 펌프로 대기압에서 낮추고 터보 펌프로 고진공까지 끌어올리기 위해\n터보 펌프는 대기압에서 바로 돌릴 수 없어 러프로 예비 진공을 만든다. 고진공 영역은 터보가 맡고, 배기 쪽은 다시 러프가 받는다."}}, {"@type": "Question", "name": "웨이퍼 세정에서 파티클과 금속 오염을 함께 제거하는 대표적인 방법은?", "acceptedAnswer": {"@type": "Answer", "text": "RCA 세정(SC-1·SC-2)\nRCA 세정은 SC-1로 유기물·파티클을, SC-2로 금속 이온을 제거한다. 세정 후 순수로 헹구고 건조한다. 세정액 비율과 온도, 시간이 바뀌면 표면 손상이나 잔류물이 생긴다."}}, {"@type": "Question", "name": "건식 식각이 습식 식각보다 유리한 점은?", "acceptedAnswer": {"@type": "Answer", "text": "이방성(수직) 식각이 가능해 미세 패턴을 정밀하게 만든다\n습식 식각은 액체가 사방으로 퍼져 등방성으로 깎이므로 미세 선폭 제어가 어렵다. 건식은 플라스마로 방향성을 줘 수직 단면을 만들 수 있다. 대신 측벽 보호와 선택비 관리가 중요하다."}}, {"@type": "Question", "name": "이온 주입 공정에서 도즈(dose)가 뜻하는 것은?", "acceptedAnswer": {"@type": "Answer", "text": "단위 면적당 주입되는 이온 양\n도즈는 면적당 이온 수로 불순물 농도를, 에너지는 주입 깊이를 결정한다. 두 값을 함께 관리해야 원하는 전기적 특성이 나온다. 주입 후 열처리로 이온을 활성화하고 격자 손상을 회복시킨다."}}, {"@type": "Question", "name": "현재 대량 생산에 주로 쓰는 웨이퍼의 지름은?", "acceptedAnswer": {"@type": "Answer", "text": "300mm\n300mm 웨이퍼는 한 장에서 더 많은 칩을 얻어 생산성을 높인다. 장비와 FOUP, 반송 시스템도 이 크기에 맞춰져 있다. 웨이퍼 가장자리 몇 mm는 공정 영향이 달라 사용하지 않는 경우가 많다."}}]}</script>
+</head>
+<body>
+<header class="top"><div class="top-in">
+<a class="brand" href="../">현장지식 퀴즈북<small>현장 실무 Q&amp;A 아카이브</small></a>
+<a class="btn cta" href="../?src=seo">10초 퀴즈로 실력 테스트하기 →</a>
+</div></header>
+<div class="wrap">
+<nav class="crumbs"><a href="./">분야 전체</a> › 반도체·클린룸</nav>
+<div class="hero"><div class="k">💧 반도체·클린룸 · 공개 Q&amp;A 44문항</div><h1>반도체·클린룸 현장 Q&amp;A</h1><p>먼지 하나가 수율을 바꾸는 방. 보이지 않는 기준을 지키는 일.</p><a class="btn" href="../?src=seo">10초 퀴즈로 실력 테스트하기 →</a></div>
+<section class="sec"><h2>반도체·클린룸 문항 44개</h2>
+<article class="qa" id="q-144">
+<h3>Q. ISO 14644-1 클린룸 등급(Class)은 무엇을 기준으로 나누는가?</h3>
+<div class="a">정답 · 공기 1m³ 안의 지정 크기 입자 수</div>
+<p class="ex">ISO 등급은 1m³당 0.1~5µm 입자의 허용 개수로 정한다. 숫자가 작을수록 더 청정하다. 온도·습도·기류는 별도 조건으로 관리하며, 등급은 정기 모니터링으로 유지 여부를 확인한다.</p>
+<div class="by">출제 <b>클린룸 12년차</b> · 유익함 9 · 정답 22명</div>
+</article>
+<article class="qa" id="q-809">
+<h3>Q. 노광 장비의 개구수(NA)를 높이면 생기는 변화는?</h3>
+<div class="a">정답 · 해상도는 좋아지지만 초점 심도가 얕아진다</div>
+<p class="ex">NA가 크면 더 작은 패턴을 그릴 수 있지만 초점이 맞는 깊이가 줄어 웨이퍼 평탄도에 민감해진다. 그래서 노광 전에 평탄도와 포커스를 엄격히 관리한다.</p>
+<div class="by">출제 <b>공정 14년차</b> · 유익함 9 · 정답 33명</div>
+</article>
+<article class="qa" id="q-814">
+<h3>Q. PVD 스퍼터링에서 타깃 표면이 산화되면 생기는 문제는?</h3>
+<div class="a">정답 · 증착률이 떨어지고 막질과 파티클이 나빠진다</div>
+<p class="ex">산화막은 스퍼터가 잘 되지 않아 방전이 불안정하고 파티클로 떨어진다. 사용 전 프리스퍼터로 표면을 정리하고 챔버 수분과 누설을 관리한다.</p>
+<div class="by">출제 <b>공정 9년차</b> · 유익함 9 · 정답 31명</div>
+</article>
+<article class="qa" id="q-819">
+<h3>Q. 스핀 린스 뒤 IPA로 건조하는 이유는?</h3>
+<div class="a">정답 · 물의 표면장력으로 미세 패턴이 무너지는 것을 막기 위해</div>
+<p class="ex">물은 표면장력이 커 좁은 패턴 사이에서 말릴 때 서로 붙는다. 표면장력이 낮은 IPA로 치환해 건조하면 패턴 붕괴를 줄인다.</p>
+<div class="by">출제 <b>장비 12년차</b> · 유익함 9 · 정답 29명</div>
+</article>
+<article class="qa" id="q-145">
+<h3>Q. 클린룸에서 웨이퍼를 FOUP에 넣어 옮기는 이유는?</h3>
+<div class="a">정답 · 외부 입자와의 접촉을 막고 한 번에 여러 장을 이송하기 위해</div>
+<p class="ex">FOUP은 웨이퍼 25장을 밀폐해 입자 오염과 산화를 줄이고 자동 이송 장비와 호환된다. 개방형 카세트보다 오염 위험이 낮다. 도어 개폐부와 내부 청정도 관리가 수율에 직접 영향을 준다.</p>
+<div class="by">출제 <b>공정 10년차</b> · 유익함 8 · 정답 19명</div>
+</article>
+<article class="qa" id="q-807">
+<h3>Q. 가운을 입을 때 장갑을 가장 마지막에 끼는 이유는?</h3>
+<div class="a">정답 · 소매 위로 장갑을 덮어 피부와 파티클 노출을 막기 위해</div>
+<p class="ex">가운 소매와 장갑 사이가 벌어지면 손목 피부와 속옷 섬유가 오염원이 된다. 소매를 장갑 안으로 넣어 덮고, 거울로 틈이 없는지 확인한다.</p>
+<div class="by">출제 <b>장비 12년차</b> · 유익함 8 · 정답 19명</div>
+</article>
+<article class="qa" id="q-812">
+<h3>Q. 건식 식각에서 RF 파워를 높이면 생기는 영향은?</h3>
+<div class="a">정답 · 이온 에너지가 커져 식각률은 오르지만 선택비와 손상이 나빠질 수 있다</div>
+<p class="ex">파워를 올리면 이온 충격이 세져 빨리 깎이지만 마스크와 아래층도 함께 깎여 선택비가 떨어진다. 손상과 파티클도 늘어 균형점을 찾아야 한다.</p>
+<div class="by">출제 <b>클린룸 8년차</b> · 유익함 8 · 정답 17명</div>
+</article>
+<article class="qa" id="q-817">
+<h3>Q. 습식 산화가 건식 산화보다 빠른 이유와 단점으로 맞는 것은?</h3>
+<div class="a">정답 · 수증기가 산화를 촉진하지만 막의 밀도와 절연성이 조금 떨어진다</div>
+<p class="ex">습식은 수증기를 써서 두꺼운 산화막을 빠르게 만든다. 게이트 절연막처럼 치밀도가 중요한 곳은 건식 산화를 쓴다.</p>
+<div class="by">출제 <b>공정 14년차</b> · 유익함 8 · 정답 15명</div>
+</article>
+<article class="qa" id="q-822">
+<h3>Q. 가스 유량을 MFC로 공급하는 이유는?</h3>
+<div class="a">정답 · 공정 가스의 유량을 정밀하고 일정하게 유지하기 위해</div>
+<p class="ex">MFC는 열식이나 차압식으로 유량을 재고 밸브로 피드백 제어한다. 유량이 흔들리면 식각률과 막 두께가 달라지므로 주기적으로 검교정한다.</p>
+<div class="by">출제 <b>공정 9년차</b> · 유익함 8 · 정답 13명</div>
+</article>
+<article class="qa" id="q-146">
+<h3>Q. 포토리소그래피 공정의 순서로 맞는 것은?</h3>
+<div class="a">정답 · 감광액 도포 → 노광 → 현상</div>
+<p class="ex">웨이퍼에 감광액을 바르고 마스크를 통해 빛을 쬔 뒤, 현상액으로 노광된 부분(또는 비노광 부분)을 녹여 패턴을 만든다. 감광액 종류(포지/네거티브)에 따라 남는 영역이 반대가 된다. 이후 식각·증착으로 패턴을 옮긴다.</p>
+<div class="by">출제 <b>노광 9년차</b> · 유익함 7 · 정답 17명</div>
+</article>
+<article class="qa" id="q-147">
+<h3>Q. 진공 챔버에서 터보 분자펌프(TMP)를 쓰는 주된 이유는?</h3>
+<div class="a">정답 · 분자 단위의 높은 진공을 빠르게 만들기 위해</div>
+<p class="ex">터보 분자펌프는 고속 회전 날개로 기체 분자를 밀어내 고진공을 만든다. 러프 펌프로 1차 진공을 잡은 뒤 TMP를 가동한다. 갑작스러운 압력 상승(배기 부하)은 과속·진동으로 이어져 베어링 손상의 원인이 된다.</p>
+<div class="by">출제 <b>장비 11년차</b> · 유익함 7 · 정답 18명</div>
+</article>
+<article class="qa" id="q-152">
+<h3>Q. 클린룸에서 정전기(ESD)를 줄이는 방법으로 맞는 것은?</h3>
+<div class="a">정답 · 도전성 바닥과 손목 스트랩, 제전복을 규정대로 사용한다</div>
+<p class="ex">정전기는 웨이퍼의 패턴을 파괴하고 파티클을 끌어당긴다. 접지된 손목 스트랩, 도전성 신발·바닥, 제전복으로 전하를 흘려보낸다. 스트랩 저항은 정기 점검하고, 작업 전 접지 확인을 습관화한다.</p>
+<div class="by">출제 <b>안전 9년차</b> · 유익함 7 · 정답 17명</div>
+</article>
+<article class="qa" id="q-417">
+<h3>Q. EUV 노광 장비가 쓰는 빛의 파장은?</h3>
+<div class="a">정답 · 13.5nm</div>
+<p class="ex">EUV는 13.5nm의 짧은 파장으로 더 미세한 회로를 그린다. 빛이 공기에 흡수되어 진공 중에서 반사 거울로 광을 전달한다. 미러 오염과 광원 출력 관리가 수율에 큰 영향을 준다.</p>
+<div class="by">출제 <b>반도체 16년차</b> · 유익함 7 · 정답 22명</div>
+</article>
+<article class="qa" id="q-810">
+<h3>Q. 감광액을 바르기 전에 HMDS를 처리하는 이유는?</h3>
+<div class="a">정답 · 레지스트와 웨이퍼 표면의 접착력을 높이기 위해</div>
+<p class="ex">HMDS는 친수성 표면을 소수성으로 바꿔 감광액이 잘 붙고 들뜨지 않게 한다. 접착이 약하면 현상이나 식각 중 패턴이 떨어져 불량이 된다.</p>
+<div class="by">출제 <b>공정 9년차</b> · 유익함 7 · 정답 40명</div>
+</article>
+<article class="qa" id="q-815">
+<h3>Q. CMP 후 디싱(dishing)이란?</h3>
+<div class="a">정답 · 넓은 금속 패턴이 주변보다 과도하게 깎여 움푹 들어가는 현상</div>
+<p class="ex">연한 금속이 넓게 깔린 곳은 압력이 집중돼 더 많이 깎인다. 디싱이 생기면 배선 두께가 달라져 저항이 변하므로 패턴 밀도와 슬러리, 압력을 조정한다.</p>
+<div class="by">출제 <b>장비 12년차</b> · 유익함 7 · 정답 38명</div>
+</article>
+<article class="qa" id="q-820">
+<h3>Q. 진공 챔버에서 러프 펌프와 터보 펌프를 함께 쓰는 이유는?</h3>
+<div class="a">정답 · 러프 펌프로 대기압에서 낮추고 터보 펌프로 고진공까지 끌어올리기 위해</div>
+<p class="ex">터보 펌프는 대기압에서 바로 돌릴 수 없어 러프로 예비 진공을 만든다. 고진공 영역은 터보가 맡고, 배기 쪽은 다시 러프가 받는다.</p>
+<div class="by">출제 <b>클린룸 8년차</b> · 유익함 7 · 정답 36명</div>
+</article>
+<article class="qa" id="q-148">
+<h3>Q. 웨이퍼 세정에서 파티클과 금속 오염을 함께 제거하는 대표적인 방법은?</h3>
+<div class="a">정답 · RCA 세정(SC-1·SC-2)</div>
+<p class="ex">RCA 세정은 SC-1로 유기물·파티클을, SC-2로 금속 이온을 제거한다. 세정 후 순수로 헹구고 건조한다. 세정액 비율과 온도, 시간이 바뀌면 표면 손상이나 잔류물이 생긴다.</p>
+<div class="by">출제 <b>세정 8년차</b> · 유익함 6 · 정답 15명</div>
+</article>
+<article class="qa" id="q-149">
+<h3>Q. 건식 식각이 습식 식각보다 유리한 점은?</h3>
+<div class="a">정답 · 이방성(수직) 식각이 가능해 미세 패턴을 정밀하게 만든다</div>
+<p class="ex">습식 식각은 액체가 사방으로 퍼져 등방성으로 깎이므로 미세 선폭 제어가 어렵다. 건식은 플라스마로 방향성을 줘 수직 단면을 만들 수 있다. 대신 측벽 보호와 선택비 관리가 중요하다.</p>
+<div class="by">출제 <b>식각 10년차</b> · 유익함 6 · 정답 16명</div>
+</article>
+<article class="qa" id="q-151">
+<h3>Q. 이온 주입 공정에서 도즈(dose)가 뜻하는 것은?</h3>
+<div class="a">정답 · 단위 면적당 주입되는 이온 양</div>
+<p class="ex">도즈는 면적당 이온 수로 불순물 농도를, 에너지는 주입 깊이를 결정한다. 두 값을 함께 관리해야 원하는 전기적 특성이 나온다. 주입 후 열처리로 이온을 활성화하고 격자 손상을 회복시킨다.</p>
+<div class="by">출제 <b>공정 12년차</b> · 유익함 6 · 정답 14명</div>
+</article>
+<article class="qa" id="q-416">
+<h3>Q. 현재 대량 생산에 주로 쓰는 웨이퍼의 지름은?</h3>
+<div class="a">정답 · 300mm</div>
+<p class="ex">300mm 웨이퍼는 한 장에서 더 많은 칩을 얻어 생산성을 높인다. 장비와 FOUP, 반송 시스템도 이 크기에 맞춰져 있다. 웨이퍼 가장자리 몇 mm는 공정 영향이 달라 사용하지 않는 경우가 많다.</p>
+<div class="by">출제 <b>반도체 14년차</b> · 유익함 6 · 정답 18명</div>
+</article>
+<article class="qa" id="q-418">
+<h3>Q. 포토레지스트의 역할은?</h3>
+<div class="a">정답 · 빛을 받아 패턴을 형성하는 감광 물질</div>
+<p class="ex">포토레지스트는 노광과 현상으로 회로 무늬를 만드는 감광막이다. 빛을 받은 부분과 받지 않은 부분의 용해도 차이를 이용한다. 도포 두께와 건조 조건이 패턴 치수에 직접 영향을 준다.</p>
+<div class="by">출제 <b>반도체 12년차</b> · 유익함 6 · 정답 17명</div>
+</article>
+<article class="qa" id="q-420">
+<h3>Q. 식각에서 선택비가 뜻하는 것은?</h3>
+<div class="a">정답 · 목표 막과 다른 막의 식각 속도 비</div>
+<p class="ex">선택비가 높으면 깎고 싶은 막만 빠르게 깎고 아래 막은 덜 상한다. 선택비가 낮으면 과식각으로 아래층이 손상된다. 공정 후 단면을 찍어 잔여 두께와 손실을 확인한다.</p>
+<div class="by">출제 <b>반도체 13년차</b> · 유익함 6 · 정답 16명</div>
+</article>
+<article class="qa" id="q-421">
+<h3>Q. ALD 증착의 특징으로 맞는 것은?</h3>
+<div class="a">정답 · 원자층 단위로 한 층씩 쌓아 두께 제어가 정밀하다</div>
+<p class="ex">ALD는 전구체를 교대로 공급해 표면에 원자층을 형성한다. 두께가 매우 균일해 미세 패턴의 얇은 막에 적합하다. 대신 한 층씩 쌓아 공정 시간이 길다.</p>
+<div class="by">출제 <b>반도체 15년차</b> · 유익함 6 · 정답 15명</div>
+</article>
+<article class="qa" id="q-422">
+<h3>Q. CVD와 PVD의 차이로 맞는 것은?</h3>
+<div class="a">정답 · CVD는 화학 반응으로, PVD는 물리적으로 막을 쌓는다</div>
+<p class="ex">CVD는 가스가 반응해 표면에 막을 만들고 PVD는 스퍼터링이나 증발로 원자를 날려 붙인다. 막의 성질과 단차 피복성, 온도 조건이 다르다. 공정에 맞는 방식인지 단면과 두께로 확인한다.</p>
+<div class="by">출제 <b>반도체 12년차</b> · 유익함 6 · 정답 17명</div>
+</article>
+<article class="qa" id="q-423">
+<h3>Q. 실리콘 열산화막을 만드는 방법은?</h3>
+<div class="a">정답 · 고온에서 산소나 수증기와 반응시킨다</div>
+<p class="ex">실리콘 표면을 산화 분위기에서 가열하면 치밀한 산화막이 성장한다. 막 두께는 온도와 시간, 산화 분위기로 조절한다. 계면 품질이 좋아 게이트 절연막 등에 쓰인다.</p>
+<div class="by">출제 <b>반도체 13년차</b> · 유익함 6 · 정답 16명</div>
+</article>
+<article class="qa" id="q-424">
+<h3>Q. CMP 공정에서 슬러리의 역할은?</h3>
+<div class="a">정답 · 화학 반응과 기계 연마를 함께 돕는다</div>
+<p class="ex">CMP는 슬러리의 화학 작용과 패드의 기계 연마로 표면을 평탄화한다. 슬러리 입자와 pH, 패드 상태가 연마율과 스크래치에 영향을 준다. 연마 후 세정으로 잔류 입자를 제거한다.</p>
+<div class="by">출제 <b>반도체 11년차</b> · 유익함 6 · 정답 14명</div>
+</article>
+<article class="qa" id="q-425">
+<h3>Q. RCA 세정의 주된 목적은?</h3>
+<div class="a">정답 · 파티클과 금속 오염, 유기물을 제거한다</div>
+<p class="ex">RCA 세정은 SC-1과 SC-2 용액으로 입자와 금속 오염을 차례로 제거한다. 세정 후 순수 린스와 건조까지 해야 오염이 남지 않는다. 용액 온도와 농도, 처리 시간을 관리한다.</p>
+<div class="by">출제 <b>반도체 14년차</b> · 유익함 6 · 정답 15명</div>
+</article>
+<article class="qa" id="q-426">
+<h3>Q. 클린룸 에어샤워의 역할은?</h3>
+<div class="a">정답 · 출입자 옷에 붙은 파티클을 털어낸다</div>
+<p class="ex">사람이 이동할 때 옷과 신발에서 파티클이 떨어진다. 에어샤워는 강한 공기로 표면 입자를 떼어 낸다. 에어샤워를 건너뛰거나 문을 동시에 열면 청정도가 흔들린다.</p>
+<div class="by">출제 <b>반도체 10년차</b> · 유익함 6 · 정답 16명</div>
+</article>
+<article class="qa" id="q-427">
+<h3>Q. FFU(팬 필터 유닛)의 역할은?</h3>
+<div class="a">정답 · 팬과 필터로 깨끗한 공기를 층류로 공급한다</div>
+<p class="ex">FFU는 천장에 설치되어 필터를 통과한 공기를 아래로 균일하게 보낸다. 층류가 깨지면 파티클이 웨이퍼로 떨어진다. 필터 차압과 풍속을 정기적으로 확인한다.</p>
+<div class="by">출제 <b>설비 12년차</b> · 유익함 6 · 정답 15명</div>
+</article>
+<article class="qa" id="q-428">
+<h3>Q. 파티클 카운터로 확인하는 것은?</h3>
+<div class="a">정답 · 공기 중 입자의 수와 크기</div>
+<p class="ex">클린룸 청정도는 일정 부피 공기 안의 입자 수로 판정한다. 카운터는 입자 크기별로 개수를 세어 등급 기준과 비교한다. 측정 지점과 높이를 정해 같은 조건에서 반복 측정한다.</p>
+<div class="by">출제 <b>반도체 12년차</b> · 유익함 6 · 정답 17명</div>
+</article>
+<article class="qa" id="q-431">
+<h3>Q. 반도체 공정에서 수율(yield)이 뜻하는 것은?</h3>
+<div class="a">정답 · 투입한 웨이퍼나 칩 대비 양품의 비율</div>
+<p class="ex">수율은 전체 투입량 중 정상 동작하는 칩의 비율로 공정 경쟁력을 보여 준다. 불량 원인별로 수율 손실을 나눠 개선 우선순위를 정한다. 라인별·제품별 추이를 꾸준히 비교한다.</p>
+<div class="by">출제 <b>반도체 12년차</b> · 유익함 6 · 정답 16명</div>
+</article>
+<article class="qa" id="q-808">
+<h3>Q. 포토 공정에서 오버레이(정렬) 오차가 크면 생기는 문제는?</h3>
+<div class="a">정답 · 층간 패턴이 어긋나 접촉 불량과 수율 저하가 생긴다</div>
+<p class="ex">오버레이는 아래층 패턴과 얼마나 정확히 겹쳤는지를 나타낸다. 허용치를 넘으면 비아와 콘택트가 어긋나 전기적 연결이 되지 않는다.</p>
+<div class="by">출제 <b>클린룸 8년차</b> · 유익함 6 · 정답 26명</div>
+</article>
+<article class="qa" id="q-813">
+<h3>Q. 식각 뒤 폴리머와 잔류물을 제거하는 이유는?</h3>
+<div class="a">정답 · 남은 잔류물이 다음 공정을 오염시키고 접촉저항을 높이기 때문</div>
+<p class="ex">식각 부산물이 패턴 옆면이나 바닥에 남으면 증착과 이온주입을 방해하고 저항을 키운다. 세정과 애싱으로 제거하고 잔류 여부를 검사한다.</p>
+<div class="by">출제 <b>공정 14년차</b> · 유익함 6 · 정답 24명</div>
+</article>
+<article class="qa" id="q-818">
+<h3>Q. 세정에서 SC1과 SC2의 역할 차이로 맞는 것은?</h3>
+<div class="a">정답 · SC1은 파티클과 유기물, SC2는 금속 이온을 제거한다</div>
+<p class="ex">SC1은 암모니아 과산화수로 파티클을 떼어내고, SC2는 염산 과산화수로 금속 오염을 녹여 낸다. 순서와 농도, 온도를 지켜 재오염을 막는다.</p>
+<div class="by">출제 <b>공정 9년차</b> · 유익함 6 · 정답 22명</div>
+</article>
+<article class="qa" id="q-823">
+<h3>Q. 웨이퍼 결함 맵을 보는 이유는?</h3>
+<div class="a">정답 · 결함이 몰린 위치로 원인 장비와 공정을 추정할 수 있어서</div>
+<p class="ex">결함이 가장자리에 몰리면 가스 흐름이나 척 문제, 특정 방향이면 반송이나 노광 장비를 의심한다. 분포 패턴이 원인 추적의 단서가 된다.</p>
+<div class="by">출제 <b>장비 12년차</b> · 유익함 6 · 정답 20명</div>
+</article>
+<article class="qa" id="q-150">
+<h3>Q. CMP 공정의 목적은?</h3>
+<div class="a">정답 · 웨이퍼 표면을 화학·기계적으로 연마해 평탄화한다</div>
+<p class="ex">배선·절연막이 쌓이면 표면 높낮이가 생겨 다음 노광 공정에서 초점이 흔들린다. CMP는 슬러리와 패드로 표면을 평탄화해 다층 구조를 가능하게 한다. 연마 후 세정과 잔류 슬러리 제거가 중요하다.</p>
+<div class="by">출제 <b>CMP 9년차</b> · 유익함 5 · 정답 13명</div>
+</article>
+<article class="qa" id="q-153">
+<h3>Q. 진공 챔버의 누설(리크)을 확인하는 가장 기본적인 방법은?</h3>
+<div class="a">정답 · 밸브를 닫고 압력 상승률(리크 레이트)을 측정한다</div>
+<p class="ex">진공을 잡은 뒤 밸브를 닫고 일정 시간 동안 압력이 얼마나 오르는지 보면 누설 크기를 알 수 있다. 어느 구간에서 오르는지로 플랜지·시일·피드스루를 좁힌다. 필요하면 헬륨 리크 디텍터로 미세 누설을 찾는다.</p>
+<div class="by">출제 <b>장비 13년차</b> · 유익함 5 · 정답 12명</div>
+</article>
+<article class="qa" id="q-419">
+<h3>Q. 포토 공정의 현상액으로 흔히 쓰는 물질은?</h3>
+<div class="a">정답 · TMAH 수용액</div>
+<p class="ex">TMAH는 약알칼리성 현상액으로 노광된 감광막을 선택적으로 녹인다. 농도와 온도, 현상 시간이 패턴 폭을 바꾼다. 현상 후에는 순수로 충분히 헹궈 잔류물을 남기지 않는다.</p>
+<div class="by">출제 <b>반도체 11년차</b> · 유익함 5 · 정답 13명</div>
+</article>
+<article class="qa" id="q-429">
+<h3>Q. 고진공 영역의 압력을 재는 데 쓰는 게이지는?</h3>
+<div class="a">정답 · 이온 게이지</div>
+<p class="ex">이온 게이지는 잔류 가스를 이온화해 생기는 전류로 매우 낮은 압력을 잰다. 피라니는 저진공, 부르동관은 대기 부근에 쓴다. 게이지마다 측정 범위가 달라 공정 압력에 맞춰 고른다.</p>
+<div class="by">출제 <b>반도체 15년차</b> · 유익함 5 · 정답 12명</div>
+</article>
+<article class="qa" id="q-430">
+<h3>Q. 정전척(ESC)의 역할은?</h3>
+<div class="a">정답 · 정전기로 웨이퍼를 고정한다</div>
+<p class="ex">정전척은 전압으로 웨이퍼를 흡착해 진공 중에서도 안정적으로 고정한다. 클램프 해제 후 잔류 전하가 남으면 웨이퍼가 튀거나 붙는다. 흡착·해제 전압과 시간을 장비 조건에 맞춘다.</p>
+<div class="by">출제 <b>반도체 13년차</b> · 유익함 5 · 정답 13명</div>
+</article>
+<article class="qa" id="q-806">
+<h3>Q. 클린룸 실내 압력을 복도보다 높게 유지하는 이유는?</h3>
+<div class="a">정답 · 외부에서 파티클이 밀려 들어오는 것을 막기 위해</div>
+<p class="ex">청정도가 높은 구역일수록 압력을 높여 공기가 바깥으로 흐르게 한다. 문이 열려도 먼지가 들어오지 않고, 차압계로 구역 간 차이를 확인한다.</p>
+<div class="by">출제 <b>공정 9년차</b> · 유익함 5 · 정답 12명</div>
+</article>
+<article class="qa" id="q-811">
+<h3>Q. 현상 후 선폭(CD)을 재는 이유는?</h3>
+<div class="a">정답 · 패턴 폭이 규격 안에 들어왔는지 확인하기 위해</div>
+<p class="ex">선폭은 소자 특성과 직접 연결된다. 노광과 현상 조건이 흔들리면 폭이 달라지므로, 측정값으로 조건을 보정하고 이상 장비를 찾아낸다.</p>
+<div class="by">출제 <b>장비 12년차</b> · 유익함 5 · 정답 47명</div>
+</article>
+<article class="qa" id="q-816">
+<h3>Q. 이온주입 뒤 어닐링을 하는 이유는?</h3>
+<div class="a">정답 · 격자 손상을 회복시키고 주입된 도펀트를 활성화하기 위해</div>
+<p class="ex">이온이 박히면서 깨진 결정을 되돌리고 도펀트가 전기적으로 작동하게 만든다. 급속 열처리로 확산을 최소화하며 활성화한다.</p>
+<div class="by">출제 <b>클린룸 8년차</b> · 유익함 5 · 정답 45명</div>
+</article>
+<article class="qa" id="q-821">
+<h3>Q. 진공 밸브를 급격히 열면 생기는 문제는?</h3>
+<div class="a">정답 · 급격한 기류로 파티클이 일어나 웨이퍼를 오염시킨다</div>
+<p class="ex">압력차가 큰 상태에서 밸브를 확 열면 강한 기류가 생겨 벽의 입자가 떨어진다. 서서히 열어 압력 변화를 완만하게 하고, 파티클 추세를 확인한다.</p>
+<div class="by">출제 <b>공정 14년차</b> · 유익함 5 · 정답 43명</div>
+</article>
+</section>
+<div class="cta-box"><b>이 문제, 10초 안에 맞힐 수 있나요?</b><p>같은 분야 문제를 앱에서 바로 풀고, 틀리면 해설로 확인하세요.</p><a class="btn block" href="../?src=seo">10초 퀴즈로 실력 테스트하기 →</a></div>
+<div class="others"><a href="./robot.html">🤖 자동화로봇·PLC</a><a href="./electric.html">⚡ 전기·설비</a><a href="./factory.html">🏭 제조현장·안전</a><a href="./cnc.html">⚙️ 기계가공·CNC</a><a href="./pneumatic.html">🛠️ 유압·공압</a><a href="./welding.html">🔥 용접·배관</a><a href="./hvac.html">❄️ 냉동공조·HVAC</a><a href="./quality.html">📏 품질·측정</a><a href="./">전체 분야</a></div>
+<footer class="foot">
+<p>이 페이지는 현장 실무자들이 직접 낸 문제 중 <b>이미 정답이 검증된 공개 문항</b>만 모아 자동 생성됩니다. 아직 아무도 못 푼 문제는 앱에서 도전하기 전까지 공개되지 않습니다.</p>
+<p><a href="../">앱 열기</a> · <a href="./">분야 전체 목록</a> · 문항·해설은 실제 현장 경험을 바탕으로 하지만 장비·브랜드마다 기준이 다를 수 있습니다.</p>
+</footer>
+</div>
+</body>
+</html>

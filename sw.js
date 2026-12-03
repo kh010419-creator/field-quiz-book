@@ -10,7 +10,7 @@
  */
 'use strict';
 
-var VERSION = 'fqb-v3.11-2026-12-03';
+var VERSION = 'fqb-v3.12-2026-12-03';
 var CACHE = VERSION;
 var ASSETS = [
   './',
@@ -119,6 +119,17 @@ self.addEventListener('fetch', function (event) {
   if (url.origin !== self.location.origin) return;   /* Supabase 등 외부 요청은 그대로 통과 */
 
   if (req.mode === 'navigate') {
+    /* 앱 진입(루트·index.html)만 캐시에 담는다. guide/ 정적 페이지를 열었다고
+       앱 껍데기 캐시가 검색 페이지로 바뀌면 오프라인 앱이 깨진다. */
+    var path = url.pathname;
+    if (!(/\/$/.test(path) || /\/index\.html$/.test(path))) {
+      event.respondWith(fetch(req).catch(function () {
+        return new Response('오프라인에서는 이 페이지를 열 수 없습니다. 앱을 열어 주세요.', {
+          status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' }
+        });
+      }));
+      return;
+    }
     event.respondWith(
       fetch(req).then(function (res) {
         var copy = res.clone();
