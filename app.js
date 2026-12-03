@@ -59,6 +59,15 @@
   var BO3_NEED = 2;           /* 3판 중 2판 이상 맞히면 승급 */
   /* 공개물에 쓰는 닉네임 — 실명은 화면·문구 어디에도 넣지 않는다 */
   var MY_NICK = '크로옹';
+  /* 홈 빠른 실행 타일 아이콘 — 색을 바꾸지 않는 한 가지 선(line) 아이콘으로 통일한다 */
+  var TILE_IC = {
+    study: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 7.5h3.2l9.8 9h3.5"/><path d="M3.5 16.5h3.2l9.8-9h3.5"/><path d="M18 4.5l2.5 3-2.5 3"/><path d="M18 13.5l2.5 3-2.5 3"/></svg>',
+    flash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="3"/><path d="M3 10.5h18"/><path d="M7 14.5h3"/></svg>',
+    bookmark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4.5h10a1 1 0 0 1 1 1v14l-6-4-6 4v-14a1 1 0 0 1 1-1z"/></svg>',
+    tier: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5.5 20v-6"/><path d="M12 20V9"/><path d="M18.5 20V4"/></svg>',
+    duel: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3 5.5 14h5l-1 7 8-11h-5l.5-7z"/></svg>',
+    sos: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8.6"/><path d="M12 7.8v4.6"/><path d="M12 16.1h.01"/></svg>'
+  };
   /* 데모 시드의 '최초 해결자' — 데모 랭킹에 이미 있는 닉네임만 돌려 쓴다(새 사람을 지어내지 않는다) */
   var DEMO_FIRST = {
     robot: ['로봇 12년차', '로봇 7년차', '로봇 9년차', '로봇 5년차'],
@@ -1297,14 +1306,29 @@
     var unsolvedTotal = state.problems.filter(isUnsolved).length;
 
     var html = '';
+
+    /* 내 프로필 · 티어 — 앱을 열자마자 '내 앱'이라는 감각과 지금 위치가 한 줄로 보이게 */
+    var tNow = tierState();
+    var tCur = tierOf(tNow.i);
+    var drec = duelRec();
+    var duelN = drec.w + drec.d + drec.l;
+    html += '<button class="mebar" data-act="open-me" aria-label="내 프로필과 실력 티어 열기">' +
+      '<span class="mb-av" aria-hidden="true">' + tCur.emoji + '</span>' +
+      '<span class="mb-id"><b>' + esc(MY_NICK) + '</b><span class="mb-tier">' + esc(tCur.name) + '</span></span>' +
+      '<span class="mb-meta">오늘 <b>' + todaySolved + '</b>문제 · 맞짱 <b>' +
+      (duelN ? drec.w + '승 ' + drec.l + '패' : '0승 0패') + '</b></span>' +
+      '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>' +
+      '</button>';
+
     html += '<section class="hero">' +
+      '<img class="hero-art" src="assets/home-hero.jpg" alt="" width="1100" height="575" decoding="async">' +
+      '<div class="hero-in">' +
       '<div class="eyebrow">현장 실무 지식 · 실시간 편찬</div>' +
-      '<h1>아는 사람만 아는 것,<br>10초 안에 꺼내 보세요.</h1>' +
-      '<p>현장에서 부딪혀 아는 지식만 문제가 됩니다. 맞히면 적립되고, 검증된 문제는 그대로 한 권의 책이 됩니다.</p>' +
+      '<h1>아는 사람만 아는 것,<br>10초 안에 꺼내 보세요</h1>' +
       '<div class="hero-actions">' +
       '<button class="btn-light" data-act="go-add">문제 내기</button>' +
-      '<button class="btn-ghost" data-act="tab" data-tab="ebook">전자책 보기</button>' +
-      '</div></section>';
+      '<button class="btn-ghost" data-act="tab" data-tab="ebook">전자책</button>' +
+      '</div></div></section>';
 
     var nt = latestNotice();
     if (nt) {
@@ -1320,12 +1344,6 @@
         '</div>';
     }
 
-    html += '<div class="strip">' +
-      '<div class="cell"><div class="k">오늘 푼 문제</div><div class="v">' + todaySolved + '<em>개</em></div></div>' +
-      '<div class="cell"><div class="k">미해결 문제</div><div class="v">' + unsolvedTotal + '<em>개</em></div></div>' +
-      '<div class="cell"><div class="k">내 포인트</div><div class="v">' + fmtNum(state.points) + '<em>P</em></div></div>' +
-      '</div>';
-
     /* 오늘의 5문제 — 매일 바뀌는 짧은 세트 (매일 한 판 리듬, 시작·진행률 유지) */
     var dp = dailyProgress();
     if (dp.total) {
@@ -1335,86 +1353,63 @@
         '<span class="dc-n">' + dp.done + ' / ' + dp.total + '</span></span>' +
         '<span class="dc-bar" role="progressbar" aria-valuemin="0" aria-valuemax="' + dp.total + '" aria-valuenow="' + dp.done + '"><i style="width:' + Math.round((dp.done / dp.total) * 100) + '%"></i></span>' +
         '<span class="dc-sub">' + (dpLeft
-          ? '10초씩 ' + dpLeft + '문제 남음 · 다 풀면 +' + DAILY_BONUS + 'P (하루 1회)'
-          : '오늘 완료 · +' + DAILY_BONUS + 'P 적립 · 내일 새 문제') + '</span>' +
+          ? '10초씩 ' + dpLeft + '문제 남음 · 완주 +' + DAILY_BONUS + 'P'
+          : '오늘 완주 · +' + DAILY_BONUS + 'P 적립') + '</span>' +
         '<span class="dc-go">' + (dpLeft ? '이어서 풀기' : '내일 또') +
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></span>' +
         '</button>';
     }
 
-    /* 랜덤 공부 — 이미 누군가 정답을 맞힌 공개 문제만 모아 가볍게 한 문제씩 */
+    /* 빠른 실행 — 색 배너 대신 같은 모양의 3열 타일 6칸으로 한 화면에 정돈 */
     var studyN = studyPool().length;
-    if (studyN) {
-      html += '<button class="studycard" data-act="open-study">' +
-        '<span class="dc-head"><span class="dc-k">🎲 랜덤 공부</span><span class="dc-n">' + studyN + '문제</span></span>' +
-        '<span class="dc-sub">이미 누군가 맞힌 문제만 · 정답·해설 보며 가볍게</span>' +
-        '<span class="dc-go">시작' +
-        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></span>' +
-        '</button>';
-    }
-
-    /* ⚡ 출퇴근 카드 — 타이머 없이 질문 → 정답·해설만 한 장씩 넘기는 플래시카드 */
     var flashN = flashPool('all').length;
+    html += '<div class="qgrid">';
+    if (studyN) {
+      html += '<button class="studycard tile" data-act="open-study">' +
+        '<span class="tile-i" aria-hidden="true">' + TILE_IC.study + '</span>' +
+        '<b>랜덤 공부</b><span class="hc-s">' + fmtNum(studyN) + '문제</span></button>';
+    }
     if (flashN) {
-      html += '<button class="studycard flashcard" data-act="open-flash">' +
-        '<span class="dc-head"><span class="dc-k">⚡ 출퇴근 카드</span><span class="dc-n">' + flashN + '장</span></span>' +
-        '<span class="dc-sub">타이머 없이 탭하면 정답·해설 · 지하철·버스에서 한 장씩</span>' +
-        '<span class="dc-go">시작' +
-        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></span>' +
-        '</button>';
+      html += '<button class="studycard flashcard tile" data-act="open-flash">' +
+        '<span class="tile-i" aria-hidden="true">' + TILE_IC.flash + '</span>' +
+        '<b>출퇴근 카드</b><span class="hc-s">' + fmtNum(flashN) + '장 · 타이머 없이</span></button>';
     }
-
-    /* 🔖 내 수첩 · 📊 내 실력 티어 — 홈에서 바로 드가는 두 칸 */
-    var tNow = tierState();
     html += '<div class="hub2">' +
-      '<button class="hubcard" data-act="open-notebook">' +
-      '<span class="hc-i" aria-hidden="true">🔖</span>' +
+      '<button class="hubcard tile" data-act="open-notebook">' +
+      '<span class="tile-i" aria-hidden="true">' + TILE_IC.bookmark + '</span>' +
       '<b>내 수첩</b><span class="hc-s">찜한 문제 ' + notebookList().length + '개</span></button>' +
-      '<button class="hubcard" data-act="open-tier">' +
-      '<span class="hc-i" aria-hidden="true">' + tierOf(tNow.i).emoji + '</span>' +
-      '<b>' + (tNow.placed ? esc(tierOf(tNow.i).name) : '실력 티어') + '</b>' +
-      '<span class="hc-s">' + (tNow.placed
-        ? (tierMaxed() ? '최고 티어' : 'XP ' + tierGauge() + '%' + (canPromo() ? ' · 승급전' : ''))
+      '<button class="hubcard tile" data-act="open-tier">' +
+      '<span class="tile-i" aria-hidden="true">' + TILE_IC.tier + '</span>' +
+      '<b>실력 티어</b><span class="hc-s">' + (tNow.placed
+        ? esc(tCur.name) + (tierMaxed() ? ' · 최고' : ' · XP ' + tierGauge() + '%' + (canPromo() ? ' · 승급전' : ''))
         : '5문제 배치고사') + '</span></button>' +
-      '</div>';
+      '</div>' +
+      '<div class="dash2">' +
+      '<button class="dashcard tile duelhub" data-act="duel-create">' +
+      '<span class="tile-i" aria-hidden="true">' + TILE_IC.duel + '</span>' +
+      '<b>1:1 현장 맞짱</b><span class="hc-s">' +
+      (duelN ? drec.w + '승 ' + drec.l + '패' : '5문제 도전장') + '</span></button>' +
+      '<button class="dashcard tile" data-act="open-sos">' +
+      '<span class="tile-i" aria-hidden="true">' + TILE_IC.sos + '</span>' +
+      '<b>현장 긴급 SOS</b><span class="hc-s">답변 대기 ' + openSosCount() + '건</span></button>' +
+      '</div></div>';
 
-    /* ⚔️ 1:1 맞짱 · 🆘 현장 SOS — 바이럴과 현장 해결의 두 입구 */
-    var drec = duelRec();
-    html += '<div class="dash2">' +
-      '<button class="dashcard duelhub" data-act="duel-create">' +
-      '<span class="hc-i" aria-hidden="true">⚔️</span><b>1:1 현장 맞짱</b>' +
-      '<span class="hc-s">' + ((drec.w + drec.d + drec.l) ? drec.w + '승 ' + drec.d + '무 ' + drec.l + '패' : '5문제 도전장 링크') + '</span></button>' +
-      '<button class="dashcard" data-act="open-sos">' +
-      '<span class="hc-i" aria-hidden="true">🆘</span><b>현장 긴급 SOS</b>' +
-      '<span class="hc-s">답변 대기 ' + openSosCount() + '건</span></button>' +
-      '</div>';
-
-    /* 오늘 성적을 한 줄 챌린지로 복사 — 퀴즈를 한 문제라도 맞힌 날에만 */
-    var st = solveStats();
-    if (st.n > 0) {
-      html += '<button class="today-share" data-act="challenge-copy" data-pid="">' +
-        '<span class="ts-i">📋</span>' +
-        '<span class="ts-t"><b>' + statsLine() + '</b><span>10초 챌린지 결과를 복사해 카톡·오픈채팅에 붙여넣기</span></span>' +
-        '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg>' +
-        '</button>';
+    /* 아무도 못 푼 문제 — 홈의 유일한 '지금 열려 있는 도전' */
+    var top = topUnsolved(null);
+    if (top) {
+      html += '<section class="sec"><div class="sec-head"><h2>아무도 못 푼 문제</h2><span class="more">미해결 ' + unsolvedTotal + '개 중 1문제</span></div>' +
+        topBanner(top) + '</section>';
     }
 
-    /* 열람권 만료 임박 — 가장 전환 의도가 높은 순간이므로 첫 화면 위쪽에 둔다 */
+    /* 열람권 만료 임박 — 전환 의도가 가장 높은 순간이라 홈 위쪽에 둔다 */
     var ep = expiringPass();
     if (ep) {
       html += '<button class="passwarn" data-act="tab" data-tab="ebook">' +
         '<span class="pw-i">⏳</span>' +
         '<span class="pw-t"><b>' + esc(roomOf(ep.roomId).name) + ' 심화 열람이 ' + fmtLeft(ep.left) + ' 뒤 잠깁니다</b>' +
-        '<span>지금 소장하면 계속 볼 수 있어요 · ' +
-        (state.passSpend > 0 ? '차액 ' : '') + fmtNum(upgradePrice()) + '원</span></span>' +
+        '<span>' + (state.passSpend > 0 ? '차액 ' : '') + fmtNum(upgradePrice()) + '원에 계속 보기</span></span>' +
         '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg>' +
         '</button>';
-    }
-
-    var top = topUnsolved(null);
-    if (top) {
-      html += '<section class="sec"><div class="sec-head"><h2>아무도 못 푼 문제</h2><span class="more">가장 오래 남은 1문제</span></div>' +
-        topBanner(top) + '</section>';
     }
 
     /* 오답 복습 — 한 번 틀린 문제를 다시 풀어 보는 자리 (맞히면 목록에서 빠짐) */
@@ -1430,15 +1425,25 @@
         '</button>';
     }
 
+    /* 오늘 성적을 한 줄 챌린지로 복사 — 퀴즈를 한 문제라도 맞힌 날에만 */
+    var st = solveStats();
+    if (st.n > 0) {
+      html += '<button class="today-share" data-act="challenge-copy" data-pid="">' +
+        '<span class="ts-i">📋</span>' +
+        '<span class="ts-t"><b>' + statsLine() + '</b><span>결과 문구를 복사해 카톡에 붙여넣기</span></span>' +
+        '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg>' +
+        '</button>';
+    }
+
     var a = state.attend || { days: 0, passes: 0 };
     var toGo = (7 - (a.days % 7 || 7)) % 7;
     if (a.days % 7 === 0 && a.days > 0) toGo = 7;
-    html += '<button class="streakrow" data-act="tab" data-tab="points">' +
+    var streakHtml = '<button class="streakrow" data-act="tab" data-tab="points">' +
       '<span class="fl">🔥</span>' +
       '<span class="sb"><b>' + a.days + '일 연속 출석</b>' +
       '<span>' + (a.passes > 0
-        ? '무료 열람권 ' + a.passes + '장 보유 · 유료 챕터 24시간 열람'
-        : (toGo === 7 ? '오늘 달성! 내일부터 새로 시작' : toGo + '일 더 출석하면 유료 챕터 24시간 열람권')) +
+        ? '무료 열람권 ' + a.passes + '장 보유 · 유료 챕터 24시간'
+        : (toGo === 7 ? '오늘 달성! 내일부터 새로 시작' : toGo + '일 더 → 챕터 24시간 열람권')) +
         ((a.freezes || 0) > 0 ? ' · 보호권 ' + a.freezes + '장' : '') + '</span></span>' +
       '<span class="sdots">' + [1,2,3,4,5,6,7].map(function (i) {
         return '<i class="' + (i <= ((a.days - 1) % 7) + 1 ? 'on' : '') + '"></i>';
@@ -1458,6 +1463,9 @@
       '</div>' +
       '<div id="roomListArea">' + roomListHtml() + '</div></section>';
 
+    /* 출석 스트릭 — 방 목록 아래, 내 활동을 모아 두는 자리 */
+    html += streakHtml;
+
     /* 이달의 현장 고수 — 수익·지분 대신 명예와 홍보 기록으로 출제 동기를 만든다 */
     var masters = monthMasters(5);
     if (masters.length) {
@@ -1472,7 +1480,7 @@
           (m.promo ? '<span class="mr-p">' + esc(m.promo) + '</span>' : '') +
           '</span></div>';
       });
-      html += '</div><div class="small muted" style="margin-top:8px;line-height:1.5">유익함을 받아 책에 실린 문항과 방어 기록으로 매기는 명예 랭킹입니다.</div></section>';
+      html += '</div></section>';
     }
 
     html += '<section class="sec"><div class="sec-head"><h2>분야별 주간 랭킹</h2><span class="more">정답왕 1위</span></div>' +
@@ -1503,7 +1511,7 @@
 
     /* 검색 유입용 공개 Q&A 아카이브 — 이미 정답이 검증된 문항만 모은 정적 페이지 */
     html += '<div class="seo-foot"><a href="guide/">📚 분야별 공개 Q&amp;A 아카이브</a>' +
-      '<span>검색으로 찾아온 사람도 바로 볼 수 있는 정적 페이지 · 아무도 못 푼 문제는 공개하지 않습니다</span></div>';
+      '<span>누구나 검색으로 볼 수 있는 정답 공개 문항 모음</span></div>';
 
     return html;
   }
@@ -1588,10 +1596,9 @@
     for (var i = 0; i < DAILY_LIMIT; i++) dots += '<i class="' + (i < used ? 'on' : '') + '"></i>';
 
     var html = '';
-    html += '<div class="card" style="padding:14px 15px;margin-top:8px">' +
+    html += '<div class="card" style="padding:12px 14px;margin-top:8px">' +
       '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px">' +
-      '<div><div style="font-size:12.5px;font-weight:700">오늘 출제 ' + used + ' / ' + DAILY_LIMIT + '</div>' +
-      '<div class="small muted" style="margin-top:2px">하루 3문제까지. 검증되면 전자책에 실립니다.</div></div>' +
+      '<div style="font-size:12.5px;font-weight:700">오늘 출제 ' + used + ' / ' + DAILY_LIMIT + '</div>' +
       '<div class="counter-dots">' + dots + '</div></div></div>';
 
     html += '<form id="addForm" novalidate>';
@@ -1630,8 +1637,7 @@
 
     html += '<div class="form-sec"><label class="lb" for="f-promo">한 줄 홍보 <span class="hint">선택 · 가게명·지역·채널</span></label>' +
       '<input type="text" class="field" id="f-promo" maxlength="40" autocomplete="off" ' +
-      'placeholder="예: 수완동 ○○국수 / 인스타 @○○kitchen">' +
-      '<div class="small muted" style="margin-top:6px">랭킹 TOP 3와 미해결 TOP 1에 함께 노출됩니다.</div></div>';
+      'placeholder="예: 수완동 ○○국수 / 인스타 @○○kitchen"></div>';
 
     html += '<div class="form-sec"><label class="lb" for="f-ex">실전 해설 <span class="hint"><span id="exLen">0</span>자 · 최소 10자</span></label>' +
       '<textarea class="field" id="f-ex" placeholder="왜 그런지, 현장에서 어떻게 확인하는지 적어 주세요." maxlength="500"></textarea></div>';
@@ -1641,7 +1647,7 @@
     html += '<div class="form-sec"><label class="lb" for="photoInput">📷 현장 사진 <span class="hint">선택 · 가로 ' + PHOTO_W + 'px로 자동 축소</span></label>' +
       '<input type="file" id="photoInput" class="photo-input" accept="image/jpeg,image/png,image/webp" aria-label="현장 사진 첨부">' +
       '<div id="photoBox" class="photo-box"' + (photoOk(ui.addPhoto) ? '' : ' hidden') + '>' + photoPreviewHtml(ui.addPhoto, 'add') + '</div>' +
-      '<div class="small muted" style="margin-top:6px;line-height:1.5">펜던트 알람·결선·마모된 부품처럼 말로 설명하기 어려운 것을 사진 한 장으로. 아무도 못 푼 문제의 사진은 도전하기 전까지 보이지 않습니다.</div></div>';
+      '<div class="small muted" style="margin-top:6px;line-height:1.5">펜던트 알람·결선·마모는 사진 한 장으로. 미해결 문제 사진은 도전 전까지 가립니다.</div></div>';
 
     html += '<div id="addErr" class="form-err" hidden></div>';
 
@@ -2511,7 +2517,7 @@
 
     html += '<div class="quiz-scroll">';
     if (q.study) {
-      html += '<div class="study-note">🎲 <b>랜덤 공부</b> · 이미 누군가 맞힌 문제만 나옵니다. 처음 푸는 문제만 적립되고, 한 번 본 문제는 해설을 다시 봅니다.</div>';
+      html += '<div class="study-note">🎲 <b>랜덤 공부</b> · 이미 누군가 맞힌 문제만 나옵니다. 처음 푸는 문제만 적립됩니다.</div>';
     }
     if (q.blind) {
       /* 미해결 문제: 본문을 DOM에 넣지 않고 도전 전까지 가려 둔다 */
@@ -2525,8 +2531,7 @@
         '<div class="bg-cd">' + fmtHMS(leftToReveal) + ' 뒤 정답 자동 공개</div>' +
         '</div>';
       html += '<div class="quiz-note" style="margin-top:16px">' +
-        '<div>누구나 검색할 수 있는 문제로 점수를 만들 수 없게, 열람 시점부터 시간을 셉니다.</div>' +
-        '<div>이미 열어본 문제는 남은 시간만 주어집니다.</div>' +
+        '<div>열람 시점부터 10초를 셉니다.</div>' +
         '</div>';
     } else if (!answered) {
       if (q.review) {
@@ -2536,7 +2541,7 @@
         '<svg width="54" height="54" viewBox="0 0 54 54"><circle cx="27" cy="27" r="23" fill="none" stroke="#eef0f4" stroke-width="4"/>' +
         '<circle id="timerRing" cx="27" cy="27" r="23" fill="none" stroke="#2b59ff" stroke-width="4" stroke-linecap="round" stroke-dasharray="144.5" stroke-dashoffset="0"/></svg>' +
         '<div class="num" id="timerNum">10</div></div>' +
-        '<div class="timer-label">' + (q.review ? '10초 안에 다시 고르면 복습 완료.<br>해설은 이미 본 그대로예요.' : (q.study ? '처음 푸는 문제는 10초 안에 고르면 적립됩니다.<br>시간이 지나도 해설은 볼 수 있어요.' : '10초 안에 답을 골라야 적립됩니다.<br>검색할 시간은 없어요.')) + '</div></div>';
+        '<div class="timer-label">' + (q.review ? '10초 안에 다시 고르면 복습 완료' : (q.study ? '처음 푸는 문제만 10초 안에 적립' : '10초 안에 고르면 적립')) + '</div></div>';
 
       html += '<h1 class="q-big">' + esc(p.question) + '</h1>';
       html += '<div class="qmeta"><span>출제 ' + (p.mine ? '내가 낸 문제' : esc(p.author) + authorBadges(p.author, p.promo, p.author)) + '</span><span>유익함 ' + p.useful + '</span><span>푼 사람 ' + p.solves + '</span></div>';
@@ -2555,10 +2560,10 @@
         ? '<div class="quiz-note"><div>복습 · 정답을 맞히면 <b>+' + REVIEW_POINT + 'P</b>, 틀리면 해설만 열립니다</div>' +
           '<div>이미 ' + p.solves + '명이 맞힌 문제입니다 · 유익함 ' + p.useful + '개</div></div>'
         : '<div class="quiz-note">' +
-          '<div>정답 <b>+' + rate + 'P</b> · 오답과 시간 초과는 해설만 열립니다</div>' +
+          '<div>정답 <b>+' + rate + 'P</b> · 오답·시간 초과는 해설만</div>' +
           (p.solves === 0
-            ? '<div>아직 아무도 못 푼 문제 · <b>' + fmtHMS(p.createdAt + REVEAL_MS - Date.now()) + '</b> 뒤 정답 자동 공개</div>'
-            : '<div>지금까지 ' + p.solves + '명이 도전했고, 유익함 ' + p.useful + '개를 받았습니다</div>') +
+            ? '<div><b>' + fmtHMS(p.createdAt + REVEAL_MS - Date.now()) + '</b> 뒤 정답 자동 공개</div>'
+            : '') +
           '</div>';
     } else {
       var verdict = correct ? '정답입니다' : (q.timedOut ? '시간 초과' : '오답입니다');
@@ -2600,7 +2605,7 @@
         '<button class="' + (usefulOn ? 'on' : '') + '" data-act="useful" data-pid="' + esc(p.id) + '">유익함 ' + p.useful + '</button>' +
         '<button class="' + (reportOn ? 'on' : '') + '" data-act="report" data-pid="' + esc(p.id) + '">신고 ' + p.reports + '/3</button>' +
         '</div>';
-      html += '<p class="small muted" style="margin-top:10px;line-height:1.55">유익함 2개를 받은 문제만 전자책에 실립니다. 신고 3회가 쌓이면 자동 비공개(검토 대기)로 전환되고, 포인트 회수는 운영자 승인 후에 진행됩니다.</p>';
+      html += '<p class="small muted" style="margin-top:10px;line-height:1.5">유익함 2개면 전자책 수록 · 신고 3회면 자동 비공개</p>';
 
       /* 10초 챌린지 결과 — 카톡·오픈채팅에 그대로 붙여넣는 문구를 복사한다 */
       var myMs = correct ? solveMs(p.id) : null;
@@ -4156,6 +4161,7 @@
         $('#screen').scrollTop = 0;
         render();
         break;
+      case 'open-me':
       case 'open-tier':
         ui.tab = 'tier';
         ui.roomId = null;

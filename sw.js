@@ -10,7 +10,7 @@
  */
 'use strict';
 
-var VERSION = 'fqb-v3.12-2026-12-03';
+var VERSION = 'fqb-v3.13-2026-12-03';
 var CACHE = VERSION;
 var ASSETS = [
   './',
@@ -55,6 +55,7 @@ var ASSETS = [
   './assets/icon-192.png',
   './assets/icon-512.png',
   './assets/icon-512-maskable.png',
+  './assets/home-hero.jpg',
   './assets/robot-anchor-types.png',
   './assets/robot-cnt-corner.png',
   './assets/robot-tcp-4point.png',
