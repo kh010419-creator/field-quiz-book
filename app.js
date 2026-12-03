@@ -29,6 +29,38 @@
   /* 데모 시뮬레이션 버튼은 ?demo=1 에서만 노출 — 실사용 화면에서 포인트 파밍에 쓰이지 않게 */
   var DEMO = (function () { try { return /[?&]demo=1(&|$)/.test(location.search); } catch (e) { return false; } })();
 
+  /* ---------- 현장 실력 티어 (재미용) ----------
+     포인트·적립과 완전히 분리된 '경험치'다. 정답을 맞히면 10 XP가 쌓이고,
+     게이지가 100%가 되면 3판 2선승 승급전이 열린다. 실패해도 70%로 복구되어
+     다시 맞히면 재도전할 수 있다 — 돈이 걸리지 않으므로 파밍·중복 적립 걱정이 없다. */
+  var TIERS = [
+    { id: 'rookie', name: '견습생', emoji: '🔧', desc: '현장 용어와 순서를 익히는 중' },
+    { id: 'worker', name: '실무자', emoji: '🛠', desc: '기본 점검은 손에 익었다' },
+    { id: 'trouble', name: '트러블슈터', emoji: '🧰', desc: '문제가 보이면 원인부터 좁힌다' },
+    { id: 'ace', name: '라인 에이스', emoji: '⚙️', desc: '라인을 세우고 다시 돌린다' },
+    { id: 'master', name: '마스터 엔지니어', emoji: '🏆', desc: '현장이 묻고 답을 듣는 사람' }
+  ];
+  var TIER_XP_STEP = 10;      /* 정답 1문제마다 쌓이는 티어 경험치 */
+  var TIER_XP_MAX = 100;      /* 게이지 100%에서 승급전 도전 */
+  var TIER_FAIL_XP = 70;      /* 승급전 실패 시 복구되는 경험치 */
+  var PLACE_N = 5;            /* 배치고사 문항 수 (10초씩) */
+  var BO3_N = 3;              /* 승급전 3판 */
+  var BO3_NEED = 2;           /* 3판 중 2판 이상 맞히면 승급 */
+  /* 공개물에 쓰는 닉네임 — 실명은 화면·문구 어디에도 넣지 않는다 */
+  var MY_NICK = '크로옹';
+  /* 데모 시드의 '최초 해결자' — 데모 랭킹에 이미 있는 닉네임만 돌려 쓴다(새 사람을 지어내지 않는다) */
+  var DEMO_FIRST = {
+    robot: ['로봇 12년차', '로봇 7년차', '로봇 9년차', '로봇 5년차'],
+    kitchen: ['중식 12년차', '한식 10년차', '양식 8년차', '외식 15년차'],
+    electric: ['전기 15년차', '설비 10년차', '전기 9년차'],
+    fun: ['넌센스 담당', '퀴즈 수집가', '상식방 운영자']
+  };
+  function demoFirstSolver(roomId, i) {
+    var list = DEMO_FIRST[roomId];
+    if (!list || !list.length) return '';
+    return list[Math.abs(i) % list.length];
+  }
+
   /* 현장 가이드 연계 — 로봇·제조현장 방에서만, 정답·해설을 본 뒤에만 노출한다.
      풀이 중(10초 타이머)에는 어떤 광고·외부 링크도 띄우지 않는 원칙을 지킨다. */
   var GUIDE_URL = 'https://kh010419-creator.github.io/robot-commissioning-ebook/';
@@ -191,7 +223,9 @@
       explain: s.ex, author: s.author, mine: false, createdAt: now - s.ago * HOUR,
       solves: s.solves, useful: s.useful, defenses: s.defenses || 0, promo: s.promo || '',
       reports: s.reports || 0, status: 'open', mine: !!s.mine, deep: !!s.deep,
-      img: imgOk(s.img) ? s.img : '', imgCaption: txt(s.imgCaption, 100)
+      img: imgOk(s.img) ? s.img : '', imgCaption: txt(s.imgCaption, 100),
+      /* 이 문제를 가장 먼저 맞힌 사람 — 아무도 못 잡은 상태에서 처음 맞히면 기록된다 */
+      firstSolver: ''
     };
   }
 
@@ -199,6 +233,11 @@
     var now = Date.now();
     seq = 0;
     var problems = SEEDS.map(function (s, i) { return problemFromSeed(s, i, now); });
+    /* 이미 맞힌 데모 문제에는 그 방 랭킹의 닉네임을 '최초 해결자'로 붙여 둔다.
+       아무도 못 푼 문제(solves 0)에는 절대 붙이지 않는다. */
+    problems.forEach(function (p, i) {
+      if (!p.mine && (p.solves || 0) > 0) p.firstSolver = demoFirstSolver(p.roomId, i);
+    });
 
     var ledger = [];
     function past(days, label, amount, kind, status, extra) {
@@ -275,6 +314,9 @@
       dailyDay: '', dailyIds: [],
       roomStats: {}, combo: 0, bestCombo: 0, bestMs: null, answerLog: [],
       reveals: {},
+      /* 🔖 내 수첩(북마크) · 📊 실력 티어 (포인트와 무관한 재미 요소) */
+      bookmarks: dict(),
+      tier: { i: 0, xp: 0, placed: false, tries: 0 },
       notices: mySeed ? [{
         id: 'n-seed', ts: now - 55 * 60000, amount: 2, pid: mySeed.id, read: false,
         text: mySeed.question.slice(0, 22) + '…'
@@ -331,6 +373,8 @@
           imgCaption: txt(p.imgCaption, 100),
           deep: !!p.deep,
           status: (p.status === 'revealed' || p.status === 'review' || p.status === 'seized') ? p.status : 'open',
+          /* 최초 해결자 닉네임 — 공개 화면에 실명이 들어가지 않게 24자만 남긴다 */
+          firstSolver: txt(p.firstSolver, 24),
           revealedAt: p.revealedAt ? num(p.revealedAt, 0, 0, now + 864e5) : undefined,
           reviewedAt: p.reviewedAt ? num(p.reviewedAt, 0, 0, now + 864e5) : undefined
         };
@@ -358,6 +402,16 @@
       if (imgOk(p.img) || !has(seedImg, p.id)) return;
       p.img = seedImg[p.id].img;
       if (!p.imgCaption) p.imgCaption = seedImg[p.id].cap;
+    });
+
+    /* '최초 해결자'가 없던 시절 저장값에도 이미 맞힌 시드 문제는 데모 랭킹의 닉네임을 채운다.
+       아직 아무도 못 푼 문제(solves 0)에는 붙이지 않는다. */
+    s.problems.forEach(function (p) {
+      if (p.firstSolver || !p.id || p.id.indexOf('seed-') !== 0) return;
+      if (!(p.solves > 0)) return;
+      var idx = parseInt(p.id.slice(5), 10);
+      if (!isFinite(idx) || idx < 0 || idx >= SEEDS.length) return;
+      p.firstSolver = demoFirstSolver(SEEDS[idx].room, idx);
     });
 
     function boolMap(o) {
@@ -439,6 +493,23 @@
     s.passes24 = numMap(s.passes24, 0, now + 7 * 864e5);
     s.shortPass = numMap(s.shortPass, 0, now + 7 * 864e5);
     s.reveals = numMap(s.reveals, 0, now + 864e5);
+
+    /* 🔖 내 수첩 — 지금 존재하는 문제만 남긴다(지워진 문제의 id가 수첩에 남지 않게) */
+    s.bookmarks = boolMap(s.bookmarks);
+    var liveIds = dict();
+    s.problems.forEach(function (p) { liveIds[p.id] = 1; });
+    Object.keys(s.bookmarks).forEach(function (k) { if (!has(liveIds, k)) delete s.bookmarks[k]; });
+
+    /* 📊 실력 티어 — 저장값을 고쳐도 범위를 벗어나지 않게 다시 검산한다 */
+    var tierIn = (s.tier && typeof s.tier === 'object') ? s.tier : {};
+    var tierPlaced = tierIn.placed === true;
+    s.tier = {
+      /* 배치를 마치지 않았으면 티어는 견습생에서 시작한다(저장값 조작으로 상위 티어를 주장하지 못하게) */
+      i: tierPlaced ? Math.floor(num(tierIn.i, 0, 0, TIERS.length - 1)) : 0,
+      xp: Math.floor(num(tierIn.xp, 0, 0, TIER_XP_MAX)),
+      placed: tierPlaced,
+      tries: Math.floor(num(tierIn.tries, 0, 0, 9999))
+    };
 
     s.attend = s.attend && typeof s.attend === 'object' ? s.attend : {};
     s.attend.last = /^\d{4}-\d{2}-\d{2}$/.test(String(s.attend.last || '')) ? s.attend.last : '';
@@ -554,6 +625,93 @@
   /* 무료 방(상식·넌센스)은 전자책 편찬 대상이 아니다 */
   function isBookProblem(p) {
     return isVerified(p) && !roomOf(p.roomId).free;
+  }
+
+  /* ---------- 🔖 내 수첩 (문제 북마크) ----------
+     내가 찜한 문제만 모아 보는 개인 수첩. 저장은 이 기기의 localStorage(state)에만 한다.
+     미해결 문제는 목록과 같은 규칙으로 본문을 가리고(도전 전 비노출), 누르면 10초 게이트를 거친다. */
+  function isBookmark(p) {
+    return !!p && !!state.bookmarks && has(state.bookmarks, p.id) && !!state.bookmarks[p.id];
+  }
+  /* 수첩에 보여도 되는가 — 신고로 가려진 문제는 빼고, 미해결은 '가린 채로' 보여 준다 */
+  function notebookList() {
+    return state.problems.filter(function (p) {
+      return isBookmark(p) && !isHidden(p);
+    });
+  }
+  function starBtn(p, cls) {
+    var on = isBookmark(p);
+    return '<button class="star-btn' + (on ? ' on' : '') + (cls ? ' ' + cls : '') + '" data-act="bookmark" data-pid="' + esc(p.id) +
+      '" aria-pressed="' + (on ? 'true' : 'false') + '" aria-label="' + (on ? '내 수첩에서 빼기' : '내 수첩에 담기') + '">' +
+      '<span class="star-i" aria-hidden="true">' + (on ? '★' : '☆') + '</span>' +
+      '<span class="star-t">' + (on ? '수첩에 담김' : '내 수첩') + '</span></button>';
+  }
+  function toggleBookmark(pid) {
+    var p = findProblem(pid);
+    if (!p) return;
+    if (isHidden(p)) { toast('지금은 공개되지 않은 문제예요.'); return; }
+    state.bookmarks = state.bookmarks || dict();
+    var adding = !isBookmark(p);
+    if (adding) state.bookmarks[p.id] = true;
+    else delete state.bookmarks[p.id];
+    save();
+    /* 읽기 화면은 다시 그리면 읽던 자리를 잃으므로 별 버튼만 바꾸고,
+       그 밖의 화면(문제·카드·수첩·홈)은 수첩 개수까지 함께 새로 그린다. */
+    if (ui.reader && !ui.quiz && !ui.flash && !ui.tierQuiz) paintStarButtons(p);
+    else render();
+    toast(adding ? '내 수첩에 담았어요. 홈의 🔖 내 수첩에서 모아 볼 수 있어요.' : '내 수첩에서 뺐어요.');
+  }
+  function paintStarButtons(p) {
+    var on = isBookmark(p);
+    var nodes = document.querySelectorAll('[data-act="bookmark"][data-pid="' + p.id + '"]');
+    for (var i = 0; i < nodes.length; i++) {
+      var b = nodes[i];
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.setAttribute('aria-label', on ? '내 수첩에서 빼기' : '내 수첩에 담기');
+      var si = b.querySelector('.star-i'), st = b.querySelector('.star-t');
+      if (si) si.textContent = on ? '★' : '☆';
+      if (st) st.textContent = on ? '수첩에 담김' : '내 수첩';
+    }
+  }
+
+  /* ---------- 🏆 최초 해결자 ----------
+     아무도 못 맞힌 문제(solves 0)를 처음 맞히면 닉네임을 남기고, 해설 상단에 배지로 보여 준다.
+     DB 문제는 서버에 그 열이 없어도 로컬 기록만으로 안전하게 동작한다. */
+  function firstSolverBadge(p, compact) {
+    if (!p || !p.firstSolver) return '';
+    if (compact) {
+      return '<span class="fs-chip" title="아무도 못 맞힌 문제를 처음 맞힌 사람">🏆 최초 해결자 ' + esc(p.firstSolver) + '</span>';
+    }
+    return '<div class="first-solver" role="note"><span class="fs-i" aria-hidden="true">🏆</span>' +
+      '<span class="fs-t">최초 해결자<b>' + esc(p.firstSolver) + '</b></span></div>';
+  }
+
+  /* ---------- 📊 실력 티어 ---------- */
+  function tierState() {
+    if (!state.tier || typeof state.tier !== 'object') state.tier = { i: 0, xp: 0, placed: false, tries: 0 };
+    return state.tier;
+  }
+  function tierOf(i) {
+    var k = Math.max(0, Math.min(TIERS.length - 1, Math.floor(i) || 0));
+    return TIERS[k];
+  }
+  function tierMaxed() { return tierState().i >= TIERS.length - 1; }
+  function tierGauge() {
+    var t = tierState();
+    return Math.max(0, Math.min(TIER_XP_MAX, Math.round(t.xp)));
+  }
+  function canPromo() {
+    var t = tierState();
+    return !!t.placed && !tierMaxed() && t.xp >= TIER_XP_MAX;
+  }
+  /* 퀴즈에서 정답을 맞힐 때마다 — 포인트와 무관한 재미 경험치라 중복·파밍이 문제되지 않는다 */
+  function tierGain() {
+    var t = tierState();
+    if (!t.placed || tierMaxed()) return 0;
+    var before = t.xp;
+    t.xp = Math.min(TIER_XP_MAX, t.xp + TIER_XP_STEP);
+    return t.xp - before;
   }
 
   /* 검증 출제자 — 유익함 검증을 통과해 책에 실린 문제가 3개 이상인 사람.
@@ -772,6 +930,15 @@
     } else if (ui.tab === 'ebook') {
       title = '실시간 전자책';
       sub = '검증된 문제만 편찬됩니다';
+    } else if (ui.tab === 'notebook') {
+      showBack = true;
+      title = '🔖 내 수첩';
+      sub = '찜한 문제 ' + notebookList().length + '개';
+    } else if (ui.tab === 'tier') {
+      showBack = true;
+      var tt = tierState();
+      title = '📊 내 실력 티어';
+      sub = !tt.placed ? '배치고사 전' : (tierMaxed() ? '최고 티어 · ' + tierOf(tt.i).name : tierOf(tt.i).name + ' · XP ' + tierGauge() + '%');
     } else {
       title = '내 포인트';
       sub = '적립 내역과 출금';
@@ -808,7 +975,7 @@
     ];
     var pending = state.problems.filter(function (p) { return p.mine && p.useful < 2 && !isHidden(p); }).length;
     $('#tabbar').innerHTML = tabs.map(function (t) {
-      var on = (ui.tab === t.id) || (t.id === 'rooms' && ui.tab === 'rooms');
+      var on = (ui.tab === t.id) || (t.id === 'rooms' && (ui.tab === 'rooms' || ui.tab === 'notebook' || ui.tab === 'tier'));
       var dot = (t.id === 'add' && pending > 0) ? '<i class="dot"></i>' : '';
       return '<button class="tab' + (on ? ' on' : '') + '" data-act="tab" data-tab="' + t.id + '" aria-current="' + (on ? 'page' : 'false') + '">' +
         '<span class="tabwrap">' + ICONS[t.id] + dot + '</span>' + t.label + '</button>';
@@ -1022,6 +1189,31 @@
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></span>' +
         '</button>';
     }
+
+    /* ⚡ 출퇴근 카드 — 타이머 없이 질문 → 정답·해설만 한 장씩 넘기는 플래시카드 */
+    var flashN = flashPool('all').length;
+    if (flashN) {
+      html += '<button class="studycard flashcard" data-act="open-flash">' +
+        '<span class="dc-head"><span class="dc-k">⚡ 출퇴근 카드</span><span class="dc-n">' + flashN + '장</span></span>' +
+        '<span class="dc-sub">타이머 없이 탭하면 정답·해설 · 지하철·버스에서 한 장씩</span>' +
+        '<span class="dc-go">시작' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></span>' +
+        '</button>';
+    }
+
+    /* 🔖 내 수첩 · 📊 내 실력 티어 — 홈에서 바로 드가는 두 칸 */
+    var tNow = tierState();
+    html += '<div class="hub2">' +
+      '<button class="hubcard" data-act="open-notebook">' +
+      '<span class="hc-i" aria-hidden="true">🔖</span>' +
+      '<b>내 수첩</b><span class="hc-s">찜한 문제 ' + notebookList().length + '개</span></button>' +
+      '<button class="hubcard" data-act="open-tier">' +
+      '<span class="hc-i" aria-hidden="true">' + tierOf(tNow.i).emoji + '</span>' +
+      '<b>' + (tNow.placed ? esc(tierOf(tNow.i).name) : '실력 티어') + '</b>' +
+      '<span class="hc-s">' + (tNow.placed
+        ? (tierMaxed() ? '최고 티어' : 'XP ' + tierGauge() + '%' + (canPromo() ? ' · 승급전' : ''))
+        : '5문제 배치고사') + '</span></button>' +
+      '</div>';
 
     /* 오늘 성적을 한 줄 챌린지로 복사 — 퀴즈를 한 문제라도 맞힌 날에만 */
     var st = solveStats();
@@ -1622,6 +1814,8 @@
     if (ui.tab === 'rooms') screen.innerHTML = ui.roomId ? viewRoom() : viewRooms();
     else if (ui.tab === 'add') screen.innerHTML = viewAdd();
     else if (ui.tab === 'ebook') screen.innerHTML = viewEbook();
+    else if (ui.tab === 'notebook') screen.innerHTML = viewNotebook();
+    else if (ui.tab === 'tier') screen.innerHTML = viewTier();
     else screen.innerHTML = viewPoints();
     screen.scrollTop = y;
     renderAppbar();
@@ -1788,6 +1982,9 @@
 
   function recordAnswer(p, idx, timedOut, ms, review, rapid) {
     var correct = !timedOut && idx === p.answer;
+    /* 티어 경험치 — 정답을 맞힐 때마다 쌓인다. 포인트·문제 풀이 수와 무관한 재미 요소다.
+       (내가 낸 문제는 제외 — 자기 문제로 게이지를 채우는 것은 실력이 아니다) */
+    if (correct && !p.mine) tierGain();
     /* 사람이 30자 넘는 현장 문제를 읽고 0.4초 안에 고를 수는 없다. 직전 제출과 0.7초 안에
        이어진 제출도 사람의 풀이로 보지 않는다. 적립만 막고 풀이 기록은 남긴다(서버도 같은 기준). */
     var tooFast = correct && ((ms != null && ms < SUBMIT_MIN_MS) || !!rapid);
@@ -1848,6 +2045,8 @@
     if (correct) {
       delete state.wrong[p.id];
       if (!first || hasSolveRecord(p.id)) { gain = 0; return { correct: true, gain: 0, repeat: true, fast: tooFast }; }
+      /* 아무도 못 맞힌 문제를 내가 처음 맞혔다면 '최초 해결자'로 남긴다 */
+      if ((p.solves || 0) === 0 && !p.firstSolver) p.firstSolver = MY_NICK;
       p.solves = (p.solves || 0) + 1;
       if (tooFast) {
         addLedger('정답 · 너무 빠른 제출(적립 제외) · ' + roomOf(p.roomId).name, 0, 'solve', {
@@ -2072,6 +2271,7 @@
     /* 직전 제출과 0.7초 안에 이어진 제출은 사람이 읽고 고른 것으로 보지 않는다(적립만 제외).
        화면을 막지 않아 정상 사용자는 그대로 풀 수 있고, 매크로로 문제를 쓸어담는 적립만 끊긴다. */
     var rapid = !!lastSubmitMono && (mono() - lastSubmitMono) < SUBMIT_GAP_MS;
+    var promoBefore = canPromo();
     var res = recordAnswer(p, idx, timedOut, elapsed, !!ui.quiz.review, rapid);
     if (!ui.quiz.review) cloudAttempt(p, res.correct, timedOut, elapsed, idx);
     if (!ui.quiz.review && res.correct && res.fast) {
@@ -2100,6 +2300,7 @@
     else if (timedOut) toast('시간 초과! 해설을 확인해 보세요.');
     else toast('아쉬워요. 해설을 확인해 보세요.');
     if (dailyGot) toast('오늘의 ' + DAILY_SET + '문제 완료 · +' + dailyGot + 'P 적립!');
+    if (!promoBefore && canPromo()) toast('📊 티어 게이지가 가득 찼어요. 승급전에 도전할 수 있습니다!');
   }
 
   function viewQuiz() {
@@ -2196,11 +2397,13 @@
       });
       html += '</div>';
 
-      html += '<div class="explain"><div class="lab">정답</div>' +
+      html += '<div class="explain">' + firstSolverBadge(p) + '<div class="lab">정답</div>' +
         '<div class="ans">' + (p.answer + 1) + '. ' + esc(p.options[p.answer]) + '</div>' +
         '<p>' + esc(p.explain) + '</p>' + figHtml(p) +
         '<div class="field-note"><span>현장·브랜드마다 기준이 다를 수 있어요.</span>' +
         '<button class="fn-btn" data-act="supplement" data-pid="' + esc(p.id) + '">보충 의견·예외 제보</button></div></div>';
+      /* 해설을 본 뒤 내 수첩에 담기/빼기 */
+      html += '<div class="q-actions">' + starBtn(p) + '</div>';
 
       var usefulOn = !!state.usefulByMe[p.id];
       var reportOn = !!state.reportsByMe[p.id];
@@ -2291,8 +2494,8 @@
       '<div class="a">' + esc(p.options[p.answer]) + '</div>' +
       '<p class="ex">' + esc(p.explain) + '</p>' + figHtml(p) +
       '<div class="field-note quiet">현장·브랜드마다 기준이 다를 수 있어요.</div>' +
-      '<div class="by">' + (p.mine ? '내가 낸 문제' : esc(p.author)) + authorBadges(p.author, p.promo, p.mine ? 'me' : p.author) + (p.promo ? ' · ' + esc(p.promo) : '') +
-      ' · 유익함 ' + p.useful + '</div></div>';
+      '<div class="by"><span class="qa-auth">' + (p.mine ? '내가 낸 문제' : esc(p.author)) + authorBadges(p.author, p.promo, p.mine ? 'me' : p.author) + (p.promo ? ' · ' + esc(p.promo) : '') + '</span>' +
+      ' · 유익함 ' + p.useful + firstSolverBadge(p, true) + starBtn(p, 'mini') + '</div></div>';
   }
 
   /* ---------- 화면: 전자책 읽기 ----------
@@ -2495,15 +2698,18 @@
     var html = '';
     if (ui.quiz) html += viewQuiz();
     else if (ui.reader) html += viewReader();
+    if (ui.flash) html += viewFlash();
+    if (ui.tierQuiz) html += viewTierQuiz();
     if (ui.sheet === 'withdraw') html += withdrawSheet();
     else if (ui.sheet === 'report') html += reportSheet();
     else if (ui.sheet === 'paydone') html += payDoneSheet();
     if (ui.zoom) html += zoomView();
     if (ui.tut !== null) html += viewTutorial();
+    if (ui.tierResult) html += viewTierResult();
     root.innerHTML = html;
 
     var appbar = $('#appbar');
-    if (ui.quiz || ui.reader) appbar.style.visibility = 'hidden';
+    if (ui.quiz || ui.reader || ui.flash || ui.tierQuiz) appbar.style.visibility = 'hidden';
     else appbar.style.visibility = '';
     if (ui.reader) bindReader();
   }
@@ -2726,22 +2932,393 @@
       toast(ok ? '공유 링크를 복사했어요.' : '공유 링크: ' + url);
     });
   }
-  /* ?p=<문제ID> 로 들어오면 그 문제를 바로 연다 (가려진 문제면 게이트부터) */
+  /* ---------- 공유·초대 파라미터 (제로 마찰 진입) ----------
+     ?p=·?q=는 문제, ?tier=는 티어 화면, ?src=는 유입원. 이 중 하나라도 있으면
+     첫 방문이어도 4장짜리 이용 안내를 건너뛰고 해당 화면부터 보여 준다. */
+  function shareParams() {
+    var out = { pid: '', tier: false, src: '', any: false };
+    try {
+      var sp = new URLSearchParams(location.search);
+      out.pid = sp.get('p') || sp.get('q') || '';
+      out.src = sp.get('src') || '';
+      out.tier = sp.has('tier') && !/^(0|false|no)$/i.test(sp.get('tier') || '');
+    } catch (e) { /* 구형 브라우저 — 공유 진입 없이 평소대로 */ }
+    out.pid = String(out.pid).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
+    out.src = String(out.src).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 32);
+    out.any = !!out.pid || !!out.src || out.tier;
+    return out;
+  }
+  /* ?p=<문제ID>·?q=<문제ID> 로 들어오면 그 문제를 바로, ?tier 로는 티어 화면을 연다 */
   function handleDeepLink() {
-    var pid = '';
-    try { pid = new URLSearchParams(location.search).get('p') || ''; } catch (e) { pid = ''; }
-    /* 앱이 만드는 id 문자만 받는다 (길이·문자 집합 제한) */
-    pid = String(pid).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
-    if (!pid) return false;
-    var p = findProblem(pid);
-    if (!p) { toast('공유된 문제를 찾을 수 없어요. 데모 데이터가 초기화됐을 수 있어요.'); return false; }
+    var sp = shareParams();
+    /* 공유·초대 링크로 온 첫 방문자는 안내 대신 내용부터 (안내는 다음 방문에) */
+    if (sp.any) ui.tut = null;
+    if (sp.tier) {
+      ui.tab = 'tier';
+      ui.roomId = null;
+      $('#screen').scrollTop = 0;
+      render();
+      if (!tierState().placed) toast('10초씩 ' + PLACE_N + '문제면 내 현장 실력 티어를 알 수 있어요.');
+      return true;
+    }
+    if (!sp.pid) return false;
+    var p = findProblem(sp.pid);
+    if (!p) { toast('공유된 문제를 찾을 수 없어요. 데모 데이터가 초기화됐을 수 있어요.'); render(); return false; }
     ui.tab = 'rooms';
     ui.roomId = p.roomId;
     if (isHidden(p)) { toast('이 문제는 지금 공개되지 않아요.'); render(); return true; }
-    /* 공유 링크로 들어왔으면 문제를 먼저 보여 준다 (안내는 다음 방문에) */
-    ui.tut = null;
     openQuiz(p.id);
     return true;
+  }
+
+  /* ================= 🔖 내 수첩 · ⚡ 출퇴근 카드 · 📊 실력 티어 (17일 차) ================= */
+
+  /* ---------- ⚡ 출퇴근 카드 ----------
+     이미 누군가 정답을 맞힌 공개 문제만, 타이머 없이 한 장씩 넘긴다.
+     카드를 누르면 정답·해설·도해가 펼쳐지고 다음 카드로 바로 넘어간다.
+     미해결 문제(solves 0)는 이 풀에 절대 들어오지 않는다. */
+  function flashPool(cat) {
+    return state.problems.filter(function (p) {
+      if (isHidden(p) || p.mine || (p.solves || 0) <= 0) return false;
+      if (!cat || cat === 'all') return true;
+      return roomOf(p.roomId).category === cat;
+    });
+  }
+  function openFlash(cat) {
+    var pool = flashPool(cat);
+    if (!pool.length) { toast('아직 누군가 맞힌 문제가 없어요. 공개 문제가 생기면 카드로 나옵니다.'); return; }
+    clearInterval(quizTimer);
+    clearInterval(tierTimer);
+    ui.quiz = null;
+    ui.tierQuiz = null;
+    ui.flash = { ids: shuffleIds(pool.map(function (p) { return p.id; })), i: 0, room: cat || 'all', open: false };
+    renderOverlay();
+  }
+  function closeFlash() { ui.flash = null; renderOverlay(); }
+  function flashFlip() {
+    if (!ui.flash) return;
+    ui.flash.open = !ui.flash.open;
+    renderOverlay();
+  }
+  function flashStep(d) {
+    var f = ui.flash;
+    if (!f) return;
+    var n = f.ids.length;
+    if (!n) { closeFlash(); return; }
+    f.i = ((f.i + d) % n + n) % n;
+    f.open = false;
+    renderOverlay();
+  }
+  function viewFlash() {
+    var f = ui.flash;
+    var ids = f.ids.filter(function (id) {
+      var x = findProblem(id);
+      return !!x && !isHidden(x) && (x.solves || 0) > 0;
+    });
+    if (!ids.length) return '';
+    if (f.i >= ids.length) f.i = 0;
+    var p = findProblem(ids[f.i]);
+    if (!p) return '';
+    var r = roomOf(p.roomId);
+    var html = '<div class="quiz flash" role="dialog" aria-modal="true" aria-label="출퇴근 카드">' +
+      '<div class="quiz-top"><span class="roomtag">⚡ 출퇴근 카드 · ' + ids.length + '장</span>' +
+      '<span class="spacer"></span><span class="fx-n">' + (f.i + 1) + ' / ' + ids.length + '</span>' +
+      '<button class="icon-btn" data-act="flash-close" aria-label="닫기">' +
+      '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
+      '<div class="catbar flash-cats" role="tablist" aria-label="분야 선택">' +
+      CATS.map(function (c) {
+        var on = (f.room || 'all') === c.id;
+        return '<button class="catchip' + (on ? ' on' : '') + '" role="tab" aria-selected="' + (on ? 'true' : 'false') +
+          '" data-act="flash-cat" data-cat="' + esc(c.id) + '">' + esc(c.label) + '</button>';
+      }).join('') + '</div>' +
+      '<div class="flash-scroll">' +
+      '<button class="flash-card' + (f.open ? ' open' : '') + '" data-act="flash-flip">' +
+      '<span class="fc-room">' + esc(r.emoji) + ' ' + esc(r.name) + '</span>' +
+      '<span class="fc-q">' + esc(p.question) + '</span>' +
+      '<span class="fc-hint">' + (f.open ? '질문만 다시 보기' : '탭하면 정답·해설') + '</span></button>';
+    if (f.open) {
+      html += '<div class="flash-ans">' + firstSolverBadge(p) +
+        '<div class="fa-lab">정답</div>' +
+        '<div class="fa-a">' + (p.answer + 1) + '. ' + esc(p.options[p.answer]) + '</div>' +
+        '<p>' + esc(p.explain) + '</p>' + figHtml(p) +
+        '<div class="field-note quiet">현장·브랜드마다 기준이 다를 수 있어요.</div>' +
+        '<div class="q-actions">' + starBtn(p) + '</div></div>';
+    }
+    html += '</div><div class="quiz-foot">' +
+      '<button class="btn sec" data-act="flash-prev">← 이전</button>' +
+      (f.open
+        ? '<button class="btn" data-act="flash-next">다음 카드 →</button>'
+        : '<button class="btn" data-act="flash-open">정답·해설 보기</button>') +
+      '</div></div>';
+    return html;
+  }
+
+  /* ---------- 🔖 내 수첩 화면 ---------- */
+  function viewNotebook() {
+    var list = notebookList();
+    var html = '<section class="nb-hero">' +
+      '<div class="nb-k">🔖 나만의 현장 수첩</div>' +
+      '<h1>내가 찜한 문제 ' + list.length + '개</h1>' +
+      '<p>문제를 풀고 해설 화면의 ⭐를 누르면 여기에 모입니다. 누르면 바로 다시 풀거나 해설을 볼 수 있어요.</p>' +
+      '<div class="nb-note">아직 아무도 못 푼 문제는 수첩에서도 본문을 가려 둡니다. 누르면 10초 도전이 시작됩니다.</div>' +
+      '</section>';
+    if (!list.length) {
+      return html + '<div class="empty nb-empty">아직 담은 문제가 없어요.<br>' +
+        '<span class="small muted">문제를 풀고 해설 화면의 ⭐ 내 수첩을 눌러 보세요.</span>' +
+        '<div style="margin-top:12px"><button class="sim-btn" data-act="tab" data-tab="rooms">문제 풀러 가기</button></div></div>';
+    }
+    html += '<div class="nb-list">';
+    list.forEach(function (p) {
+      var r = roomOf(p.roomId);
+      var blind = mustBlind(p);
+      var mineSolved = !!state.solved[p.id];
+      var label = p.mine ? '내가 낸 문제' : (mineSolved ? '내가 푼 문제' : (blind ? '미해결' : '풀 수 있어요'));
+      html += '<div class="nb-row">' +
+        '<button class="nb-main" data-act="quiz" data-pid="' + esc(p.id) + '">' +
+        '<span class="nb-top"><span class="tag">' + esc(r.emoji) + ' ' + esc(r.name) + '</span>' +
+        '<span class="tag' + (blind ? ' warn' : (mineSolved || p.mine ? '' : ' brand')) + '">' + label + '</span></span>' +
+        (blind
+          ? '<span class="nb-q blind">' + blindPreview(false) + '</span>'
+          : '<span class="nb-q">' + esc(p.question) + '</span>') +
+        '<span class="nb-meta">유익함 ' + p.useful + ' · 푼 사람 ' + p.solves +
+        (p.firstSolver ? ' · 🏆 ' + esc(p.firstSolver) : '') + '</span></button>' +
+        starBtn(p, 'mini') + '</div>';
+    });
+    html += '</div>';
+    return html;
+  }
+
+  /* ---------- 📊 실력 티어 ---------- */
+  function viewTier() {
+    var t = tierState();
+    var cur = tierOf(t.i);
+    var next = t.i < TIERS.length - 1 ? TIERS[t.i + 1] : null;
+    var html = '<section class="tier-hero">' +
+      '<div class="th-k">📊 내 현장 실력 티어</div>' +
+      '<div class="th-badge" aria-hidden="true">' + esc(cur.emoji) + '</div>' +
+      '<h1>' + esc(cur.name) + '</h1><p>' + esc(cur.desc) + '</p>';
+    if (!t.placed) {
+      html += '<div class="th-none">아직 배치고사를 보지 않았어요.<br>10초씩 ' + PLACE_N + '문제로 시작 티어를 정합니다.</div>' +
+        '<button class="btn block" data-act="tier-place">배치고사 시작 · ' + PLACE_N + '문제</button>';
+    } else if (tierMaxed()) {
+      html += '<div class="th-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i style="width:100%"></i></div>' +
+        '<div class="th-max">🏆 최고 티어입니다. 현장이 묻는 자리에 오르셨습니다.</div>';
+    } else {
+      var g = tierGauge();
+      html += '<div class="th-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + g + '"><i style="width:' + g + '%"></i></div>' +
+        '<div class="th-xp"><b>' + g + '%</b><span>' +
+        (canPromo() ? '게이지 가득 · 승급전 도전 가능' : (next ? esc(next.name) + ' 승급까지 ' + (TIER_XP_MAX - g) + ' XP' : '')) +
+        '</span></div>' +
+        (canPromo()
+          ? '<button class="btn block promo" data-act="tier-bo3">🔥 승급전 도전! · 3판 2선승</button>'
+          : '<div class="th-lock">게이지가 100%가 되면 승급전이 열립니다. 정답 1문제마다 +' + TIER_XP_STEP + ' XP</div>');
+    }
+    html += '</section>';
+
+    html += '<section class="sec"><div class="sec-head"><h2>티어 단계</h2>' +
+      '<span class="more">' + (t.placed ? (t.tries || 0) + '번 도전' : '배치 전') + '</span></div>' +
+      '<div class="card tier-ladder">' +
+      TIERS.map(function (x, i) {
+        var on = i === t.i, done = i < t.i;
+        return '<div class="tl-row' + (on ? ' on' : '') + (done ? ' done' : '') + '">' +
+          '<span class="tl-i" aria-hidden="true">' + (done ? '✓' : esc(x.emoji)) + '</span>' +
+          '<span class="tl-b"><b>' + esc(x.name) + '</b><span>' + esc(x.desc) + '</span></span>' +
+          (on ? '<span class="tl-tag">지금</span>' : '') + '</div>';
+      }).join('') + '</div></section>';
+
+    html += '<div class="th-note">티어 경험치는 포인트·적립과 별개인 재미 요소입니다. 대신 승급전은 10초씩 ' +
+      BO3_N + '문제를 풀고 ' + BO3_NEED + '문제를 맞혀야 통과합니다. 실패해도 경험치 ' + TIER_FAIL_XP + '%로 복구되어 다시 도전할 수 있어요.</div>';
+    return html;
+  }
+
+  /* 배치고사·승급전 — 공개 문제(이미 누군가 맞힌 문제)에서만 낸다. 점수·적립은 건드리지 않는다. */
+  var tierTimer = null;
+  function startTierQuiz(kind) {
+    var t = tierState();
+    if (kind === 'bo3' && !canPromo()) { toast('승급전은 게이지가 100%일 때만 도전할 수 있어요.'); return; }
+    if (kind === 'place' && t.placed) { toast('이미 배치고사를 마쳤어요. 문제를 맞혀 게이지를 채우면 승급전이 열립니다.'); return; }
+    var n = kind === 'place' ? PLACE_N : BO3_N;
+    var pool = flashPool('all');
+    if (pool.length < n) { toast('공개 문제가 아직 ' + n + '개보다 적어요. 누군가 맞힌 문제가 쌓이면 다시 도전할 수 있어요.'); return; }
+    clearInterval(quizTimer);
+    clearInterval(tierTimer);
+    ui.quiz = null;
+    ui.flash = null;
+    ui.daily = null;
+    ui.study = null;
+    ui.tierResult = null;
+    ui.tierQuiz = { kind: kind, ids: studyIds().slice(0, n), i: 0, got: 0, answered: false, choice: null, timedOut: false, startedAt: null };
+    renderOverlay();
+    startTierTimer();
+  }
+  function startTierTimer() {
+    var q = ui.tierQuiz;
+    if (!q) return;
+    var span = BLIND_MS / 1000;
+    var t0 = mono();
+    q.startedAt = t0;
+    clearInterval(tierTimer);
+    paintTimer(span, span);
+    tierTimer = setInterval(function () {
+      if (!ui.tierQuiz || ui.tierQuiz.answered) { clearInterval(tierTimer); return; }
+      var rem = span - (mono() - t0) / 1000;
+      if (rem <= 0) { clearInterval(tierTimer); paintTimer(0, span); tierAnswer(-1, true); return; }
+      paintTimer(rem, span);
+    }, 80);
+  }
+  function tierAnswer(idx, timedOut) {
+    var q = ui.tierQuiz;
+    if (!q || q.answered) return;
+    clearInterval(tierTimer);
+    var p = findProblem(q.ids[q.i]);
+    if (!p) { tierNext(); return; }
+    if (!timedOut && idx === p.answer) q.got += 1;
+    q.answered = true;
+    q.choice = idx;
+    q.timedOut = !!timedOut;
+    renderOverlay();
+  }
+  function tierNext() {
+    var q = ui.tierQuiz;
+    if (!q) return;
+    clearInterval(tierTimer);
+    if (q.i + 1 >= q.ids.length) { tierFinish(); return; }
+    q.i += 1;
+    q.answered = false;
+    q.choice = null;
+    q.timedOut = false;
+    q.startedAt = null;
+    renderOverlay();
+    startTierTimer();
+  }
+  function tierQuit() {
+    clearInterval(tierTimer);
+    ui.tierQuiz = null;
+    renderOverlay();
+  }
+  function tierFinish() {
+    clearInterval(tierTimer);
+    var q = ui.tierQuiz;
+    if (!q) return;
+    var t = tierState();
+    var res;
+    t.tries = (t.tries || 0) + 1;
+    if (q.kind === 'place') {
+      /* 0~1 → 견습생 / 2 → 실무자 / 3 → 트러블슈터 / 4~5 → 라인 에이스.
+         마스터는 배치로 바로 주지 않는다 — 승급전으로만 오른다. */
+      var start = q.got >= 4 ? 3 : (q.got === 3 ? 2 : (q.got === 2 ? 1 : 0));
+      t.i = Math.max(t.i, start);
+      t.placed = true;
+      t.xp = 0;
+      res = { kind: 'place', got: q.got, total: q.ids.length, tier: TIERS[t.i] };
+    } else if (q.got >= BO3_NEED) {
+      var from = t.i;
+      t.i = Math.min(TIERS.length - 1, t.i + 1);
+      t.xp = 0;
+      res = { kind: 'bo3', win: true, got: q.got, total: q.ids.length, from: TIERS[from], to: TIERS[t.i] };
+    } else {
+      t.xp = Math.min(TIER_FAIL_XP, TIER_XP_MAX);
+      res = { kind: 'bo3', win: false, got: q.got, total: q.ids.length, from: TIERS[t.i], to: TIERS[t.i] };
+    }
+    save();
+    ui.tierQuiz = null;
+    ui.tierResult = res;
+    ui.tab = 'tier';
+    ui.roomId = null;
+    $('#screen').scrollTop = 0;
+    render();
+  }
+  function tierShareText() {
+    var cur = tierOf(tierState().i);
+    return '🏆 내 현장 실력 티어는 "' + cur.name + '"\n' +
+      '10초 현장 퀴즈로 너도 티어를 확인해 봐\n' +
+      appUrl() + '?tier=1\n#현장지식퀴즈북';
+  }
+  function viewTierQuiz() {
+    var q = ui.tierQuiz;
+    var p = findProblem(q.ids[q.i]);
+    if (!p) return '';
+    var r = roomOf(p.roomId);
+    var label = q.kind === 'place' ? '배치고사' : '🔥 승급전';
+    var html = '<div class="quiz tierq" role="dialog" aria-modal="true" aria-label="' + label + '">' +
+      '<div class="quiz-top"><span class="roomtag">📊 ' + label + ' · ' + (q.i + 1) + ' / ' + q.ids.length + '</span>' +
+      '<span class="spacer"></span><span class="tq-got">정답 ' + q.got + '</span>' +
+      '<button class="icon-btn" data-act="tier-quit" aria-label="나가기">' +
+      '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
+      '<div class="quiz-scroll">' +
+      '<div class="tier-note">' + (q.kind === 'place'
+        ? '10초씩 ' + PLACE_N + '문제 · 시작 티어를 정합니다. 점수·포인트와는 무관합니다.'
+        : '10초씩 ' + BO3_N + '문제 · ' + BO3_NEED + '문제를 맞히면 승급합니다. 점수·포인트와는 무관합니다.') + '</div>';
+    if (!q.answered) {
+      html += '<div class="timer-wrap"><div class="timer" id="timerWrap">' +
+        '<svg width="54" height="54" viewBox="0 0 54 54"><circle cx="27" cy="27" r="23" fill="none" stroke="#eef0f4" stroke-width="4"/>' +
+        '<circle id="timerRing" cx="27" cy="27" r="23" fill="none" stroke="#2b59ff" stroke-width="4" stroke-linecap="round" stroke-dasharray="144.5" stroke-dashoffset="0"/></svg>' +
+        '<div class="num" id="timerNum">10</div></div>' +
+        '<div class="timer-label">10초 안에 답을 고르세요.<br>시간이 지나도 해설은 볼 수 있어요.</div></div>' +
+        '<h1 class="q-big">' + esc(p.question) + '</h1>' +
+        '<div class="qmeta"><span>' + esc(r.emoji) + ' ' + esc(r.name) + '</span><span>푼 사람 ' + p.solves + '</span></div>' +
+        '<div class="quiz-fill"></div><div class="opts">' +
+        p.options.map(function (o, i) {
+          return '<button class="opt" data-act="tier-answer" data-idx="' + i + '"><span class="key">' + (i + 1) + '</span><span>' + esc(o) + '</span></button>';
+        }).join('') + '</div>';
+    } else {
+      var correct = !q.timedOut && q.choice === p.answer;
+      html += '<div class="result-head"><span class="verdict ' + (correct ? 'ok' : 'no') + '">' +
+        (correct ? '정답입니다' : (q.timedOut ? '시간 초과' : '오답입니다')) + '</span>' +
+        '<span class="tq-prog">' + q.got + ' / ' + q.ids.length + '</span></div>' +
+        '<h1 class="q-big" style="margin-top:10px">' + esc(p.question) + '</h1><div class="opts">' +
+        p.options.map(function (o, i) {
+          var cls = 'opt';
+          if (i === p.answer) cls += ' correct';
+          else if (i === q.choice) cls += ' wrong';
+          else cls += ' dim';
+          return '<div class="' + cls + '"><span class="key">' + (i + 1) + '</span><span>' + esc(o) + '</span></div>';
+        }).join('') + '</div>' +
+        '<div class="explain">' + firstSolverBadge(p) + '<div class="lab">정답</div>' +
+        '<div class="ans">' + (p.answer + 1) + '. ' + esc(p.options[p.answer]) + '</div>' +
+        '<p>' + esc(p.explain) + '</p>' + figHtml(p) + '</div>';
+    }
+    html += '</div><div class="quiz-foot">';
+    if (!q.answered) {
+      html += '<button class="btn sec" data-act="tier-quit">나가기</button>' +
+        '<button class="btn" disabled>답을 고르면 진행</button>';
+    } else {
+      html += '<button class="btn sec" data-act="tier-quit">그만두기</button>' +
+        '<button class="btn" data-act="tier-next">' +
+        (q.i + 1 >= q.ids.length ? (q.kind === 'place' ? '결과 보기' : '승급 결과 보기') : '다음 문제 →') + '</button>';
+    }
+    html += '</div></div>';
+    return html;
+  }
+  function viewTierResult() {
+    var r = ui.tierResult;
+    if (!r) return '';
+    var html = '<div class="sheet-wrap" data-act="tier-result-close"><div class="sheet tier-sheet" data-stop="1">';
+    if (r.kind === 'place') {
+      html += '<div class="tw-ic" aria-hidden="true">' + esc(r.tier.emoji) + '</div>' +
+        '<h3>배치고사 ' + r.got + ' / ' + r.total + '</h3>' +
+        '<div class="sub">시작 티어는 <b>' + esc(r.tier.name) + '</b>입니다.</div>' +
+        '<div class="tw-tier">' + esc(r.tier.emoji) + ' ' + esc(r.tier.name) + '</div>' +
+        '<p class="tw-p">이제 문제를 맞힐 때마다 게이지가 차오릅니다. 100%가 되면 3판 2선승 승급전이 열립니다.</p>' +
+        '<button class="btn block" data-act="tier-result-close">내 티어 보기</button>';
+    } else if (r.win) {
+      html += '<div class="tw-ic" aria-hidden="true">🎉</div>' +
+        '<h3>승급 성공!</h3>' +
+        '<div class="sub">' + r.got + ' / ' + r.total + ' · ' + esc(r.from.name) + ' → <b>' + esc(r.to.name) + '</b></div>' +
+        '<div class="tw-tier">' + esc(r.to.emoji) + ' ' + esc(r.to.name) + '</div>' +
+        '<p class="tw-p">' + esc(r.to.desc) + '. ' +
+        (r.to === TIERS[TIERS.length - 1] ? '최고 티어에 올랐습니다. 현장이 묻는 자리까지 왔어요.' : '다음 게이지를 채워 한 단계 더 올라가 보세요.') + '</p>' +
+        '<button class="btn block tw-share" data-act="tier-share">단톡방에 자랑하기 · 문구 복사</button>' +
+        '<button class="btn sec block" data-act="tier-result-close">닫기</button>';
+    } else {
+      html += '<div class="tw-ic" aria-hidden="true">😤</div>' +
+        '<h3>한 문제 차이</h3>' +
+        '<div class="sub">' + r.got + ' / ' + r.total + ' · 승급에는 ' + BO3_NEED + '문제가 필요합니다</div>' +
+        '<p class="tw-p">경험치가 ' + TIER_FAIL_XP + '%로 복구됐어요. 문제를 더 맞혀 게이지를 다시 채우면 바로 재도전할 수 있습니다.</p>' +
+        '<button class="btn block" data-act="tier-result-close">계속 풀기</button>';
+    }
+    html += '<div class="small muted tw-note">티어는 포인트·적립과 무관한 재미 요소입니다.</div></div></div>';
+    return html;
   }
 
   /* ---------- 이벤트 ---------- */
@@ -2788,7 +3365,7 @@
         render();
         break;
       case 'room-back':
-        ui.roomId = null; $('#screen').scrollTop = 0; render();
+        ui.tab = 'rooms'; ui.roomId = null; $('#screen').scrollTop = 0; render();
         break;
       case 'quiz':
         ui.study = null;
@@ -2796,6 +3373,64 @@
         break;
       case 'open-study':
         openStudy();
+        break;
+      case 'open-flash':
+        openFlash('all');
+        break;
+      case 'flash-close':
+        closeFlash();
+        break;
+      case 'flash-flip':
+      case 'flash-open':
+        flashFlip();
+        break;
+      case 'flash-next':
+        flashStep(1);
+        break;
+      case 'flash-prev':
+        flashStep(-1);
+        break;
+      case 'flash-cat':
+        openFlash(t.getAttribute('data-cat') || 'all');
+        break;
+      case 'bookmark':
+        toggleBookmark(t.getAttribute('data-pid'));
+        break;
+      case 'open-notebook':
+        ui.tab = 'notebook';
+        ui.roomId = null;
+        $('#screen').scrollTop = 0;
+        render();
+        break;
+      case 'open-tier':
+        ui.tab = 'tier';
+        ui.roomId = null;
+        $('#screen').scrollTop = 0;
+        render();
+        break;
+      case 'tier-place':
+        startTierQuiz('place');
+        break;
+      case 'tier-bo3':
+        startTierQuiz('bo3');
+        break;
+      case 'tier-answer':
+        tierAnswer(parseInt(t.getAttribute('data-idx'), 10), false);
+        break;
+      case 'tier-next':
+        tierNext();
+        break;
+      case 'tier-quit':
+        tierQuit();
+        break;
+      case 'tier-result-close':
+        ui.tierResult = null;
+        renderOverlay();
+        break;
+      case 'tier-share':
+        copyText(tierShareText()).then(function (ok) {
+          toast(ok ? '자랑 문구를 복사했어요. 단톡방에 붙여넣으세요.' : '복사가 막혔어요. 주소를 길게 눌러 복사해 주세요.');
+        });
         break;
       case 'study-next':
         studyNext();
@@ -3369,14 +4004,18 @@
     if (e.key !== 'Escape') return;
     /* 가장 위에 떠 있는 것부터 닫는다 — 결제 완료 시트는 읽기 화면 위에 열린다 */
     if (ui.tut !== null) { markTutSeen(); ui.tut = null; renderOverlay(); }
+    else if (ui.tierResult) { ui.tierResult = null; renderOverlay(); }
     else if (ui.sheet) { ui.sheet = null; renderOverlay(); }
     else if (ui.zoom) { ui.zoom = null; renderOverlay(); }
+    else if (ui.tierQuiz) { tierQuit(); }
+    else if (ui.flash) { closeFlash(); }
     else if (ui.quiz) { clearInterval(quizTimer); ui.quiz = null; ui.daily = null; ui.study = null; render(); }
     else if (ui.reader) { ui.reader = null; renderOverlay(); }
   });
 
   /* ---------- 시작 ---------- */
-  if (!tutSeen()) ui.tut = 0;   /* 처음 온 사람에게만 이용 안내를 먼저 보여 준다 */
+  /* 공유·초대 링크(?p·?q·?tier·?src)로 온 첫 방문자는 이용 안내 대신 내용부터 보여 준다 */
+  if (!tutSeen() && !shareParams().any) ui.tut = 0;
   var streakNow = ensureAttendance();
   if (sweep()) save();
   render();
@@ -3644,6 +4283,7 @@
   /* 테스트·디버그용 (화면에는 영향 없음) */
   window.__app = {
     state: function () { return state; },
+    saveNow: function () { save(); },
     ui: ui,
     demo: DEMO,
     shareLink: shareLink,
@@ -3655,6 +4295,32 @@
       return { day: state.dailyDay, total: prog.total, done: prog.done, left: prog.left.slice(), ids: todayDailyIds().slice() };
     },
     verifiedCount: verifiedCount,
+    bookmarks: function () {
+      return Object.keys(state.bookmarks || {}).filter(function (k) { return !!state.bookmarks[k]; });
+    },
+    notebook: function () {
+      return notebookList().map(function (p) { return { id: p.id, blind: mustBlind(p), q: mustBlind(p) ? '' : p.question }; });
+    },
+    tier: function () {
+      var t = tierState();
+      return {
+        i: t.i, name: tierOf(t.i).name, xp: Math.round(t.xp), gauge: tierGauge(),
+        placed: !!t.placed, tries: t.tries || 0, canPromo: canPromo(), maxed: tierMaxed(), max: TIERS.length - 1
+      };
+    },
+    tierShare: function () { return tierShareText(); },
+    tierQuiz: function () {
+      var q = ui.tierQuiz;
+      return q ? { kind: q.kind, i: q.i, got: q.got, total: q.ids.length, answered: !!q.answered } : null;
+    },
+    flash: function () {
+      var f = ui.flash;
+      return f ? { i: f.i, total: f.ids.length, open: !!f.open, room: f.room } : null;
+    },
+    firstSolvers: function () {
+      return state.problems.filter(function (p) { return !!p.firstSolver; })
+        .map(function (p) { return { id: p.id, name: p.firstSolver, solves: p.solves }; });
+    },
     dataStatus: function () { return store ? store.status() : null; },
     cloud: function () {
       return {
