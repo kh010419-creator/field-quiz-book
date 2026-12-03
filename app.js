@@ -2105,6 +2105,7 @@
     else if (ui.reader) html += viewReader();
     if (ui.sheet === 'withdraw') html += withdrawSheet();
     else if (ui.sheet === 'report') html += reportSheet();
+    else if (ui.sheet === 'paydone') html += payDoneSheet();
     if (ui.zoom) html += zoomView();
     if (ui.tut !== null) html += viewTutorial();
     root.innerHTML = html;
@@ -2134,6 +2135,27 @@
       '<div class="row"><span>신청 후 잔액</span><b>' + fmtNum(Math.max(0, state.points - amt)) + 'P</b></div></div>' +
       '<div class="acts"><button class="btn sec" data-act="sheet-close">취소</button>' +
       '<button class="btn" data-act="w-confirm" data-v="' + amt + '">신청하기</button></div>' +
+      '</div></div>';
+  }
+
+  /* 긴급 열람 3회 묶음 결제 직후 — 가장 만족이 큰 순간에 소장판 차액을 한 번만 권한다.
+     가격·결제는 기존 소장판(upgradePrice) 흐름을 그대로 쓰고, 화면에는 구매자가 알아야 할 금액만 적는다. */
+  function payDoneSheet() {
+    var up = upgradePrice();
+    var canUp = up > 0 && up < PRICE;
+    return '<div class="sheet-wrap" data-act="sheet-close"><div class="sheet pd-sheet" data-stop="1">' +
+      '<div class="pd-top"><span class="pd-check" aria-hidden="true">✓</span>' +
+      '<div><h3>결제 완료</h3><div class="sub">긴급 열람 3회가 충전됐어요 · 1회 1시간</div></div></div>' +
+      '<div class="rows"><div class="row"><span>결제 금액</span><b>' + fmtNum(PASS_PRICE) + '원</b></div>' +
+      '<div class="row"><span>남은 긴급 열람</span><b>' + fmtNum(state.shortUses || 0) + '회</b></div></div>' +
+      (canUp
+        ? '<div class="pd-up"><div class="pd-t">3회를 다 쓴 뒤에도 계속 보려면</div>' +
+          '<div class="pd-s">심화 챕터 전체를 계속 열람하는 소장판으로 바꿀 수 있어요.</div>' +
+          '<button class="btn block pd-buy" data-act="paydone-upgrade">차액 ' + fmtNum(up) + '원으로 소장하기</button>' +
+          '<div class="pd-note">이미 낸 ' + fmtNum(PRICE - up) + '원을 빼고 차액만 결제해요 · 전체 ' + fmtNum(PRICE) + '원</div></div>'
+        : '') +
+      '<div class="acts" style="margin-top:12px"><button class="btn sec" data-act="sheet-close">일단 3회만 볼게요</button></div>' +
+      '<p class="small muted" style="margin-top:10px;line-height:1.5;text-align:center">지금은 화면 동작을 확인하는 시뮬레이션입니다.</p>' +
       '</div></div>';
   }
 
@@ -2335,8 +2357,9 @@
     if (!t) return;
     var act = t.getAttribute('data-act');
 
-    /* 시트·도해·튜토리얼 바깥을 눌러 닫기 (내부 클릭은 무시) */
-    if ((act === 'sheet-close' || act === 'zoom-close') && ev.target.closest('[data-stop]')) return;
+    /* 시트·도해·튜토리얼 바깥을 눌러 닫기 (내부 클릭은 무시)
+       t가 data-stop 안쪽의 버튼이면 그 버튼 자신의 동작(취소 등)을 따른다. */
+    if ((act === 'sheet-close' || act === 'zoom-close') && !t.closest('[data-stop]') && ev.target.closest('[data-stop]')) return;
 
     switch (act) {
       case 'tab':
@@ -2494,6 +2517,10 @@
         break;
       case 'buy-1h':
         buyPassBundle();
+        break;
+      case 'paydone-upgrade':
+        ui.sheet = null;
+        buyRoom(null);
         break;
       case 'use-1h':
         useShort(t.getAttribute('data-room'));
@@ -2847,8 +2874,8 @@
     state.shortUses = (state.shortUses || 0) + PASS_USES;
     state.passSpend = Math.min(PRICE, (state.passSpend || 0) + PASS_PRICE);
     save();
+    ui.sheet = 'paydone';   /* 결제 완료 시트 — 여기서만 소장판 차액을 권한다 */
     render();
-    toast(fmtNum(PASS_PRICE) + '원 긴급 열람 3회 묶음 결제(시뮬레이션). 1시간 열람 3회가 충전됐어요.');
   }
 
   function useShort(roomId) {
@@ -2889,11 +2916,12 @@
 
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;
+    /* 가장 위에 떠 있는 것부터 닫는다 — 결제 완료 시트는 읽기 화면 위에 열린다 */
     if (ui.tut !== null) { markTutSeen(); ui.tut = null; renderOverlay(); }
+    else if (ui.sheet) { ui.sheet = null; renderOverlay(); }
     else if (ui.zoom) { ui.zoom = null; renderOverlay(); }
     else if (ui.quiz) { clearInterval(quizTimer); ui.quiz = null; render(); }
     else if (ui.reader) { ui.reader = null; renderOverlay(); }
-    else if (ui.sheet) { ui.sheet = null; renderOverlay(); }
   });
 
   /* ---------- 시작 ---------- */

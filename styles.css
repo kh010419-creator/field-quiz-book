@@ -1222,6 +1222,23 @@ textarea.field { min-height: 84px; }
 .sheet .row b { font-weight: 700; }
 .sheet .acts { display: flex; gap: 8px; margin-top: 6px; }
 .sheet .acts .btn { flex: 1; }
+
+/* 결제 완료 시트 — 묶음 결제 직후 소장판 차액 안내 */
+.pd-top { display: flex; align-items: center; gap: 11px; }
+.pd-check {
+  flex: 0 0 auto; width: 38px; height: 38px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: #e3f6ec; color: #0e7a58; font-size: 19px; font-weight: 800;
+}
+.pd-top h3 { margin: 0; }
+.pd-up {
+  margin-top: 14px; padding: 14px; border-radius: 15px;
+  background: #fdf7ec; border: 1px solid #f0e2c8;
+}
+.pd-t { font-size: 13.5px; font-weight: 800; letter-spacing: -0.02em; }
+.pd-s { font-size: 11.5px; color: #8a8172; margin-top: 3px; line-height: 1.45; }
+.pd-buy { margin-top: 11px; }
+.pd-note { font-size: 10.5px; color: #8a8172; margin-top: 7px; text-align: center; line-height: 1.45; }
 .amt-opts { display: flex; gap: 7px; margin: 14px 0 2px; flex-wrap: wrap; }
 
 /* ---------- 신고 사유 선택 시트 ---------- */
