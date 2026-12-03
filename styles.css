@@ -722,6 +722,32 @@ button.more { padding: 0; cursor: pointer; text-decoration: underline; text-unde
 .today-share .ts-t span { font-size: 11px; color: var(--muted); }
 .today-share .chev { width: 16px; height: 16px; margin-left: auto; flex: 0 0 auto; color: #b3bac6; }
 
+/* ---------- 오늘의 5문제 카드 ---------- */
+.dailycard {
+  position: relative;
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 12px 14px 11px;
+  border-radius: 16px;
+  border: 1px solid #d6dfff;
+  background: linear-gradient(135deg, #f5f8ff 0%, #edf1ff 100%);
+  text-align: left;
+}
+.dailycard:active { background: #e7edff; }
+.dailycard .dc-head { display: flex; align-items: center; gap: 8px; }
+.dailycard .dc-k { font-size: 11px; font-weight: 800; letter-spacing: .02em; color: var(--brand-ink); }
+.dailycard .dc-n { margin-left: auto; font-size: 12px; font-weight: 800; color: var(--brand-ink); font-variant-numeric: tabular-nums; }
+.dailycard .dc-bar { display: block; height: 6px; margin: 8px 0 7px; border-radius: 3px; background: #dde4ff; overflow: hidden; }
+.dailycard .dc-bar i { display: block; height: 100%; border-radius: 3px; background: var(--brand); transition: width .25s ease; }
+.dailycard .dc-sub { display: block; padding-right: 74px; font-size: 10.8px; color: #5a6690; }
+.dailycard .dc-go { position: absolute; right: 13px; bottom: 9px; display: inline-flex; align-items: center; gap: 1px; font-size: 11px; font-weight: 800; color: var(--brand); }
+.dailycard .dc-go svg { width: 13px; height: 13px; }
+.dailycard.done { border-color: #cfe9dd; background: linear-gradient(135deg, #f6fcf9 0%, #eaf7f1 100%); }
+.dailycard.done .dc-k, .dailycard.done .dc-n, .dailycard.done .dc-go { color: #0b7a56; }
+.dailycard.done .dc-bar { background: #d6ece2; }
+.dailycard.done .dc-bar i { background: var(--ok); }
+
 /* ---------- 현장 가이드 배너 ---------- */
 .guide {
   margin-top: 14px;
