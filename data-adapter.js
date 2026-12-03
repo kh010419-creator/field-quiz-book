@@ -450,6 +450,29 @@
     return this.rpc('fn_vote_useful', { p_question: questionId });
   };
 
+  /* 내 프로필·서버 잔액 — 앱이 화면 포인트를 서버 정본으로 맞출 때 쓴다.
+     잔액은 profiles.points_balance이며 앱은 이 값을 그대로 표시한다(기기 저장값 무시). */
+  SupabaseClient.prototype.myProfile = function () {
+    return this.rpc('fn_my_profile', {});
+  };
+
+  /* 오늘의 5문제 보너스 — 서버가 5문제·오늘 풀이(0.4초 이상)를 확인한 뒤 +2P.
+     하루 1회는 daily_claims 기본키가 막는다. 반환: [{awarded, balance}] */
+  SupabaseClient.prototype.claimDailyBonus = function (ids) {
+    var keys = (Array.isArray(ids) ? ids : []).slice(0, 5).map(function (k) {
+      return String(k == null ? '' : k).slice(0, 64);
+    });
+    return this.rpc('fn_claim_daily_bonus', { p_ids: keys });
+  };
+
+  /* 내 원장 최근 n건 — 포인트 화면의 적립 내역을 서버 기록으로 보여 준다 */
+  SupabaseClient.prototype.pullLedger = function (limit) {
+    var n = Math.max(1, Math.min(50, limit || 20));
+    return this.rest('ledger_entries?select=kind,label,amount,status,created_at&order=created_at.desc&limit=' + n)
+      .then(function (b) { return { ok: true, data: Array.isArray(b) ? b : [] }; })
+      .catch(function (e) { return { ok: false, reason: String((e && e.message) || e) }; });
+  };
+
   /* 경량 이벤트 — 유입원(?src=ebook) · 오늘의 5문제 시작/완주 · (시드) 유익함 · 소장 업그레이드 클릭 */
   SupabaseClient.prototype.logEvent = function (type, opts) {
     opts = opts || {};

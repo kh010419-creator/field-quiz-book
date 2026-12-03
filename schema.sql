@@ -1064,3 +1064,365 @@ grant execute on function public.fn_log_event(text, text, text, text, jsonb) to 
 
 commit;
 
+
+-- =============================================================================
+-- 17) 보안·포인트 정본화 (2026-12-03, PWA v3.9)
+--     원문: work/supabase-hardening.sql (적용 완료). 이 절은 같은 내용이며, 위 스키마를
+--     이미 적용한 프로젝트에 그대로 다시 실행해도 안전하다(idempotent).
+-- =============================================================================
+
+
+-- -----------------------------------------------------------------------------
+-- 0) 원장 확장 — '오늘의 보너스(daily)'·'복습(review)' 종류 허용 + 문제 키 보관
+-- -----------------------------------------------------------------------------
+alter table public.ledger_entries drop constraint if exists ledger_entries_kind_check;
+alter table public.ledger_entries add constraint ledger_entries_kind_check
+  check (kind in ('solve', 'author', 'defense', 'payout', 'seize', 'withdraw', 'review', 'daily'));
+
+alter table public.ledger_entries add column if not exists question_key text not null default '';
+
+-- 같은 문제를 두 번 적립하지 못하게 원장 자체에 한 줄만 남긴다.
+create unique index if not exists ledger_solve_key_uq
+  on public.ledger_entries (user_id, question_key) where kind = 'solve' and question_key <> '';
+
+-- -----------------------------------------------------------------------------
+-- 1) 하루 보너스 청구 기록 — (사용자, 한국 날짜) 하나만. 재접속·기기 변경에도 1회
+-- -----------------------------------------------------------------------------
+create table if not exists public.daily_claims (
+  user_id      uuid not null references public.profiles (id) on delete cascade,
+  day          date not null,
+  question_keys text[] not null default '{}',
+  amount       integer not null default 2,
+  created_at   timestamptz not null default now(),
+  primary key (user_id, day)
+);
+
+alter table public.daily_claims enable row level security;
+drop policy if exists daily_claims_own on public.daily_claims;
+create policy daily_claims_own on public.daily_claims for select to authenticated
+  using (user_id = auth.uid());
+
+-- -----------------------------------------------------------------------------
+-- 2) 답안 — 서버 채점·서버 포인트 발급·속도 제한
+--    반환: (saved, correct, awarded, balance)
+--    - saved=false: 이미 기록된 문제(중복 제출)
+--    - awarded: 이번 제출로 실제 적립된 포인트(0~5)
+--    - balance: 지급 후 서버 잔액(앱이 이 값으로 화면을 맞춘다)
+-- -----------------------------------------------------------------------------
+drop function if exists public.fn_record_attempt(text, text, smallint, boolean, integer, boolean);
+
+create or replace function public.fn_record_attempt(
+  p_key      text,
+  p_room     text default '',
+  p_picked   smallint default -1,
+  p_timedout boolean default false,
+  p_elapsed  integer default 0,
+  p_correct  boolean default false
+) returns table (saved boolean, correct boolean, awarded integer, balance integer)
+language plpgsql security definer set search_path = public as $$
+declare
+  v_uid        uuid := auth.uid();
+  v_key        text;
+  v_qid        uuid;
+  v_answer     smallint;
+  v_author     uuid;
+  v_room       text;
+  v_free       boolean := false;
+  v_correct    boolean := coalesce(p_correct, false);
+  v_elapsed    integer := greatest(0, least(600000, coalesce(p_elapsed, 0)));
+  v_points     integer := 0;
+  v_rows       integer := 0;
+  v_recent     integer := 0;
+  v_today_pts  integer := 0;
+  v_balance    integer := 0;
+  v_min_ms     constant integer := 400;    -- 사람이 읽고 누르기엔 너무 빠른 제출은 적립 제외
+  v_rate_max   constant integer := 20;     -- 60초에 20건(자연 플레이 최대 6건/분)
+  v_daily_max  constant integer := 50;     -- 하루 적립 상한(포인트 파밍 완화)
+begin
+  if v_uid is null then raise exception '로그인이 필요합니다'; end if;
+
+  v_key := left(coalesce(p_key, ''), 64);
+  if char_length(v_key) < 1 then raise exception '문제 키가 필요합니다'; end if;
+  if coalesce(p_room, '') <> '' and not exists (select 1 from public.rooms r where r.id = p_room) then
+    raise exception '없는 분야입니다';
+  end if;
+
+  -- 비정상 초고속 연속 제출 차단 (매크로·스피드핵)
+  select count(*) into v_recent from public.attempts a
+   where a.user_id = v_uid and a.created_at > now() - interval '60 seconds';
+  if v_recent >= v_rate_max then
+    raise exception '제출이 너무 빠릅니다. 잠시 후 다시 시도해 주세요';
+  end if;
+
+  if coalesce(p_timedout, false) then v_correct := false; end if;
+
+  -- DB 문제(uuid)는 서버가 정답을 다시 채점한다. 시드 문제는 서버에 원문이 없어 클라이언트 정답을 쓴다.
+  if v_key ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
+    select q.id, q.answer_index, q.author_id, q.room_id
+      into v_qid, v_answer, v_author, v_room
+      from public.questions q where q.id = v_key::uuid;
+    if v_qid is not null then
+      v_correct := (not coalesce(p_timedout, false)) and coalesce(p_picked, -1) = v_answer;
+      v_room := coalesce(nullif(v_room, ''), nullif(p_room, ''));
+      if exists (select 1 from public.attempts a where a.question_id = v_qid and a.user_id = v_uid) then
+        select points_balance into v_balance from public.profiles where id = v_uid;
+        return query select false, v_correct, 0, coalesce(v_balance, 0);
+        return;
+      end if;
+    end if;
+  end if;
+
+  if v_qid is null then v_room := nullif(coalesce(p_room, ''), ''); end if;
+  select (r.kind = 'free') into v_free from public.rooms r where r.id = v_room;
+  v_free := coalesce(v_free, false);
+
+  -- 적립 조건: 정답 · 내 문제 아님 · 0.4초 이상 · 오늘 상한 이내 · 같은 문제 첫 적립
+  if v_correct
+     and (v_author is null or v_author <> v_uid)
+     and v_elapsed >= v_min_ms then
+    select coalesce(sum(e.amount), 0) into v_today_pts
+      from public.ledger_entries e
+     where e.user_id = v_uid and e.status = 'done' and e.amount > 0
+       and e.kind in ('solve', 'review', 'daily')
+       and (e.created_at at time zone 'Asia/Seoul')::date = (now() at time zone 'Asia/Seoul')::date;
+    if v_today_pts < v_daily_max then
+      v_points := case when v_free then 1 else 5 end;
+    end if;
+  end if;
+
+  insert into public.attempts (question_id, question_key, user_id, picked_index, correct, timed_out, elapsed_ms, points_awarded)
+  values (v_qid, v_key, v_uid,
+          case when coalesce(p_timedout, false) then -1 else greatest(-1, least(3, coalesce(p_picked, -1))) end,
+          v_correct,
+          coalesce(p_timedout, false),
+          v_elapsed,
+          v_points)
+  on conflict do nothing;
+  get diagnostics v_rows = row_count;
+
+  if v_rows = 0 then
+    select points_balance into v_balance from public.profiles where id = v_uid;
+    return query select false, v_correct, 0, coalesce(v_balance, 0);
+    return;
+  end if;
+
+  if v_points > 0 then
+    insert into public.ledger_entries (user_id, kind, label, amount, status, question_id, question_key, room_id, confirmed_at)
+    values (v_uid, 'solve', '정답 적립', v_points, 'done', v_qid, v_key, v_room, now())
+    on conflict do nothing;
+    get diagnostics v_rows = row_count;
+    if v_rows = 0 then
+      v_points := 0;
+      if v_qid is not null then
+        update public.attempts a set points_awarded = 0
+         where a.user_id = v_uid and a.question_id = v_qid;
+      else
+        update public.attempts a set points_awarded = 0
+         where a.user_id = v_uid and a.question_key = v_key;
+      end if;
+    end if;
+  end if;
+
+  if v_qid is not null then
+    if v_correct then
+      update public.questions q set solves = q.solves + 1 where q.id = v_qid;
+    else
+      update public.questions q set defenses = q.defenses + 1 where q.id = v_qid;
+    end if;
+  end if;
+
+  if v_points > 0 then
+    update public.profiles p set points_balance = p.points_balance + v_points where p.id = v_uid;
+  end if;
+
+  select points_balance into v_balance from public.profiles where id = v_uid;
+  return query select true, v_correct, v_points, coalesce(v_balance, 0);
+end;
+$$;
+
+-- -----------------------------------------------------------------------------
+-- 3) 오늘의 5문제 보너스 — 서버가 5문제·오늘 풀이를 확인한 뒤 +2P (하루 1회)
+--    반환: (awarded, balance)
+-- -----------------------------------------------------------------------------
+drop function if exists public.fn_claim_daily_bonus(text[]);
+
+create or replace function public.fn_claim_daily_bonus(p_ids text[])
+returns table (awarded integer, balance integer, reason text)
+language plpgsql security definer set search_path = public as $$
+declare
+  v_uid     uuid := auth.uid();
+  v_day     date := (now() at time zone 'Asia/Seoul')::date;
+  v_distinct integer := 0;
+  v_done    integer := 0;
+  v_rows    integer := 0;
+  v_bal     integer := 0;
+begin
+  if v_uid is null then raise exception '로그인이 필요합니다'; end if;
+  if p_ids is null or array_length(p_ids, 1) is distinct from 5 then
+    raise exception '오늘의 5문제가 아닙니다';
+  end if;
+
+  select count(distinct k) into v_distinct from unnest(p_ids) as k;
+  if v_distinct <> 5 then raise exception '문제가 중복되었습니다'; end if;
+
+  select points_balance into v_bal from public.profiles where id = v_uid;
+
+  -- 5문제를 오늘 실제로(0.4초 이상) 풀었는지 확인. 아직이면 오류 대신 이유를 돌려준다(앱이 조용히 기다린다).
+  select count(*) into v_done
+    from public.attempts a
+   where a.user_id = v_uid
+     and a.question_key = any (p_ids)
+     and a.elapsed_ms >= 400
+     and (a.created_at at time zone 'Asia/Seoul')::date = v_day;
+  if v_done < 5 then
+    return query select 0, coalesce(v_bal, 0), 'incomplete'::text;
+    return;
+  end if;
+
+  insert into public.daily_claims (user_id, day, question_keys, amount)
+  values (v_uid, v_day, p_ids, 2)
+  on conflict do nothing;
+  get diagnostics v_rows = row_count;
+
+  if v_rows = 1 then
+    insert into public.ledger_entries (user_id, kind, label, amount, status, confirmed_at)
+    values (v_uid, 'daily', '오늘의 5문제 완료', 2, 'done', now());
+    update public.profiles p set points_balance = p.points_balance + 2 where p.id = v_uid;
+  end if;
+
+  select points_balance into v_bal from public.profiles where id = v_uid;
+  return query select (case when v_rows = 1 then 2 else 0 end), coalesce(v_bal, 0),
+                    (case when v_rows = 1 then 'awarded' else 'already' end)::text;
+end;
+$$;
+
+-- -----------------------------------------------------------------------------
+-- 4) 내 프로필·잔액 — 앱이 화면 포인트를 서버 값으로 맞출 때 쓴다
+-- -----------------------------------------------------------------------------
+drop function if exists public.fn_my_profile();
+
+create or replace function public.fn_my_profile()
+returns table (nickname text, balance integer, pending integer, streak_days integer,
+               today_points integer, daily_claimed boolean)
+language plpgsql security definer set search_path = public as $$
+declare
+  v_uid uuid := auth.uid();
+  v_day date := (now() at time zone 'Asia/Seoul')::date;
+begin
+  if v_uid is null then raise exception '로그인이 필요합니다'; end if;
+  return query
+    select p.nickname,
+           p.points_balance,
+           coalesce((select sum(e.amount) from public.ledger_entries e
+                      where e.user_id = v_uid and e.status = 'pending'), 0)::integer,
+           p.streak_days,
+           coalesce((select sum(e.amount) from public.ledger_entries e
+                      where e.user_id = v_uid and e.status = 'done' and e.amount > 0
+                        and e.kind in ('solve', 'review', 'daily')
+                        and (e.created_at at time zone 'Asia/Seoul')::date = v_day), 0)::integer,
+           exists (select 1 from public.daily_claims c where c.user_id = v_uid and c.day = v_day)
+      from public.profiles p
+     where p.id = v_uid;
+end;
+$$;
+
+-- -----------------------------------------------------------------------------
+-- 5) 닉네임·한 줄 홍보 서버 검증 (앱 입력 검증의 두 번째 겹)
+-- -----------------------------------------------------------------------------
+create or replace function public.profiles_validate() returns trigger
+language plpgsql as $$
+declare
+  v_nick text;
+  v_promo text;
+begin
+  v_nick := left(btrim(coalesce(new.nickname, '')), 24);
+  if char_length(v_nick) < 1 then v_nick := '익명'; end if;
+  if v_nick ~ '[\x00-\x1f\x7f]' then
+    raise exception '닉네임에 쓸 수 없는 문자가 있습니다';
+  end if;
+  if v_nick ~* '(https?://|www\.|\.(com|net|kr|co|io|me)\b)' then
+    raise exception '닉네임에는 링크를 넣을 수 없습니다';
+  end if;
+  if v_nick ~ '(.)\1{7,}' then
+    raise exception '같은 문자를 너무 많이 반복했습니다';
+  end if;
+  new.nickname := v_nick;
+
+  v_promo := left(btrim(coalesce(new.my_promo, '')), 40);
+  if v_promo ~* '(https?://|www\.|\b01[016-9][-.\s]?\d{3,4}[-.\s]?\d{4}\b|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})' then
+    raise exception '한 줄 홍보에는 링크·전화번호·메일을 넣을 수 없습니다';
+  end if;
+  if v_promo ~ '[\x00-\x1f\x7f]' then
+    raise exception '한 줄 홍보에 쓸 수 없는 문자가 있습니다';
+  end if;
+  new.my_promo := v_promo;
+  return new;
+end;
+$$;
+
+drop trigger if exists profiles_validate_trg on public.profiles;
+create trigger profiles_validate_trg before insert or update of nickname, my_promo on public.profiles
+  for each row execute function public.profiles_validate();
+
+-- -----------------------------------------------------------------------------
+-- 6) 문제 본문·보기·해설 검증 보강 — 링크·메일·제어문자·도배 금지
+--    (기존 questions_validate의 보기 중복·정답 노출·홍보 검증은 그대로 둔다)
+-- -----------------------------------------------------------------------------
+create or replace function public.questions_validate() returns trigger
+language plpgsql as $$
+declare
+  v_opts text[];
+  v_ans  text;
+begin
+  select array_agg(value) into v_opts from jsonb_array_elements_text(new.options);
+  if array_length(v_opts, 1) <> 4 then
+    raise exception '보기는 4개여야 합니다';
+  end if;
+
+  /* 2026-12-03 보강: 링크·메일·제어문자·도배 차단 (앱 submitProblem과 같은 규칙) */
+  if new.body ~* '(https?://|www\.)' or new.explanation ~* '(https?://|www\.)'
+     or exists (select 1 from unnest(v_opts) as o where o ~* '(https?://|www\.)') then
+    raise exception '문제·보기·해설에는 링크를 넣을 수 없습니다';
+  end if;
+  if new.body ~* '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}'
+     or new.explanation ~* '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}'
+     or new.promo ~* '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}' then
+    raise exception '메일 주소는 넣을 수 없습니다';
+  end if;
+  if new.body ~ '[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]' or new.explanation ~ '[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]'
+     or exists (select 1 from unnest(v_opts) as o where o ~ '[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]') then
+    raise exception '쓸 수 없는 제어문자가 들어 있습니다';
+  end if;
+  if new.body ~ '(.)\1{9,}' or new.explanation ~ '(.)\1{9,}'
+     or exists (select 1 from unnest(v_opts) as o where o ~ '(.)\1{9,}') then
+    raise exception '같은 문자를 너무 많이 반복했습니다';
+  end if;
+
+  if (select count(distinct regexp_replace(lower(o), '[\s.,·、。!?~''"()\[\]{}<>/\\:;_+*=*-]', '', 'g'))
+        from unnest(v_opts) as o) <> 4 then
+    raise exception '보기 4개가 서로 달라야 합니다';
+  end if;
+  v_ans := regexp_replace(lower(v_opts[new.answer_index + 1]), '[\s.,·、。!?~''"()\[\]{}<>/\\:;_+*=*-]', '', 'g');
+  if char_length(v_ans) >= 4 and position(v_ans in regexp_replace(lower(new.body), '[\s.,·、。!?~''"()\[\]{}<>/\\:;_+*=*-]', '', 'g')) > 0 then
+    raise exception '정답이 질문 문장에 그대로 들어 있습니다';
+  end if;
+  if new.promo ~* '(https?://|www\.|\b01[016-9][-.\s]?\d{3,4}[-.\s]?\d{4}\b)' then
+    raise exception '한 줄 홍보에는 링크·전화번호를 넣을 수 없습니다';
+  end if;
+  return new;
+end;
+$$;
+
+-- -----------------------------------------------------------------------------
+-- 7) 실행 권한 — anon은 직접 못 부른다
+-- -----------------------------------------------------------------------------
+revoke all on function public.fn_record_attempt(text, text, smallint, boolean, integer, boolean) from public, anon;
+revoke all on function public.fn_claim_daily_bonus(text[]) from public, anon;
+revoke all on function public.fn_my_profile() from public, anon;
+revoke all on function public.profiles_validate() from public, anon, authenticated;
+
+grant execute on function public.fn_record_attempt(text, text, smallint, boolean, integer, boolean) to authenticated;
+grant execute on function public.fn_claim_daily_bonus(text[]) to authenticated;
+grant execute on function public.fn_my_profile() to authenticated;
+
+commit;

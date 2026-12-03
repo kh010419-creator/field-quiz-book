@@ -1873,3 +1873,32 @@ textarea.field { min-height: 84px; }
 .room-chips { display: flex; flex-direction: column; gap: 10px; }
 .room-chips .cg { display: flex; flex-direction: column; gap: 6px; }
 .room-chips .cgl { font-size: 10.8px; font-weight: 800; color: var(--muted); letter-spacing: .02em; }
+
+/* ---------- 14일 차: 서버 포인트 기준·분야별 실력·콤보 (v3.9) ---------- */
+.balance .srcnote {
+  margin-top: 12px; padding-top: 11px; border-top: 1px solid rgba(255,255,255,.12);
+  font-size: 10.5px; line-height: 1.5; color: #9fb0d8;
+}
+.balance .recline { display: flex; gap: 14px; margin-top: 10px; font-size: 11.5px; color: #c3cbe2; }
+.balance .recline b { color: #fff; font-weight: 800; }
+
+.combo {
+  margin-top: 8px; display: inline-block; padding: 6px 12px; border-radius: 99px;
+  background: #fff3e6; color: #b4560a; font-size: 12px; font-weight: 800; letter-spacing: -0.02em;
+}
+
+.skill-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
+.skill-top b { font-size: 13px; letter-spacing: -0.02em; }
+.skill-top span { font-size: 10.5px; color: var(--muted); }
+.skill-list { display: flex; flex-direction: column; gap: 10px; }
+.skill-row { display: grid; grid-template-columns: minmax(70px, 1.1fr) 1fr auto auto; gap: 8px; align-items: center; }
+.skill-row .sk-n { font-size: 11.5px; font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.skill-row .sk-bar { height: 6px; border-radius: 99px; background: var(--line); overflow: hidden; }
+.skill-row .sk-bar i { display: block; height: 100%; border-radius: 99px; background: #2b59ff; }
+.skill-row .sk-bar i.low { background: #e2703a; }
+.skill-row .sk-bar i.high { background: #0e9f6e; }
+.skill-row .sk-v { font-size: 11px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.skill-row .sk-v em { font-style: normal; font-weight: 600; color: var(--muted); margin-left: 4px; font-size: 9.5px; }
+.skill-row .sk-btn { padding: 3px 8px; border-radius: 8px; font-size: 10px; font-weight: 800;
+  border: 1px solid var(--line); background: #fff; color: var(--ink); justify-self: end;
+}

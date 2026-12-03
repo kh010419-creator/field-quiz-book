@@ -24,6 +24,8 @@
   var REPORT_DAILY = 5;    /* 하루 신고 상한 — 한 계정이 검토 대기열을 도배하는 것을 완화 */
   var DAILY_SET = 5;       /* 오늘의 5문제 — 매일 바뀌는 짧은 세트 */
   var DAILY_BONUS = 2;     /* 오늘의 5문제를 다 풀면 +2P (하루 1회) */
+  var SUBMIT_MIN_MS = 400; /* 이보다 빠른 정답은 적립하지 않는다 — 서버(fn_record_attempt)와 같은 기준 */
+  var SUBMIT_GAP_MS = 700; /* 연속 제출 최소 간격 — 연타·매크로로 문제를 쓸어담는 것을 완화 */
   /* 데모 시뮬레이션 버튼은 ?demo=1 에서만 노출 — 실사용 화면에서 포인트 파밍에 쓰이지 않게 */
   var DEMO = (function () { try { return /[?&]demo=1(&|$)/.test(location.search); } catch (e) { return false; } })();
 
@@ -63,6 +65,12 @@
 
   /* ---------- 유틸 ---------- */
   function $(sel, root) { return (root || document).querySelector(sel); }
+  /* 시간 측정은 performance.now()(단조 시계)로 한다. 기기 시계를 돌리거나
+     스피드핵으로 Date.now()를 건드려도 10초 타이머·경과 시간이 흔들리지 않는다. */
+  function mono() {
+    try { return (window.performance && performance.now) ? performance.now() : Date.now(); }
+    catch (e) { return Date.now(); }
+  }
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
@@ -265,6 +273,7 @@
       passes24: dict(), shortPass: dict(), shortUses: 0, passSpend: 0,
       usefulDay: { d: todayKey(), n: 0 }, reviewDay: { d: todayKey(), n: 0 }, reportDay: { d: todayKey(), n: 0 }, lastSeenTs: now,
       dailyDay: '', dailyIds: [],
+      roomStats: {}, combo: 0, bestCombo: 0, bestMs: null, answerLog: [],
       reveals: {},
       notices: mySeed ? [{
         id: 'n-seed', ts: now - 55 * 60000, amount: 2, pid: mySeed.id, read: false,
@@ -394,6 +403,38 @@
     s.visitDay = txt(s.visitDay, 80);
     s.cloudPushed = numMap(s.cloudPushed, 0, now + 864e5);
     s.cloudUser = /^[0-9a-f-]{36}$/i.test(String(s.cloudUser || '')) ? String(s.cloudUser).toLowerCase() : '';
+    /* 서버 포인트 화면 상태 — 온라인일 때만 채워진다 */
+    s.pointsAt = Math.floor(num(s.pointsAt, 0, 0, now + 864e5));
+    s.cloudPending = Math.floor(num(s.cloudPending, 0, 0, 1e9));
+    s.dailyClaimedServer = !!s.dailyClaimedServer;
+    s.cloudLedger = (Array.isArray(s.cloudLedger) ? s.cloudLedger : []).slice(0, 30).filter(function (e) { return e && typeof e === 'object'; })
+      .map(function (e) {
+        return {
+          kind: txt(e.kind, 12), label: txt(e.label, 80),
+          amount: Math.round(num(e.amount, 0, -1e7, 1e7)),
+          status: (e.status === 'pending' || e.status === 'rejected') ? e.status : 'done',
+          ts: num(e.ts, now, 0, now + 864e5)
+        };
+      });
+
+    /* 분야별 실력(정답률)·연속 정답·개인 최고 기록 — 저장값 변조에 대비해 범위를 강제한다.
+       roomStats는 '실제로 존재하는 방'만 남기고 정답 수가 시도 수를 넘지 않게 자른다. */
+    var rsIn = (s.roomStats && typeof s.roomStats === 'object') ? s.roomStats : {};
+    var rsOut = {};
+    Object.keys(rsIn).slice(0, 40).forEach(function (rid) {
+      var row = rsIn[rid];
+      if (!row || typeof row !== 'object') return;
+      var a = Math.floor(num(row.a, 0, 0, 1e6));
+      if (!a) return;
+      var c = Math.floor(num(row.c, 0, 0, 1e6));
+      rsOut[roomOf(txt(rid, 20)).id] = { a: a, c: Math.min(c, a) };
+    });
+    s.roomStats = rsOut;
+    s.combo = Math.floor(num(s.combo, 0, 0, 999));
+    s.bestCombo = Math.floor(num(s.bestCombo, 0, 0, 999));
+    s.bestMs = s.bestMs == null ? null : Math.round(num(s.bestMs, 0, 1, BLIND_MS));
+    s.answerLog = (Array.isArray(s.answerLog) ? s.answerLog : []).slice(-20)
+      .map(function (t) { return Math.round(num(t, 0, 0, 6e5)); });
     s.created = numMap(s.created, 0, 99);
     s.passes24 = numMap(s.passes24, 0, now + 7 * 864e5);
     s.shortPass = numMap(s.shortPass, 0, now + 7 * 864e5);
@@ -1295,11 +1336,45 @@
   }
 
   /* ---------- 화면: 내 포인트 ---------- */
+  /* 분야별 실력 — 처음 도전한 문제만 세어 정답률을 낸다(같은 문제 반복으로 부풀지 않게).
+     약한 분야부터 보여 주고, 틀린 문제가 남아 있으면 바로 복습으로 이어진다. */
+  function skillRowsHtml() {
+    var rows = [];
+    Object.keys(state.roomStats || {}).forEach(function (rid) {
+      var s = state.roomStats[rid];
+      if (!s || !s.a) return;
+      var r = roomOf(rid);
+      var wrong = state.problems.filter(function (p) { return p.roomId === r.id && has(state.wrong, p.id); })[0];
+      rows.push({ room: r, a: s.a, c: s.c, acc: Math.round(s.c / s.a * 100), wrong: wrong || null });
+    });
+    if (!rows.length) {
+      return '<p class="small muted" style="line-height:1.55">문제를 3개 이상 풀면 분야별 정답률이 여기에 쌓입니다. 약한 분야부터 다시 풀 수 있어요.</p>';
+    }
+    rows.sort(function (x, y) { return x.acc - y.acc || y.a - x.a; });
+    var totalA = 0, totalC = 0, h = '';
+    rows.forEach(function (row) { totalA += row.a; totalC += row.c; });
+    h += '<div class="skill-top"><b>전체 정답률 ' + Math.round(totalC / totalA * 100) + '%</b><span>' + totalA + '문제 도전</span></div>';
+    h += '<div class="skill-list">';
+    rows.slice(0, 6).forEach(function (row) {
+      h += '<div class="skill-row">' +
+        '<span class="sk-n">' + esc(row.room.emoji) + ' ' + esc(row.room.name) + '</span>' +
+        '<span class="sk-bar"><i class="' + (row.acc < 50 ? 'low' : (row.acc >= 80 ? 'high' : '')) + '" style="width:' + row.acc + '%"></i></span>' +
+        '<span class="sk-v">' + row.acc + '%<em>' + row.c + '/' + row.a + '</em></span>' +
+        (row.wrong ? '<button class="sk-btn" data-act="review" data-pid="' + esc(row.wrong.id) + '">복습</button>' : '') +
+        '</div>';
+    });
+    h += '</div>';
+    return h;
+  }
+
   function viewPoints() {
+    /* 서버에 연결돼 있으면 잔액·적립 내역 모두 서버 기록을 보여 준다(기기 저장값은 오프라인 폴백). */
+    var onServer = serverBalanceOn();
+    var ledgerRows = onServer ? (state.cloudLedger || []) : state.ledger;
     var solvedCount = state.problems.filter(function (p) { return state.solved[p.id]; }).length;
     var authored = state.problems.filter(function (p) { return p.mine && !isHidden(p); }).length;
-    var defenses = state.ledger.filter(function (e) { return e.kind === 'defense' && e.status === 'done'; }).length;
-    var pendingP = state.ledger.filter(function (e) { return e.status === 'pending'; }).reduce(function (s, e) { return s + e.amount; }, 0);
+    var defenses = ledgerRows.filter(function (e) { return e.kind === 'defense' && e.status === 'done'; }).length;
+    var pendingP = ledgerRows.filter(function (e) { return e.status === 'pending'; }).reduce(function (s, e) { return s + e.amount; }, 0);
     var reviewCount = state.problems.filter(isReview).length;
     var gap = Math.max(0, MIN_WITHDRAW - state.points);
     var pct = Math.min(100, state.points / MIN_WITHDRAW * 100);
@@ -1312,6 +1387,10 @@
       '<div class="txt"><span>최소 출금 ' + fmtNum(MIN_WITHDRAW) + 'P</span><span>' +
       (gap > 0 ? fmtNum(gap) + 'P 더 필요' : '출금 가능') + '</span></div></div>' +
       '<div class="pending">검증 대기 <b>' + fmtNum(pendingP) + 'P</b> · 유익함 2개를 받으면 확정</div>' +
+      (onServer ? '<div class="srcnote">☁️ 서버에 저장된 포인트가 기준입니다 · 이 기기의 저장값을 고쳐도 올라가지 않습니다</div>' : '') +
+      ((state.bestMs || state.bestCombo) ? '<div class="recline">' +
+        (state.bestMs ? '<span>⚡ 개인 최고 <b>' + fmtSec(state.bestMs) + '</b></span>' : '') +
+        (state.bestCombo ? '<span>🔥 최고 <b>' + state.bestCombo + '연속</b></span>' : '') + '</div>' : '') +
       '</div>';
 
     html += '<div class="grid3">' +
@@ -1388,18 +1467,22 @@
       '<p class="small muted" style="margin-top:9px;line-height:1.5">실제 출금은 사업자등록과 결제사 심사 이후에 열립니다. 지금은 화면 동작을 확인하는 시뮬레이션입니다.</p>' +
       '</div></section>';
 
-    html += '<section class="sec"><div class="sec-head"><h2>적립 내역</h2><span class="more">' + state.ledger.length + '건</span></div>' +
+    html += '<section class="sec"><div class="sec-head"><h2>분야별 실력</h2><span class="more">약한 분야부터</span></div>' +
+      '<div class="card" style="padding:12px 16px">' + skillRowsHtml() + '</div></section>';
+
+    html += '<section class="sec"><div class="sec-head"><h2>적립 내역</h2><span class="more">' + ledgerRows.length + '건' +
+      (onServer ? ' · 서버' : '') + '</span></div>' +
       '<div class="card" style="padding:2px 16px"><div class="ledger">';
-    var rows = state.ledger.slice().sort(function (a, b) { return b.ts - a.ts; });
-    if (!rows.length) html += '<div class="empty" style="border:0">아직 내역이 없습니다.</div>';
+    var rows = ledgerRows.slice().sort(function (a, b) { return b.ts - a.ts; });
+    if (!rows.length) html += '<div class="empty" style="border:0">' + (onServer ? '서버에 쌓인 적립 내역이 아직 없습니다.' : '아직 내역이 없습니다.') + '</div>';
     rows.forEach(function (e) {
       var sign = e.amount > 0 ? '+' : (e.amount < 0 ? '−' : '');
       var cls = e.status === 'pending' ? 'hold' : (e.status === 'rejected' ? 'cancel' : (e.amount > 0 ? 'plus' : 'minus'));
-      var iconMap = { solve: '✓', author: '✎', defense: '★', payout: '₩', seize: '!', withdraw: '↓' };
+      var iconMap = { solve: '✓', author: '✎', defense: '★', payout: '₩', seize: '!', withdraw: '↓', daily: '🔥', review: '↻' };
       var statusTxt = e.status === 'pending' ? ' · 검증 대기' : (e.status === 'rejected' ? ' · 운영자 회수' : '');
       html += '<div class="led-row"><span class="ic">' + (iconMap[e.kind] || '·') + '</span>' +
         '<span class="tx"><span class="l">' + esc(e.label) + '</span><span class="d">' + dayLabel(e.ts) + statusTxt + '</span></span>' +
-        '<span class="am ' + cls + '">' + (e.amount > 0 ? '+' : (e.amount < 0 ? '−' : '')) + Math.abs(e.amount) + 'P</span></div>';
+        '<span class="am ' + cls + '">' + sign + Math.abs(e.amount) + 'P</span></div>';
     });
     html += '</div></div></section>';
 
@@ -1443,6 +1526,7 @@
 
   /* ---------- 퀴즈 오버레이 ---------- */
   var quizTimer = null;
+  var lastSubmitMono = 0;   /* 직전 제출 시각(단조 시계) — 연속 초고속 제출 판별 */
 
   /* ---------- 10초 챌린지 결과 ---------- */
   function fmtSec(ms) {
@@ -1529,13 +1613,13 @@
   /* leftMs를 주면 그 시간만큼만 준다 (열람 기록이 있는 문제 재진입용) */
   function startQuizTimer(leftMs) {
     var span = (leftMs == null ? BLIND_MS : leftMs) / 1000;
-    var t0 = Date.now();
+    var t0 = mono();
     if (ui.quiz) ui.quiz.startedAt = t0;
     clearInterval(quizTimer);
     paintTimer(span, span);
     quizTimer = setInterval(function () {
       if (!ui.quiz || ui.quiz.blind) { clearInterval(quizTimer); return; }
-      var rem = span - (Date.now() - t0) / 1000;
+      var rem = span - (mono() - t0) / 1000;
       if (rem <= 0) {
         clearInterval(quizTimer);
         paintTimer(0, span);
@@ -1595,8 +1679,11 @@
     startQuizTimer();
   }
 
-  function recordAnswer(p, idx, timedOut, ms, review) {
+  function recordAnswer(p, idx, timedOut, ms, review, rapid) {
     var correct = !timedOut && idx === p.answer;
+    /* 사람이 30자 넘는 현장 문제를 읽고 0.4초 안에 고를 수는 없다. 직전 제출과 0.7초 안에
+       이어진 제출도 사람의 풀이로 보지 않는다. 적립만 막고 풀이 기록은 남긴다(서버도 같은 기준). */
+    var tooFast = correct && ((ms != null && ms < SUBMIT_MIN_MS) || !!rapid);
     /* 내가 낸 문제는 직접 풀어도 포인트·방어 적립 없음 (자기 적립 어뷰징 차단) */
     if (p.mine) {
       state.solved[p.id] = true;
@@ -1633,10 +1720,35 @@
     var first = !has(state.tried, p.id);
     state.tried[p.id] = true;
     var gain = roomOf(p.roomId).free ? 1 : 5;
+
+    /* 분야별 실력 — 같은 문제를 다시 푼 것은 세지 않는다(처음 도전만) */
+    if (first) {
+      var rs = state.roomStats[p.roomId] || (state.roomStats[p.roomId] = { a: 0, c: 0 });
+      rs.a += 1;
+      if (correct) rs.c = Math.min(rs.a, (rs.c || 0) + 1);
+    }
+    /* 연속 정답(콤보)과 개인 최고 기록 */
+    if (correct) {
+      state.combo = (state.combo || 0) + 1;
+      if (state.combo > (state.bestCombo || 0)) state.bestCombo = state.combo;
+      if (ms != null && isFinite(ms) && ms >= SUBMIT_MIN_MS && (!state.bestMs || Math.round(ms) < state.bestMs)) {
+        state.bestMs = Math.round(ms);
+      }
+    } else {
+      state.combo = 0;
+    }
+
     if (correct) {
       delete state.wrong[p.id];
-      if (!first || hasSolveRecord(p.id)) { gain = 0; return { correct: true, gain: 0, repeat: true }; }
+      if (!first || hasSolveRecord(p.id)) { gain = 0; return { correct: true, gain: 0, repeat: true, fast: tooFast }; }
       p.solves = (p.solves || 0) + 1;
+      if (tooFast) {
+        addLedger('정답 · 너무 빠른 제출(적립 제외) · ' + roomOf(p.roomId).name, 0, 'solve', {
+          problemId: p.id, roomId: p.roomId,
+          ms: (ms == null || !isFinite(ms)) ? undefined : Math.round(Math.max(0, Math.min(BLIND_MS, ms)))
+        });
+        return { correct: true, gain: 0, fast: true };
+      }
       state.points += gain;
       addLedger('정답 적립 · ' + roomOf(p.roomId).name, gain, 'solve', {
         problemId: p.id, roomId: p.roomId,
@@ -1646,7 +1758,7 @@
       if (first) p.defenses = (p.defenses || 0) + 1;
       state.wrong[p.id] = true;
     }
-    return { correct: correct, gain: gain };
+    return { correct: correct, gain: gain, fast: tooFast };
   }
 
   /* 이 문제로 이미 적립된 정답 기록이 있는가 (적립 내역 기준) */
@@ -1745,11 +1857,13 @@
       return e.kind === 'daily' && e.status !== 'rejected' && dayLabel(e.ts) === '오늘';
     });
   }
-  /* 세트를 다 풀었으면 하루 1회 +2P. 적립 내역으로 중복 지급을 막는다. */
+  /* 세트를 다 풀었으면 하루 1회 +2P. 적립 내역으로 중복 지급을 막는다.
+     서버에 연결돼 있으면 서버가 5문제를 확인한 뒤에만 지급한다(fn_claim_daily_bonus). */
   function dailyMaybeBonus() {
     var prog = dailyProgress();
     if (!prog.total || prog.left.length) return 0;
     if (dailyBonusToday()) return 0;
+    if (serverBalanceOn()) { cloudDailyBonus(prog.ids); return 0; }
     state.points += DAILY_BONUS;
     addLedger('오늘의 ' + DAILY_SET + '문제 완료', DAILY_BONUS, 'daily');
     return DAILY_BONUS;
@@ -1797,9 +1911,19 @@
     clearInterval(quizTimer);
     var p = findProblem(ui.quiz.id);
     if (!p) return;
-    var elapsed = ui.quiz.startedAt ? (Date.now() - ui.quiz.startedAt) : null;
-    var res = recordAnswer(p, idx, timedOut, elapsed, !!ui.quiz.review);
+    var elapsed = ui.quiz.startedAt != null ? Math.max(0, Math.round(mono() - ui.quiz.startedAt)) : null;
+    /* 직전 제출과 0.7초 안에 이어진 제출은 사람이 읽고 고른 것으로 보지 않는다(적립만 제외).
+       화면을 막지 않아 정상 사용자는 그대로 풀 수 있고, 매크로로 문제를 쓸어담는 적립만 끊긴다. */
+    var rapid = !!lastSubmitMono && (mono() - lastSubmitMono) < SUBMIT_GAP_MS;
+    var res = recordAnswer(p, idx, timedOut, elapsed, !!ui.quiz.review, rapid);
     if (!ui.quiz.review) cloudAttempt(p, res.correct, timedOut, elapsed, idx);
+    if (!ui.quiz.review && res.correct && res.fast) {
+      toast('정답이지만 너무 빨라서 적립되지 않았어요. 문제를 읽고 고르면 적립됩니다.');
+    }
+    if (elapsed != null) {
+      state.answerLog = (state.answerLog || []).concat([elapsed]).slice(-20);
+      lastSubmitMono = mono();
+    }
     ui.quiz.answered = true;
     ui.quiz.choice = idx;
     ui.quiz.timedOut = !!timedOut;
@@ -1835,6 +1959,7 @@
     var html = '<div class="quiz">';
     html += '<div class="quiz-top"><span class="roomtag">' + esc(r.emoji) + ' ' + esc(r.name) +
       (r.free ? ' · 무료 방' : '') + (q.review ? ' · 복습' : '') +
+      (!q.review && !answered && (state.combo || 0) >= 2 ? ' · 🔥' + state.combo + '연속' : '') +
       (dpos ? ' · 오늘의 ' + ui.daily.total + '문제 ' + dpos + '/' + ui.daily.total : '') + '</span><span class="spacer"></span>' +
       '<button class="icon-btn" data-act="quiz-close" aria-label="닫기">' +
       '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>';
@@ -1891,6 +2016,10 @@
       var shownGain = q.review ? (q.gain || 0) : (correct ? (r.free ? 1 : 5) : 0);
       html += '<div class="result-head"><span class="verdict ' + (correct ? 'ok' : 'no') + '">' + verdict + '</span>' +
         (shownGain > 0 ? '<span class="gain">+' + shownGain + 'P</span>' : '') + '</div>';
+      if (!q.review && correct && (state.combo || 0) >= 2) {
+        html += '<div class="combo">🔥 ' + state.combo + '연속 정답' +
+          ((state.bestCombo || 0) === state.combo ? ' · 최고 기록!' : '') + '</div>';
+      }
       if (q.review) {
         html += '<div class="review-res">' + (correct
           ? '이 문제는 복습 목록에서 빠졌습니다.' + (q.gain ? ' +' + q.gain + 'P 적립.' : '')
@@ -1924,9 +2053,11 @@
       /* 10초 챌린지 결과 — 카톡·오픈채팅에 그대로 붙여넣는 문구를 복사한다 */
       var myMs = correct ? solveMs(p.id) : null;
       var todayStat = solveStats();
+      var isBest = correct && myMs != null && state.bestMs != null && Math.round(myMs) === state.bestMs;
       html += '<div class="challenge">' +
         '<div class="ch-top"><span class="ch-k">10초 챌린지</span>' +
-        '<span class="ch-stat">' + verdict + (myMs != null ? ' · ' + fmtSec(myMs) : '') + '</span></div>' +
+        '<span class="ch-stat">' + verdict + (myMs != null ? ' · ' + fmtSec(myMs) : '') +
+        (isBest ? ' · 개인 최고' : '') + '</span></div>' +
         (todayStat.n > 1 ? '<div class="ch-today">' + statsLine() + '</div>' : '') +
         '<button class="ch-btn" data-act="challenge-copy" data-pid="' + esc(p.id) + '">결과 복사 · 카톡에 붙여넣기</button>' +
         '<button class="share-btn ch-share" data-act="share" data-pid="' + esc(p.id) + '">공유 시트 열기</button>' +
@@ -2693,17 +2824,32 @@
       return fail('정답이 질문 안에 그대로 적혀 있어요. 질문을 고쳐 주세요.', qEl);
     }
 
+    /* 링크·메일·도배 금지 — 서버 questions_validate()와 같은 규칙(두 번째 겹) */
+    var allText = q + ' ' + ex + ' ' + opts.join(' ');
+    if (/(https?:\/\/|www\.)/i.test(allText)) {
+      return fail('문제·보기·해설에는 링크를 넣을 수 없어요.', qEl);
+    }
+    if (/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/.test(allText)) {
+      return fail('메일 주소는 문제에 넣을 수 없어요.', qEl);
+    }
+    if (/(.)\1{9,}/.test(allText)) {
+      return fail('같은 문자를 너무 많이 반복했어요. 문제를 자연스럽게 적어 주세요.', qEl);
+    }
+
     /* 복붙·유사 문제 차단: 정규화 동일 또는 문자 유사도 85% 이상이면 반려 */
     var dup = state.problems.some(function (p) {
       return p.status !== 'seized' && (normKey(p.question) === normKey(q) || similarity(p.question, q) >= 0.85);
     });
     if (dup) return fail('같은·비슷한 질문이 이미 있어요. 다른 각도로 적어 주세요.');
 
-    /* 한 줄 홍보에 링크·전화번호 금지 (스팸·외부 유도 차단) */
+    /* 한 줄 홍보에 링크·전화번호·메일 금지 (스팸·외부 유도 차단) */
     var promoEl = document.getElementById('f-promo');
-    var promo = promoEl ? clean(promoEl.value) : '';
-    if (promo && /(https?:\/\/|www\.|\b\w+\.(com|net|kr|co|io|me)\b|\b01[016-9][-.\s]?\d{3,4}[-.\s]?\d{4}\b)/i.test(promo)) {
-      return fail('한 줄 홍보에 링크·전화번호는 넣을 수 없어요. 가게명·지역·채널명만 적어 주세요.', promoEl);
+    var promo = promoEl ? clean(promoEl.value).slice(0, 40) : '';
+    if (promo && /(https?:\/\/|www\.|\b\w+\.(com|net|kr|co|io|me)\b|\b01[016-9][-.\s]?\d{3,4}[-.\s]?\d{4}\b|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})/i.test(promo)) {
+      return fail('한 줄 홍보에 링크·전화번호·메일은 넣을 수 없어요. 가게명·지역·채널명만 적어 주세요.', promoEl);
+    }
+    if (promo && /(.)\1{7,}/.test(promo)) {
+      return fail('한 줄 홍보에 같은 문자를 너무 많이 반복했어요.', promoEl);
     }
     if (promo) state.myPromo = promo;
 
@@ -3048,6 +3194,75 @@
   /* ---------- 서버 쓰기 (2026-12-03) ----------
      익명 세션 위에서 RPC로만 쓴다. 실패는 화면에 드러내지 않고 로컬 저장값으로
      계속 동작한다(오프라인·서버 장애 폴백). DB가 본인 소유·중복·일일 상한을 다시 검사한다. */
+
+  /* ---------- 포인트 서버 정본 (2026-12-03, v3.9) ----------
+     온라인 익명 세션에서는 profiles.points_balance가 정본이다. 기기의 localStorage를
+     고쳐도 화면 포인트가 올라가지 않는다. 서버가 없을 때(오프라인·로컬 모드)만 저장값을 쓴다. */
+  var serverBal = null;
+  function serverBalanceOn() { return !!(cloud && serverBal != null); }
+  function setServerBalance(bal) {
+    if (typeof bal !== 'number' || !isFinite(bal)) return null;
+    serverBal = Math.max(0, Math.round(bal));
+    if (state.points !== serverBal) state.points = serverBal;
+    state.pointsAt = Date.now();
+    return serverBal;
+  }
+
+  function syncServerProfile() {
+    if (!cloud || !cloud.myProfile) return;
+    cloud.myProfile().then(function (res) {
+      if (!res || !res.ok) return;
+      var row = Array.isArray(res.data) ? res.data[0] : res.data;
+      if (!row) return;
+      setServerBalance(row.balance);
+      state.cloudPending = Math.round(num(row.pending, 0, 0, 1e9));
+      state.dailyClaimedServer = !!row.daily_claimed;
+      save();
+      if (ui.tab === 'points' || ui.tab === 'rooms') render();
+    });
+  }
+
+  /* 서버 원장(최근 20건) — 포인트 화면의 적립 내역을 서버 기록으로 보여 준다 */
+  function syncServerLedger() {
+    if (!cloud || !cloud.pullLedger) return;
+    cloud.pullLedger(20).then(function (res) {
+      if (!res || !res.ok || !Array.isArray(res.data)) return;
+      state.cloudLedger = res.data.map(function (r) {
+        var ts = Date.parse(r.created_at);
+        return {
+          kind: txt(r.kind, 12), label: txt(r.label, 80),
+          amount: Math.round(num(r.amount, 0, -1e7, 1e7)),
+          status: r.status === 'pending' ? 'pending' : (r.status === 'rejected' ? 'rejected' : 'done'),
+          ts: isFinite(ts) ? ts : Date.now()
+        };
+      });
+      save();
+      if (ui.tab === 'points') render();
+    });
+  }
+
+  /* 오늘의 5문제 보너스 — 서버가 5문제·오늘 풀이를 확인하고 지급한다 */
+  function cloudDailyBonus(ids) {
+    if (!cloud || !cloud.claimDailyBonus) return;
+    cloud.claimDailyBonus(ids).then(function (res) {
+      if (!res || !res.ok) return;
+      var row = Array.isArray(res.data) ? res.data[0] : res.data;
+      if (!row) return;
+      setServerBalance(row.balance);
+      if (row.awarded > 0) {
+        addLedger('오늘의 ' + DAILY_SET + '문제 완료', row.awarded, 'daily');
+        save();
+        toast('오늘의 ' + DAILY_SET + '문제 완료 · +' + row.awarded + 'P 적립!');
+      } else if (row.reason === 'already' && !dailyBonusToday()) {
+        /* 다른 기기에서 이미 받은 경우 — 이 기기에서도 다시 시도하지 않게 표시만 남긴다 */
+        addLedger('오늘의 ' + DAILY_SET + '문제 완료 · 오늘 이미 지급', 0, 'daily');
+        save();
+        toast('오늘의 ' + DAILY_SET + '문제 보너스는 이미 지급됐어요.');
+      }
+      render();
+    });
+  }
+
   function sourceTag() {
     try {
       var m = /[?&]src=([A-Za-z0-9_-]{1,32})/.exec(location.search);
@@ -3071,13 +3286,20 @@
     });
   }
 
-  /* 답안 기록 — 시드 문제도 서버에 남긴다(한 문제당 한 번, DB가 중복을 무시) */
+  /* 답안 기록 — 시드 문제도 서버에 남긴다(한 문제당 한 번).
+     서버가 지급한 포인트·잔액을 그대로 받아 화면 포인트를 맞춘다. */
   function cloudAttempt(p, correct, timedOut, ms, idx) {
     if (!cloud || !cloud.recordAttempt || !p) return;
     cloud.recordAttempt({
       key: p.dbId || p.id, room: p.roomId,
       picked: timedOut ? -1 : (idx == null ? -1 : idx),
       timedOut: !!timedOut, elapsed: ms || 0, correct: !!correct
+    }).then(function (res) {
+      if (!res || !res.ok) return;
+      var row = Array.isArray(res.data) ? res.data[0] : res.data;
+      if (!row) return;
+      if (typeof row.balance === 'number') { setServerBalance(row.balance); save(); }
+      if (row.saved) syncServerLedger();
     });
   }
 
@@ -3113,6 +3335,9 @@
         state.cloudUser = (res.user && res.user.id) || (cloud.session && cloud.session.user_id) || '';
         save();
         cloudVisit();
+        /* 서버 포인트 정본·원장을 읽어 화면을 서버 값으로 맞춘다 */
+        syncServerProfile();
+        syncServerLedger();
       }
     });
     return cloud;
