@@ -1738,6 +1738,8 @@
   function openQuiz(pid, daily, study) {
     var p = findProblem(pid);
     if (!p) return;
+    /* 다른 문제로 넘어갈 때 이전 문제의 타이머가 새 문제를 시간 초과시키지 않게 정리 */
+    clearInterval(quizTimer);
     /* 검토 대기·회수된 문제는 알림·딥링크·내부 호출 어느 경로로도 열지 않는다 */
     if (isHidden(p)) { ui.daily = null; toast('이 문제는 지금 공개되지 않아요.'); return; }
     ui.daily = daily || null;
