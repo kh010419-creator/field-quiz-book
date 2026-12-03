@@ -163,6 +163,7 @@ cd field-quiz-book && python3 -m http.server 8123
 - `test_day10.py` — 10일 차 3차 확충 검증 (1,040문항·핵심 3분야 65/나머지 42·신규 418문항 정답 분포·전수 품질·도해 31종·캐시 v3.5·622 저장값 마이그레이션·모바일 뷰)
 - `test_day13.py` — 13일 차 서버 쓰기 왕복 검증 30항목 (익명 로그인·프로필 자동 생성·`?src` 유입·답안 기록·오늘의 5문제 시작/완주·유익함·신고(context)·문제 출제(author_id)·포인트 직접 수정 차단·로컬 폴백·콘솔 오류 0). `?cloud=1`로 실제 Supabase에 쓴다.
 - `test_day16.py` — 17일 차 기능 검증 105항목 (내 수첩·출퇴근 카드·최초 해결자·실력 티어 BO3·공유 링크 제로 마찰·저장값 변조 방어)
+- `test_day17.py` — 18일 차 기능 검증 104항목 (1:1 맞짱 링크·변조/미해결 거부·승무패 판정·사진 축소/가림/확대·SOS 작성/답변/채택·guide 정적 페이지·미해결 문항 0건)
 - `capture.py` / `capture_revenue.py` / `capture_day2.py` / `capture_day3.py` / `capture_day4.py` / `capture_og.py` — 미리보기 스크린샷·OG 이미지 생성
 - `tools/check-bank.py` — 문제 은행 구조·품질 전수 검사(1,022문항 이상·핵심 3분야 65/나머지 42·보기 중복·정답 노출·해설 30자·유사도 85%·신규 정답 분포·도해 28종 이상) · `python3 tools/check-bank.py`
 - `tools/build-seo.py` — 공개 문항만 골라 `guide/` 정적 페이지 21개 + `guide/index.html` + `sitemap.xml` 생성 · `python3 tools/build-seo.py` (미해결 문항 누출·금지 문구 자체 검사)

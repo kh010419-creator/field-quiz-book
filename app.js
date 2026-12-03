@@ -737,8 +737,16 @@
   }
 
   function save() {
-    if (store) store.save(state);
+    if (!store) return false;
+    var ok = store.save(state);
+    /* 현장 사진이 쌓이면 localStorage 한도를 넘을 수 있다 — 조용히 실패하지 않게 한 번 알린다 */
+    if (ok === false && !saveWarned) {
+      saveWarned = true;
+      toast('기기 저장 공간이 부족해 방금 내용을 저장하지 못했어요. 사진이 붙은 문제를 줄인 뒤 다시 시도해 주세요.');
+    }
+    return ok;
   }
+  var saveWarned = false;
 
   function clearStore() {
     if (store) { store.reset(); return; }
