@@ -523,7 +523,7 @@
     try { localStorage.removeItem(LS_KEY); } catch (e) { /* 무시 */ }
   }
 
-  ui = { tab: 'rooms', roomId: null, quiz: null, reader: null, sheet: null, addRoom: 'robot', correct: -1, rankKind: 'correct', rankOpen: false, reportPid: null, reportReason: '', reportNote: '', tut: null, zoom: null, roomCat: 'all', roomQuery: '', bookCat: 'all', bookQuery: '', readerJump: null, daily: null };
+  ui = { tab: 'rooms', roomId: null, quiz: null, reader: null, sheet: null, addRoom: 'robot', correct: -1, rankKind: 'correct', rankOpen: false, reportPid: null, reportReason: '', reportNote: '', tut: null, zoom: null, roomCat: 'all', roomQuery: '', bookCat: 'all', bookQuery: '', readerJump: null, readerDeep: false, daily: null };
   state = load();
   ensureDaily();
 
@@ -1318,7 +1318,7 @@
       '<div class="toc-rows">' +
       '<button class="toc-item" data-act="open-chapter" data-room="' + esc(c.room.id) + '">' +
       '<span class="n">본문</span><span class="t">' + c.items.length + '문항 무료 공개</span><span class="tag brand">공개</span>' + chev + '</button>' +
-      '<button class="toc-item" data-act="open-chapter" data-room="' + esc(c.room.id) + '">' +
+      '<button class="toc-item" data-act="open-chapter" data-room="' + esc(c.room.id) + '" data-deep="1">' +
       '<span class="n">심화</span><span class="t">' + esc(c.room.deep || '심화 챕터') +
       '<small>' + (c.deep.length ? '심화 ' + c.deep.length + '문항' : '심화 준비 중') + '</small></span>' +
       '<span class="tag ' + (open ? 'ok' : 'warn') + '">' + stateTxt + '</span>' + chev + '</button>' +
@@ -2416,8 +2416,10 @@
 
     if (ui.readerJump) {
       var target = ui.readerJump;
+      var deep = !!ui.readerDeep;
       ui.readerJump = null;
-      var el = document.getElementById('rch-' + target);
+      ui.readerDeep = false;
+      var el = document.getElementById((deep ? 'rdeep-' : 'rch-') + target);
       if (el) sc.scrollTop = Math.max(0, el.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - 8);
       last = target;
       readerSetNow(target);
@@ -2443,20 +2445,21 @@
     var head = '<div class="deep-head"><span class="dh-k">심화</span>' +
       '<span class="dh-t">' + esc(String(room.deep || '').replace(/^심화\s*·\s*/, '')) + '</span>' +
       '<span class="dh-n">' + list.length + '문항</span></div>';
+    var wrapOpen = '<div id="rdeep-' + esc(room.id) + '" class="locked unlocked">';
 
     if (open === 'paid') {
-      return '<div class="locked unlocked">' + head + body +
+      return wrapOpen + head + body +
         '<div class="small" style="line-height:1.7;color:#2f5d4a">전체 소장판에 포함된 심화 챕터입니다. 계속 열람할 수 있습니다.</div></div>';
     }
     if (open === 'pass24' || open === 'pass1h') {
       var until = open === 'pass24' ? state.passes24[room.id] : state.shortPass[room.id];
-      return '<div class="locked unlocked">' + head + body +
+      return wrapOpen + head + body +
         '<div class="small" style="line-height:1.7;color:#2f5d4a">' +
         (open === 'pass24' ? '24시간 열람권' : '긴급 열람 1회') + '로 열린 심화 챕터입니다.<br>' +
         '<span class="pass-left" data-pass-left="' + until + '">남은 시간 ' + fmtLeft(passLeft(room.id)) + '</span>' +
         ' 후 다시 잠깁니다.</div></div>';
     }
-    return '<div class="locked">' +
+    return '<div id="rdeep-' + esc(room.id) + '" class="locked">' +
       '<div class="blur" aria-hidden="true">' +
       (list.length
         ? list.map(function (p) { return esc(p.question); }).join('<br>')
@@ -2903,11 +2906,13 @@
       case 'open-reader':
         ui.reader = true;
         ui.readerJump = null;
+        ui.readerDeep = false;
         renderOverlay();
         break;
       case 'open-chapter':
         ui.reader = true;
         ui.readerJump = t.getAttribute('data-room') || null;
+        ui.readerDeep = !!t.getAttribute('data-deep');
         renderOverlay();
         break;
       case 'reader-jump':
