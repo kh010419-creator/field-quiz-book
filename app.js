@@ -523,7 +523,7 @@
     try { localStorage.removeItem(LS_KEY); } catch (e) { /* 무시 */ }
   }
 
-  ui = { tab: 'rooms', roomId: null, quiz: null, reader: null, sheet: null, addRoom: 'robot', correct: -1, rankKind: 'correct', rankOpen: false, reportPid: null, reportReason: '', reportNote: '', tut: null, zoom: null, roomCat: 'all', roomQuery: '', daily: null };
+  ui = { tab: 'rooms', roomId: null, quiz: null, reader: null, sheet: null, addRoom: 'robot', correct: -1, rankKind: 'correct', rankOpen: false, reportPid: null, reportReason: '', reportNote: '', tut: null, zoom: null, roomCat: 'all', roomQuery: '', bookCat: 'all', bookQuery: '', readerJump: null, daily: null };
   state = load();
   ensureDaily();
 
@@ -537,9 +537,11 @@
   function isHidden(p) {
     return !!p && (p.status === 'seized' || p.status === 'review');
   }
-  /* 도전 전 가림 대상: 아직 아무도 못 푼 남의 문제 */
+  /* 도전 전 가림 대상: 아직 아무도 못 푼 남의 문제.
+     내가 한 번 열어봤어도 목록에서는 계속 가린다 — 누군가 맞히거나 48시간이 지나
+     공개(revealed)되기 전에는 문제 본문·보기를 목록에 노출하지 않는다. */
   function mustBlind(p) {
-    return !!p && !p.mine && p.status === 'open' && (p.solves || 0) === 0 && !state.solved[p.id];
+    return !!p && !p.mine && p.status === 'open' && (p.solves || 0) === 0;
   }
   /* 가려진 문제 미리보기 (본문은 DOM에 넣지 않는다) */
   function blindPreview(big) {
@@ -656,6 +658,12 @@
       return !!p && !isHidden(p);
     });
     return list[0] || null;
+  }
+  /* 알림 문구도 같은 가림 규칙을 따른다 — 아직 아무도 못 푼 문제는 본문 대신 안내만. */
+  function noticeText(n) {
+    var p = n && n.pid ? findProblem(n.pid) : null;
+    if (p && isUnsolved(p)) return '아직 아무도 못 푼 문제입니다 · 도전하면 열립니다';
+    return (n && n.text) || '';
   }
 
   /* ---------- 실시간 미해결 TOP 1 ---------- */
@@ -974,7 +982,7 @@
         '<button class="nbody" data-act="quiz" data-pid="' + esc(nt.pid) + '">' +
         '<span class="ni">🔔</span>' +
         '<span class="nc"><b>방금 ' + nt.amount + '명이 내 문제에 걸렸어요</b>' +
-        '<span>' + esc(nt.text) + '</span></span>' +
+        '<span>' + esc(noticeText(nt)) + '</span></span>' +
         '<span class="np">+' + nt.amount + 'P</span>' +
         '</button>' +
         '<button class="nx" data-act="notice-close" aria-label="알림 닫기">' +
@@ -1000,6 +1008,17 @@
           ? '10초씩 ' + dpLeft + '문제 남음 · 다 풀면 +' + DAILY_BONUS + 'P (하루 1회)'
           : '오늘 완료 · +' + DAILY_BONUS + 'P 적립 · 내일 새 문제') + '</span>' +
         '<span class="dc-go">' + (dpLeft ? '이어서 풀기' : '내일 또') +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></span>' +
+        '</button>';
+    }
+
+    /* 랜덤 공부 — 이미 누군가 정답을 맞힌 공개 문제만 모아 가볍게 한 문제씩 */
+    var studyN = studyPool().length;
+    if (studyN) {
+      html += '<button class="studycard" data-act="open-study">' +
+        '<span class="dc-head"><span class="dc-k">🎲 랜덤 공부</span><span class="dc-n">' + studyN + '문제</span></span>' +
+        '<span class="dc-sub">이미 누군가 맞힌 문제만 · 정답·해설 보며 가볍게</span>' +
+        '<span class="dc-go">시작' +
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></span>' +
         '</button>';
     }
@@ -1262,19 +1281,100 @@
   }
 
   /* ---------- 화면: 전자책 ---------- */
-  function viewEbook() {
+  /* 전자책 챕터 = 검증 문항이 있는 분야. 번호는 목차와 읽기 화면이 같은 순서를 쓴다. */
+  function bookChapters() {
     var verified = state.problems.filter(isBookProblem);
-    var candidates = state.problems.filter(function (p) {
-      return p.mine && !isHidden(p) && !roomOf(p.roomId).free && !isVerified(p);
-    });
-    var chapters = ROOMS.filter(function (r) { return !r.free; }).map(function (r) {
+    var n = 0;
+    return ROOMS.filter(function (r) { return !r.free; }).map(function (r) {
       var items = verified.filter(function (p) { return p.roomId === r.id; });
       return {
         room: r,
         items: items.filter(function (p) { return !p.deep; }),
         deep: items.filter(function (p) { return p.deep; })
       };
-    }).filter(function (c) { return c.items.length > 0; });
+    }).filter(function (c) { return c.items.length > 0 || c.deep.length > 0; })
+      .map(function (c) { c.no = ++n; return c; });
+  }
+  function bookMatches(c) {
+    var q = normKey(ui.bookQuery);
+    /* 검색어가 있으면 카테고리를 넘어 전체 분야에서 찾는다 (홈 검색과 같은 규칙) */
+    if (!q) return (ui.bookCat || 'all') === 'all' || c.room.category === ui.bookCat;
+    return normKey([c.room.name, c.room.desc, c.room.intro, c.room.deep, catLabel(c.room.category)].join(' ')).indexOf(q) >= 0;
+  }
+  function bookCountText() {
+    var list = bookChapters().filter(bookMatches);
+    var n = list.reduce(function (s, c) { return s + c.items.length + c.deep.length; }, 0);
+    var head = (ui.bookCat && ui.bookCat !== 'all') || ui.bookQuery ? '검색 ' : '';
+    return head + list.length + '개 분야 · ' + n + '문항';
+  }
+  function tocChapterHtml(c) {
+    var open = chapterOpen(c.room.id);
+    var stateTxt = open === 'paid' ? '소장' : (open === 'pass24' ? '24시간' : (open === 'pass1h' ? '1시간' : '잠금'));
+    var chev = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
+    return '<div class="toc-chapter">' +
+      '<div class="toc-ch-head"><span class="toc-no">' + pad(c.no) + '</span>' +
+      '<span class="toc-ch-t">' + esc(c.room.emoji) + ' ' + esc(c.room.name) + '<small>' + esc(c.room.desc) + '</small></span>' +
+      '<span class="toc-ch-c">' + c.items.length + '문항</span></div>' +
+      '<div class="toc-rows">' +
+      '<button class="toc-item" data-act="open-chapter" data-room="' + esc(c.room.id) + '">' +
+      '<span class="n">본문</span><span class="t">' + c.items.length + '문항 무료 공개</span><span class="tag brand">공개</span>' + chev + '</button>' +
+      '<button class="toc-item" data-act="open-chapter" data-room="' + esc(c.room.id) + '">' +
+      '<span class="n">심화</span><span class="t">' + esc(c.room.deep || '심화 챕터') +
+      '<small>' + (c.deep.length ? '심화 ' + c.deep.length + '문항' : '심화 준비 중') + '</small></span>' +
+      '<span class="tag ' + (open ? 'ok' : 'warn') + '">' + stateTxt + '</span>' + chev + '</button>' +
+      '</div></div>';
+  }
+  function bookListHtml() {
+    var all = bookChapters();
+    var list = all.filter(bookMatches);
+    if (!list.length) {
+      return '<div class="empty book-empty">' + (all.length
+        ? '검색 결과가 없어요.<br><span class="small muted">다른 말로 찾거나 전체 분야를 보세요.</span>'
+        : '아직 검증된 문항이 없어요.') +
+        (all.length ? '<div style="margin-top:10px"><button class="sim-btn" data-act="book-filter-reset">전체 분야 보기</button></div>' : '') +
+        '</div>';
+    }
+    var h = '';
+    var usedCat = dict();
+    CATS.forEach(function (cat) {
+      if (cat.id === 'all') return;
+      var rows = list.filter(function (c) { return c.room.category === cat.id; });
+      if (!rows.length) return;
+      usedCat[cat.id] = 1;
+      var qn = rows.reduce(function (s, c) { return s + c.items.length + c.deep.length; }, 0);
+      h += '<div class="toc-group" data-cat="' + cat.id + '">' +
+        '<div class="toc-group-head"><span>' + esc(cat.label) + '</span><span>' + rows.length + '개 분야 · ' + qn + '문항</span></div>' +
+        '<div class="card toc-card">' + rows.map(tocChapterHtml).join('') + '</div></div>';
+    });
+    var rest = list.filter(function (c) { return !usedCat[c.room.category]; });
+    if (rest.length) {
+      h += '<div class="toc-group"><div class="toc-group-head"><span>기타</span><span>' + rest.length + '개 분야</span></div>' +
+        '<div class="card toc-card">' + rest.map(tocChapterHtml).join('') + '</div></div>';
+    }
+    return h;
+  }
+  /* 검색은 입력할 때마다 목록 영역만 갈아 끼운다 — 입력창 포커스가 끊기지 않게 */
+  function patchBookList() {
+    var area = document.getElementById('bookListArea');
+    if (area) area.innerHTML = bookListHtml();
+    var cnt = document.getElementById('bookCount');
+    if (cnt) cnt.textContent = bookCountText();
+    var bar = document.querySelector('.book-filter');
+    var sx = bar ? bar.querySelector('.sx') : null;
+    if (sx) sx.hidden = !ui.bookQuery;
+    var chips = bar ? bar.querySelectorAll('[data-act="book-cat"]') : [];
+    for (var i = 0; i < chips.length; i++) {
+      var on = chips[i].getAttribute('data-cat') === (ui.bookCat || 'all');
+      chips[i].classList.toggle('on', on);
+      chips[i].setAttribute('aria-selected', on ? 'true' : 'false');
+    }
+  }
+  function viewEbook() {
+    var verified = state.problems.filter(isBookProblem);
+    var candidates = state.problems.filter(function (p) {
+      return p.mine && !isHidden(p) && !roomOf(p.roomId).free && !isVerified(p);
+    });
+    var chapters = bookChapters();
 
     var html = '';
     html += '<div class="book">' +
@@ -1289,29 +1389,31 @@
         : '') +
       '</div>';
 
-    html += '<section class="sec"><div class="sec-head"><h2>목차</h2><span class="live"><i></i>LIVE</span></div>' +
-      '<div class="card" style="padding:4px 16px">';
-    if (!chapters.length) {
-      html += '<div class="empty" style="border:0">아직 검증된 문항이 없어요.</div>';
-    }
-    chapters.forEach(function (c, i) {
-      html += '<div class="toc-item"><span class="n">' + pad(i + 1) + '</span>' +
-        '<span class="t">' + esc(c.room.name) + '<small>' + c.items.length + '문항 · ' + esc(c.room.desc) + '</small></span>' +
-        '<span class="tag brand">공개</span></div>';
-      html += '<div class="toc-item"><span class="n">' + pad(i + 1) + '-심화</span>' +
-        '<span class="t">' + esc(c.room.deep) + '<small>유료 챕터 · ' + (c.deep.length ? '심화 ' + c.deep.length + '문항' : '준비 중') + '</small></span>' +
-        '<span class="tag ' + (chapterOpen(c.room.id) ? 'ok' : 'warn') + '">' +
-        (chapterOpen(c.room.id) === 'paid' ? '소장' : (chapterOpen(c.room.id) === 'pass24' ? '24시간' : (chapterOpen(c.room.id) === 'pass1h' ? '1시간' : '잠금'))) + '</span></div>';
-    });
-    html += '</div></section>';
+    html += '<section class="sec"><div class="sec-head"><h2>목차</h2><span class="more" id="bookCount">' + bookCountText() + '</span></div>' +
+      '<div class="book-filter">' +
+      '<div class="catbar" role="tablist" aria-label="전자책 분야 분류">' +
+      CATS.map(function (c) {
+        var n = c.id === 'all' ? chapters.length : chapters.filter(function (x) { return x.room.category === c.id; }).length;
+        var on = (ui.bookCat || 'all') === c.id;
+        return '<button class="catchip' + (on ? ' on' : '') + '" role="tab" aria-selected="' + (on ? 'true' : 'false') + '" data-act="book-cat" data-cat="' + c.id + '">' +
+          esc(c.label) + ' <em>' + n + '</em></button>';
+      }).join('') +
+      '</div>' +
+      '<div class="searchbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>' +
+      '<input id="bookSearch" type="search" inputmode="search" autocomplete="off" enterkeyhint="search" placeholder="분야 찾기 · 예: 전기, 세무, 로봇" value="' + esc(ui.bookQuery || '') + '" aria-label="전자책 분야 검색">' +
+      '<button class="sx" data-act="book-search-clear" aria-label="검색어 지우기"' + (ui.bookQuery ? '' : ' hidden') + '>✕</button></div>' +
+      '</div>' +
+      '<div id="bookListArea">' + bookListHtml() + '</div></section>';
 
     if (candidates.length) {
       html += '<section class="sec"><div class="sec-head"><h2>전자책 후보</h2><span class="more">검증 대기 ' + candidates.length + '건</span></div>' +
         '<div class="card" style="padding:4px 16px">';
       candidates.forEach(function (p) {
         var need = Math.max(0, 2 - p.useful);
+        /* 내가 낸 문제라도 아무도 못 푼 상태면 본문을 목록에 다시 보여 주지 않는다 */
+        var blind = p.status === 'open' && (p.solves || 0) === 0;
         html += '<div class="toc-item"><span class="n">' + (p.useful >= 2 ? '공개' : '대기') + '</span>' +
-          '<span class="t">' + esc(p.question.slice(0, 34)) + (p.question.length > 34 ? '…' : '') +
+          '<span class="t">' + (blind ? '가려진 문제 · 도전하면 열립니다' : esc(p.question.slice(0, 34)) + (p.question.length > 34 ? '…' : '')) +
           '<small>' + esc(roomOf(p.roomId).name) + ' · 유익함 ' + p.useful + '/2' +
           (need > 0 ? ' · ' + need + '개 더 필요' : '') + '</small></span>' +
           '<span class="tag ' + (p.useful >= 2 ? 'brand' : 'warn') + '">' + (p.useful >= 2 ? '검증 통과' : '검증 대기') + '</span></div>';
@@ -1435,8 +1537,11 @@
         if (!rlog.length) return '<p class="small muted" style="line-height:1.5">신고가 들어오면 사유(틀린 정답 / 스팸·광고 / 욕설·비방 / 기타)와 함께 이곳에 쌓입니다.</p>';
         return '<div class="rlog">' + rlog.map(function (r) {
           var pp = findProblem(r.pid);
+          var ptxt = pp
+            ? (mustBlind(pp) ? '가려진 문제 · 아직 아무도 못 풀었어요' : pp.question.slice(0, 20) + '…')
+            : r.pid;
           return '<div class="rlog-row"><span class="rl rl-' + esc(r.code) + '">' + esc(r.label || '기타') + '</span>' +
-            '<span class="rt">' + esc((pp ? pp.question : r.pid).slice(0, 20)) + '…<em>' + dayLabel(r.ts) + '</em></span></div>';
+            '<span class="rt">' + esc(ptxt) + '<em>' + dayLabel(r.ts) + '</em></span></div>';
         }).join('') + '</div>';
       })() +
       (DEMO ? '<button class="sim-btn" data-act="review-sim"' + (reviewCount ? '' : ' disabled') + '>운영자 승인 시뮬레이션</button>' : '') +
@@ -1630,7 +1735,7 @@
     }, 80);
   }
 
-  function openQuiz(pid, daily) {
+  function openQuiz(pid, daily, study) {
     var p = findProblem(pid);
     if (!p) return;
     /* 검토 대기·회수된 문제는 알림·딥링크·내부 호출 어느 경로로도 열지 않는다 */
@@ -1651,14 +1756,14 @@
         toast('열람한 지 10초가 지나 시간 초과로 처리됐어요.');
         return;
       }
-      ui.quiz = { id: pid, answered: false, blind: false, choice: null, timedOut: false };
+      ui.quiz = { id: pid, answered: false, blind: false, choice: null, timedOut: false, study: !!study };
       renderOverlay();
       startQuizTimer(leftMs);
       return;
     }
 
     ui.quiz = {
-      id: pid, answered: answered, blind: blind,
+      id: pid, answered: answered, blind: blind, study: !!study,
       choice: answered ? (state.picks[pid] == null ? -1 : state.picks[pid]) : null,
       timedOut: answered && state.picks[pid] === -1
     };
@@ -1906,8 +2011,58 @@
         : '오늘의 세트를 마쳤어요. 내일 새 문제가 나옵니다.'));
   }
 
-  function answerQuiz(idx, timedOut) {
-    if (!ui.quiz || ui.quiz.answered) return;
+  /* ---------- 랜덤 공부 ----------
+     이미 누군가 정답을 맞힌(공개된) 문제만 모아 한 문제씩 낸다.
+     아무도 못 푼 미해결 문제는 풀에 절대 넣지 않는다. 점수·적립은 기존 규칙 그대로다:
+     처음 푸는 문제만 적립되고, 이미 푼 문제는 해설만 다시 본다. */
+  function studyPool() {
+    return state.problems.filter(function (p) {
+      return !isHidden(p) && !p.mine && (p.solves || 0) > 0;
+    });
+  }
+  function shuffleIds(ids) {
+    for (var i = ids.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = ids[i]; ids[i] = ids[j]; ids[j] = t;
+    }
+    return ids;
+  }
+  function studyIds() {
+    var fresh = [], seen = [];
+    studyPool().forEach(function (p) {
+      (state.solved[p.id] || state.tried[p.id] ? seen : fresh).push(p.id);
+    });
+    /* 아직 안 풀어본 문제를 먼저 — 다 돌면 이미 본 문제를 복습으로 이어 준다 */
+    return shuffleIds(fresh).concat(shuffleIds(seen));
+  }
+  function openStudy() {
+    var pool = studyPool();
+    if (!pool.length) { toast('아직 공개된 문제가 없어요. 누군가 맞힌 문제부터 랜덤 공부에 나옵니다.'); return; }
+    ui.study = { ids: studyIds(), i: 0 };
+    openQuiz(ui.study.ids[0], null, true);
+  }
+  function studyNext() {
+    var s = ui.study;
+    if (!s) return;
+    var pid = null;
+    for (var tries = 0; tries < 8; tries++) {
+      s.i += 1;
+      if (s.i >= s.ids.length) {
+        var prev = s.ids[s.ids.length - 1];
+        s.ids = studyIds();
+        if (s.ids.length > 1 && s.ids[0] === prev) {
+          var tmp = s.ids[0]; s.ids[0] = s.ids[s.ids.length - 1]; s.ids[s.ids.length - 1] = tmp;
+        }
+        s.i = 0;
+      }
+      var p = findProblem(s.ids[s.i]);
+      if (p && !isHidden(p) && (p.solves || 0) > 0) { pid = p.id; break; }
+    }
+    if (!pid) { toast('지금은 공부할 문제가 더 없어요.'); return; }
+    openQuiz(pid, null, true);
+  }
+
+  function answerQuiz(idx, timedOut) {    if (!ui.quiz || ui.quiz.answered) return;
     clearInterval(quizTimer);
     var p = findProblem(ui.quiz.id);
     if (!p) return;
@@ -1958,14 +2113,16 @@
 
     var html = '<div class="quiz">';
     html += '<div class="quiz-top"><span class="roomtag">' + esc(r.emoji) + ' ' + esc(r.name) +
-      (r.free ? ' · 무료 방' : '') + (q.review ? ' · 복습' : '') +
+      (r.free ? ' · 무료 방' : '') + (q.review ? ' · 복습' : '') + (q.study ? ' · 🎲 랜덤 공부' : '') +
       (!q.review && !answered && (state.combo || 0) >= 2 ? ' · 🔥' + state.combo + '연속' : '') +
       (dpos ? ' · 오늘의 ' + ui.daily.total + '문제 ' + dpos + '/' + ui.daily.total : '') + '</span><span class="spacer"></span>' +
       '<button class="icon-btn" data-act="quiz-close" aria-label="닫기">' +
       '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>';
 
     html += '<div class="quiz-scroll">';
-
+    if (q.study) {
+      html += '<div class="study-note">🎲 <b>랜덤 공부</b> · 이미 누군가 맞힌 문제만 나옵니다. 처음 푸는 문제만 적립되고, 한 번 본 문제는 해설을 다시 봅니다.</div>';
+    }
     if (q.blind) {
       /* 미해결 문제: 본문을 DOM에 넣지 않고 도전 전까지 가려 둔다 */
       var leftToReveal = p.createdAt + REVEAL_MS - Date.now();
@@ -1989,7 +2146,7 @@
         '<svg width="54" height="54" viewBox="0 0 54 54"><circle cx="27" cy="27" r="23" fill="none" stroke="#eef0f4" stroke-width="4"/>' +
         '<circle id="timerRing" cx="27" cy="27" r="23" fill="none" stroke="#2b59ff" stroke-width="4" stroke-linecap="round" stroke-dasharray="144.5" stroke-dashoffset="0"/></svg>' +
         '<div class="num" id="timerNum">10</div></div>' +
-        '<div class="timer-label">' + (q.review ? '10초 안에 다시 고르면 복습 완료.<br>해설은 이미 본 그대로예요.' : '10초 안에 답을 골라야 적립됩니다.<br>검색할 시간은 없어요.') + '</div></div>';
+        '<div class="timer-label">' + (q.review ? '10초 안에 다시 고르면 복습 완료.<br>해설은 이미 본 그대로예요.' : (q.study ? '처음 푸는 문제는 10초 안에 고르면 적립됩니다.<br>시간이 지나도 해설은 볼 수 있어요.' : '10초 안에 답을 골라야 적립됩니다.<br>검색할 시간은 없어요.')) + '</div></div>';
 
       html += '<h1 class="q-big">' + esc(p.question) + '</h1>';
       html += '<div class="qmeta"><span>출제 ' + (p.mine ? '내가 낸 문제' : esc(p.author) + authorBadges(p.author, p.promo, p.author)) + '</span><span>유익함 ' + p.useful + '</span><span>푼 사람 ' + p.solves + '</span></div>';
@@ -2000,6 +2157,7 @@
         html += '<button class="opt" data-act="answer" data-idx="' + i + '"><span class="key">' + (i + 1) + '</span><span>' + esc(o) + '</span></button>';
       });
       html += '</div>';
+      if (q.study) html += '<button class="study-skip" data-act="study-next">🎲 이 문제 건너뛰고 다음 문제</button>';
       var rate = r.free ? 1 : 5;
       html += q.review
         ? '<div class="quiz-note"><div>복습 · 정답을 맞히면 <b>+' + REVIEW_POINT + 'P</b>, 틀리면 해설만 열립니다</div>' +
@@ -2013,7 +2171,7 @@
     } else {
       var verdict = correct ? '정답입니다' : (q.timedOut ? '시간 초과' : '오답입니다');
       if (q.review) verdict = correct ? '복습 완료' : '아직이에요';
-      var shownGain = q.review ? (q.gain || 0) : (correct ? (r.free ? 1 : 5) : 0);
+      var shownGain = q.review ? (q.gain || 0) : (q.study ? (correct ? (q.gain || 0) : 0) : (correct ? (r.free ? 1 : 5) : 0));
       html += '<div class="result-head"><span class="verdict ' + (correct ? 'ok' : 'no') + '">' + verdict + '</span>' +
         (shownGain > 0 ? '<span class="gain">+' + shownGain + 'P</span>' : '') + '</div>';
       if (!q.review && correct && (state.combo || 0) >= 2) {
@@ -2074,7 +2232,10 @@
       html += '<button class="btn sec" data-act="quiz-close">나가기</button>' +
         '<button class="btn" data-act="reveal-challenge">도전하기 · 10초 시작</button>';
     } else if (answered) {
-      if (ui.daily) {
+      if (q.study) {
+        html += '<button class="btn sec" data-act="quiz-close">나가기</button>' +
+          '<button class="btn" data-act="study-next">다음 랜덤 문제 🎲</button>';
+      } else if (ui.daily) {
         var dleft = dailyProgress().left.length;
         html += '<button class="btn sec" data-act="quiz-close">나가기</button>' +
           '<button class="btn" data-act="daily-next">' + (dleft ? '다음 문제 (' + dleft + '남음)' : '오늘의 세트 마치기') + '</button>';
@@ -2132,22 +2293,38 @@
       ' · 유익함 ' + p.useful + '</div></div>';
   }
 
+  /* ---------- 화면: 전자책 읽기 ----------
+     분야가 22개라 목차로 나갔다 들어오지 않아도 되게, 상단에 분야 전환 칩과
+     장 끝 이전/다음 이동을 둔다. 지금 보는 분야는 상단에 계속 표시된다. */
+  function chapterNavHtml(chapters, i) {
+    var prev = chapters[i - 1], next = chapters[i + 1];
+    function btn(c, dir) {
+      if (!c) return '<span class="chnav-btn ghost" aria-hidden="true"></span>';
+      return '<button class="chnav-btn" data-act="reader-jump" data-room="' + esc(c.room.id) + '">' +
+        '<span class="dir">' + (dir === 'prev' ? '← 이전 분야' : '다음 분야 →') + '</span>' +
+        '<b>' + esc(c.room.emoji) + ' ' + esc(c.room.name) + '</b></button>';
+    }
+    return '<div class="chnav">' + btn(prev, 'prev') +
+      '<button class="chnav-btn mid" data-act="reader-toc">목차</button>' + btn(next, 'next') + '</div>';
+  }
   function viewReader() {
     var verified = state.problems.filter(isBookProblem);
-    var chapters = ROOMS.filter(function (r) { return !r.free; }).map(function (r) {
-      var items = verified.filter(function (p) { return p.roomId === r.id; });
-      return {
-        room: r,
-        items: items.filter(function (p) { return !p.deep; }),
-        deep: items.filter(function (p) { return p.deep; })
-      };
-    }).filter(function (c) { return c.items.length > 0 || c.deep.length > 0; });
+    var chapters = bookChapters();
+    var first = chapters[0];
 
     var html = '<div class="reader"><div class="reader-top">' +
       '<button class="icon-btn" data-act="close-reader" aria-label="닫기">' +
       '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' +
-      '<span class="ttl">현장에서 배운 것들 · 2026</span>' +
+      '<div class="rt-t"><span class="ttl">현장에서 배운 것들 · 2026</span>' +
+      '<span class="rnow" id="readerNow">' + (first ? 'CHAPTER ' + pad(first.no) + ' · ' + esc(first.room.name) : '') + '</span></div>' +
       '<span class="pg">' + verified.length + '문항</span></div>' +
+      '<div class="reader-rail" role="tablist" aria-label="분야 전환">' +
+      chapters.map(function (c) {
+        return '<button class="rchip" role="tab" data-act="reader-jump" data-room="' + esc(c.room.id) + '" ' +
+          'data-no="' + pad(c.no) + '" data-name="' + esc(c.room.emoji + ' ' + c.room.name) + '">' +
+          '<span class="rn">' + c.no + '</span>' + esc(c.room.emoji) + ' ' + esc(c.room.name) + '</button>';
+      }).join('') +
+      '</div>' +
       '<div class="reader-scroll">';
 
     html += '<div class="r-cover"><div class="k">FIELD KNOWLEDGE VOL.1</div>' +
@@ -2157,21 +2334,24 @@
       '<div class="small muted">유익함 검증을 통과한 문제만 실시간으로 편찬됩니다.<br>마지막 갱신 ' + dayLabel(Date.now()) + '</div></div>';
 
     html += '<div class="r-toc"><h3>목차</h3><ol>';
-    chapters.forEach(function (c, i) {
-      html += '<li><span class="i">' + pad(i + 1) + '</span><span>' + esc(c.room.name) +
+    chapters.forEach(function (c) {
+      html += '<li><button class="rtoc" data-act="reader-jump" data-room="' + esc(c.room.id) + '">' +
+        '<span class="i">' + pad(c.no) + '</span><span>' + esc(c.room.name) +
         '<span class="s">' + c.items.length + '문항' + (c.deep.length ? ' + 심화 ' + c.deep.length : '') + ' · ' +
-        (state.paid[c.room.id] ? '심화 포함' : (chapterOpen(c.room.id) === 'pass1h' ? '1시간 열람 중' : '심화 챕터 잠금')) + '</span></span></li>';
+        (state.paid[c.room.id] ? '심화 포함' : (chapterOpen(c.room.id) === 'pass1h' ? '1시간 열람 중' : '심화 챕터 잠금')) + '</span></span></button></li>';
     });
     html += '</ol></div>';
 
     chapters.forEach(function (c, ci) {
-      html += '<section class="chapter"><div class="chead"><div class="cnum">CHAPTER ' + pad(ci + 1) + '</div>' +
+      html += '<section class="chapter" id="rch-' + esc(c.room.id) + '" data-room="' + esc(c.room.id) + '">' +
+        '<div class="chead"><div class="cnum">CHAPTER ' + pad(c.no) + ' / ' + pad(chapters.length) + ' · ' + esc(catLabel(c.room.category)) + '</div>' +
         '<h2>' + esc(c.room.emoji) + ' ' + esc(c.room.name) + '</h2>' +
         '<div class="csub">' + esc(c.room.intro) + '</div></div>';
       c.items.forEach(function (p, qi) {
         html += qaHtml(p, qi);
       });
       html += lockedBlock(c.room, c.deep);
+      html += chapterNavHtml(chapters, ci);
       html += '</section>';
     });
 
@@ -2180,6 +2360,71 @@
     html += guideBanner();
     html += '</div></div>';
     return html;
+  }
+
+  /* 읽기 화면 분야 전환 — 목차 목록을 다시 그리지 않고 해당 챕터로 스크롤한다. */
+  function readerSetNow(roomId) {
+    var rail = document.querySelector('.reader-rail');
+    if (!rail) return;
+    var chips = rail.querySelectorAll('.rchip');
+    var now = document.getElementById('readerNow');
+    for (var i = 0; i < chips.length; i++) {
+      var on = chips[i].getAttribute('data-room') === roomId;
+      chips[i].classList.toggle('on', on);
+      if (on) {
+        chips[i].setAttribute('aria-current', 'true');
+        var left = chips[i].offsetLeft - 14;
+        if (left > 0) rail.scrollTo({ left: left, behavior: 'smooth' });
+        if (now) now.textContent = 'CHAPTER ' + chips[i].getAttribute('data-no') + ' · ' + chips[i].getAttribute('data-name');
+      } else {
+        chips[i].removeAttribute('aria-current');
+      }
+    }
+  }
+  function readerGo(roomId) {
+    var sc = document.querySelector('.reader-scroll');
+    var el = document.getElementById('rch-' + roomId);
+    if (!sc || !el) return;
+    var top = el.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - 8;
+    /* 부드러운 스크롤은 지나가는 챕터의 지연 로딩 도해를 불러와 위치가 밀리므로
+       분야 이동은 한 번에 이동한다(읽던 자리로 돌아오면 그대로). */
+    sc.scrollTo({ top: Math.max(0, top), behavior: 'auto' });
+    readerSetNow(roomId);
+  }
+  function bindReader() {
+    var sc = document.querySelector('.reader-scroll');
+    if (!sc) return;
+    var secs = Array.prototype.slice.call(sc.querySelectorAll('.chapter[data-room]'));
+    if (!secs.length) return;
+    var raf = 0, last = '';
+    function currentId() {
+      var top = sc.getBoundingClientRect().top;
+      var idx = 0;
+      for (var i = 0; i < secs.length; i++) {
+        if (secs[i].getBoundingClientRect().top - top <= 90) idx = i;
+      }
+      return secs[idx].getAttribute('data-room');
+    }
+    sc.addEventListener('scroll', function () {
+      if (raf) return;
+      raf = requestAnimationFrame(function () {
+        raf = 0;
+        var id = currentId();
+        if (id !== last) { last = id; readerSetNow(id); }
+      });
+    }, { passive: true });
+
+    if (ui.readerJump) {
+      var target = ui.readerJump;
+      ui.readerJump = null;
+      var el = document.getElementById('rch-' + target);
+      if (el) sc.scrollTop = Math.max(0, el.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - 8);
+      last = target;
+      readerSetNow(target);
+    } else {
+      last = currentId();
+      readerSetNow(last);
+    }
   }
 
   /* 긴급 열람 묶음을 이미 산 사람의 소장판 차액 (누적 19,000원을 넘지 않게) */
@@ -2255,6 +2500,7 @@
     var appbar = $('#appbar');
     if (ui.quiz || ui.reader) appbar.style.visibility = 'hidden';
     else appbar.style.visibility = '';
+    if (ui.reader) bindReader();
   }
 
   function withdrawSheet() {
@@ -2540,7 +2786,14 @@
         ui.roomId = null; $('#screen').scrollTop = 0; render();
         break;
       case 'quiz':
+        ui.study = null;
         openQuiz(t.getAttribute('data-pid'));
+        break;
+      case 'open-study':
+        openStudy();
+        break;
+      case 'study-next':
+        studyNext();
         break;
       case 'review':
         openReview(t.getAttribute('data-pid'));
@@ -2566,6 +2819,7 @@
         clearInterval(quizTimer);
         ui.quiz = null;
         ui.daily = null;
+        ui.study = null;
         render();
         break;
       case 'answer':
@@ -2648,7 +2902,34 @@
         break;
       case 'open-reader':
         ui.reader = true;
+        ui.readerJump = null;
         renderOverlay();
+        break;
+      case 'open-chapter':
+        ui.reader = true;
+        ui.readerJump = t.getAttribute('data-room') || null;
+        renderOverlay();
+        break;
+      case 'reader-jump':
+        readerGo(t.getAttribute('data-room'));
+        break;
+      case 'reader-toc': {
+        var rsc = document.querySelector('.reader-scroll');
+        if (rsc) rsc.scrollTo({ top: 0, behavior: 'auto' });
+        break;
+      }
+      case 'book-cat':
+        ui.bookCat = t.getAttribute('data-cat') || 'all';
+        patchBookList();
+        break;
+      case 'book-search-clear':
+        ui.bookQuery = '';
+        render();
+        break;
+      case 'book-filter-reset':
+        ui.bookCat = 'all';
+        ui.bookQuery = '';
+        render();
         break;
       case 'close-reader':
         ui.reader = null;
@@ -2761,6 +3042,10 @@
     if (ev.target.id === 'roomSearch') {
       ui.roomQuery = ev.target.value;
       patchRoomList();
+    }
+    if (ev.target.id === 'bookSearch') {
+      ui.bookQuery = ev.target.value;
+      patchBookList();
     }
     if (ev.target.id === 'reportNote') {
       ui.reportNote = ev.target.value;
@@ -3079,7 +3364,7 @@
     if (ui.tut !== null) { markTutSeen(); ui.tut = null; renderOverlay(); }
     else if (ui.sheet) { ui.sheet = null; renderOverlay(); }
     else if (ui.zoom) { ui.zoom = null; renderOverlay(); }
-    else if (ui.quiz) { clearInterval(quizTimer); ui.quiz = null; render(); }
+    else if (ui.quiz) { clearInterval(quizTimer); ui.quiz = null; ui.daily = null; ui.study = null; render(); }
     else if (ui.reader) { ui.reader = null; renderOverlay(); }
   });
 
