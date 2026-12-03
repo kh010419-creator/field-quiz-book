@@ -45,11 +45,17 @@ cd field-quiz-book && python3 -m http.server 8123
   - `local` 모드(기본): 지금처럼 `localStorage`의 `fqb.state.v2`
   - `api` 모드: 로컬 캐시에 먼저 쓰고 `PUT {apiBase}/state`로 서버에 밀어 넣는다(서버 실패해도 화면 유지, `pending` 표시). `sync()`는 `GET {apiBase}/state`.
   - 켜는 법: `window.FQB_CONFIG = { mode: 'api', apiBase: 'https://<project>.supabase.co/functions/v1/fqb' }`를 `app.js` 앞에서 정의하면 된다.
-- **Supabase 실제 연동 (8일 차)** — `supabase-config.js`의 공개 anonKey로 REST/Auth를 직접 호출한다.
+- **Supabase 실제 연동 (8일 차 시작 → 12월 3일 완결)** — `supabase-config.js`의 공개 anonKey로 REST/Auth를 직접 호출한다.
   - `rooms`(22개)와 `questions`를 읽어 앱 상태에 **병합**한다. 서버가 비었거나 실패하면 시드/로컬 값이 그대로 남아 빈 화면이 되지 않는다.
-  - 쓰기(내가 낸 문제·신고)는 로그인 세션이 있을 때만 시도하고, 없으면 조용히 로컬에만 쌓는다. 익명 로그인은 프로젝트 설정에서 허용해야 동작한다(현재 비활성 → `signInAnonymously()`가 `anonymous_provider_disabled`를 돌려주고 앱은 계속 로컬 모드).
+  - **익명 로그인이 켜져 있어** 앱을 열면 자동으로 익명 세션을 연결하고(`ensureSession`, 만료 전 `refresh_token`으로 갱신) 아래 쓰기를 서버에 남긴다. 세션·서버 실패는 화면에 드러내지 않고 로컬 폴백으로 계속 동작한다.
+    - `profiles` — `auth.users` INSERT 트리거가 자동 생성. 닉네임·한 줄 홍보만 앱이 수정할 수 있고 포인트·권한 열은 DB가 잠근다.
+    - `questions` — 출제 시 `author_id`를 서버가 채우고(`questions_before_insert`), 하루 10문제 상한.
+    - `attempts` — 시드 문제(`seed-N`)·DB 문제 모두 1문제 1회 기록(`fn_record_attempt`).
+    - `question_votes` — DB 문제 유익함(`fn_vote_useful`, 하루 10개). 시드 문제 유익함은 `events`에 남긴다.
+    - `reports` — 사유 5종(틀린 정답·현장마다 다름·스팸·욕설·기타), 시드 문제도 신고 가능, 하루 5건 상한(`fn_report_question`).
+    - `events` — `?src=` 유입원(`visit`), 오늘의 5문제 시작/완주(`daily_start`/`daily_complete`), 시드 유익함, 소장 업그레이드 클릭. 같은 날 같은 유입원·세트 이벤트는 중복 저장되지 않는다(`fn_log_event`).
   - CSP `connect-src`에 `https://fjwmfhaebfjtekrtavdj.supabase.co`를 허용했다. 로컬(127.0.0.1)에서는 자동 호출하지 않고 `?cloud=1`로만 켠다.
-  - DB의 22개 방 반영 SQL: `work/supabase-rooms-22.sql` (Supabase SQL Editor에서 실행, `category` 열 추가 + upsert).
+  - DB SQL: `work/supabase-rooms-22.sql`(22개 방 upsert) → `work/supabase-server-write.sql`(트리거·RLS·RPC·events, 2026-12-03 적용 완료). 같은 내용이 `schema.sql` 16절에 들어 있다.
 - `schema.sql` — Supabase/PostgreSQL 스키마. `questions`·`attempts`·`profiles`·`question_votes`·`reports`·`purchases`·`chapter_unlocks`·`ledger_entries`·`payouts`·`payout_shares`·`withdrawals`·`attendance_days` + 랭킹/잔액/공개문제 뷰 + RLS + 포인트·신고·출금 RPC.
   - 앱 규칙을 DB에서도 강제: 보기 4개·보기 중복·정답 노출·홍보 링크 차단 트리거, 신고 3회 자동 비공개, 운영자 승인 후 회수
   - 미해결 문제 본문은 `questions_public` 뷰에서 `null`로 가려 서버에서도 블라인드를 지킨다.
@@ -137,6 +143,7 @@ cd field-quiz-book && python3 -m http.server 8123
 - `test_day8.py` — 8일 차 기능 검증 51항목 (22개 분야·문항 수·정답 분산 / 카테고리 필터·검색 / 현장 예외 제보 / 배지·현장 고수 / PWA manifest·sw·아이콘 / Supabase 병합·폴백·XSS)
 - `test_day9.py` — 9일 차 2차 확충 검증 (문항 수·분야별 최소 기준·신규 정답 분포·중복/유사/정답 노출·도해·캐시 버전·모바일 뷰)
 - `test_day10.py` — 10일 차 3차 확충 검증 (1,040문항·핵심 3분야 65/나머지 42·신규 418문항 정답 분포·전수 품질·도해 31종·캐시 v3.5·622 저장값 마이그레이션·모바일 뷰)
+- `test_day13.py` — 13일 차 서버 쓰기 왕복 검증 30항목 (익명 로그인·프로필 자동 생성·`?src` 유입·답안 기록·오늘의 5문제 시작/완주·유익함·신고(context)·문제 출제(author_id)·포인트 직접 수정 차단·로컬 폴백·콘솔 오류 0). `?cloud=1`로 실제 Supabase에 쓴다.
 - `capture.py` / `capture_revenue.py` / `capture_day2.py` / `capture_day3.py` / `capture_day4.py` / `capture_og.py` — 미리보기 스크린샷·OG 이미지 생성
 - `tools/check-bank.py` — 문제 은행 구조·품질 전수 검사(1,022문항 이상·핵심 3분야 65/나머지 42·보기 중복·정답 노출·해설 30자·유사도 85%·신규 정답 분포·도해 28종 이상) · `python3 tools/check-bank.py`
 - `tools/make_seeds_b3.py` + `tools/b3_data_*.py` — 3차 418문항 생성기(정답 번호를 파일 단위로 고르게 배치해 `seeds/b3-*.js`를 만든다)

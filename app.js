@@ -314,6 +314,9 @@
           defenses: Math.floor(num(p.defenses, 0, 0, 1e7)),
           reports: Math.floor(num(p.reports, 0, 0, 99)),
           promo: txt(p.promo, 40),
+          /* 서버(questions 테이블)의 문제 uuid — 답안·신고·유익함을 서버에 남길 때 쓴다 */
+          dbId: /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(p.dbId || ''))
+            ? String(p.dbId).toLowerCase() : undefined,
           /* 도해 경로는 레포 안 assets/ 상대경로만 허용 (외부 URL·javascript: 차단) */
           img: imgOk(p.img) ? p.img : '',
           imgCaption: txt(p.imgCaption, 100),
@@ -387,6 +390,10 @@
       });
     s.paid = boolMap(s.paid);
     s.picks = numMap(s.picks, -1, 3);
+    /* 서버 쓰기 상태 — 오늘 이미 남긴 유입원 기록과, 서버에 올린 내 문제 */
+    s.visitDay = txt(s.visitDay, 80);
+    s.cloudPushed = numMap(s.cloudPushed, 0, now + 864e5);
+    s.cloudUser = /^[0-9a-f-]{36}$/i.test(String(s.cloudUser || '')) ? String(s.cloudUser).toLowerCase() : '';
     s.created = numMap(s.created, 0, 99);
     s.passes24 = numMap(s.passes24, 0, now + 7 * 864e5);
     s.shortPass = numMap(s.shortPass, 0, now + 7 * 864e5);
@@ -1756,6 +1763,7 @@
       return;
     }
     openQuiz(prog.left[0], { ids: prog.left.slice(), i: 0, total: prog.total });
+    cloudEvent('daily_start', { meta: { total: prog.total, done: prog.done } });
   }
   function dailyNext() {
     var set = ui.daily;
@@ -1769,6 +1777,8 @@
     clearInterval(quizTimer);
     var got = dailyMaybeBonus();
     var already = dailyBonusToday();
+    var prog = dailyProgress();
+    cloudEvent('daily_complete', { meta: { total: prog.total, done: prog.done } });
     save();
     ui.quiz = null;
     ui.daily = null;
@@ -1789,6 +1799,7 @@
     if (!p) return;
     var elapsed = ui.quiz.startedAt ? (Date.now() - ui.quiz.startedAt) : null;
     var res = recordAnswer(p, idx, timedOut, elapsed, !!ui.quiz.review);
+    if (!ui.quiz.review) cloudAttempt(p, res.correct, timedOut, elapsed, idx);
     ui.quiz.answered = true;
     ui.quiz.choice = idx;
     ui.quiz.timedOut = !!timedOut;
@@ -2520,6 +2531,7 @@
         break;
       case 'paydone-upgrade':
         ui.sheet = null;
+        cloudEvent('upgrade_click', { meta: { price: upgradePrice() } });
         buyRoom(null);
         break;
       case 'use-1h':
@@ -2726,6 +2738,7 @@
     state.usefulByMe[pid] = true;
     state.usefulDay.n += 1;
     p.useful += 1;
+    cloudUseful(p);
     var confirmed = false;
     if (p.mine && p.useful >= 2) {
       state.ledger.forEach(function (e) {
@@ -2770,7 +2783,7 @@
       p.reviewedAt = Date.now();
     }
     if (cloud && cloud.isSignedIn && cloud.isSignedIn()) {
-      cloud.pushReport({ code: reason.code, note: ui.reportNote }, null);
+      cloudReport(p, reason.code, ui.reportNote);
     }
     ui.sheet = null; ui.reportPid = null; ui.reportReason = ''; ui.reportNote = '';
     save();
@@ -2992,6 +3005,7 @@
     if (!isFinite(created)) created = Date.now();
     state.problems.push({
       id: pid, roomId: rid, question: question, options: opts,
+      dbId: /^[0-9a-f-]{36}$/i.test(String(q.id)) ? String(q.id).toLowerCase() : undefined,
       answer: Math.floor(num(q.answer_index, 0, 0, 3)), explain: explain,
       author: txt(q.author_label, 24) || '익명', mine: false,
       createdAt: Math.min(created, Date.now()),
@@ -3018,12 +3032,65 @@
   }
 
   function cloudPushProblem(p) {
-    if (!cloud || !cloud.isSignedIn || !cloud.isSignedIn()) return;
+    if (!cloud || !cloud.pushQuestion) return;
     state.cloudPushed = state.cloudPushed || dict();
     if (has(state.cloudPushed, p.id)) return;
     cloud.pushQuestion(p).then(function (res) {
-      if (res && res.ok) { state.cloudPushed[p.id] = Date.now(); save(); }
+      if (res && res.ok) {
+        var row = res.row || {};
+        if (/^[0-9a-f-]{36}$/i.test(String(row.id || ''))) p.dbId = String(row.id).toLowerCase();
+        state.cloudPushed[p.id] = Date.now();
+        save();
+      }
     });
+  }
+
+  /* ---------- 서버 쓰기 (2026-12-03) ----------
+     익명 세션 위에서 RPC로만 쓴다. 실패는 화면에 드러내지 않고 로컬 저장값으로
+     계속 동작한다(오프라인·서버 장애 폴백). DB가 본인 소유·중복·일일 상한을 다시 검사한다. */
+  function sourceTag() {
+    try {
+      var m = /[?&]src=([A-Za-z0-9_-]{1,32})/.exec(location.search);
+      return m ? m[1].toLowerCase() : '';
+    } catch (e) { return ''; }
+  }
+
+  function cloudEvent(type, opts) {
+    if (!cloud || !cloud.logEvent) return;
+    cloud.logEvent(type, opts || {});
+  }
+
+  /* ?src= 유입원 기록 — 같은 날·같은 유입원은 서버도 한 번만 받는다 */
+  function cloudVisit() {
+    if (!cloud || !cloud.logEvent) return;
+    var src = sourceTag();
+    var mark = todayKey() + '|' + src;
+    if (state.visitDay === mark) return;
+    cloud.logEvent('visit', { src: src }).then(function (res) {
+      if (res && res.ok) { state.visitDay = mark; save(); }
+    });
+  }
+
+  /* 답안 기록 — 시드 문제도 서버에 남긴다(한 문제당 한 번, DB가 중복을 무시) */
+  function cloudAttempt(p, correct, timedOut, ms, idx) {
+    if (!cloud || !cloud.recordAttempt || !p) return;
+    cloud.recordAttempt({
+      key: p.dbId || p.id, room: p.roomId,
+      picked: timedOut ? -1 : (idx == null ? -1 : idx),
+      timedOut: !!timedOut, elapsed: ms || 0, correct: !!correct
+    });
+  }
+
+  /* 유익함 — DB 문제는 question_votes(하루 10개), 시드 문제는 이벤트로 남긴다 */
+  function cloudUseful(p) {
+    if (!cloud || !p) return;
+    if (p.dbId && cloud.voteUseful) { cloud.voteUseful(p.dbId); return; }
+    cloudEvent('useful', { room: p.roomId, key: p.id });
+  }
+
+  function cloudReport(p, code, note) {
+    if (!cloud || !cloud.pushReport) return;
+    cloud.pushReport({ code: code, note: note }, (p && (p.dbId || p.id)) || '');
   }
 
   function initCloud() {
@@ -3038,6 +3105,14 @@
       if (cat && cat.ok) {
         cloud.lastCatalog = { rooms: (cat.rooms || []).length, questions: (cat.questions || []).length, at: Date.now() };
         mergeCloud(cat);
+      }
+    });
+    /* 익명 로그인 세션 연결 — 실패해도 로컬 모드로 계속 동작한다 */
+    cloud.ensureSession().then(function (res) {
+      if (res && res.ok) {
+        state.cloudUser = (res.user && res.user.id) || (cloud.session && cloud.session.user_id) || '';
+        save();
+        cloudVisit();
       }
     });
     return cloud;
@@ -3069,7 +3144,9 @@
         ready: !!cloud, signedIn: !!(cloud && cloud.isSignedIn && cloud.isSignedIn()),
         lastError: cloud ? cloud.lastError : '', rooms: ROOMS.length,
         info: state.cloud || null,
-        catalog: cloud && cloud.lastCatalog ? cloud.lastCatalog : null
+        catalog: cloud && cloud.lastCatalog ? cloud.lastCatalog : null,
+        user: (cloud && cloud.session && cloud.session.user_id) || state.cloudUser || '',
+        src: sourceTag(), visitDay: state.visitDay || ''
       };
     },
     cloudSignIn: function (email, password) {

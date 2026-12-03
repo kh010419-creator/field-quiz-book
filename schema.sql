@@ -630,3 +630,437 @@ select r.id as room_id,
   from public.rooms r
   left join public.questions q on q.room_id = r.id
  group by r.id, r.name;
+
+
+-- =============================================================================
+-- 16) 2026-12-03 서버 쓰기 완결 마이그레이션 (적용 완료)
+--     위 1~15절의 함수 중 p_user를 인자로 받던 fn_record_attempt / fn_vote_useful /
+--     fn_report_question / fn_request_withdrawal은 이 절에서 drop-and-create로 교체된다.
+--     (새 함수는 auth.uid()만 쓰므로 익명 사용자가 남의 id로 적립·신고·출금할 수 없다.)
+--     새로 실행할 때는 이 파일 전체를 그대로 SQL Editor에 붙여 넣으면 된다.
+-- =============================================================================
+
+-- =============================================================================
+--  현장지식 퀴즈북 — 서버 쓰기 완결 마이그레이션 (2026-12-03, PWA v3.8)
+--
+--  목적: 익명 로그인 사용자가 앱에서 실제로 하는 모든 쓰기가 RLS/RPC 아래에서
+--        막히지 않고 저장되게 한다. (프로필 자동 생성 → 출제 → 답안 → 유익함 →
+--        신고 → 유입원(?src) → 오늘의 5문제 시작/완주)
+--  원칙:
+--    - 쓰기는 security definer 함수(RPC)만. 함수는 p_user를 받지 않고 auth.uid()를 쓴다
+--      (익명 사용자가 남의 id로 적립·신고하는 구멍을 막는다).
+--    - 일일 상한은 DB에서 강제한다: 출제 10 · 신고 5 · 유익함 10 · 이벤트 200.
+--    - 기존 schema.sql 위에 그대로 실행할 수 있게(idempotent) 썼다.
+-- =============================================================================
+
+begin;
+
+-- -----------------------------------------------------------------------------
+-- 0) 프로필 자동 생성 — auth.users INSERT 시 public.profiles 행을 만든다
+-- -----------------------------------------------------------------------------
+create or replace function public.handle_new_user() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  insert into public.profiles (id, nickname) values (new.id, '익명')
+  on conflict (id) do nothing;
+  return new;
+end;
+$$;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created after insert on auth.users
+  for each row execute function public.handle_new_user();
+
+-- 기존 계정 백필 (프로필이 없던 익명 계정)
+insert into public.profiles (id)
+select u.id from auth.users u
+ where not exists (select 1 from public.profiles p where p.id = u.id)
+on conflict (id) do nothing;
+
+-- 본인 프로필 열람·수정 — 포인트·권한 열은 앱이 직접 못 바꾼다.
+-- (표(table) 권한을 회수한 뒤 열(column) 권한만 주는 방식 — PostgreSQL은 표 권한이 있으면
+--  열 권한 회수를 무시하므로 두 단계가 모두 필요하다. security definer RPC는 소유자(postgres)로 실행돼 통과한다.)
+drop policy if exists profiles_self_insert on public.profiles;
+revoke insert on public.profiles from anon, authenticated;
+revoke update on public.profiles from anon, authenticated;
+grant update (nickname, my_promo, last_seen_at) on public.profiles to authenticated;
+
+-- -----------------------------------------------------------------------------
+-- 1) 신고 — 사유 '현장마다 다름(context)' 추가, DB 문제가 아닌 시드 문제도 키로 신고
+--    + INSERT RLS 정책 + 하루 5건 상한 + 3회 누적 자동 비공개
+-- -----------------------------------------------------------------------------
+alter table public.reports add column if not exists question_key text not null default '';
+alter table public.reports alter column question_id drop not null;
+
+alter table public.reports drop constraint if exists reports_reason_check;
+alter table public.reports add constraint reports_reason_check
+  check (reason in ('wrong', 'context', 'spam', 'abuse', 'etc'));
+
+alter table public.reports drop constraint if exists reports_target_check;
+alter table public.reports add constraint reports_target_check
+  check (question_id is not null or char_length(question_key) between 1 and 64);
+
+create unique index if not exists reports_key_user_uq
+  on public.reports (question_key, reporter_id) where question_key <> '';
+
+create or replace function public.reports_before_insert() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare
+  v_author uuid;
+  v_today  integer;
+begin
+  if new.reporter_id is distinct from auth.uid() and coalesce(auth.role(), '') <> 'service_role' then
+    raise exception '본인 신고만 남길 수 있습니다';
+  end if;
+
+  -- 키가 실제 DB 문제의 uuid면 그 문제로 연결한다(앱은 시드 문제도 신고할 수 있다)
+  if new.question_id is null and new.question_key ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
+    select q.id into new.question_id from public.questions q where q.id = new.question_key::uuid;
+  end if;
+
+  if new.question_id is not null then
+    select author_id into v_author from public.questions where id = new.question_id;
+    if v_author = new.reporter_id then raise exception '내가 낸 문제는 신고할 수 없습니다'; end if;
+  end if;
+
+  select count(*) into v_today from public.reports
+   where reporter_id = new.reporter_id
+     and (created_at at time zone 'Asia/Seoul')::date = (now() at time zone 'Asia/Seoul')::date;
+  if v_today >= 5 then raise exception '신고는 하루 5건까지입니다'; end if;
+
+  return new;
+end;
+$$;
+
+drop trigger if exists reports_before_insert_trg on public.reports;
+create trigger reports_before_insert_trg before insert on public.reports
+  for each row execute function public.reports_before_insert();
+
+create or replace function public.reports_after_insert() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare
+  v_count  smallint;
+  v_status text;
+begin
+  if new.question_id is null then return new; end if;
+  update public.questions
+     set report_count = least(99, report_count + 1)
+   where id = new.question_id
+  returning report_count, status into v_count, v_status;
+  if coalesce(v_count, 0) >= 3 and v_status = 'open' then
+    update public.questions set status = 'review', reviewed_at = now()
+     where id = new.question_id and status = 'open';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists reports_after_insert_trg on public.reports;
+create trigger reports_after_insert_trg after insert on public.reports
+  for each row execute function public.reports_after_insert();
+
+drop policy if exists reports_insert_own on public.reports;
+create policy reports_insert_own on public.reports for insert to authenticated
+  with check (reporter_id = auth.uid());
+
+-- 신고 RPC — 신고자 id를 인자로 받지 않는다(위조 차단). 누적 신고 수를 돌려준다.
+drop function if exists public.fn_report_question(uuid, uuid, text, text);
+create or replace function public.fn_report_question(p_key text, p_reason text, p_note text default '')
+returns integer
+language plpgsql security definer set search_path = public as $$
+declare
+  v_uid   uuid := auth.uid();
+  v_key   text;
+  v_qid   uuid;
+  v_count integer;
+begin
+  if v_uid is null then raise exception '로그인이 필요합니다'; end if;
+  if p_reason not in ('wrong', 'context', 'spam', 'abuse', 'etc') then
+    raise exception '신고 사유를 선택해 주세요';
+  end if;
+  v_key := left(coalesce(p_key, ''), 64);
+  if char_length(v_key) < 1 then raise exception '문제 키가 필요합니다'; end if;
+
+  if v_key ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
+    select q.id into v_qid from public.questions q where q.id = v_key::uuid;
+  end if;
+
+  insert into public.reports (question_id, question_key, reporter_id, reason, note)
+  values (v_qid, v_key, v_uid, p_reason, left(coalesce(p_note, ''), 60));
+
+  select count(*) into v_count from public.reports
+   where (v_qid is not null and question_id = v_qid)
+      or (question_key = v_key and question_key <> '');
+  return v_count;
+end;
+$$;
+
+-- -----------------------------------------------------------------------------
+-- 2) 답안 기록 — 시드 문제(앱 id seed-N)와 DB 문제(uuid)를 모두 기록
+--    한 문제당 한 번(중복 방지). 포인트는 이 함수에서 지급하지 않는다(서버 채점은 별도 과제).
+-- -----------------------------------------------------------------------------
+alter table public.attempts add column if not exists question_key text not null default '';
+alter table public.attempts alter column question_id drop not null;
+create unique index if not exists attempts_key_user_uq
+  on public.attempts (question_key, user_id) where question_key <> '';
+
+alter table public.attempts drop constraint if exists attempts_elapsed_ms_check;
+alter table public.attempts add constraint attempts_elapsed_ms_check
+  check (elapsed_ms between 0 and 600000);
+alter table public.attempts drop constraint if exists attempts_owner_check;
+alter table public.attempts add constraint attempts_owner_check
+  check (question_id is not null or char_length(question_key) between 1 and 64);
+
+drop function if exists public.fn_record_attempt(uuid, uuid, smallint, boolean, integer);
+create or replace function public.fn_record_attempt(
+  p_key      text,
+  p_room     text default '',
+  p_picked   smallint default -1,
+  p_timedout boolean default false,
+  p_elapsed  integer default 0,
+  p_correct  boolean default false
+) returns table (saved boolean, correct boolean)
+language plpgsql security definer set search_path = public as $$
+declare
+  v_uid     uuid := auth.uid();
+  v_key     text;
+  v_qid     uuid;
+  v_answer  smallint;
+  v_correct boolean := coalesce(p_correct, false);
+  v_rows    integer := 0;
+begin
+  if v_uid is null then raise exception '로그인이 필요합니다'; end if;
+  v_key := left(coalesce(p_key, ''), 64);
+  if char_length(v_key) < 1 then raise exception '문제 키가 필요합니다'; end if;
+  if coalesce(p_room, '') <> '' and not exists (select 1 from public.rooms r where r.id = p_room) then
+    raise exception '없는 분야입니다';
+  end if;
+  if coalesce(p_timedout, false) then v_correct := false; end if;
+
+  if v_key ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
+    select q.id, q.answer_index into v_qid, v_answer from public.questions q where q.id = v_key::uuid;
+    if v_qid is not null then
+      v_correct := (not coalesce(p_timedout, false)) and coalesce(p_picked, -1) = v_answer;
+      if exists (select 1 from public.attempts a where a.question_id = v_qid and a.user_id = v_uid) then
+        return query select false, v_correct;
+        return;
+      end if;
+    end if;
+  end if;
+
+  insert into public.attempts (question_id, question_key, user_id, picked_index, correct, timed_out, elapsed_ms)
+  values (v_qid, v_key, v_uid,
+          case when coalesce(p_timedout, false) then -1 else greatest(-1, least(3, coalesce(p_picked, -1))) end,
+          v_correct,
+          coalesce(p_timedout, false),
+          greatest(0, least(600000, coalesce(p_elapsed, 0))))
+  on conflict do nothing;
+  get diagnostics v_rows = row_count;
+  return query select (v_rows > 0), v_correct;
+end;
+$$;
+
+drop policy if exists attempts_insert_own on public.attempts;
+create policy attempts_insert_own on public.attempts for insert to authenticated
+  with check (user_id = auth.uid());
+
+-- -----------------------------------------------------------------------------
+-- 3) 유익함 — 직접 푼 DB 문제만, 하루 10개. (시드 문제의 유익함은 events로 남긴다)
+-- -----------------------------------------------------------------------------
+drop function if exists public.fn_vote_useful(uuid, uuid);
+create or replace function public.fn_vote_useful(p_question uuid)
+returns integer
+language plpgsql security definer set search_path = public as $$
+declare
+  v_uid    uuid := auth.uid();
+  v_today  integer;
+  v_useful integer;
+  v_rows   integer := 0;
+begin
+  if v_uid is null then raise exception '로그인이 필요합니다'; end if;
+  if not exists (select 1 from public.attempts a where a.question_id = p_question and a.user_id = v_uid) then
+    raise exception '직접 푼 문제에만 유익함을 줄 수 있습니다';
+  end if;
+  select count(*) into v_today from public.question_votes
+   where user_id = v_uid
+     and (created_at at time zone 'Asia/Seoul')::date = (now() at time zone 'Asia/Seoul')::date;
+  if v_today >= 10 then raise exception '유익함은 하루 10개까지입니다'; end if;
+
+  insert into public.question_votes (question_id, user_id) values (p_question, v_uid)
+  on conflict do nothing;
+  get diagnostics v_rows = row_count;
+  if v_rows = 0 then
+    select useful_count into v_useful from public.questions where id = p_question;
+    return coalesce(v_useful, 0);
+  end if;
+
+  update public.questions set useful_count = useful_count + 1 where id = p_question
+  returning useful_count into v_useful;
+  if coalesce(v_useful, 0) >= 2 then
+    perform public.fn_confirm_author_points(p_question);
+  end if;
+  return coalesce(v_useful, 0);
+end;
+$$;
+
+-- -----------------------------------------------------------------------------
+-- 4) 출제 — author_id는 서버가 채우고(BEFORE INSERT), 하루 10문제 상한
+-- -----------------------------------------------------------------------------
+create or replace function public.questions_before_insert() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare
+  v_uid   uuid := auth.uid();
+  v_today integer;
+begin
+  if coalesce(auth.role(), '') in ('authenticated', 'anon') then
+    if new.author_id is null then new.author_id := v_uid; end if;
+    if v_uid is null or new.author_id <> v_uid then
+      raise exception '본인 이름으로만 문제를 낼 수 있습니다';
+    end if;
+    select count(*) into v_today from public.questions
+     where author_id = v_uid
+       and (created_at at time zone 'Asia/Seoul')::date = (now() at time zone 'Asia/Seoul')::date;
+    if v_today >= 10 then raise exception '문제는 하루 10개까지 낼 수 있습니다'; end if;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists questions_before_insert_trg on public.questions;
+create trigger questions_before_insert_trg before insert on public.questions
+  for each row execute function public.questions_before_insert();
+
+-- -----------------------------------------------------------------------------
+-- 5) 이벤트 — 유입원(?src) · 오늘의 5문제 시작/완주 · (시드) 유익함 · 소장 업그레이드 클릭
+-- -----------------------------------------------------------------------------
+create table if not exists public.events (
+  id           bigint generated by default as identity primary key,
+  user_id      uuid not null references public.profiles (id) on delete cascade,
+  type         text not null check (type in ('visit', 'daily_start', 'daily_complete', 'useful', 'upgrade_click')),
+  src          text not null default '' check (char_length(src) <= 32),
+  room_id      text references public.rooms (id),
+  question_key text not null default '' check (char_length(question_key) <= 64),
+  meta         jsonb not null default '{}'::jsonb,
+  day          date not null default (now() at time zone 'Asia/Seoul')::date,
+  created_at   timestamptz not null default now()
+);
+
+create index if not exists events_type_day_idx on public.events (type, day, src);
+create index if not exists events_user_day_idx on public.events (user_id, day);
+create unique index if not exists events_visit_uq     on public.events (user_id, day, src) where type = 'visit';
+create unique index if not exists events_daily_start_uq on public.events (user_id, day) where type = 'daily_start';
+create unique index if not exists events_daily_done_uq  on public.events (user_id, day) where type = 'daily_complete';
+
+alter table public.events enable row level security;
+drop policy if exists events_own_read on public.events;
+create policy events_own_read on public.events for select to authenticated using (user_id = auth.uid());
+
+create or replace function public.fn_log_event(
+  p_type text,
+  p_src  text default '',
+  p_room text default '',
+  p_key  text default '',
+  p_meta jsonb default '{}'::jsonb
+) returns bigint
+language plpgsql security definer set search_path = public as $$
+declare
+  v_uid   uuid := auth.uid();
+  v_day   date := (now() at time zone 'Asia/Seoul')::date;
+  v_src   text;
+  v_meta  jsonb;
+  v_id    bigint;
+  v_today integer;
+begin
+  if v_uid is null then raise exception '로그인이 필요합니다'; end if;
+  if p_type not in ('visit', 'daily_start', 'daily_complete', 'useful', 'upgrade_click') then
+    raise exception '알 수 없는 이벤트입니다';
+  end if;
+
+  v_src := left(coalesce(p_src, ''), 32);
+  if v_src <> '' and v_src !~* '^[a-z0-9_-]{1,32}$' then v_src := ''; end if;
+
+  v_meta := coalesce(p_meta, '{}'::jsonb);
+  if jsonb_typeof(v_meta) <> 'object' then v_meta := '{}'::jsonb; end if;
+
+  select count(*) into v_today from public.events where user_id = v_uid and day = v_day;
+  if v_today >= 200 then raise exception '오늘 기록할 수 있는 이벤트 수를 넘었습니다'; end if;
+  if p_type = 'useful' then
+    select count(*) into v_today from public.events
+     where user_id = v_uid and day = v_day and type = 'useful';
+    if v_today >= 20 then raise exception '유익함 이벤트가 너무 많습니다'; end if;
+  end if;
+
+  insert into public.events (user_id, type, src, room_id, question_key, meta, day)
+  values (v_uid, p_type, v_src,
+          case when exists (select 1 from public.rooms r where r.id = p_room) then p_room else null end,
+          left(coalesce(p_key, ''), 64), v_meta, v_day)
+  on conflict do nothing
+  returning id into v_id;
+  return v_id;
+end;
+$$;
+
+-- 운영자 대시보드용 집계 뷰 (일별 유입원·세트 퍼널)
+create or replace view public.event_daily
+with (security_invoker = true) as
+select day,
+       type,
+       src,
+       count(*)::integer as events,
+       count(distinct user_id)::integer as users
+  from public.events
+ group by day, type, src;
+
+-- -----------------------------------------------------------------------------
+-- 6) 출금 — 금액만 받고 사용자는 auth.uid()로 고정 (남의 포인트 출금 차단)
+-- -----------------------------------------------------------------------------
+drop function if exists public.fn_request_withdrawal(uuid, integer);
+create or replace function public.fn_request_withdrawal(p_amount integer)
+returns bigint
+language plpgsql security definer set search_path = public as $$
+declare
+  v_uid     uuid := auth.uid();
+  v_balance integer;
+  v_id      bigint;
+begin
+  if v_uid is null then raise exception '로그인이 필요합니다'; end if;
+  if p_amount < 5000 then raise exception '최소 5,000P부터 출금할 수 있습니다'; end if;
+  select coalesce(sum(amount), 0) into v_balance
+    from public.ledger_entries where user_id = v_uid and status = 'done';
+  if v_balance < p_amount then raise exception '출금 가능한 포인트가 부족합니다'; end if;
+
+  insert into public.withdrawals (user_id, amount) values (v_uid, p_amount) returning id into v_id;
+  insert into public.ledger_entries (user_id, kind, label, amount, status, confirmed_at)
+    values (v_uid, 'withdraw', '출금 신청', -p_amount, 'done', now());
+  update public.profiles set points_balance = points_balance - p_amount where id = v_uid;
+  return v_id;
+end;
+$$;
+
+-- -----------------------------------------------------------------------------
+-- 7) 실행 권한 — 익명(anon)은 어떤 쓰기 함수도 직접 못 부른다
+-- -----------------------------------------------------------------------------
+revoke all on function public.handle_new_user()          from public, anon, authenticated;
+revoke all on function public.reports_before_insert()    from public, anon, authenticated;
+revoke all on function public.reports_after_insert()     from public, anon, authenticated;
+revoke all on function public.questions_before_insert()  from public, anon, authenticated;
+revoke all on function public.can_see_answer(uuid, uuid) from public, anon;
+revoke all on function public.fn_confirm_author_points(uuid) from public, anon;
+revoke all on function public.fn_seize_question(uuid, uuid)  from public, anon;
+revoke all on function public.fn_report_question(text, text, text) from public, anon;
+revoke all on function public.fn_record_attempt(text, text, smallint, boolean, integer, boolean) from public, anon;
+revoke all on function public.fn_vote_useful(uuid) from public, anon;
+revoke all on function public.fn_request_withdrawal(integer) from public, anon;
+revoke all on function public.fn_log_event(text, text, text, text, jsonb) from public, anon;
+
+grant execute on function public.can_see_answer(uuid, uuid) to authenticated;
+grant execute on function public.fn_confirm_author_points(uuid) to authenticated;
+grant execute on function public.fn_seize_question(uuid, uuid) to authenticated;
+grant execute on function public.fn_report_question(text, text, text) to authenticated;
+grant execute on function public.fn_record_attempt(text, text, smallint, boolean, integer, boolean) to authenticated;
+grant execute on function public.fn_vote_useful(uuid) to authenticated;
+grant execute on function public.fn_request_withdrawal(integer) to authenticated;
+grant execute on function public.fn_log_event(text, text, text, text, jsonb) to authenticated;
+
+commit;
+

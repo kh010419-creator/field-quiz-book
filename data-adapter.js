@@ -214,7 +214,7 @@
       if (!raw) return null;
       var s = JSON.parse(raw);
       if (!s || !s.access_token) return null;
-      if (s.expires_at && Date.now() > s.expires_at * 1000) return null;
+      /* 만료된 세션도 버리지 않는다 — refresh_token으로 갱신해 같은 계정을 이어 쓴다 */
       return s;
     } catch (e) { return null; }
   };
@@ -318,7 +318,62 @@
     return { ok: true };
   };
 
-  SupabaseClient.prototype.isSignedIn = function () { return !!(this.session && this.session.access_token); };
+  SupabaseClient.prototype.isSignedIn = function () { return this.isFresh(); };
+
+  /* 만료 1분 전부터는 ‘갱신 필요’로 본다 */
+  SupabaseClient.prototype.isFresh = function () {
+    return !!(this.session && this.session.access_token &&
+      (!this.session.expires_at || Date.now() < this.session.expires_at * 1000 - 60000));
+  };
+
+  /* 만료된 익명 세션을 refresh_token으로 이어 쓴다 (매시간 새 계정이 생기는 것을 막는다) */
+  SupabaseClient.prototype.refreshSession = function () {
+    var self = this;
+    if (!this.session || !this.session.refresh_token) return Promise.resolve({ ok: false, reason: 'no_refresh' });
+    return this.authRequest('token?grant_type=refresh_token', { refresh_token: this.session.refresh_token })
+      .then(function (b) {
+        var s = sessionFromAuth(b);
+        if (!s) throw new Error('no_token');
+        if (!s.refresh_token) s.refresh_token = self.session.refresh_token;
+        self.writeSession(s);
+        return { ok: true, user: (b && b.user) || null };
+      }).catch(function (e) {
+        self.writeSession(null);
+        return { ok: false, reason: String((e && e.message) || e) };
+      });
+  };
+
+  /* 쓰기 전에 세션을 보장한다: 살아 있으면 그대로, 만료면 갱신, 없으면 익명 가입 */
+  SupabaseClient.prototype.ensureSession = function () {
+    var self = this;
+    if (this.isFresh()) return Promise.resolve({ ok: true, user: { id: this.session.user_id } });
+    if (this.session && this.session.refresh_token) {
+      return this.refreshSession().then(function (r) {
+        if (r && r.ok) return r;
+        return self.signInAnonymously();
+      });
+    }
+    return this.signInAnonymously();
+  };
+
+  /* RPC 호출 — 실패해도 예외를 던지지 않는다(앱은 로컬 모드로 계속 동작) */
+  SupabaseClient.prototype.rpc = function (fn, args) {
+    var self = this;
+    return this.ensureSession().then(function (s) {
+      if (!s || !s.ok) return { ok: false, reason: (s && s.reason) || 'no_session' };
+      return self.rest('rpc/' + fn, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(args || {})
+      }).then(function (b) {
+        return { ok: true, data: b };
+      }).catch(function (e) {
+        return { ok: false, reason: String((e && e.message) || e), status: e && e.status };
+      });
+    }).catch(function (e) {
+      return { ok: false, reason: String((e && e.message) || e) };
+    });
+  };
 
   /* 서버 카탈로그(방·문제) 읽기 — 실패해도 예외를 던지지 않는다 */
   SupabaseClient.prototype.pullCatalog = function (limit) {
@@ -338,44 +393,73 @@
     });
   };
 
-  /* 내가 낸 문제를 서버에 올린다 (로그인 필요). 이미 올린 id는 state.pushed로 거른다. */
+  /* 내가 낸 문제를 서버에 올린다 (익명 로그인 세션 자동 보장).
+     author_id는 서버 트리거가 auth.uid()로 채우고, 하루 10문제 상한도 DB가 강제한다. */
   SupabaseClient.prototype.pushQuestion = function (p, roomId) {
-    if (!this.isSignedIn()) return Promise.resolve({ ok: false, reason: 'no_session' });
-    var row = {
-      room_id: roomId || p.roomId,
-      author_label: String(p.author || '').slice(0, 24),
-      body: p.question,
-      options: p.options,
-      answer_index: p.answer,
-      explanation: p.explain,
-      promo: p.promo || '',
-      status: 'open'
-    };
-    return this.rest('questions', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Prefer: 'return=representation' },
-      body: JSON.stringify(row)
-    }).then(function (b) {
-      return { ok: true, row: Array.isArray(b) ? b[0] : b };
-    }).catch(function (e) {
-      return { ok: false, reason: String((e && e.message) || e) };
+    var self = this;
+    return this.ensureSession().then(function (s) {
+      if (!s || !s.ok) return { ok: false, reason: (s && s.reason) || 'no_session' };
+      var row = {
+        room_id: roomId || p.roomId,
+        author_id: (self.session && self.session.user_id) || null,
+        author_label: String(p.author || '').slice(0, 24),
+        body: p.question,
+        options: p.options,
+        answer_index: p.answer,
+        explanation: p.explain,
+        promo: p.promo || '',
+        status: 'open'
+      };
+      return self.rest('questions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Prefer: 'return=representation' },
+        body: JSON.stringify(row)
+      }).then(function (b) {
+        return { ok: true, row: Array.isArray(b) ? b[0] : b };
+      }).catch(function (e) {
+        return { ok: false, reason: String((e && e.message) || e), status: e && e.status };
+      });
     });
   };
 
-  /* 신고·현장 예외 제보를 서버에 남긴다 (로그인 필요) */
-  SupabaseClient.prototype.pushReport = function (report, questionRef) {
-    if (!this.isSignedIn()) return Promise.resolve({ ok: false, reason: 'no_session' });
-    var row = {
-      question_id: questionRef || null,
-      reason: String(report.code || 'etc').slice(0, 12),
-      note: String(report.note || '').slice(0, 60)
-    };
-    return this.rest('reports', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-      body: JSON.stringify(row)
-    }).then(function () { return { ok: true }; })
-      .catch(function (e) { return { ok: false, reason: String((e && e.message) || e) }; });
+  /* 신고·현장 예외 제보 — key는 DB 문제의 uuid 또는 시드 문제의 앱 id('seed-12').
+     하루 5건 상한·중복 신고는 DB(reports_before_insert)가 막는다. */
+  SupabaseClient.prototype.pushReport = function (report, key) {
+    return this.rpc('fn_report_question', {
+      p_key: String(key || '').slice(0, 64),
+      p_reason: String(report.code || 'etc').slice(0, 12),
+      p_note: String(report.note || '').slice(0, 60)
+    });
+  };
+
+  /* 답안 기록 — 시드 문제(seed-N)와 DB 문제(uuid) 모두. 한 문제당 한 번만 저장된다. */
+  SupabaseClient.prototype.recordAttempt = function (a) {
+    a = a || {};
+    return this.rpc('fn_record_attempt', {
+      p_key: String(a.key || '').slice(0, 64),
+      p_room: String(a.room || '').slice(0, 20),
+      p_picked: (a.picked == null ? -1 : a.picked),
+      p_timedout: !!a.timedOut,
+      p_elapsed: Math.max(0, Math.min(600000, Math.round(a.elapsed || 0))),
+      p_correct: !!a.correct
+    });
+  };
+
+  /* 유익함 — DB 문제만(직접 푼 문제·하루 10개 규칙은 DB가 확인) */
+  SupabaseClient.prototype.voteUseful = function (questionId) {
+    return this.rpc('fn_vote_useful', { p_question: questionId });
+  };
+
+  /* 경량 이벤트 — 유입원(?src=ebook) · 오늘의 5문제 시작/완주 · (시드) 유익함 · 소장 업그레이드 클릭 */
+  SupabaseClient.prototype.logEvent = function (type, opts) {
+    opts = opts || {};
+    return this.rpc('fn_log_event', {
+      p_type: String(type || '').slice(0, 24),
+      p_src: String(opts.src || '').slice(0, 32),
+      p_room: String(opts.room || '').slice(0, 20),
+      p_key: String(opts.key || '').slice(0, 64),
+      p_meta: (opts.meta && typeof opts.meta === 'object') ? opts.meta : {}
+    });
   };
 
   function createSupabase(cfg) {
