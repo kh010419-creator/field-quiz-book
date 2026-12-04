@@ -4081,6 +4081,7 @@
         '<div class="tw-tier">' + esc(r.to.emoji) + ' ' + esc(r.to.name) + '</div>' +
         '<p class="tw-p">' + esc(r.to.desc) + '. ' +
         (r.to === TIERS[TIERS.length - 1] ? '최고 티어에 올랐습니다. 현장이 묻는 자리까지 왔어요.' : '다음 게이지를 채워 한 단계 더 올라가 보세요.') + '</p>' +
+        '<div class="tw-ws">🧰 내 작업실: ' + esc(wsLine()) + '</div>' +
         '<button class="btn block tw-share" data-act="tier-share">단톡방에 자랑하기 · 문구 복사</button>' +
         '<button class="btn sec block" data-act="tier-result-close">닫기</button>';
     } else {
@@ -4360,6 +4361,7 @@
         '<div class="sub">' + MY_NICK + ' · ' + esc(tierOf(tierState().i).name) + ' · <b>' + r.got + ' / ' + r.total + '</b></div>' +
         '<p class="duel-p">카톡·오픈채팅에 링크를 붙여넣으면, 상대는 똑같은 5문제를 풀고 바로 점수를 견줄 수 있어요.</p>' +
         '<div class="duel-link"><code>' + esc(r.link) + '</code></div>' +
+        '<div class="duel-ws">🧰 내 작업실: ' + esc(wsLine()) + '</div>' +
         '<button class="btn block" data-act="duel-copy">도전장 링크 복사</button>' +
         '<button class="btn sec block" data-act="duel-share">공유 시트 열기</button>' +
         '<div class="duel-note">링크에는 닉네임·티어·점수·문제 5개만 담깁니다. 실명은 들어가지 않습니다.</div>';

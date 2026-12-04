@@ -2908,3 +2908,15 @@ button.wslot:active { transform: scale(.94); }
   font-size: 10.6px; color: var(--muted); line-height: 1.4;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
+
+/* 승급 자랑·맞짱 도전장 시트의 작업실 한 줄 */
+.tw-ws, .duel-ws {
+  margin: 8px 0 10px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: var(--brand-tint);
+  color: #29457f;
+  font-size: 10.6px;
+  line-height: 1.4;
+  text-align: center;
+}
