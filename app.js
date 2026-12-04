@@ -2990,6 +2990,7 @@
       return;
     }
     /* 아직 열람권이 없다 — 어떤 선택지가 있는지 한 번에 보여 주고 이탈 지점을 기록한다 */
+    ui.passRoom = roomId;
     ui.sheet = 'pass';
     renderOverlay();
     cloudEvent('upgrade_click', { meta: { price: PASS_PRICE, from: 'daily_deep', room: roomId } });
