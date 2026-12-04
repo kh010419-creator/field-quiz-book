@@ -35,10 +35,33 @@
   var PHOTO_MAX = 170000;      /* data URL 최대 길이(약 125KB) — localStorage 보호 */
   var PHOTO_RAW_MAX = 12 * 1024 * 1024;  /* 원본 파일 최대 12MB */
   var SOS_DAILY = 3;           /* 하루 SOS 글 상한 */
+  /* 🧠 간격 반복 복습 — Brainscape의 confidence-based repetition을 3단계로 줄인 것.
+     무한 반복이 아니라 '한 번 본 문제를 잊을 때쯤 다시' 보게 하는 장치다. */
+  var SRS_DAY = 864e5;
+  var SRS_IV = { 1: 1, 2: 3 };   /* 1단계 → 하루 뒤, 2단계 → 사흘 뒤, 3단계 = 완전 정복 */
+  var SRS_MAX = 300;            /* 기기에 보관하는 복습 예약 최대 수 */
   var SOS_MAX = 60;            /* 기기에 보관하는 SOS 글 수 */
   var SOS_ANSWERS_MAX = 20;    /* 글 하나에 붙는 답변 수 */
   /* 데모 시뮬레이션 버튼은 ?demo=1 에서만 노출 — 실사용 화면에서 포인트 파밍에 쓰이지 않게 */
   var DEMO = (function () { try { return /[?&]demo=1(&|$)/.test(location.search); } catch (e) { return false; } })();
+
+  /* ---------- 운영자 숨김 목록 (moderation.js) ----------
+     서버에 남아 있는 테스트·신고 문항을 앱 화면과 개수 집계에서 뺀다. uuid 비교는
+     하이픈·대소문자를 무시하고 '문자/숫자만' 남겨서 한다(저장값 표기가 달라도 잡힌다). */
+  var MOD_HIDDEN = (function () {
+    var set = Object.create(null);
+    var src = (window.FQB_MODERATION && window.FQB_MODERATION.hiddenQuestionIds) || [];
+    if (!Array.isArray(src)) return set;
+    src.slice(0, 500).forEach(function (id) {
+      var k = String(id == null ? '' : id).replace(/[^A-Za-z0-9]/g, '').toLowerCase();
+      if (k.length >= 16) set[k] = 1;
+    });
+    return set;
+  })();
+  function modHiddenId(id) {
+    var k = String(id == null ? '' : id).replace(/[^A-Za-z0-9]/g, '').toLowerCase();
+    return !!(k && MOD_HIDDEN[k]);
+  }
 
   /* ---------- 현장 실력 티어 (재미용) ----------
      포인트·적립과 완전히 분리된 '경험치'다. 정답을 맞히면 10 XP가 쌓이고,
@@ -426,6 +449,8 @@
       /* ⚔️ 1:1 맞짱 전적 · 🆘 현장 SOS */
       duelRec: { w: 0, d: 0, l: 0 },
       sos: sosSeedState(now), sosDay: { d: todayKey(), n: 0 },
+      /* 🧠 간격 반복 복습 예약 — 기본값은 비어 있다 */
+      srs: dict(),
       notices: mySeed ? [{
         id: 'n-seed', ts: now - 55 * 60000, amount: 2, pid: mySeed.id, read: false,
         text: mySeed.question.slice(0, 22) + '…'
@@ -503,6 +528,10 @@
       s.problems.push(problemFromSeed(sd, i, now));
     });
 
+    /* 운영자 숨김 문항(moderation.js) — 이미 저장된 것도 목록·집계에서 뺀다.
+       서버 행을 지우기 전까지 화면에 '서버 점검…' 같은 진단 문항이 남지 않게 하는 장치다. */
+    s.problems = s.problems.filter(function (p) { return !isModHidden(p); });
+
     /* 도해가 없던 시절에 저장된 상태를 쓰는 사용자도 그림을 볼 수 있게,
        시드 문제에 한해 비어 있는 img/imgCaption만 채운다(사용자가 고친 값은 그대로 둔다). */
     var seedImg = dict();
@@ -548,6 +577,19 @@
     s.problems.forEach(function (p) { present[p.id] = 1; });
     Object.keys(s.wrong).forEach(function (k) { if (!has(present, k)) delete s.wrong[k]; });
     Object.keys(s.wrong).slice(REVIEW_MAX).forEach(function (k) { delete s.wrong[k]; });
+    /* 🧠 간격 반복 예약 — 지금 존재하는 문제만 남기고 최대 SRS_MAX개.
+       저장값을 고쳐 '곧 복습'으로 바꿔도 예약 시간은 다시 검산된다. */
+    var srsIn = (s.srs && typeof s.srs === 'object') ? s.srs : {};
+    var srsOut = dict();
+    Object.keys(srsIn).slice(0, SRS_MAX * 2).forEach(function (k) {
+      if (!has(present, k)) return;
+      var e = srsIn[k];
+      if (!e || typeof e !== 'object') return;
+      var stage = Math.floor(num(e.s, 1, 1, 2));
+      var at = Math.floor(num(e.at, 0, 0, now + 366 * SRS_DAY));
+      srsOut[txt(k, 40)] = { s: stage, at: at };
+    });
+    s.srs = srsOut;
     /* 오늘의 세트도 지금 있는 문제만 — 변조된 '__proto__'·없는 id가 저장값에 남지 않게 */
     s.dailyIds = s.dailyIds.filter(function (id) { return has(present, id); });
     /* 신고 사유 기록 — 운영자 검토 화면과 reports 테이블로 넘길 값 */
@@ -770,6 +812,12 @@
     for (var i = 0; i < state.problems.length; i++) if (state.problems[i].id === id) return state.problems[i];
     return null;
   }
+  /* 운영자 숨김 문항 — 서버 문항이면 dbId, 로컬 문항이면 id로 판정한다.
+     화면 목록·전자책·개수 집계('N문항')에서 모두 빠진다. */
+  function isModHidden(p) {
+    if (!p) return false;
+    return modHiddenId(p.dbId) || (p.id && p.id.indexOf('db-') === 0 && modHiddenId(p.id.slice(3)));
+  }
   function isUnsolved(p) { return p.status === 'open' && p.solves === 0; }
   /* 신고 3회로 자동 비공개(검토 대기)된 문제와 회수된 문제는 목록·전자책에서 빠진다 */
   function isReview(p) { return !!p && p.status === 'review'; }
@@ -788,7 +836,7 @@
       '<i style="width:94%"></i><i style="width:' + (big ? '71' : '58') + '%"></i></span>';
   }
   function isVerified(p) {
-    return !isHidden(p) && p.useful >= 2 && (p.solves > 0 || p.status === 'revealed');
+    return !isHidden(p) && !isModHidden(p) && p.useful >= 2 && (p.solves > 0 || p.status === 'revealed');
   }
   /* 무료 방(상식·넌센스)은 전자책 편찬 대상이 아니다 */
   function isBookProblem(p) {
@@ -995,7 +1043,7 @@
   /* ---------- 실시간 미해결 TOP 1 ---------- */
   function topUnsolved(roomId) {
     var list = state.problems.filter(function (p) {
-      return p.status === 'open' && p.solves === 0 && (!roomId || p.roomId === roomId);
+      return p.status === 'open' && p.solves === 0 && !isModHidden(p) && (!roomId || p.roomId === roomId);
     });
     if (!list.length) return null;
     list.sort(function (a, b) {
@@ -1088,7 +1136,7 @@
       showBack = true;
       var r = roomOf(ui.roomId);
       title = r.name;
-      sub = '문제 ' + state.problems.filter(function (p) { return p.roomId === r.id && !isHidden(p); }).length + '개';
+      sub = '문제 ' + state.problems.filter(function (p) { return p.roomId === r.id && !isHidden(p) && !isModHidden(p); }).length + '개';
     } else if (ui.tab === 'rooms') {
       title = '현장지식 퀴즈북';
       sub = '현장 경험이 한 권의 책이 되는 곳';
@@ -1232,7 +1280,7 @@
   }
   function filteredRooms() { return ROOMS.filter(roomMatches); }
   function roomProblems(r) {
-    return state.problems.filter(function (p) { return p.roomId === r.id && !isHidden(p); });
+    return state.problems.filter(function (p) { return p.roomId === r.id && !isHidden(p) && !isModHidden(p); });
   }
   function roomCountText() {
     var list = filteredRooms();
@@ -1303,7 +1351,7 @@
     var todaySolved = state.ledger.filter(function (e) {
       return e.kind === 'solve' && e.status === 'done' && dayLabel(e.ts) === '오늘';
     }).length;
-    var unsolvedTotal = state.problems.filter(isUnsolved).length;
+    var unsolvedTotal = state.problems.filter(function (p) { return isUnsolved(p) && !isModHidden(p); }).length;
 
     var html = '';
 
@@ -1412,15 +1460,24 @@
         '</button>';
     }
 
-    /* 오답 복습 — 한 번 틀린 문제를 다시 풀어 보는 자리 (맞히면 목록에서 빠짐) */
+    /* 오답 복습 — 한 번 틀린 문제를 다시 풀어 보는 자리 (맞히면 복습 목록에서 빠짐) */
     var wrongs = wrongList();
+    var waiting = srsWaitingCount();
     if (wrongs.length) {
       var wnext = wrongs.slice().sort(function (a, b) { return b.createdAt - a.createdAt; })[0];
       html += '<button class="reviewrow" data-act="review" data-pid="' + esc(wnext.id) + '">' +
         '<span class="fl">🔁</span>' +
         '<span class="sb"><b>틀린 문제 ' + wrongs.length + '개 다시 풀기</b>' +
-        '<span>맞히면 복습 목록에서 빠지고 +' + REVIEW_POINT + 'P · 하루 ' + REVIEW_DAILY + '문제까지</span></span>' +
+        '<span>맞히면 사흘 뒤 한 번 더 · ' + (waiting ? '예약 ' + waiting + '개 대기 중 · ' : '') + '+' + REVIEW_POINT + 'P · 하루 ' + REVIEW_DAILY + '문제까지</span></span>' +
         '<span class="cnt">' + wrongs.length + '</span>' +
+        '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg>' +
+        '</button>';
+    } else if (waiting) {
+      html += '<button class="reviewrow" data-act="review-all-waiting" data-due="' + (SRS_IV[1] * 24) + '">' +
+        '<span class="fl">🧠</span>' +
+        '<span class="sb"><b>복습 예약 ' + waiting + '개 대기 중</b>' +
+        '<span>잊을 때쯤 다시 나옵니다 — 오늘 틀린 문제는 내일, 맞힌 문제는 사흘 뒤에 복습돼요</span></span>' +
+        '<span class="cnt">' + waiting + '</span>' +
         '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg>' +
         '</button>';
     }
@@ -1505,7 +1562,7 @@
     html += '<section class="sec"><div class="sec-head"><h2>이번 주 편찬 현황</h2><span class="more" data-act="tab" data-tab="ebook">전체 보기</span></div>' +
       '<div class="card" style="padding:15px 16px">' +
       '<div class="stat-line"><span>검증을 통과한 문제</span><b>' + state.problems.filter(isBookProblem).length + '문항</b></div>' +
-      '<div class="stat-line"><span>자동 공개 대기 중</span><b>' + state.problems.filter(isUnsolved).length + '문항</b></div>' +
+      '<div class="stat-line"><span>자동 공개 대기 중</span><b>' + state.problems.filter(function (p) { return isUnsolved(p) && !isModHidden(p); }).length + '문항</b></div>' +
       '<div class="stat-line"><span>내 출제 검증 대기</span><b>' + state.problems.filter(function (p) { return p.mine && p.useful < 2 && !isHidden(p); }).length + '문항</b></div>' +
       '</div></section>';
 
@@ -1519,7 +1576,7 @@
   /* ---------- 화면: 방 상세 ---------- */
   function viewRoom() {
     var r = roomOf(ui.roomId);
-    var ps = state.problems.filter(function (p) { return p.roomId === r.id && !isHidden(p); });
+    var ps = state.problems.filter(function (p) { return p.roomId === r.id && !isHidden(p) && !isModHidden(p); });
     ps.sort(function (a, b) {
       var sa = (state.solved[a.id] ? 1 : 0) - (state.solved[b.id] ? 1 : 0);
       if (sa !== 0) return sa;
@@ -1980,7 +2037,7 @@
       '<div class="rules" style="margin-top:0"><ul>' +
       '<li>전문 방 정답 <b>+5P</b> · 무료 방(상식·넌센스) <b>+1P</b> · 방어 <b>+1P</b></li>' +
       '<li>출제 <b>+5P</b>는 <b>유익함 2개</b>를 받아야 확정됩니다. 출제는 하루 ' + DAILY_LIMIT + '문제까지.</li>' +
-      '<li>틀린 문제는 <b>다시 풀기</b>로 복습 · 맞히면 하루 ' + REVIEW_DAILY + '문제까지 <b>+' + REVIEW_POINT + 'P</b></li>' +
+      '<li>틀린 문제는 <b>하루 뒤</b> 복습 · 맞히면 사흘 뒤 한 번 더 보고 하루 ' + REVIEW_DAILY + '문제까지 <b>+' + REVIEW_POINT + 'P</b></li>' +
       '<li>신고 3회가 쌓이면 문제는 자동 비공개(검토 대기)되고, 포인트 회수는 운영자 승인 후에 진행됩니다.</li>' +
       '<li>유익함은 직접 푼 문제에만 하루 ' + USEFUL_DAILY + '개까지 · 미해결 문제는 <b>48시간</b> 뒤 정답 자동 공개</li>' +
       '<li>최소 출금 ' + fmtNum(MIN_WITHDRAW) + 'P · 1P = 1원</li>' +
@@ -2197,9 +2254,14 @@
        문제의 풀이 수·방어 수는 건드리지 않고, 맞히면 복습 목록에서 빠지며
        하루 3문제까지 1P를 준다(같은 문제는 한 번만). */
     if (review) {
-      if (!correct) return { correct: false, gain: 0, review: true };
+      if (!correct) { srsSchedule(p.id, SRS_IV[1]); return { correct: false, gain: 0, review: true }; }
       if (!has(state.wrong, p.id)) return { correct: true, gain: 0, review: true, done: true };
-      delete state.wrong[p.id];
+      /* 🧠 맞혔으면 바로 끝이 아니라 사흘 뒤 한 번 더 본다 — 완전 정복 전 마지막 확인.
+         이미 사흘 예약이 있었던 문제(2회째 맞힘)는 여기서 완전 정복 처리한다.
+         사흘 예약이 생기는 동안에는 state.wrong에 그대로 둔다 — 예약 시간이 되면
+         복습 목록에 다시 나타나고, 그때 또 맞히면 목록에서 빠진다. */
+      if (srsStageOf(p.id) >= 2) { srsClear(p.id); delete state.wrong[p.id]; }
+      else srsSchedule(p.id, 2);   /* 사흘 뒤 예약 — SRS_IV[2]=3(일)이 아니라 '단계 2'를 넘긴다 */
       var rt = todayKey();
       if (!state.reviewDay || state.reviewDay.d !== rt) state.reviewDay = { d: rt, n: 0 };
       var rgain = 0;
@@ -2233,10 +2295,15 @@
       }
     } else {
       state.combo = 0;
+      /* 🧠 간격 반복 예약 — 복습 밖에서 틀린 문제는 '하루 뒤 다시'가 기본이다.
+         복습 화면에서의 오답은 위 review 분기에서 이미 처리된다(여기서 예약을 다시
+         만들면 사흘 예약이 하루 예약으로 되돌아가 무한 미루기가 된다). */
+      if (!review) srsSchedule(p.id, SRS_IV[1]);
     }
 
-    if (correct) {
+    if (correct && !review) {
       delete state.wrong[p.id];
+      srsClear(p.id);   /* 정답이면 간격 반복 예약도 끝낸다(복습 완료 = 목록에서 빠짐) */
       if (!first || hasSolveRecord(p.id)) { gain = 0; return { correct: true, gain: 0, repeat: true, fast: tooFast }; }
       /* 아무도 못 맞힌 문제를 내가 처음 맞혔다면 '최초 해결자'로 남긴다 */
       if ((p.solves || 0) === 0 && !p.firstSolver) p.firstSolver = MY_NICK;
@@ -2267,11 +2334,63 @@
     });
   }
 
+  /* ---------- 🧠 간격 반복 복습 (Brainscape식 3단계 축약판) ----------
+     틀린 문제를 '하루 뒤' → 맞히면 '사흘 뒤' → 또 맞히면 '완전 정복'으로 넘긴다.
+     목록이 계속 쌓여 부담이 되지 않게 기기당 최대 SRS_MAX개만 보관한다. */
+  function srsMap() {
+    if (!state.srs || typeof state.srs !== 'object') state.srs = dict();
+    return state.srs;
+  }
+  /* stage: 1 = 하루 뒤(틀림 직후), 2 = 사흘 뒤(1회 맞힘), 0 = 예약 없음 */
+  function srsStageOf(pid) {
+    var m = srsMap(), e = m[pid];
+    if (!e || typeof e !== 'object') return 0;
+    var st = Math.floor(num(e.s, 1, 1, 2));
+    /* at 도래 여부와 무관하게 '몇 단계까지 왔는지'를 본다 — 도래한 예약을
+       1단계로 되돌리지 않으려는 목적이다(맞힘 → 사흘 → 완전 정복 순서 유지) */
+    return st;
+  }
+  function srsSchedule(pid, stage) {
+    if (!pid || !stage) return;
+    var m = srsMap();
+    var prev = m[pid];
+    /* 이미 예약된 문제는 '미루지 않는다' — 단, 한 단계 올라가는 예약(1→2)은 갱신한다.
+       같은 단계로 다시 예약하는 것(틀림 반복)은 최초 예약을 유지해 무한 미루기를 막는다. */
+    if (prev && typeof prev === 'object') {
+      var prevStage = Math.floor(num(prev.s, 1, 1, 2));
+      if (stage <= prevStage) return;
+      delete m[pid];
+    }
+    m[pid] = { s: stage === 2 ? 2 : 1, at: Math.round(Date.now() + (stage === 2 ? 3 : 1) * SRS_DAY) };
+    var keys = Object.keys(m);
+    if (keys.length > SRS_MAX) {
+      keys.slice(0, keys.length - SRS_MAX).forEach(function (k) { delete m[k]; });
+    }
+  }
+  function srsClear(pid) {
+    var m = srsMap();
+    if (has(m, pid)) delete m[pid];
+  }
+  /* 복습 목록 = 지금 '다시 풀 시간이 된' 문제만. 예약 시간이 안 된 문제는 목록에서 숨지만
+     state.wrong에는 그대로 남는다(예약 시간이 되면 다시 나타난다). */
+  function srsDue(pid) {
+    var m = srsMap(), e = m[pid];
+    if (!e || typeof e !== 'object') return true;
+    var at = Math.floor(num(e.at, 0, 0, Date.now() + 366 * SRS_DAY));
+    return at < Date.now();
+  }
+
   /* ---------- 오답 복습 ---------- */
   function wrongList() {
     return state.problems.filter(function (p) {
-      return has(state.wrong, p.id) && !isHidden(p) && !p.mine && !roomOf(p.roomId).free;
+      return has(state.wrong, p.id) && !isHidden(p) && !isModHidden(p) && !p.mine && !roomOf(p.roomId).free && srsDue(p.id);
     });
+  }
+  /* 예약까지 남은 문제 수 — 홈 복습 줄의 'N개 예약' 표시에 쓴다 */
+  function srsWaitingCount() {
+    return state.problems.filter(function (p) {
+      return has(state.wrong, p.id) && !isHidden(p) && !isModHidden(p) && !p.mine && !roomOf(p.roomId).free && !srsDue(p.id);
+    }).length;
   }
   function openReview(pid) {
     var p = findProblem(pid);
@@ -2301,7 +2420,7 @@
   function dailyPool() {
     return state.problems.filter(function (p) {
       /* 아무도 못 푼 문제(가림·10초 게이트)와 내 문제는 세트에서 뺀다 */
-      return !isHidden(p) && !p.mine && !roomOf(p.roomId).free && (p.solves || 0) > 0 && !state.solved[p.id];
+      return !isHidden(p) && !isModHidden(p) && !p.mine && !roomOf(p.roomId).free && (p.solves || 0) > 0 && !state.solved[p.id];
     });
   }
   function dailyPick() {
@@ -2411,7 +2530,7 @@
      처음 푸는 문제만 적립되고, 이미 푼 문제는 해설만 다시 본다. */
   function studyPool() {
     return state.problems.filter(function (p) {
-      return !isHidden(p) && !p.mine && (p.solves || 0) > 0;
+      return !isHidden(p) && !isModHidden(p) && !p.mine && (p.solves || 0) > 0;
     });
   }
   function shuffleIds(ids) {
@@ -2535,7 +2654,7 @@
         '</div>';
     } else if (!answered) {
       if (q.review) {
-        html += '<div class="review-note">🔁 <b>복습</b> · 이미 본 문제예요. 맞히면 복습 목록에서 빠지고 <b>+' + REVIEW_POINT + 'P</b>(하루 ' + REVIEW_DAILY + '문제까지)를 받습니다.</div>';
+        html += '<div class="review-note">🔁 <b>복습</b> · 이미 본 문제예요. 맞히면 사흘 뒤 한 번 더 보고 <b>+' + REVIEW_POINT + 'P</b>(하루 ' + REVIEW_DAILY + '문제까지)를 받습니다.</div>';
       }
       html += '<div class="timer-wrap"><div class="timer" id="timerWrap">' +
         '<svg width="54" height="54" viewBox="0 0 54 54"><circle cx="27" cy="27" r="23" fill="none" stroke="#eef0f4" stroke-width="4"/>' +
@@ -2577,7 +2696,7 @@
       }
       if (q.review) {
         html += '<div class="review-res">' + (correct
-          ? '이 문제는 복습 목록에서 빠졌습니다.' + (q.gain ? ' +' + q.gain + 'P 적립.' : '')
+          ? '사흘 뒤 마지막 복습이 예약됐습니다.' + (q.gain ? ' +' + q.gain + 'P 적립.' : '')
           : '아직 복습 목록에 남아 있어요. 해설을 보고 다시 도전해 보세요.') + '</div>';
       }
       html += '<h1 class="q-big" style="margin-top:10px">' + esc(p.question) + '</h1>';
@@ -3280,7 +3399,7 @@
      미해결 문제(solves 0)는 이 풀에 절대 들어오지 않는다. */
   function flashPool(cat) {
     return state.problems.filter(function (p) {
-      if (isHidden(p) || p.mine || (p.solves || 0) <= 0) return false;
+      if (isHidden(p) || isModHidden(p) || p.mine || (p.solves || 0) <= 0) return false;
       if (!cat || cat === 'all') return true;
       return roomOf(p.roomId).category === cat;
     });
@@ -3637,7 +3756,7 @@
      점수·적립과는 무관한 재미 요소라 반복해도 포인트 파밍이 되지 않는다. */
   function duelPool() {
     return state.problems.filter(function (p) {
-      return !isHidden(p) && !p.mine && (p.solves || 0) > 0 &&
+      return !isHidden(p) && !isModHidden(p) && !p.mine && (p.solves || 0) > 0 &&
         /^seed-\d+$/.test(p.id) && !roomOf(p.roomId).free;
     });
   }
@@ -4270,6 +4389,10 @@
         break;
       case 'review':
         openReview(t.getAttribute('data-pid'));
+        break;
+      case 'review-all-waiting':
+        /* 예약 대기 문항은 아직 시간이 안 된 것 — 눌러도 예약 화면(없음) 대신 안내만 한다 */
+        toast('예약된 복습은 잊을 때쯤 자동으로 나옵니다. 오늘 틀린 문제는 내일, 맞힌 문제는 사흘 뒤예요.');
         break;
       case 'open-daily':
         openDaily();
@@ -4939,6 +5062,8 @@
 
   function mergeCloudQuestion(q) {
     if (!q || !q.id || typeof q.body !== 'string') return false;
+    /* 운영자가 숨긴 문항(uuid 일치)은 목록에 붙이지도 않는다 — 이미 저장된 것은 아래에서 뺀다 */
+    if (modHiddenId(q.id)) return false;
     var rid = String(q.room_id || '');
     if (!findRoom(rid)) return false;
     var pid = 'db-' + String(q.id).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 32);
