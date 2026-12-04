@@ -91,6 +91,71 @@
     duel: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3 5.5 14h5l-1 7 8-11h-5l.5-7z"/></svg>',
     sos: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8.6"/><path d="M12 7.8v4.6"/><path d="M12 16.1h.01"/></svg>'
   };
+  /* ---------- 🧰 나만의 현장 작업실 ----------
+     퀘스트·포인트와 무관한 '내 공간' 재미 요소다. 해금 조건은 저장값이 아니라 실제
+     풀이 기록(solved·ledger·duelRec)에서 매번 다시 계산한다 — localStorage를 고쳐도
+     없는 장비가 열리지 않는다. 저장하는 것은 '고른 배경'과 '자리별 장비'뿐이다.
+     무거운 3D 대신 선 2~3개짜리 2D SVG라서 390px 폰에서도 렉이 없다. */
+  var WS_SLOTS = [
+    { id: 'wallL', label: '벽 왼쪽', mx: 8, my: 82 },
+    { id: 'floorL', label: '바닥 왼쪽', mx: 30, my: 76 },
+    { id: 'shelf', label: '선반', mx: 57, my: 28 },
+    { id: 'desk', label: '작업대', mx: 61, my: 50 },
+    { id: 'wallR', label: '벽 오른쪽', mx: 77, my: 34 },
+    { id: 'floorR', label: '바닥 오른쪽', mx: 85, my: 54 }
+  ];
+  /* 해금 조건 — base(기본) · total(총 N문제) · room(분야 N문제) · daily(오늘의 5문제 완주) · duel(맞짱) */
+  var WS_COND = {
+    base: { k: 'base' },
+    total5: { k: 'total', n: 5 },
+    total10: { k: 'total', n: 10 },
+    total15: { k: 'total', n: 15 },
+    robot3: { k: 'room', rid: 'robot', n: 3, label: '로봇' },
+    robot10: { k: 'room', rid: 'robot', n: 10, label: '로봇' },
+    electric3: { k: 'room', rid: 'electric', n: 3, label: '전기' },
+    factory3: { k: 'room', rid: 'factory', n: 3, label: '제조현장' },
+    fire3: { k: 'room', rid: 'fire', n: 3, label: '소방' },
+    semi3: { k: 'room', rid: 'semiconductor', n: 3, label: '반도체' },
+    daily: { k: 'daily' },
+    duel: { k: 'duel' }
+  };
+  var WS_BGS = [
+    { id: 'robot', name: '로봇 셀', emoji: '🤖', cond: WS_COND.base },
+    { id: 'electric', name: '전기 제어반', emoji: '⚡', cond: WS_COND.total5 },
+    { id: 'semi', name: '반도체 클린룸', emoji: '💧', cond: WS_COND.total15 },
+    { id: 'garage', name: '개인 공구실', emoji: '🔧', cond: WS_COND.daily }
+  ];
+  /* x·y·w는 장면(360×220) 안에서의 위치(%) — 아이콘은 정사각형이라 y+h가 놓이는 면에 닿는다 */
+  var WS_ITEMS = [
+    { id: 'helmet', name: '안전모', slot: 'shelf', art: 'helmet', cond: WS_COND.base, x: 51, y: 16, w: 12 },
+    { id: 'trophy', name: '1:1 트로피', slot: 'shelf', art: 'trophy', cond: WS_COND.duel, x: 50.5, y: 14.3, w: 13 },
+    { id: 'pendant', name: '티칭 펜던트', slot: 'desk', art: 'pendant', cond: WS_COND.robot3, x: 52, y: 36.1, w: 13 },
+    { id: 'meter', name: '디지털 멀티미터', slot: 'desk', art: 'meter', cond: WS_COND.electric3, x: 58, y: 37.7, w: 12 },
+    { id: 'arm', name: '6축 로봇팔', slot: 'floorL', art: 'arm', cond: WS_COND.robot10, x: 18, y: 53.9, w: 24 },
+    { id: 'toolbox', name: '공구함', slot: 'floorL', art: 'toolbox', cond: WS_COND.total10, x: 21, y: 67, w: 16 },
+    { id: 'ext', name: '소화기', slot: 'wallL', art: 'ext', cond: WS_COND.fire3, x: 4, y: 75.2, w: 11 },
+    { id: 'plc', name: 'PLC 제어랙', slot: 'wallL', art: 'plc', cond: WS_COND.factory3, x: 2, y: 67, w: 16 },
+    { id: 'wafer', name: '웨이퍼 액자', slot: 'wallR', art: 'wafer', cond: WS_COND.semi3, x: 71, y: 22, w: 13 },
+    { id: 'sign', name: '안전 수칙 표지', slot: 'wallR', art: 'sign', cond: WS_COND.total5, x: 72, y: 24, w: 12 },
+    { id: 'coffee', name: '작업실 커피머신', slot: 'floorR', art: 'coffee', cond: WS_COND.daily, x: 78, y: 40.6, w: 13 },
+    { id: 'boots', name: '안전화', slot: 'floorR', art: 'boots', cond: WS_COND.total15, x: 76, y: 66.4, w: 15 }
+  ];
+  /* 장비 그림 — viewBox 64×64, 클래스만으로 색을 맞춘다(.sf 바탕 · .ac 포인트 · .ln 선) */
+  var WS_ART = {
+    helmet: '<svg class="ws-svg" viewBox="0 0 64 64" aria-hidden="true"><path class="sf" d="M11 42a21 21 0 0 1 42 0z"/><path class="ac" d="M29 21h6v9h-6z"/><rect class="sf" x="7" y="41" width="50" height="9" rx="4.5"/></svg>',
+    trophy: '<svg class="ws-svg" viewBox="0 0 64 64" aria-hidden="true"><path class="sf" d="M21 10h22v13a11 11 0 0 1-22 0z"/><path class="ln" d="M21 15h-6a6 6 0 0 0 6 6M43 15h6a6 6 0 0 1-6 6"/><path class="ln" d="M32 34v9"/><path class="sf" d="M23 54h18l-3-9H26z"/><path class="ac" d="M28 17h8v4h-8z"/></svg>',
+    pendant: '<svg class="ws-svg" viewBox="0 0 64 64" aria-hidden="true"><path class="ln" d="M42 8c9 0 9 8 1 8"/><rect class="sf" x="10" y="16" width="44" height="32" rx="7"/><rect class="ac2" x="16" y="22" width="22" height="14" rx="2.5"/><circle class="ac" cx="46" cy="26" r="3.4"/><circle class="ln" cx="46" cy="38" r="3.2"/><circle class="ln" cx="21" cy="42" r="2.2"/><circle class="ln" cx="30" cy="42" r="2.2"/></svg>',
+    meter: '<svg class="ws-svg" viewBox="0 0 64 64" aria-hidden="true"><rect class="sf" x="13" y="10" width="32" height="44" rx="5"/><rect class="ac2" x="18" y="16" width="22" height="13" rx="2"/><circle class="ln" cx="32" cy="42" r="5"/><path class="ln" d="M32 42l3-4"/><path class="ln" d="M45 14c8 0 10 8 3 12"/><path class="ln" d="M49 27l4 6"/></svg>',
+    arm: '<svg class="ws-svg" viewBox="0 0 64 64" aria-hidden="true"><rect class="sf" x="12" y="46" width="40" height="12" rx="6"/><path class="ln thick" d="M32 46V34"/><circle class="sf" cx="32" cy="31" r="7"/><path class="ln thick" d="M32 25l13-9"/><circle class="sf" cx="46" cy="14" r="6.5"/><path class="ln thick" d="M46 14l6 9"/><path class="sf" d="M49 21l8 4-2 5-8-4z"/><path class="ln" d="M56 29l5 3M58 24l5 1"/><rect class="ac" x="13" y="50" width="38" height="4" rx="2"/></svg>',
+    toolbox: '<svg class="ws-svg" viewBox="0 0 64 64" aria-hidden="true"><rect class="sf" x="8" y="26" width="48" height="26" rx="5"/><path class="ln" d="M24 26v-7a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v7"/><path class="ac" d="M8 35h48v4H8z"/><rect class="ac" x="28" y="32" width="8" height="11" rx="2"/></svg>',
+    ext: '<svg class="ws-svg" viewBox="0 0 64 64" aria-hidden="true"><rect class="sf" x="23" y="20" width="19" height="33" rx="8"/><path class="ac" d="M27 12h11v5H27z"/><path class="ln" d="M32 17v3"/><path class="ln" d="M42 24c6 3 5 11-1 14"/><rect class="ac" x="27" y="30" width="11" height="12" rx="2"/></svg>',
+    plc: '<svg class="ws-svg" viewBox="0 0 64 64" aria-hidden="true"><rect class="sf" x="14" y="8" width="36" height="46" rx="4"/><rect class="ac2" x="20" y="14" width="24" height="7" rx="1.5"/><rect class="ac2" x="20" y="25" width="24" height="7" rx="1.5"/><rect class="ac2" x="20" y="36" width="24" height="7" rx="1.5"/><circle class="ac" cx="24" cy="48" r="2.2"/><circle class="ln" cx="32" cy="48" r="2.2"/><path class="ln" d="M38 48h6"/></svg>',
+    wafer: '<svg class="ws-svg" viewBox="0 0 64 64" aria-hidden="true"><rect class="sf" x="9" y="12" width="46" height="40" rx="3"/><circle class="ac2" cx="32" cy="32" r="13"/><path class="ln thin" d="M21 26h22M21 32h22M21 38h22M27 20v24M37 20v24"/><path class="ln" d="M29 46h6"/></svg>',
+    sign: '<svg class="ws-svg" viewBox="0 0 64 64" aria-hidden="true"><rect class="sf" x="8" y="12" width="48" height="40" rx="4"/><circle class="ac" cx="23" cy="30" r="7"/><path class="ln" d="M19.5 30l2.5 2.5 4.5-5" stroke="#fff"/><path class="ln" d="M35 25h13M35 32h13M16 43h32"/></svg>',
+    coffee: '<svg class="ws-svg" viewBox="0 0 64 64" aria-hidden="true"><rect class="sf" x="14" y="8" width="36" height="44" rx="5"/><rect class="ac" x="20" y="14" width="24" height="7" rx="2"/><rect class="lnb" x="23" y="28" width="18" height="7" rx="2"/><path class="ln" d="M30 36h5"/><path class="sf" d="M26 42h12l-1.5 10h-9z"/><path class="ln" d="M38 44h4a3.5 3.5 0 0 1 0 7h-3"/></svg>',
+    boots: '<svg class="ws-svg" viewBox="0 0 64 64" aria-hidden="true"><path class="sf" d="M8 26h11v13h9v7H8z"/><path class="ac" d="M8 39h20v7H8z"/><path class="sf" d="M30 26h11v13h9v7H30z"/><path class="ac" d="M30 39h20v7H30z"/></svg>'
+  };
+
   /* 데모 시드의 '최초 해결자' — 데모 랭킹에 이미 있는 닉네임만 돌려 쓴다(새 사람을 지어내지 않는다) */
   var DEMO_FIRST = {
     robot: ['로봇 12년차', '로봇 7년차', '로봇 9년차', '로봇 5년차'],
@@ -448,6 +513,8 @@
       tier: { i: 0, xp: 0, placed: false, tries: 0 },
       /* ⚔️ 1:1 맞짱 전적 · 🆘 현장 SOS */
       duelRec: { w: 0, d: 0, l: 0 },
+      /* 🧰 나의 현장 작업실 — 기본은 로봇 셀 + 안전모 한 점 */
+      workshop: { bg: 'robot', gear: { shelf: 'helmet' }, duel: 0 },
       sos: sosSeedState(now), sosDay: { d: todayKey(), n: 0 },
       /* 🧠 간격 반복 복습 예약 — 기본값은 비어 있다 */
       srs: dict(),
@@ -672,6 +739,25 @@
       l: Math.floor(num(drIn.l, 0, 0, 9999))
     };
 
+    /* 🧰 나의 현장 작업실 — 고른 배경과 자리별 장비만 저장한다.
+       해금 여부는 풀이 기록에서 매번 다시 세므로, 없는 id·슬롯이 다른 장비·
+       중복 장비는 조용히 버리고 기본값으로 되돌린다. */
+    var wsIn = (s.workshop && typeof s.workshop === 'object') ? s.workshop : {};
+    var wsBgOk = 'robot';
+    WS_BGS.forEach(function (b) { if (b.id === wsIn.bg) wsBgOk = b.id; });
+    var wsGearIn = (wsIn.gear && typeof wsIn.gear === 'object') ? wsIn.gear : {};
+    var wsGearOut = {}, wsUsed = dict();
+    WS_SLOTS.forEach(function (sl) {
+      var wid = txt(wsGearIn[sl.id], 24);
+      if (!wid || has(wsUsed, wid)) return;
+      var wit = null;
+      WS_ITEMS.forEach(function (x) { if (x.id === wid) wit = x; });
+      if (!wit || wit.slot !== sl.id) return;
+      wsUsed[wid] = 1;
+      wsGearOut[sl.id] = wit.id;
+    });
+    s.workshop = { bg: wsBgOk, gear: wsGearOut, duel: wsIn.duel ? 1 : 0 };
+
     /* 🆘 현장 SOS — 글이 고칠 수 있는 저장값이므로 필드를 전부 다시 다듬는다.
        - 방은 지금 있는 방만, 사진은 data URL 형식·길이를 통과한 것만
        - 답변은 id가 겹치지 않게 하고, 채택은 실제 답변 하나만 가리키게 한다 */
@@ -804,7 +890,7 @@
     try { localStorage.removeItem(LS_KEY); } catch (e) { /* 무시 */ }
   }
 
-  ui = { tab: 'rooms', roomId: null, quiz: null, reader: null, sheet: null, addRoom: 'robot', correct: -1, rankKind: 'correct', rankOpen: false, reportPid: null, reportReason: '', reportNote: '', tut: null, zoom: null, roomCat: 'all', roomQuery: '', bookCat: 'all', bookQuery: '', readerJump: null, readerDeep: false, daily: null, addPhoto: '', sosPhoto: '', sosRoom: 'robot', sosWrite: false, sosOpen: null, duel: null, duelIntro: null, duelResult: null };
+  ui = { tab: 'rooms', roomId: null, quiz: null, reader: null, sheet: null, addRoom: 'robot', correct: -1, rankKind: 'correct', rankOpen: false, reportPid: null, reportReason: '', reportNote: '', tut: null, zoom: null, roomCat: 'all', roomQuery: '', bookCat: 'all', bookQuery: '', readerJump: null, readerDeep: false, daily: null, addPhoto: '', sosPhoto: '', sosRoom: 'robot', sosWrite: false, sosOpen: null, duel: null, duelIntro: null, duelResult: null, wsSheet: null };
   state = load();
   ensureDaily();
 
@@ -1159,6 +1245,10 @@
       showBack = true;
       title = '🆘 현장 긴급 SOS';
       sub = '답변 대기 ' + openSosCount() + '건 · 해결 ' + (sosList().length - openSosCount()) + '건';
+    } else if (ui.tab === 'workshop') {
+      showBack = true;
+      title = '🧰 내 현장 작업실';
+      sub = wsSummary().text;
     } else {
       title = '내 포인트';
       sub = '적립 내역과 출금';
@@ -1195,7 +1285,7 @@
     ];
     var pending = state.problems.filter(function (p) { return p.mine && p.useful < 2 && !isHidden(p); }).length;
     $('#tabbar').innerHTML = tabs.map(function (t) {
-      var on = (ui.tab === t.id) || (t.id === 'rooms' && (ui.tab === 'rooms' || ui.tab === 'notebook' || ui.tab === 'tier' || ui.tab === 'sos'));
+      var on = (ui.tab === t.id) || (t.id === 'rooms' && (ui.tab === 'rooms' || ui.tab === 'notebook' || ui.tab === 'tier' || ui.tab === 'sos' || ui.tab === 'workshop'));
       var dot = (t.id === 'add' && pending > 0) ? '<i class="dot"></i>' : '';
       return '<button class="tab' + (on ? ' on' : '') + '" data-act="tab" data-tab="' + t.id + '" aria-current="' + (on ? 'page' : 'false') + '">' +
         '<span class="tabwrap">' + ICONS[t.id] + dot + '</span>' + t.label + '</button>';
@@ -1365,6 +1455,18 @@
       '<span class="mb-id"><b>' + esc(MY_NICK) + '</b><span class="mb-tier">' + esc(tCur.name) + '</span></span>' +
       '<span class="mb-meta">오늘 <b>' + todaySolved + '</b>문제 · 맞짱 <b>' +
       (duelN ? drec.w + '승 ' + drec.l + '패' : '0승 0패') + '</b></span>' +
+      '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>' +
+      '</button>';
+
+    /* 🧰 내 현장 작업실 — 한 줄. 누르면 바로 그 화면으로 */
+    var wsm = wsSummary();
+    var wmini = wsm.items.slice(0, 3).map(function (x) {
+      return '<span class="ws-mini" aria-hidden="true">' + wsArt(x.art) + '</span>';
+    }).join('');
+    html += '<button class="wsbar" data-act="open-workshop">' +
+      '<span class="wsb-ic" aria-hidden="true">🧰</span>' +
+      '<span class="wsb-t"><b>내 현장 작업실</b><span>' + esc(wsm.bg.name) + ' · 장비 ' + wsm.count + '종</span></span>' +
+      (wmini ? '<span class="wsb-ics" aria-hidden="true">' + wmini + '</span>' : '') +
       '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>' +
       '</button>';
 
@@ -1570,6 +1672,235 @@
     html += '<div class="seo-foot"><a href="guide/">📚 분야별 공개 Q&amp;A 아카이브</a>' +
       '<span>누구나 검색으로 볼 수 있는 정답 공개 문항 모음</span></div>';
 
+    return html;
+  }
+
+  /* ================= 🧰 나만의 현장 작업실 =================
+     문제를 풀어 모은 기록이 '내 작업실'의 배경과 장비로 보이게 한다.
+     장면은 SVG 한 장 + 자리별 버튼으로 그린다(3D·이미지 없음 → 용량·발열 0). */
+  function wsState() {
+    if (!state.workshop || typeof state.workshop !== 'object') state.workshop = { bg: 'robot', gear: {} };
+    if (!state.workshop.gear || typeof state.workshop.gear !== 'object') state.workshop.gear = {};
+    return state.workshop;
+  }
+  function wsItem(id) {
+    for (var i = 0; i < WS_ITEMS.length; i++) if (WS_ITEMS[i].id === id) return WS_ITEMS[i];
+    return null;
+  }
+  function wsBg(id) {
+    for (var i = 0; i < WS_BGS.length; i++) if (WS_BGS[i].id === id) return WS_BGS[i];
+    return null;
+  }
+  function wsArt(k) { return WS_ART[k] || ''; }
+  /* 해금 판정 — 모두 실제 기록에서 센다 */
+  function wsTotalSolved() {
+    var n = 0;
+    state.problems.forEach(function (p) { if (state.solved[p.id]) n++; });
+    return n;
+  }
+  function wsRoomSolved(rid) {
+    var n = 0;
+    state.problems.forEach(function (p) { if (p.roomId === rid && state.solved[p.id]) n++; });
+    return n;
+  }
+  function wsDailyDone() {
+    return state.ledger.some(function (e) { return e.kind === 'daily' && e.status !== 'rejected'; });
+  }
+  function wsDuelDone() {
+    var d = state.duelRec || {};
+    if ((d.w || 0) + (d.d || 0) + (d.l || 0) > 0) return true;
+    return !!wsState().duel;
+  }
+  function wsCondState(c) {
+    if (!c || c.k === 'base') return { on: true, now: 0, need: 0 };
+    if (c.k === 'total') return { on: wsTotalSolved() >= c.n, now: wsTotalSolved(), need: c.n };
+    if (c.k === 'room') return { on: wsRoomSolved(c.rid) >= c.n, now: wsRoomSolved(c.rid), need: c.n };
+    if (c.k === 'daily') return { on: wsDailyDone(), now: 0, need: 0 };
+    if (c.k === 'duel') return { on: wsDuelDone(), now: 0, need: 0 };
+    return { on: false, now: 0, need: 0 };
+  }
+  function wsCondText(c, short) {
+    if (!c || c.k === 'base') return short ? '기본' : '기본으로 열려 있어요';
+    if (c.k === 'total') return short ? '총 ' + c.n + '문제' : '총 ' + c.n + '문제를 풀면 해금돼요';
+    if (c.k === 'room') return short ? c.label + ' ' + c.n + '문제' : c.label + ' 방에서 ' + c.n + '문제를 풀면 해금돼요';
+    if (c.k === 'daily') return short ? '오늘 5문제 완주' : '오늘의 5문제를 한 번 완주하면 해금돼요';
+    if (c.k === 'duel') return short ? '맞짱 1승·참여' : '1:1 맞짱에서 이기거나 도전장을 보내면 해금돼요';
+    return '';
+  }
+  /* 이 자리에 놓인 장비 id — 잠긴 장비(저장값 변조)는 없는 것으로 친다 */
+  function wsEquippedId(slot) {
+    var id = wsState().gear[slot];
+    var it = id ? wsItem(id) : null;
+    if (!it || it.slot !== slot) return '';
+    return wsCondState(it.cond).on ? it.id : '';
+  }
+  function wsEquipped() {
+    var out = [];
+    WS_SLOTS.forEach(function (s) {
+      var id = wsEquippedId(s.id);
+      if (id) out.push(wsItem(id));
+    });
+    return out;
+  }
+  function wsBgNow() {
+    var b = wsBg(wsState().bg);
+    if (!b || !wsCondState(b.cond).on) return WS_BGS[0];
+    return b;
+  }
+  function wsSummary() {
+    var b = wsBgNow(), list = wsEquipped();
+    return {
+      bg: b, items: list, count: list.length,
+      text: b.name + ' · 장비 ' + list.length + '종'
+    };
+  }
+  /* 공유 문구용 한 줄 — 장비는 3개까지만 이름을 쓰고 나머지는 개수로 */
+  function wsLine() {
+    var w = wsSummary();
+    if (!w.count) return w.bg.name + ' · 장비 없음';
+    var names = w.items.slice(0, 3).map(function (x) { return x.name; }).join('·');
+    if (w.count > 3) names += ' 외 ' + (w.count - 3) + '종';
+    return w.bg.name + ' · ' + names;
+  }
+  function wsNextGoal() {
+    var best = null;
+    function consider(name, cond) {
+      var st = wsCondState(cond);
+      if (st.on) return;
+      var left = (cond.k === 'total' || cond.k === 'room') ? (cond.n - st.now) : 99;
+      if (!best || left < best.left) best = { name: name, left: left, cond: cond };
+    }
+    WS_BGS.forEach(function (b) { consider(b.name, b.cond); });
+    WS_ITEMS.forEach(function (x) { consider(x.name, x.cond); });
+    return best;
+  }
+  /* 장면 배경 — 가구·벽은 공통이고 배경별 장식만 CSS로 켠다 */
+  function wsSceneArt() {
+    return '<svg class="ws-art" viewBox="0 0 360 220" preserveAspectRatio="none" aria-hidden="true" focusable="false">' +
+      '<rect class="ws-wall" x="0" y="0" width="360" height="152"/>' +
+      '<g class="ws-deco ws-deco-robot">' +
+        '<rect class="ws-fence" x="64" y="54" width="3" height="98"/>' +
+        '<rect class="ws-fence" x="126" y="54" width="3" height="98"/>' +
+        '<rect class="ws-fence" x="188" y="54" width="3" height="98"/>' +
+        '<path class="ws-fence-line" d="M64 72h127M64 122h127"/>' +
+      '</g>' +
+      '<g class="ws-deco ws-deco-electric">' +
+        '<rect class="ws-metal2" x="4" y="18" width="54" height="128" rx="4"/>' +
+        '<rect class="ws-metal" x="12" y="28" width="38" height="46" rx="2"/>' +
+        '<rect class="ws-metal" x="12" y="84" width="38" height="46" rx="2"/>' +
+        '<rect class="ws-metal" x="60" y="10" width="296" height="9" rx="4"/>' +
+        '<path class="ws-fence-line" d="M96 19v10M160 19v10M224 19v10M288 19v10"/>' +
+      '</g>' +
+      '<g class="ws-deco ws-deco-semi">' +
+        '<rect class="ws-base" x="0" y="0" width="360" height="22"/>' +
+        '<path class="ws-fence-line" d="M0 22h360M60 0v22M120 0v22M180 0v22M240 0v22M300 0v22"/>' +
+        '<rect class="ws-stripe" x="0" y="126" width="360" height="18"/>' +
+      '</g>' +
+      '<g class="ws-deco ws-deco-garage">' +
+        '<rect class="ws-peg" x="0" y="22" width="360" height="126"/>' +
+        '<rect class="ws-window" x="286" y="30" width="58" height="42" rx="3"/>' +
+        '<path class="ws-window-line" d="M315 30v42M286 51h58"/>' +
+      '</g>' +
+      '<rect class="ws-floor" x="0" y="150" width="360" height="70"/>' +
+      '<rect class="ws-base" x="0" y="146" width="360" height="8"/>' +
+      '<g class="ws-deco ws-deco-robot">' +
+        '<rect class="ws-hazard" x="0" y="142" width="70" height="8"/>' +
+      '</g>' +
+      '<path class="ws-floorgrid" d="M0 168h360M0 190h360"/>' +
+      '<rect class="ws-wood" x="174" y="76" width="80" height="6" rx="2"/>' +
+      '<path class="ws-metal" d="M180 82v12h6zM248 82v12h-6z"/>' +
+      '<rect class="ws-wood" x="172" y="122" width="100" height="8" rx="2"/>' +
+      '<rect class="ws-metal" x="180" y="130" width="6" height="58"/>' +
+      '<rect class="ws-metal" x="258" y="130" width="6" height="58"/>' +
+      '<rect class="ws-metal" x="180" y="176" width="84" height="4"/>' +
+      '<rect class="ws-metal2" x="276" y="132" width="66" height="6" rx="2"/>' +
+      '<rect class="ws-metal2" x="280" y="138" width="58" height="56" rx="3"/>' +
+      '<path class="ws-fence-line" d="M280 152h58M280 168h58"/>' +
+      '</svg>';
+  }
+  /* interactive=false면 자리 버튼 없이 그림만 (티어 화면 카드용) */
+  function wsSceneHtml(interactive) {
+    var b = wsBgNow();
+    var tag = interactive ? 'button' : 'span';
+    var html = '<div class="ws-scene ws-bg-' + b.id + '">' + wsSceneArt();
+    WS_ITEMS.forEach(function (it) {
+      if (wsEquippedId(it.slot) !== it.id) return;
+      html += '<' + tag + ' class="wslot" style="left:' + it.x + '%;top:' + it.y + '%;width:' + it.w + '%"' +
+        (interactive ? ' data-act="ws-slot" data-slot="' + it.slot + '" aria-label="' + esc(it.name) + ' 자리 바꾸기"' : '') + '>' +
+        wsArt(it.art) + '</' + tag + '>';
+    });
+    if (interactive) {
+      WS_SLOTS.forEach(function (s) {
+        if (wsEquippedId(s.id)) return;
+        html += '<button class="wslot empty" style="left:' + s.mx + '%;top:' + s.my + '%" data-act="ws-slot" data-slot="' + s.id + '" aria-label="' + esc(s.label) + ' 자리 채우기">＋</button>';
+      });
+    }
+    return html + '</div>';
+  }
+
+  function viewWorkshop() {
+    var b = wsBgNow();
+    var gearN = wsEquipped().length;
+    var html = '<section class="ws-hero">' +
+      '<div class="ws-top"><span class="ws-k">' + esc(b.emoji) + ' ' + esc(b.name) + '</span>' +
+      '<span class="ws-c">장비 <b>' + gearN + '</b> / ' + WS_ITEMS.length + ' · 해금 <b>' + WS_ITEMS.filter(function (x) { return wsCondState(x.cond).on; }).length + '</b></span></div>' +
+      wsSceneHtml(true) +
+      '<div class="ws-hint">장비를 누르면 그 자리를 바꿀 수 있어요. 빈 자리(＋)는 아래 도감에서 채웁니다.</div>' +
+      '</section>';
+
+    var goal = wsNextGoal();
+    if (goal) {
+      var gtxt = goal.left < 99
+        ? '<b>' + esc(goal.name) + '</b>까지 <b>' + goal.left + '문제</b> 남았어요'
+        : (goal.cond.k === 'daily' ? '<b>오늘의 5문제</b>를 완주하면 <b>' + esc(goal.name) + '</b>이 열려요'
+          : '<b>1:1 맞짱</b>에 참여하면 <b>' + esc(goal.name) + '</b>이 열려요');
+      html += '<div class="ws-next"><span class="ws-next-ic" aria-hidden="true">🔓</span><span>' + gtxt + '</span></div>';
+    }
+
+    var bgOn = WS_BGS.filter(function (x) { return wsCondState(x.cond).on; }).length;
+    html += '<section class="sec"><div class="sec-head"><h2>작업장 배경</h2><span class="more">' + bgOn + ' / ' + WS_BGS.length + ' 개방</span></div>' +
+      '<div class="ws-bgs">' + WS_BGS.map(function (x) {
+        var st = wsCondState(x.cond), on = st.on, sel = b.id === x.id;
+        var sub = sel ? '사용 중' : (on ? '눌러서 변경' : '🔒 ' + wsCondText(x.cond, true) + (st.need ? ' · ' + st.now + '/' + st.need : ''));
+        return '<button class="wsbg ws-bg-' + x.id + (sel ? ' on' : '') + (on ? '' : ' locked') + '" data-act="ws-bg" data-bg="' + x.id + '">' +
+          '<span class="wsbg-pv" aria-hidden="true"><i></i><b>' + esc(x.emoji) + '</b></span>' +
+          '<span class="wsbg-t"><b>' + esc(x.name) + '</b><span>' + esc(sub) + '</span></span></button>';
+      }).join('') + '</div></section>';
+
+    var itemOn = WS_ITEMS.filter(function (x) { return wsCondState(x.cond).on; }).length;
+    html += '<section class="sec"><div class="sec-head"><h2>장비·소품</h2><span class="more">' + gearN + '종 배치 · ' + itemOn + '종 해금</span></div>' +
+      '<div class="ws-items">' + WS_ITEMS.map(function (x) {
+        var st = wsCondState(x.cond), on = st.on, eq = wsEquippedId(x.slot) === x.id;
+        var sub = eq ? '배치됨 · 눌러 치우기' : (on ? '눌러서 놓기' : '🔒 ' + wsCondText(x.cond, true) + (st.need ? ' · ' + st.now + '/' + st.need : ''));
+        return '<button class="witem' + (on ? '' : ' locked') + (eq ? ' on' : '') + '" data-act="ws-pick" data-item="' + x.id + '">' +
+          '<span class="witem-art" aria-hidden="true">' + wsArt(x.art) + '</span>' +
+          '<b>' + esc(x.name) + '</b><span class="witem-s">' + esc(sub) + '</span></button>';
+      }).join('') + '</div>' +
+      '<div class="ws-note">문제를 풀면 장비가 하나씩 열립니다. 포인트·적립과는 무관한 재미 요소예요.</div></section>';
+
+    return html;
+  }
+
+  /* 자리 시트 — 그 자리에 놓을 수 있는 장비 2종과 상태를 보여 준다 */
+  function wsSheet() {
+    var slot = null;
+    WS_SLOTS.forEach(function (s) { if (s.id === ui.wsSheet) slot = s; });
+    if (!slot) return '';
+    var eq = wsEquippedId(slot.id);
+    var html = '<div class="sheet-wrap" data-act="ws-sheet-close"><div class="sheet ws-sheet" data-stop="1">' +
+      '<h3>' + esc(slot.label) + ' 자리</h3><div class="sub">놓을 장비를 고르세요.</div><div class="ws-picks">';
+    WS_ITEMS.forEach(function (x) {
+      if (x.slot !== slot.id) return;
+      var st = wsCondState(x.cond), on = st.on, is = eq === x.id;
+      var sub = on ? (is ? '지금 이 자리에 있어요' : '눌러서 이 자리에 놓기') : '🔒 ' + wsCondText(x.cond) + (st.need ? ' (' + st.now + '/' + st.need + ')' : '');
+      html += '<button class="ws-pickrow' + (on ? '' : ' locked') + (is ? ' on' : '') + '" data-act="ws-equip" data-item="' + x.id + '">' +
+        '<span class="wi" aria-hidden="true">' + wsArt(x.art) + '</span>' +
+        '<span class="wt"><b>' + esc(x.name) + '</b><span>' + esc(sub) + '</span></span>' +
+        '<span class="go">' + (is ? '✓' : (on ? '놓기' : '잠김')) + '</span></button>';
+    });
+    html += '</div>';
+    if (eq) html += '<button class="btn sec block" data-act="ws-clear" data-slot="' + slot.id + '">이 자리 비우기</button>';
+    html += '<button class="btn block" data-act="ws-sheet-close">닫기</button></div></div>';
     return html;
   }
 
@@ -2066,6 +2397,7 @@
     else if (ui.tab === 'notebook') screen.innerHTML = viewNotebook();
     else if (ui.tab === 'tier') screen.innerHTML = viewTier();
     else if (ui.tab === 'sos') screen.innerHTML = viewSos();
+    else if (ui.tab === 'workshop') screen.innerHTML = viewWorkshop();
     else screen.innerHTML = viewPoints();
     screen.scrollTop = y;
     renderAppbar();
@@ -3102,6 +3434,7 @@
     else if (ui.sheet === 'paydone') html += payDoneSheet();
     else if (ui.sosOpen) html += viewSosDetail();
     if (ui.duelResult) html += viewDuelResult();
+    if (ui.wsSheet) html += wsSheet();
     if (ui.zoom) html += zoomView();
     if (ui.tut !== null) html += viewTutorial();
     if (ui.tierResult) html += viewTierResult();
@@ -3550,6 +3883,16 @@
     html += '<div class="th-note">티어 경험치는 포인트·적립과 별개인 재미 요소입니다. 대신 승급전은 10초씩 ' +
       BO3_N + '문제를 풀고 ' + BO3_NEED + '문제를 맞혀야 통과합니다. 실패해도 경험치 ' + TIER_FAIL_XP + '%로 복구되어 다시 도전할 수 있어요.</div>';
 
+    /* 🧰 내 현장 작업실 — 티어 화면에서 내 공간을 한눈에 (자랑·공유 문구에도 들어간다) */
+    var wsm = wsSummary();
+    html += '<section class="sec"><div class="sec-head"><h2>🧰 내 현장 작업실</h2>' +
+      '<span class="more" data-act="open-workshop">꾸미기</span></div>' +
+      '<button class="ws-card" data-act="open-workshop" aria-label="내 현장 작업실 열기">' +
+      wsSceneHtml(false) +
+      '<span class="ws-card-t"><b>' + esc(wsm.bg.name) + '</b><span>' +
+      (wsm.count ? esc(wsm.items.map(function (x) { return x.name; }).join(' · ')) : '아직 놓인 장비가 없어요 — 문제를 풀어 채워 보세요') +
+      '</span></span></button></section>';
+
     /* ⚔️ 1:1 맞짱 — 내 티어를 걸고 친구에게 5문제 도전장을 보낸다 */
     var drec = duelRec();
     html += '<button class="btn block sec duel-btn" data-act="duel-create">⚔️ 친구에게 1:1 맞짱 걸기 · 5문제</button>' +
@@ -3658,6 +4001,7 @@
   function tierShareText() {
     var cur = tierOf(tierState().i);
     return '🏆 내 현장 실력 티어는 "' + cur.name + '"\n' +
+      '🧰 내 작업실: ' + wsLine() + '\n' +
       '10초 현장 퀴즈로 너도 티어를 확인해 봐\n' +
       appUrl() + '?tier=1\n#현장지식퀴즈북';
   }
@@ -3880,6 +4224,8 @@
     if (!q) return;
     ui.duel = null;
     if (q.mode === 'create') {
+      /* 도전장을 보낸 것도 참여 — 작업실 트로피 해금 조건 */
+      wsState().duel = 1;
       ui.duelResult = { mode: 'create', got: q.got, total: q.ids.length, ids: q.ids.slice(), link: duelLink(q.ids, q.got) };
     } else {
       var s = q.sender;
@@ -3900,10 +4246,12 @@
     if (!r) return '';
     if (r.mode === 'create') {
       return '⚔️ 현장 맞짱 도전장 — 나 ' + r.got + ' / ' + r.total + ' (' + MY_NICK + ')\n' +
+        '🧰 내 작업실: ' + wsLine() + '\n' +
         '똑같은 5문제를 10초씩. 나보다 많이 맞히면 이겨요.\n' + r.link + '\n#현장지식퀴즈북';
     }
     var head = r.res === 'win' ? '이겼다' : (r.res === 'draw' ? '비겼다' : '졌다');
     return '⚔️ 현장 맞짱 결과 — ' + head + ' ' + r.got + ' : ' + r.sender.s + ' (' + r.sender.n + ')\n' +
+      '🧰 내 작업실: ' + wsLine() + '\n' +
       '같은 5문제로 역도전 받아줘.\n' + r.link + '\n#현장지식퀴즈북';
   }
   function copyDuel() {
@@ -4345,6 +4693,74 @@
         ui.roomId = null;
         $('#screen').scrollTop = 0;
         render();
+        break;
+      case 'open-workshop':
+        ui.tab = 'workshop';
+        ui.roomId = null;
+        ui.wsSheet = null;
+        $('#screen').scrollTop = 0;
+        render();
+        break;
+      case 'ws-bg': {
+        var bx = wsBg(t.getAttribute('data-bg'));
+        if (!bx) break;
+        var bst = wsCondState(bx.cond);
+        if (!bst.on) {
+          toast(wsCondText(bx.cond) + (bst.need ? ' (지금 ' + bst.now + '/' + bst.need + ')' : ''));
+          break;
+        }
+        wsState().bg = bx.id;
+        save();
+        render();
+        toast(bx.name + ' 작업장으로 바꿨어요.');
+        break;
+      }
+      case 'ws-pick': {
+        var pit = wsItem(t.getAttribute('data-item'));
+        if (!pit) break;
+        var pst = wsCondState(pit.cond);
+        if (!pst.on) {
+          toast(wsCondText(pit.cond) + (pst.need ? ' (지금 ' + pst.now + '/' + pst.need + ')' : ''));
+          break;
+        }
+        if (wsEquippedId(pit.slot) === pit.id) {
+          delete wsState().gear[pit.slot];
+          save(); render();
+          toast(pit.name + '을(를) 치워 두었어요.');
+          break;
+        }
+        wsState().gear[pit.slot] = pit.id;
+        save(); render();
+        toast(pit.name + '을(를) ' + (WS_SLOTS.filter(function (s) { return s.id === pit.slot; })[0] || { label: '자리' }).label + '에 놓았어요.');
+        break;
+      }
+      case 'ws-slot':
+        ui.wsSheet = t.getAttribute('data-slot');
+        renderOverlay();
+        break;
+      case 'ws-equip': {
+        var eit = wsItem(t.getAttribute('data-item'));
+        if (!eit) break;
+        var est = wsCondState(eit.cond);
+        if (!est.on) {
+          toast(wsCondText(eit.cond) + (est.need ? ' (지금 ' + est.now + '/' + est.need + ')' : ''));
+          break;
+        }
+        wsState().gear[eit.slot] = eit.id;
+        ui.wsSheet = null;
+        save(); render();
+        toast(eit.name + '을(를) 놓았어요.');
+        break;
+      }
+      case 'ws-clear':
+        delete wsState().gear[t.getAttribute('data-slot')];
+        ui.wsSheet = null;
+        save(); render();
+        toast('자리를 비웠어요.');
+        break;
+      case 'ws-sheet-close':
+        ui.wsSheet = null;
+        renderOverlay();
         break;
       case 'sos-write':
         ui.sosWrite = !ui.sosWrite;
@@ -5304,6 +5720,18 @@
       };
     },
     tierShare: function () { return tierShareText(); },
+    workshop: function () {
+      var w = wsSummary(), gear = {};
+      WS_SLOTS.forEach(function (s) { var id = wsEquippedId(s.id); if (id) gear[s.id] = id; });
+      return {
+        bg: w.bg.id, bgName: w.bg.name, gear: gear, count: w.count, line: wsLine(),
+        bgs: WS_BGS.map(function (b) { var st = wsCondState(b.cond); return { id: b.id, on: st.on, now: st.now, need: st.need }; }),
+        items: WS_ITEMS.map(function (x) {
+          var st = wsCondState(x.cond);
+          return { id: x.id, slot: x.slot, on: st.on, now: st.now, need: st.need, eq: wsEquippedId(x.slot) === x.id };
+        })
+      };
+    },
     tierQuiz: function () {
       var q = ui.tierQuiz;
       return q ? { kind: q.kind, i: q.i, got: q.got, total: q.ids.length, answered: !!q.answered } : null;
