@@ -12,6 +12,9 @@
   var DAILY_LIMIT = 3;
   var BLIND_MS = 10000;    /* 미해결 문제 열람 즉시 시작되는 10초 */
   var LS_KEY = 'fqb.state.v2';
+  /* 🔓 제작자 전체 열람 — 이 기기 localStorage 한 칸에만 켜지는 스위치 */
+  var OWNER_KEY = 'fqb.owner.v1';
+  var OWNER_CODE = 'fqb-kroong-1204';   /* ?owner=<코드> 로 들어오면 켜진다 */
   var USEFUL_DAILY = 10;   /* 하루 '유익함' 상한 — 다중 계정 품앗이로 유익함을 몰아주는 것을 완화 */
   var FREEZE_EVERY = 4;    /* 연속 출석 4일마다 보호권 1장 */
   var FREEZE_MAX = 2;      /* 보유 가능한 보호권 최대 2장 */
@@ -892,6 +895,40 @@
     try { localStorage.removeItem(LS_KEY); } catch (e) { /* 무시 */ }
   }
 
+  /* ---------- 🔓 제작자 전체 열람 모드 ----------
+     앱 소유자(제작자 크로옹)가 자기 콘텐츠를 한 번에 눈으로 확인하기 위한 기기 로컬 스위치다.
+     서버·DB·다른 사람 화면은 건드리지 않는다 — 실제 권한 값(state.paid·shortPass 등)을
+     쓰는 대신 잠금 판정마다 ownerOn()을 먼저 보게 해서, 끄면 원래 잠금이 그대로 돌아온다.
+     켜기: ?owner=<코드> · 끄기: ?owner=off 또는 화면의 [끄기] */
+  var OWNER = ownerLoad();
+  var ownerJustOn = false;
+  function ownerLoad() {
+    try { return localStorage.getItem(OWNER_KEY) === '1'; } catch (e) { return false; }
+  }
+  function ownerOn() { return OWNER; }
+  function ownerSet(on) {
+    OWNER = !!on;
+    try {
+      if (OWNER) localStorage.setItem(OWNER_KEY, '1');
+      else localStorage.removeItem(OWNER_KEY);
+    } catch (e) { /* 저장이 막힌 브라우저 — 이번 방문에만 적용된다 */ }
+  }
+  /* 주소의 ?owner= 처리 — 켜고 나면 주소창에서 파라미터를 지워 공유·화면 캡처에 남지 않게 한다 */
+  function ownerFromUrl() {
+    var sp = null;
+    try { sp = new URLSearchParams(location.search); } catch (e) { return; }
+    if (!sp.has('owner')) return;
+    var v = String(sp.get('owner') || '');
+    if (v === OWNER_CODE) { ownerSet(true); ownerJustOn = true; }
+    else if (/^(off|0|false|no)$/i.test(v)) ownerSet(false);
+    else return;   /* 다른 값은 무시 — 오타·짐작으로 켜지지 않게 */
+    try {
+      sp.delete('owner');
+      var q = sp.toString();
+      history.replaceState(null, '', location.pathname + (q ? '?' + q : '') + location.hash);
+    } catch (e) { /* file:// 등 — 주소는 그대로 둔다 */ }
+  }
+
   ui = { tab: 'rooms', roomId: null, quiz: null, reader: null, sheet: null, addRoom: 'robot', correct: -1, rankKind: 'correct', rankOpen: false, reportPid: null, reportReason: '', reportNote: '', tut: null, zoom: null, roomCat: 'all', roomQuery: '', bookCat: 'all', bookQuery: '', readerJump: null, readerDeep: false, daily: null, addPhoto: '', sosPhoto: '', sosRoom: 'robot', sosWrite: false, sosOpen: null, duel: null, duelIntro: null, duelResult: null, wsSheet: null };
   state = load();
   ensureDaily();
@@ -916,6 +953,8 @@
      내가 한 번 열어봤어도 목록에서는 계속 가린다 — 누군가 맞히거나 48시간이 지나
      공개(revealed)되기 전에는 문제 본문·보기를 목록에 노출하지 않는다. */
   function mustBlind(p) {
+    /* 🔓 제작자 전체 열람 — 가려지는 미해결 문제도 본문까지 확인한다(읽기 전용) */
+    if (OWNER) return false;
     return !!p && !p.mine && p.status === 'open' && (p.solves || 0) === 0;
   }
   /* 가려진 문제 미리보기 (본문은 DOM에 넣지 않는다) */
@@ -1069,6 +1108,7 @@
   }
 
   function chapterOpen(roomId) {
+    if (OWNER) return 'owner';   /* 제작자 전체 열람 — 결제·열람권과 무관하게 이 화면에서만 */
     if (state.paid[roomId]) return 'paid';
     var p24 = (state.passes24 || {})[roomId];
     if (p24 && p24 > Date.now()) return 'pass24';
@@ -1213,6 +1253,16 @@
       setTimeout(function () { el.remove(); }, 260);
     }, 2400);
     while (root.children.length > 1) root.removeChild(root.firstChild);
+  }
+
+  /* 🔓 화면 상단 제작자 칩 — 켜져 있을 때만 그려진다(일반 사용자 화면에는 나오지 않는다).
+     누르면 즉시 일반 사용자 상태로 돌아간다. */
+  function ownerBar(txt) {
+    if (!OWNER) return '';
+    return '<div class="ownerbar" role="status">' +
+      '<span class="ob-i" aria-hidden="true">🔓</span>' +
+      '<span class="ob-t"><b>제작자 전체 열람 중</b><span>' + esc(txt || '이 기기에서만 잠금을 풀었습니다') + '</span></span>' +
+      '<button class="ob-off" data-act="owner-off" aria-label="제작자 전체 열람 끄기">끄기</button></div>';
   }
 
   /* ---------- 렌더: 상단바 ---------- */
@@ -1446,6 +1496,8 @@
     var unsolvedTotal = state.problems.filter(function (p) { return isUnsolved(p) && !isModHidden(p); }).length;
 
     var html = '';
+
+    html += ownerBar('작업실·심화 챕터·미해결 문제까지 전부 열려 있어요');
 
     /* 내 프로필 · 티어 — 앱을 열자마자 '내 앱'이라는 감각과 지금 위치가 한 줄로 보이게 */
     var tNow = tierState();
@@ -1714,6 +1766,9 @@
     return !!wsState().duel;
   }
   function wsCondState(c) {
+    /* 🔓 제작자 전체 열람 — 배경 4종·장비 12종을 전부 해금 상태로 본다.
+       저장값은 '어디에 무엇을 놓았는지'뿐이라, 끄면 원래 해금 조건대로 돌아간다. */
+    if (OWNER) return { on: true, now: (c && (c.k === 'total' || c.k === 'room')) ? c.n : 0, need: (c && (c.k === 'total' || c.k === 'room')) ? c.n : 0 };
     if (!c || c.k === 'base') return { on: true, now: 0, need: 0 };
     if (c.k === 'total') return { on: wsTotalSolved() >= c.n, now: wsTotalSolved(), need: c.n };
     if (c.k === 'room') return { on: wsRoomSolved(c.rid) >= c.n, now: wsRoomSolved(c.rid), need: c.n };
@@ -1843,7 +1898,8 @@
   function viewWorkshop() {
     var b = wsBgNow();
     var gearN = wsEquipped().length;
-    var html = '<section class="ws-hero">' +
+    var html = ownerBar('배경 4종·장비 12종 전부 해금 · 자유롭게 배치해 보세요') +
+      '<section class="ws-hero">' +
       '<div class="ws-top"><span class="ws-k">' + esc(b.emoji) + ' ' + esc(b.name) + '</span>' +
       '<span class="ws-c">장비 <b>' + gearN + '</b> / ' + WS_ITEMS.length + ' · 해금 <b>' + WS_ITEMS.filter(function (x) { return wsCondState(x.cond).on; }).length + '</b></span></div>' +
       wsSceneHtml(true) +
@@ -1917,7 +1973,8 @@
     });
     var un = ps.filter(isUnsolved).length;
 
-    var html = '<section class="room-hero">' +
+    var html = ownerBar('가려진 미해결 문제도 이 화면에서는 본문·보기·해설까지 보입니다') +
+      '<section class="room-hero">' +
       '<div class="top"><span class="tile" style="background:' + esc(r.tint || '#eef2f7') + '">' + esc(r.emoji) + '</span>' +
       '<div><h1>' + esc(r.name) + '</h1><div class="sub">' + esc(r.desc) + '</div></div></div>' +
       '<p class="desc">' + esc(r.intro) + '</p>' +
@@ -1964,13 +2021,15 @@
         ? '<span class="cd" data-left="' + (p.createdAt + REVEAL_MS) + '">' + fmtHMS(left) + ' 후 자동 공개</span>'
         : '';
 
+    /* 갈린 문제도 제작자 모드에서는 본문이 그대로 보인다는 것을 표시 */
+    var badgeOwner = (OWNER && p.status === 'open' && (p.solves || 0) === 0) ? '<span class="tag owner">🔓 제작자</span>' : '';
       html += '<button class="' + cls + '" data-act="quiz" data-pid="' + esc(p.id) + '">' +
-        '<span class="top">' + badge + '<span class="by">' + (p.mine ? '내가 낸 문제' : esc(p.author) + authorBadges(p.author, p.promo, p.author)) + '</span></span>' +
+        '<span class="top">' + badge + badgeOwner + '<span class="by">' + (p.mine ? '내가 낸 문제' : esc(p.author) + authorBadges(p.author, p.promo, p.author)) + '</span></span>' +
         (mustBlind(p)
           ? '<span class="q blind">' + blindPreview(false) + '</span>'
           : '<p class="q">' + esc(p.question) + '</p>' +
             (photoOk(p.photo) ? '<span class="qthumb"><img src="' + esc(p.photo) + '" alt="현장 사진" loading="lazy" decoding="async"></span>' : '')) +
-        '<span class="bottom"><span>유익함 ' + p.useful + '</span><span>푼 사람 ' + p.solves + '</span>' + +
+        '<span class="bottom"><span>유익함 ' + p.useful + '</span><span>푼 사람 ' + p.solves + '</span>' +
         (p.defenses ? '<span>방어 ' + p.defenses + '</span>' : '') +
         (mustBlind(p) ? '<span class="blindhint">도전 전 가림 · 10초</span>' : '') + cd + '</span>' +
         '</button>';
@@ -2083,12 +2142,12 @@
   }
   function tocChapterHtml(c) {
     var open = chapterOpen(c.room.id);
-    var stateTxt = open === 'paid' ? '소장' : (open === 'pass24' ? '24시간' : (open === 'pass1h' ? '1시간' : '잠금'));
+    var stateTxt = open === 'owner' ? '🔓 제작자' : (open === 'paid' ? '소장' : (open === 'pass24' ? '24시간' : (open === 'pass1h' ? '1시간' : '잠금')));
     var chev = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
     return '<div class="toc-chapter">' +
       '<div class="toc-ch-head"><span class="toc-no">' + pad(c.no) + '</span>' +
       '<span class="toc-ch-t">' + esc(c.room.emoji) + ' ' + esc(c.room.name) + '<small>' + esc(c.room.desc) + '</small></span>' +
-      '<span class="toc-ch-c">' + c.items.length + '문항</span></div>' +
+      '<span class="toc-ch-c">' + c.items.length + '문항' + (open === 'owner' ? ' · 🔓' : '') + '</span></div>' +
       '<div class="toc-rows">' +
       '<button class="toc-item" data-act="open-chapter" data-room="' + esc(c.room.id) + '">' +
       '<span class="n">본문</span><span class="t">' + c.items.length + '문항 무료 공개</span><span class="tag brand">공개</span>' + chev + '</button>' +
@@ -2150,8 +2209,8 @@
     });
     var chapters = bookChapters();
 
-    var html = '';
-    html += '<div class="book">' +
+    var html = ownerBar('심화 챕터 전체가 열려 있습니다 · 결제·열람권과 무관') +
+      '<div class="book">' +
       '<div class="kicker">FIELD KNOWLEDGE · VOL.1</div>' +
       '<h2>현장에서 배운 것들<br>2026 실무 지식</h2>' +
       '<div class="vol">' + chapters.length + '개 분야 · ' + verified.length + '문항 · 실시간 편찬</div>' +
@@ -2524,6 +2583,14 @@
     var answered = !!state.solved[pid];
     var blind = mustBlind(p);
     var seenAt = (state.reveals || {})[pid];
+
+    /* 🔓 제작자 전체 열람 — 미해결 문제는 풀이·적립·서버 기록에 손대지 않고 읽기 전용으로 연다.
+       10초 게이트·타이머를 걸지 않고 답을 고를 수 없게 해서 solves·포인트가 오르지 않는다. */
+    if (OWNER && !answered && (p.solves || 0) === 0) {
+      ui.quiz = { id: pid, answered: false, blind: false, ownerView: true, choice: null, timedOut: false };
+      renderOverlay();
+      return;
+    }
 
     /* 이미 한 번 열어본 미해결 문제: 남은 시간만 주고, 이미 지났으면 시간 초과 처리 */
     if (blind && seenAt) {
@@ -2909,7 +2976,10 @@
     openQuiz(pid, null, true);
   }
 
-  function answerQuiz(idx, timedOut) {    if (!ui.quiz || ui.quiz.answered) return;
+  function answerQuiz(idx, timedOut) {
+    /* 제작자 읽기 전용 화면에서는 풀이가 성립하지 않는다 — 적립·기록을 건드리지 않는다 */
+    if (ui.quiz && ui.quiz.ownerView) return;
+    if (!ui.quiz || ui.quiz.answered) return;
     clearInterval(quizTimer);
     var p = findProblem(ui.quiz.id);
     if (!p) return;
@@ -2955,6 +3025,7 @@
     if (!p) return '';
     var r = roomOf(p.roomId);
     var answered = q.answered;
+    var ownerView = !!q.ownerView;
     var correct = answered && q.choice === p.answer;
     /* 세트 안에서 지금 몇 번째인지 — 이미 푼 것까지 포함한 오늘 진행 위치 */
     var dpos = (ui.daily && ui.daily.ids[ui.daily.i] === p.id)
@@ -2962,7 +3033,7 @@
 
     var html = '<div class="quiz">';
     html += '<div class="quiz-top"><span class="roomtag">' + esc(r.emoji) + ' ' + esc(r.name) +
-      (r.free ? ' · 무료 방' : '') + (q.review ? ' · 복습' : '') + (q.study ? ' · 🎲 랜덤 공부' : '') +
+      (r.free ? ' · 무료 방' : '') + (ownerView ? ' · 🔓 제작자' : '') + (q.review ? ' · 복습' : '') + (q.study ? ' · 🎲 랜덤 공부' : '') +
       (!q.review && !answered && (state.combo || 0) >= 2 ? ' · 🔥' + state.combo + '연속' : '') +
       (dpos ? ' · 오늘의 ' + ui.daily.total + '문제 ' + dpos + '/' + ui.daily.total : '') + '</span><span class="spacer"></span>' +
       '<button class="icon-btn" data-act="quiz-close" aria-label="닫기">' +
@@ -2986,6 +3057,25 @@
       html += '<div class="quiz-note" style="margin-top:16px">' +
         '<div>열람 시점부터 10초를 셉니다.</div>' +
         '</div>';
+    } else if (ownerView) {
+      /* 🔓 제작자 전체 열람 — 일반 사용자에게는 가려지는 미해결 문제를 읽기 전용으로 보여 준다.
+         정답·해설까지 그대로 보이고, 답을 고르는 버튼이 없어 풀이 수·포인트는 변하지 않는다. */
+      html += '<div class="owner-view-note">🔓 <b>제작자 전체 열람</b> · 미해결 문제라 일반 사용자에게는 도전 전까지 가려집니다. 이 화면은 읽기 전용입니다.</div>';
+      html += '<h1 class="q-big" style="margin-top:10px">' + esc(p.question) + '</h1>';
+      html += '<div class="qmeta"><span>출제 ' + (p.mine ? '내가 낸 문제' : esc(p.author) + authorBadges(p.author, p.promo, p.author)) + '</span>' +
+        '<span>유익함 ' + p.useful + '</span><span>푼 사람 ' + p.solves + '</span><span>방어 ' + (p.defenses || 0) + '회</span></div>';
+      if (p.promo) html += '<div class="qpromo">' + esc(p.promo) + '</div>';
+      html += photoHtml(p, 'in-quiz');
+      html += '<div class="opts">';
+      p.options.forEach(function (o, i) {
+        html += '<div class="opt' + (i === p.answer ? ' correct' : ' dim') + '"><span class="key">' + (i + 1) + '</span><span>' + esc(o) + '</span></div>';
+      });
+      html += '</div>';
+      html += '<div class="explain"><div class="lab">정답</div>' +
+        '<div class="ans">' + (p.answer + 1) + '. ' + esc(p.options[p.answer]) + '</div>' +
+        '<p>' + esc(p.explain) + '</p>' + photoHtml(p, 'in-explain') + figHtml(p) + '</div>';
+      html += '<div class="small muted" style="margin-top:10px;line-height:1.6">정답 자동 공개까지 ' +
+        fmtHMS(p.createdAt + REVEAL_MS - Date.now()) + ' 남았습니다. 제작자 모드를 끄면 도전 전 가림이 그대로 적용됩니다.</div>';
     } else if (!answered) {
       if (q.review) {
         html += '<div class="review-note">🔁 <b>복습</b> · 이미 본 문제예요. 맞히면 사흘 뒤 한 번 더 보고 <b>+' + REVIEW_POINT + 'P</b>(하루 ' + REVIEW_DAILY + '문제까지)를 받습니다.</div>';
@@ -3080,7 +3170,11 @@
     html += '</div>';
 
     html += '<div class="quiz-foot">';
-    if (q.blind) {
+    if (ownerView) {
+      var ownerNext = nextUnsolved(p.roomId, p.id);
+      html += '<button class="btn sec" data-act="quiz-close">닫기</button>';
+      if (ownerNext) html += '<button class="btn" data-act="quiz" data-pid="' + esc(ownerNext.id) + '">다음 문제</button>';
+    } else if (q.blind) {
       html += '<button class="btn sec" data-act="quiz-close">나가기</button>' +
         '<button class="btn" data-act="reveal-challenge">도전하기 · 10초 시작</button>';
     } else if (answered) {
@@ -3272,7 +3366,7 @@
       html += '<li><button class="rtoc" data-act="reader-jump" data-room="' + esc(c.room.id) + '">' +
         '<span class="i">' + pad(c.no) + '</span><span>' + esc(c.room.name) +
         '<span class="s">' + c.items.length + '문항' + (c.deep.length ? ' + 심화 ' + c.deep.length : '') + ' · ' +
-        (state.paid[c.room.id] ? '심화 포함' : (chapterOpen(c.room.id) === 'pass1h' ? '1시간 열람 중' : '심화 챕터 잠금')) + '</span></span></button></li>';
+        (chapterOpen(c.room.id) === 'owner' ? '🔓 제작자 전체 열람' : (state.paid[c.room.id] ? '심화 포함' : (chapterOpen(c.room.id) === 'pass1h' ? '1시간 열람 중' : '심화 챕터 잠금'))) + '</span></span></button></li>';
     });
     html += '</ol></div>';
 
@@ -3381,6 +3475,11 @@
       '<span class="dh-n">' + list.length + '문항</span></div>';
     var wrapOpen = '<div id="rdeep-' + esc(room.id) + '" class="locked unlocked">';
 
+    if (open === 'owner') {
+      /* 🔓 제작자 전체 열람 — 심화 Q&A를 결제·열람권 없이 그대로 보여 준다 */
+      return wrapOpen + head + body +
+        '<div class="owner-note">🔓 <b>제작자 전체 열람</b> · 이 기기 화면에서만 잠금을 풀었습니다. 결제·열람권과 무관하고, 끄면 다시 잠깁니다.</div></div>';
+    }
     if (open === 'paid') {
       return wrapOpen + head + body +
         '<div class="small" style="line-height:1.7;color:#2f5d4a">전체 소장판에 포함된 심화 챕터입니다. 계속 열람할 수 있습니다.</div></div>';
@@ -4572,6 +4671,14 @@
       case 'go-points':
         ui.tab = 'points'; ui.roomId = null; $('#screen').scrollTop = 0; render();
         break;
+      case 'owner-off':
+        /* 제작자 전체 열람 끄기 — 열려 있던 화면도 바로 일반 사용자 상태로 다시 그린다 */
+        ownerSet(false);
+        ui.quiz = null; ui.sheet = null; ui.wsSheet = null; ui.reader = null;
+        renderOverlay();
+        render();
+        toast('제작자 전체 열람을 꿅어요. 일반 사용자 화면으로 돌아갑니다.');
+        break;
       case 'go-add':
         ui.tab = 'add'; ui.roomId = null; $('#screen').scrollTop = 0; render();
         break;
@@ -5428,11 +5535,14 @@
   });
 
   /* ---------- 시작 ---------- */
+  /* ?owner=<코드> · ?owner=off — 제작자 전체 열람 스위치를 먼저 반영한다 */
+  ownerFromUrl();
   /* 공유·초대 링크(?p·?q·?tier·?src)로 온 첫 방문자는 이용 안내 대신 내용부터 보여 준다 */
-  if (!tutSeen() && !shareParams().any) ui.tut = 0;
+  if (!tutSeen() && !shareParams().any && !ownerOn()) ui.tut = 0;
   var streakNow = ensureAttendance();
   if (sweep()) save();
   render();
+  if (ownerJustOn) toast('🔓 제작자 전체 열람 모드가 켜졌어요. 이 기기에서만 모든 잠금이 풀립니다.');
   if (streakNow) {
     toast('7일 연속 출석 달성! 유료 챕터 24시간 열람권 1장이 지급됐어요.');
   }
@@ -5702,6 +5812,7 @@
     saveNow: function () { save(); },
     ui: ui,
     demo: DEMO,
+    owner: function () { return ownerOn(); },
     shareLink: shareLink,
     challengeText: challengeText,
     solveStats: solveStats,
