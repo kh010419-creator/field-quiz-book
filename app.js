@@ -4561,6 +4561,7 @@
         ui.tab = t.getAttribute('data-tab');
         ui.roomId = null;
         ui.sosOpen = null;
+        ui.wsSheet = null;
         $('#screen').scrollTop = 0;
         render();
         break;
@@ -4591,7 +4592,7 @@
         render();
         break;
       case 'room-back':
-        ui.tab = 'rooms'; ui.roomId = null; $('#screen').scrollTop = 0; render();
+        ui.tab = 'rooms'; ui.roomId = null; ui.wsSheet = null; $('#screen').scrollTop = 0; render();
         break;
       case 'quiz':
         ui.study = null;
