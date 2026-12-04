@@ -2021,8 +2021,8 @@
         ? '<span class="cd" data-left="' + (p.createdAt + REVEAL_MS) + '">' + fmtHMS(left) + ' 후 자동 공개</span>'
         : '';
 
-    /* 갈린 문제도 제작자 모드에서는 본문이 그대로 보인다는 것을 표시 */
-    var badgeOwner = (OWNER && p.status === 'open' && (p.solves || 0) === 0) ? '<span class="tag owner">🔓 제작자</span>' : '';
+      /* 가린 문제도 제작자 모드에서는 본문이 그대로 보인다는 것을 표시 */
+      var badgeOwner = (OWNER && p.status === 'open' && (p.solves || 0) === 0) ? '<span class="tag owner">🔓 제작자</span>' : '';
       html += '<button class="' + cls + '" data-act="quiz" data-pid="' + esc(p.id) + '">' +
         '<span class="top">' + badge + badgeOwner + '<span class="by">' + (p.mine ? '내가 낸 문제' : esc(p.author) + authorBadges(p.author, p.promo, p.author)) + '</span></span>' +
         (mustBlind(p)
@@ -4677,7 +4677,7 @@
         ui.quiz = null; ui.sheet = null; ui.wsSheet = null; ui.reader = null;
         renderOverlay();
         render();
-        toast('제작자 전체 열람을 꿅어요. 일반 사용자 화면으로 돌아갑니다.');
+        toast('제작자 전체 열람을 꼈어요. 일반 사용자 화면으로 돌아갑니다.');
         break;
       case 'go-add':
         ui.tab = 'add'; ui.roomId = null; $('#screen').scrollTop = 0; render();
