@@ -6,6 +6,11 @@ seeds/b3-mfg.js · b3-tech.js · b3-life.js 를 만든다.
 
 정답 번호(0~3)는 파일마다 같은 비율이 되도록 고정 시드로 섞어 배치한다.
 사용: python3 tools/make_seeds_b3.py
+
+주의: 2026-12-04 보기 길이 균형 작업으로 seeds/b3-*.js 의 보기 문장을 직접 손봤기 때문에
+지금 이 스크립트를 다시 돌리면 그 수정이 b3_data_*.py 의 옛 문장으로 되돌아간다.
+재생성이 필요하면 b3_data_*.py 의 보기 문장을 먼저 현재 seeds/ 내용에 맞춰 고친 뒤 실행한다.
+(검증: 이 작업 전에는 재생성 결과가 seeds/ 와 완전히 일치했다)
 """
 import importlib.util
 import os
