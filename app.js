@@ -8,6 +8,10 @@
   var PRICE = 19000;
   var PASS_PRICE = 2700;   /* 긴급 열람 3회 묶음 정가 · 1회 900원꼴 */
   var PASS_USES = 3;       /* 묶음 1건에 포함된 1시간 열람 횟수 */
+  /* 리필권 — 이미 묶음을 산 사람이 1회만 더 필요할 때. 묶음(1회 900원꼴)보다
+     비싸지만 2,700원을 다시 내지 않아도 되게 한 선택지다. */
+  var REFILL_PRICE = 2200;
+  var REFILL_USES = 1;
   var MIN_WITHDRAW = 5000;
   var DAILY_LIMIT = 3;
   var BLIND_MS = 10000;    /* 미해결 문제 열람 즉시 시작되는 10초 */
@@ -499,13 +503,23 @@
     var yst = new Date(now - 24 * HOUR);
     var ystKey = yst.getFullYear() + '-' + pad(yst.getMonth() + 1) + '-' + pad(yst.getDate());
 
+    /* 첫 방문(서버 연결)에는 만들어 낸 적립 내역을 깔지 않는다.
+       예전에는 5,002P짜리 샘플 원장이 먼저 그려지고 익명 로그인이 끝나는 순간
+       서버 잔액(0P)으로 덮여, 새로 온 사람이 '포인트가 0으로 떨어지는' 화면을 봤다.
+       서버가 정본인 환경에서는 시드도 0P·빈 원장으로 시작하고, 샘플 원장은
+       ?demo=1 이나 서버를 쓰지 않는 로컬 실행에서만 쓴다. */
+    var serverFirst = !DEMO && cloudAllowed();
+    /* 첫 방문(서버)에는 '내가 낸 문제'도 없다 — 시드의 예시 문제는 남의 문제로 보여 준다 */
+    if (serverFirst) problems.forEach(function (p) { if (p.mine) p.mine = false; });
+
     return {
-      v: 2, points: points, ledger: ledger, problems: problems,
+      v: 2, points: serverFirst ? 0 : points, ledger: serverFirst ? [] : ledger, problems: problems,
       /* 문제 id·방 id를 키로 쓰는 맵은 처음부터 null 프로토타입으로 만든다.
          ('__proto__' 같은 id가 Object.prototype을 건드리지 못하게) */
       solved: dict(), picks: dict(), usefulByMe: dict(), reportsByMe: dict(), tried: dict(), wrong: dict(),
       created: dict(), paid: dict(), rankings: rankings, myPromo: '',
-      attend: { last: ystKey, days: 4, passes: 0, freezes: 1, lastTs: now - 24 * HOUR },
+      attend: serverFirst ? { last: '', days: 0, passes: 0, freezes: 0, lastTs: 0 }
+        : { last: ystKey, days: 4, passes: 0, freezes: 1, lastTs: now - 24 * HOUR },
       passes24: dict(), shortPass: dict(), shortUses: 0, passSpend: 0,
       usefulDay: { d: todayKey(), n: 0 }, reviewDay: { d: todayKey(), n: 0 }, reportDay: { d: todayKey(), n: 0 }, lastSeenTs: now,
       dailyDay: '', dailyIds: [],
@@ -521,7 +535,7 @@
       sos: sosSeedState(now), sosDay: { d: todayKey(), n: 0 },
       /* 🧠 간격 반복 복습 예약 — 기본값은 비어 있다 */
       srs: dict(),
-      notices: mySeed ? [{
+      notices: (!serverFirst && mySeed) ? [{
         id: 'n-seed', ts: now - 55 * 60000, amount: 2, pid: mySeed.id, read: false,
         text: mySeed.question.slice(0, 22) + '…'
       }] : []
@@ -929,7 +943,7 @@
     } catch (e) { /* file:// 등 — 주소는 그대로 둔다 */ }
   }
 
-  ui = { tab: 'rooms', roomId: null, quiz: null, reader: null, sheet: null, addRoom: 'robot', correct: -1, rankKind: 'correct', rankOpen: false, reportPid: null, reportReason: '', reportNote: '', tut: null, zoom: null, roomCat: 'all', roomQuery: '', bookCat: 'all', bookQuery: '', readerJump: null, readerDeep: false, daily: null, addPhoto: '', sosPhoto: '', sosRoom: 'robot', sosWrite: false, sosOpen: null, duel: null, duelIntro: null, duelResult: null, wsSheet: null };
+  ui = { tab: 'rooms', roomId: null, quiz: null, reader: null, sheet: null, addRoom: 'robot', correct: -1, rankKind: 'correct', rankOpen: false, reportPid: null, reportReason: '', reportNote: '', tut: null, zoom: null, roomCat: 'all', roomQuery: '', bookCat: 'all', bookQuery: '', readerJump: null, readerDeep: false, daily: null, dailyResult: null, addPhoto: '', sosPhoto: '', sosRoom: 'robot', sosWrite: false, sosOpen: null, duel: null, duelIntro: null, duelResult: null, wsSheet: null };
   state = load();
   ensureDaily();
 
@@ -2412,7 +2426,8 @@
       (onServer ? ' · 서버' : '') + '</span></div>' +
       '<div class="card" style="padding:2px 16px"><div class="ledger">';
     var rows = ledgerRows.slice().sort(function (a, b) { return b.ts - a.ts; });
-    if (!rows.length) html += '<div class="empty" style="border:0">' + (onServer ? '서버에 쌓인 적립 내역이 아직 없습니다.' : '아직 내역이 없습니다.') + '</div>';
+    if (!rows.length) html += '<div class="empty-led">' + (onServer ? '서버에 쌓인 적립 내역이 아직 없습니다.' : '아직 내역이 없습니다.') +
+      '<span>문제를 하나 맞히면 <b>+5P</b>부터 쌓입니다. 오늘의 ' + DAILY_SET + '문제를 완주하면 <b>+' + DAILY_BONUS + 'P</b> 더.</span></div>';
     rows.forEach(function (e) {
       var sign = e.amount > 0 ? '+' : (e.amount < 0 ? '−' : '');
       var cls = e.status === 'pending' ? 'hold' : (e.status === 'rejected' ? 'cancel' : (e.amount > 0 ? 'plus' : 'minus'));
@@ -2918,11 +2933,77 @@
     ui.tab = 'rooms';
     ui.roomId = null;
     $('#screen').scrollTop = 0;
+    /* 완주 결과는 사라지는 토스트로만 알리지 않는다 — 5문제 결과를 한 화면에 모아
+       보여 주고, 틀린 분야가 있으면 그 분야 심화 해설로 바로 이어진다. */
+    ui.dailyResult = dailyResultBuild(got);
     render();
+    if (ui.dailyResult && ui.dailyResult.total) return;
     toast(got
       ? '오늘 모두 마쳤어요 · +' + got + 'P 적립! 내일 새 문제가 나옵니다.'
       : (already ? '오늘의 세트를 마쳤어요 · +' + DAILY_BONUS + 'P는 마지막 문제에서 적립됐습니다'
         : '오늘의 세트를 마쳤어요. 내일 새 문제가 나옵니다.'));
+  }
+
+  /* 오늘의 5문제 완주 결과 — 문제별 정오와 틀린 분야를 모은다.
+     심화 해설로 이어질 분야는 '심화 문항이 실제로 있는 분야' 중 틀린 개수가 많은 쪽을 고른다. */
+  function dailyResultBuild(got) {
+    var prog = dailyProgress();
+    var ids = (prog.ids && prog.ids.length) ? prog.ids : (state.dailyIds || []);
+    var rows = [], wrongRooms = [], correctN = 0;
+    var chapters = bookChapters();
+    ids.forEach(function (id) {
+      var p = findProblem(id);
+      if (!p || isHidden(p)) return;
+      var pick = state.picks[id];
+      var done = !!state.solved[id];
+      var ok = done && pick != null && pick === p.answer;
+      if (ok) correctN++;
+      else {
+        var slot = null;
+        wrongRooms.forEach(function (w) { if (w.roomId === p.roomId) slot = w; });
+        if (!slot) { slot = { roomId: p.roomId, n: 0 }; wrongRooms.push(slot); }
+        slot.n++;
+      }
+      rows.push({ id: id, roomId: p.roomId, q: p.question, ok: ok, done: done });
+    });
+    var deepRooms = wrongRooms.filter(function (w) {
+      var r = roomOf(w.roomId);
+      if (!r || r.free) return false;
+      return chapters.some(function (c) { return c.room.id === w.roomId && c.deep.length > 0; });
+    });
+    deepRooms.sort(function (a, b) { return b.n - a.n; });
+    return {
+      rows: rows, total: rows.length, correct: correctN, wrong: rows.length - correctN,
+      wrongRooms: wrongRooms, deepRoom: deepRooms.length ? deepRooms[0].roomId : '', got: got || 0
+    };
+  }
+
+  /* 틀린 분야 심화 해설 열기 — 열람 권한이 있으면 바로, 없으면 구매 시트로 안내한다 */
+  function openDailyDeep() {
+    var dr = ui.dailyResult;
+    if (!dr || !dr.deepRoom) return;
+    var roomId = dr.deepRoom;
+    var open = chapterOpen(roomId);
+    if (open) { openDeep(roomId); return; }
+    if ((state.shortUses || 0) > 0) {
+      openDeep(roomId, true);
+      return;
+    }
+    /* 아직 열람권이 없다 — 어떤 선택지가 있는지 한 번에 보여 주고 이탈 지점을 기록한다 */
+    ui.sheet = 'pass';
+    renderOverlay();
+    cloudEvent('upgrade_click', { meta: { price: PASS_PRICE, from: 'daily_deep', room: roomId } });
+  }
+
+  function openDeep(roomId, useOneHour) {
+    if (useOneHour) useShort(roomId);
+    if (!chapterOpen(roomId)) return;
+    ui.dailyResult = null;
+    ui.sheet = null;
+    ui.reader = true;
+    ui.readerJump = roomId;
+    ui.readerDeep = true;
+    renderOverlay();
   }
 
   /* ---------- 랜덤 공부 ----------
@@ -3505,6 +3586,9 @@
       (uses > 0
         ? '<button class="buy" data-act="use-1h" data-room="' + room.id + '">긴급 열람 1회 사용 · 남은 ' + uses + '회</button>'
         : '<button class="buy" data-act="buy-1h" data-room="' + room.id + '">긴급 열람 3회 묶음 · ' + fmtNum(PASS_PRICE) + '원</button>') +
+      (refillEligible()
+        ? '<button class="buy ghost refill" data-act="pass-sheet" data-room="' + room.id + '">리필권 1회 · ' + fmtNum(REFILL_PRICE) + '원 <span class="small muted">(다른 구성 보기)</span></button>'
+        : '') +
       '<button class="buy ghost" data-act="buy" data-room="' + room.id + '">' +
       (function () {
         var up = upgradePrice();
@@ -3530,9 +3614,12 @@
     if (ui.tierQuiz) html += viewTierQuiz();
     if (ui.duel) html += viewDuelQuiz();
     if (ui.duelIntro) html += viewDuelIntro();
+    /* 완주 결과는 아래에 깔고, 구매 시트·결제 완료 시트는 그 위에 올린다 */
+    if (ui.dailyResult) html += viewDailyResult();
     if (ui.sheet === 'withdraw') html += withdrawSheet();
     else if (ui.sheet === 'report') html += reportSheet();
     else if (ui.sheet === 'paydone') html += payDoneSheet();
+    else if (ui.sheet === 'pass') html += passSheet();
     else if (ui.sosOpen) html += viewSosDetail();
     if (ui.duelResult) html += viewDuelResult();
     if (ui.wsSheet) html += wsSheet();
@@ -3570,23 +3657,122 @@
       '</div></div>';
   }
 
+  /* 오늘의 5문제 완주 결과 시트 — 결과를 한 번에 보여 주고, 틀린 분야가 있으면
+     '심화 해설 보기'로 이어진다(이미 열람 권한이 있으면 바로, 없으면 구매 시트로). */
+  function viewDailyResult() {
+    var d = ui.dailyResult;
+    if (!d) return '';
+    var rowsHtml = d.rows.map(function (r, i) {
+      var room = roomOf(r.roomId);
+      return '<div class="dl-row ' + (r.ok ? 'ok' : 'no') + '">' +
+        '<span class="dl-k">' + (i + 1) + '</span>' +
+        '<span class="dl-q">' + esc(r.q.length > 26 ? r.q.slice(0, 26) + '…' : r.q) + '</span>' +
+        '<span class="dl-r">' + esc(room.emoji) + ' ' + esc(room.name) + '<em>' + (r.ok ? '정답' : (r.done ? '오답' : '건너뜀')) + '</em></span>' +
+        '</div>';
+    }).join('');
+    var sub = '정답 ' + d.correct + ' · 오답 ' + d.wrong + (d.total ? ' · ' + d.total + '문제' : '');
+    var body = '';
+    if (d.wrong > 0) {
+      var names = d.wrongRooms.map(function (w) {
+        var r = roomOf(w.roomId);
+        return '<span class="dl-chip">' + esc(r.emoji) + ' ' + esc(r.name) + ' <b>' + w.n + '</b></span>';
+      }).join('');
+      body += '<div class="dl-deep">' +
+        '<div class="dl-dt">오늘 틀린 분야</div>' +
+        '<div class="dl-chips">' + names + '</div>';
+      if (d.deepRoom) {
+        var left = state.shortUses || 0;
+        var freePass = (state.attend && state.attend.passes) || 0;
+        var already = chapterOpen(d.deepRoom);
+        body += '<button class="btn block dl-buy" data-act="daily-deep">' +
+          (already ? '틀린 분야 심화 해설 보기 · 계속 열람' : '오늘 틀린 분야 심화 해설 보기 (1시간 열람권 1회 차감)') + '</button>' +
+          '<div class="dl-note">' + (already
+            ? '이미 이 분야 심화 챕터가 열려 있어요. 바로 이어서 봅니다.'
+            : (left > 0 ? '긴급 열람 ' + left + '회 남음 · 1회를 써서 1시간 동안 엽니다'
+              : (freePass > 0 ? '24시간 무료 열람권 ' + freePass + '장이 있어요 — 구매 시트에서 고를 수 있습니다'
+                : (refillEligible() ? '열람권이 없어요 · 2,700원 3회 묶음 또는 2,200원 리필권'
+                  : '열람권이 없어요 · 2,700원 3회 묶음으로 열 수 있어요')))) + '</div>';
+      } else {
+        body += '<div class="dl-note">이 분야는 심화 챕터를 아직 준비 중이에요. 대신 틀린 문제는 내일 복습으로 다시 나옵니다.</div>';
+      }
+      body += '</div>';
+    } else {
+      body += '<div class="dl-all">🎉 오늘 5문제를 모두 맞혔어요. 내일 새 문제가 준비됩니다.</div>';
+    }
+    return '<div class="sheet-wrap" data-act="daily-result-close"><div class="sheet dl-sheet" data-stop="1">' +
+      '<div class="dl-top"><span class="dl-ic" aria-hidden="true">🔥</span>' +
+      '<div><h3>오늘의 ' + (d.total || DAILY_SET) + '문제 완주</h3><div class="sub">' + esc(sub) + '</div></div>' +
+      (d.got > 0 ? '<span class="dl-gain">+' + d.got + 'P</span>' : '') + '</div>' +
+      '<div class="dl-rows">' + rowsHtml + '</div>' +
+      body +
+      '<div class="acts" style="margin-top:12px"><button class="btn sec" data-act="daily-result-close">홈으로</button>' +
+      '<button class="btn" data-act="tab" data-tab="ebook">전자책 보기</button></div>' +
+      '</div></div>';
+  }
+
+  /* 리필권을 제안할 조건 — 이미 긴급 열람 묶음을 산 적이 있고, 남은 횟수가 1회 이하 */
+  function refillEligible() {
+    return num(state.passSpend, 0, 0, PRICE) > 0 && (state.shortUses || 0) <= 1;
+  }
+
+  /* 긴급 열람권 구매 시트 — 3회 묶음과 리필권(1회)을 함께 보여 준다.
+     소장판(19,000원)·차액 결제는 기존 흐름 그대로 아래에 둔다. */
+  function passSheet() {
+    var roomId = ui.passRoom || '';
+    var room = roomId ? roomOf(roomId) : null;
+    var up = upgradePrice();
+    var canUp = up > 0 && up < PRICE;
+    var freePass = (state.attend && state.attend.passes) || 0;
+    var h = '<div class="sheet-wrap" data-act="sheet-close"><div class="sheet pass-sheet" data-stop="1">' +
+      '<h3>긴급 열람권</h3>' +
+      '<div class="sub">' + (room ? esc(room.emoji) + ' ' + esc(room.name) + ' 심화 챕터 · ' : '') + '1회 = 1시간 열람' + '</div>' +
+      '<div class="pass-opts">';
+    h += '<button class="pass-opt main" data-act="pass-buy-bundle" data-room="' + esc(roomId) + '">' +
+      '<span class="po-l"><span class="po-t">긴급 열람 3회 묶음</span><span class="po-s">한 번에 3회 · 1회 900원꼴</span></span>' +
+      '<span class="po-p">' + fmtNum(PASS_PRICE) + '원</span></button>';
+    if (refillEligible()) {
+      h += '<button class="pass-opt" data-act="pass-buy-refill" data-room="' + esc(roomId) + '">' +
+        '<span class="po-l"><span class="po-t">리필권 1회</span><span class="po-s">이미 묶음을 산 분께 · 이번 한 번만</span></span>' +
+        '<span class="po-p">' + fmtNum(REFILL_PRICE) + '원</span></button>';
+    }
+    h += '<button class="pass-opt ghost" data-act="pass-buy-paid" data-room="' + esc(roomId) + '">' +
+      '<span class="po-l"><span class="po-t">' + (canUp ? '소장판으로 올리기' : '전체 소장판') + '</span>' +
+      '<span class="po-s">모든 분야 심화 챕터를 계속 열람</span></span>' +
+      '<span class="po-p">' + fmtNum(canUp ? up : PRICE) + '원</span></button>';
+    if (freePass > 0) {
+      h += '<button class="pass-opt free" data-act="use-pass-from-sheet" data-room="' + esc(roomId) + '">' +
+        '<span class="po-l"><span class="po-t">무료 열람권 사용</span><span class="po-s">' + freePass + '장 보유 · 24시간 열람</span></span>' +
+        '<span class="po-p">0원</span></button>';
+    }
+    h += '</div>';
+    if (canUp) h += '<div class="dl-note" style="text-align:center">이미 낸 ' + fmtNum(PRICE - up) + '원을 빼고 차액만 결제해요 · 전체 ' + fmtNum(PRICE) + '원</div>';
+    h += '<p class="small muted" style="margin-top:10px;line-height:1.5;text-align:center">지금은 화면 동작을 확인하는 시뮬레이션입니다.</p>' +
+      '<div class="acts" style="margin-top:10px"><button class="btn sec" data-act="sheet-close">닫기</button></div>' +
+      '</div></div>';
+    return h;
+  }
+
   /* 긴급 열람 3회 묶음 결제 직후 — 가장 만족이 큰 순간에 소장판 차액을 한 번만 권한다.
      가격·결제는 기존 소장판(upgradePrice) 흐름을 그대로 쓰고, 화면에는 구매자가 알아야 할 금액만 적는다. */
   function payDoneSheet() {
     var up = upgradePrice();
     var canUp = up > 0 && up < PRICE;
+    /* 리필권(1회) 결제도 같은 시트를 쓴다 — 문구·금액만 다르다 */
+    var refill = ui.pdKind === 'refill';
     return '<div class="sheet-wrap" data-act="sheet-close"><div class="sheet pd-sheet" data-stop="1">' +
       '<div class="pd-top"><span class="pd-check" aria-hidden="true">✓</span>' +
-      '<div><h3>결제 완료</h3><div class="sub">긴급 열람 3회가 충전됐어요 · 1회 1시간</div></div></div>' +
-      '<div class="rows"><div class="row"><span>결제 금액</span><b>' + fmtNum(PASS_PRICE) + '원</b></div>' +
+      '<div><h3>결제 완료</h3><div class="sub">' +
+      (refill ? '긴급 열람 1회가 충전됐어요 · 1회 1시간' : '긴급 열람 3회가 충전됐어요 · 1회 1시간') + '</div></div></div>' +
+      '<div class="rows"><div class="row"><span>결제 금액</span><b>' + fmtNum(refill ? REFILL_PRICE : PASS_PRICE) + '원</b></div>' +
       '<div class="row"><span>남은 긴급 열람</span><b>' + fmtNum(state.shortUses || 0) + '회</b></div></div>' +
       (canUp
-        ? '<div class="pd-up"><div class="pd-t">3회를 다 쓴 뒤에도 계속 보려면</div>' +
+        ? '<div class="pd-up"><div class="pd-t">' + (refill ? '한 번만 더 볼 때마다 다시 결제하는 대신' : '3회를 다 쓴 뒤에도 계속 보려면') + '</div>' +
           '<div class="pd-s">심화 챕터 전체를 계속 열람하는 소장판으로 바꿀 수 있어요.</div>' +
           '<button class="btn block pd-buy" data-act="paydone-upgrade">차액 ' + fmtNum(up) + '원으로 소장하기</button>' +
           '<div class="pd-note">이미 낸 ' + fmtNum(PRICE - up) + '원을 빼고 차액만 결제해요 · 전체 ' + fmtNum(PRICE) + '원</div></div>'
         : '') +
-      '<div class="acts" style="margin-top:12px"><button class="btn sec" data-act="sheet-close">일단 3회만 볼게요</button></div>' +
+      '<div class="acts" style="margin-top:12px"><button class="btn sec" data-act="sheet-close">' +
+      (refill ? '이번 한 번만 볼게요' : '일단 3회만 볼게요') + '</button></div>' +
       '<p class="small muted" style="margin-top:10px;line-height:1.5;text-align:center">지금은 화면 동작을 확인하는 시뮬레이션입니다.</p>' +
       '</div></div>';
   }
@@ -4665,6 +4851,7 @@
         ui.roomId = null;
         ui.sosOpen = null;
         ui.wsSheet = null;
+        ui.dailyResult = null;   /* 완주 결과 시트에서 바로 탭으로 이동할 때 */
         $('#screen').scrollTop = 0;
         render();
         break;
@@ -5075,6 +5262,45 @@
       case 'use-1h':
         useShort(t.getAttribute('data-room'));
         break;
+      case 'daily-deep':
+        openDailyDeep();
+        break;
+      case 'daily-result-close':
+        ui.dailyResult = null;
+        renderOverlay();
+        break;
+      case 'pass-sheet':
+        ui.passRoom = t.getAttribute('data-room') || '';
+        ui.sheet = 'pass';
+        renderOverlay();
+        cloudEvent('upgrade_click', { meta: { price: PASS_PRICE, from: 'chapter', room: ui.passRoom } });
+        break;
+      case 'pass-buy-bundle':
+        ui.passRoom = t.getAttribute('data-room') || '';
+        buyPassBundle();
+        break;
+      case 'pass-buy-refill':
+        ui.passRoom = t.getAttribute('data-room') || '';
+        buyRefill();
+        break;
+      case 'pass-buy-paid': {
+        var paidRoom = t.getAttribute('data-room') || '';
+        ui.sheet = null;
+        cloudEvent('upgrade_click', { meta: { price: upgradePrice(), from: 'pass_sheet' } });
+        buyRoom(null);
+        break;
+      }
+      case 'use-pass-from-sheet': {
+        var freeRoom = t.getAttribute('data-room') || '';
+        if (!state.attend || !state.attend.passes) { toast('사용할 무료 열람권이 없어요.'); break; }
+        state.attend.passes -= 1;
+        state.passes24 = state.passes24 || {};
+        state.passes24[freeRoom] = Date.now() + 24 * HOUR;
+        save();
+        openDeep(freeRoom);
+        toast('24시간 열람권을 사용했어요. 내일 이맘때 다시 잠깁니다.');
+        break;
+      }
       case 'withdraw':
         if (state.points < MIN_WITHDRAW) { toast('최소 ' + fmtNum(MIN_WITHDRAW) + 'P부터 출금할 수 있어요.'); break; }
         state._wAmt = Math.min(state.points, MIN_WITHDRAW);
@@ -5477,7 +5703,19 @@
     state.shortUses = (state.shortUses || 0) + PASS_USES;
     state.passSpend = Math.min(PRICE, (state.passSpend || 0) + PASS_PRICE);
     save();
+    ui.pdKind = 'bundle';
     ui.sheet = 'paydone';   /* 결제 완료 시트 — 여기서만 소장판 차액을 권한다 */
+    render();
+  }
+
+  /* 리필권(2,200원 · 1회) — 이미 묶음을 산 사람이 1회만 더 필요할 때.
+     낸 금액은 누적에 더해 소장판 차액에서 빼 준다(2,700원 흐름과 같은 규칙). */
+  function buyRefill() {
+    state.shortUses = (state.shortUses || 0) + REFILL_USES;
+    state.passSpend = Math.min(PRICE, (state.passSpend || 0) + REFILL_PRICE);
+    save();
+    ui.pdKind = 'refill';
+    ui.sheet = 'paydone';
     render();
   }
 
@@ -5800,11 +6038,90 @@
     return cloud;
   }
 
+  /* ---------- PWA: 새 버전 알림 · 오프라인 안내 ----------
+     서비스 워커는 앱 껍데기를 캐시해서 빠르지만, 새로 배포해도 예전 화면에 머물기 쉽다.
+     새 워커가 '설치 완료' 상태가 되면 배너로 알리고, 누를 때만 새 워커로 바꿔 새로고침한다. */
+  var reloadingForUpdate = false;
+  function showUpdateBanner(reg) {
+    if (!document.getElementById('phone') || document.querySelector('.update-banner')) return;
+    var el = document.createElement('div');
+    el.className = 'update-banner';
+    el.setAttribute('role', 'status');
+    var txt = document.createElement('span');
+    txt.textContent = '✨ 새 버전이 나왔어요';
+    var go = document.createElement('button');
+    go.type = 'button';
+    go.className = 'ub-go';
+    go.textContent = '지금 새로고침';
+    go.addEventListener('click', function () {
+      reloadingForUpdate = true;
+      go.disabled = true;
+      go.textContent = '새로고침 중…';
+      var waiting = reg && reg.waiting;
+      if (waiting) {
+        waiting.postMessage({ type: 'SKIP_WAITING' });
+        /* 메시지를 못 받는 브라우저를 위해 잠시 뒤 한 번 더 확인한다 */
+        setTimeout(function () { if (reloadingForUpdate) location.reload(); }, 1500);
+      } else {
+        location.reload();
+      }
+    });
+    var x = document.createElement('button');
+    x.type = 'button';
+    x.className = 'ub-x';
+    x.setAttribute('aria-label', '나중에');
+    x.textContent = '✕';
+    x.addEventListener('click', function () { el.remove(); });
+    el.appendChild(txt);
+    el.appendChild(go);
+    el.appendChild(x);
+    document.getElementById('phone').appendChild(el);
+  }
+
+  function offlineBadge() {
+    var old = document.getElementById('offlineBadge');
+    if (navigator.onLine) { if (old) old.remove(); return; }
+    if (old || !document.getElementById('phone')) return;
+    var el = document.createElement('div');
+    el.id = 'offlineBadge';
+    el.className = 'offline-badge';
+    el.textContent = '오프라인 · 저장된 문제로 계속 풀 수 있어요';
+    document.getElementById('phone').appendChild(el);
+  }
+
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {
-      navigator.serviceWorker.register('./sw.js').catch(function () { /* 오프라인 캐시는 부가 기능 */ });
+      navigator.serviceWorker.register('./sw.js').then(function (reg) {
+        /* 이전 방문의 워커가 이미 새 버전을 기다리고 있는 경우 */
+        if (reg.waiting && navigator.serviceWorker.controller) showUpdateBanner(reg);
+        reg.addEventListener('updatefound', function () {
+          var nw = reg.installing;
+          if (!nw) return;
+          nw.addEventListener('statechange', function () {
+            if (nw.state === 'installed' && navigator.serviceWorker.controller) showUpdateBanner(reg);
+          });
+        });
+        /* 앱을 다시 열 때마다 새 배포가 있는지 조용히 확인한다 */
+        document.addEventListener('visibilitychange', function () {
+          if (document.visibilityState !== 'visible') return;
+          reg.update().catch(function () { /* 확인 실패는 무시 */ });
+        });
+      }).catch(function () { /* 오프라인 캐시는 부가 기능 */ });
+      navigator.serviceWorker.addEventListener('controllerchange', function () {
+        if (reloadingForUpdate) location.reload();
+      });
     });
   }
+
+  window.addEventListener('offline', function () {
+    /* 배지가 계속 떠 있으므로 토스트를 겹쳐 띄우지 않는다(화면을 가리지 않게) */
+    offlineBadge();
+  });
+  window.addEventListener('online', function () {
+    offlineBadge();
+    toast('다시 연결됐어요. 새 기록을 서버로 보냅니다.');
+  });
+  offlineBadge();
 
   /* 테스트·디버그용 (화면에는 영향 없음) */
   window.__app = {

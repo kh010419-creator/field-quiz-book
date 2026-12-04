@@ -2961,3 +2961,95 @@ button.wslot:active { transform: scale(.94); }
   line-height: 1.4;
   text-align: center;
 }
+
+/* ---------- 오늘의 5문제 완주 결과 시트 ---------- */
+.dl-top { display: flex; align-items: center; gap: 11px; }
+.dl-ic {
+  flex: 0 0 auto; width: 38px; height: 38px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--brand-tint); font-size: 18px;
+}
+.dl-top h3 { margin: 0; }
+.dl-gain {
+  margin-left: auto; font-size: 13px; font-weight: 800; color: var(--ok);
+  background: var(--ok-tint); border-radius: 999px; padding: 5px 10px;
+  font-variant-numeric: tabular-nums;
+}
+.dl-rows { margin: 14px 0 4px; }
+.dl-row {
+  display: flex; align-items: center; gap: 9px;
+  padding: 8px 0; border-bottom: 1px solid var(--line-2); font-size: 12px;
+}
+.dl-row:last-child { border-bottom: 0; }
+.dl-k {
+  flex: 0 0 auto; width: 18px; height: 18px; border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10.5px; font-weight: 800; background: var(--surface-2); color: var(--muted);
+}
+.dl-row.ok .dl-k { background: var(--ok-tint); color: var(--ok); }
+.dl-row.no .dl-k { background: var(--danger-tint); color: var(--danger); }
+.dl-q { flex: 1 1 auto; min-width: 0; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dl-r { flex: 0 0 auto; font-size: 10.8px; color: var(--muted); white-space: nowrap; }
+.dl-r em { font-style: normal; font-weight: 800; margin-left: 5px; }
+.dl-row.ok .dl-r em { color: var(--ok); }
+.dl-row.no .dl-r em { color: var(--danger); }
+.dl-deep {
+  margin-top: 12px; padding: 13px 13px 12px; border-radius: 15px;
+  background: #fdf7ec; border: 1px solid #f0e2c8;
+}
+.dl-dt { font-size: 12.5px; font-weight: 800; letter-spacing: -0.02em; }
+.dl-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+.dl-chip {
+  font-size: 11px; font-weight: 700; color: #7a5a20;
+  background: #fff; border: 1px solid #eddfc6; border-radius: 999px; padding: 4px 9px;
+}
+.dl-chip b { color: #c9741f; }
+.dl-buy { margin-top: 11px; }
+.dl-note { font-size: 10.8px; color: #8a8172; margin-top: 8px; line-height: 1.45; }
+.dl-all {
+  margin-top: 12px; padding: 13px; border-radius: 14px;
+  background: var(--ok-tint); color: #1f5a45; font-size: 12px; font-weight: 700; text-align: center;
+}
+
+/* ---------- 긴급 열람권 구매 시트 ---------- */
+.pass-opts { display: flex; flex-direction: column; gap: 7px; margin: 14px 0 4px; }
+.pass-opt {
+  display: flex; align-items: center; gap: 10px; width: 100%; text-align: left;
+  padding: 12px 13px; border-radius: 14px; border: 1px solid var(--line);
+  background: #fff; color: var(--ink);
+}
+.pass-opt:active { background: var(--surface-2); }
+.pass-opt.main { border-color: #15181d; background: #15181d; color: #fff; }
+.pass-opt.main .po-s { color: #b9c0d4; }
+.pass-opt.free { border-color: #cfe8dc; background: #f6fbf8; }
+.po-l { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.po-t { font-size: 13px; font-weight: 800; letter-spacing: -0.02em; }
+.po-s { font-size: 10.8px; color: var(--muted); }
+.po-p { flex: 0 0 auto; font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.locked .buy.refill { background: #fff; color: #15181d; border: 1px solid var(--line); font-weight: 700; }
+
+/* ---------- 새 버전 · 오프라인 안내 ---------- */
+.update-banner {
+  position: absolute; left: 12px; right: 12px; bottom: calc(74px + env(safe-area-inset-bottom));
+  z-index: 60; display: flex; align-items: center; gap: 10px;
+  padding: 11px 13px; border-radius: 14px;
+  background: #15181d; color: #fff; box-shadow: 0 12px 26px rgba(15, 23, 42, .28);
+  font-size: 12.5px; font-weight: 700; letter-spacing: -0.01em;
+  animation: toastIn .22s ease both;
+}
+.update-banner .ub-go {
+  margin-left: auto; flex: 0 0 auto; padding: 7px 11px; border-radius: 10px;
+  background: #fff; color: #15181d; font-size: 11.5px; font-weight: 800;
+}
+.update-banner .ub-x { flex: 0 0 auto; color: #9aa1ad; font-size: 15px; padding: 2px 4px; }
+.offline-badge {
+  position: absolute; left: 12px; bottom: calc(78px + env(safe-area-inset-bottom));
+  z-index: 55; padding: 5px 11px; border-radius: 999px;
+  max-width: calc(100% - 24px); white-space: nowrap;
+  background: #3d434d; color: #fff; font-size: 10.5px; font-weight: 700;
+  box-shadow: var(--shadow-md); animation: badgeIn .22s ease both;
+}
+@keyframes badgeIn { from { opacity: 0; } to { opacity: 1; } }
+.offline-badge::before { content: "📴 "; }
+.empty-led { padding: 14px 2px 6px; text-align: center; font-size: 12px; color: var(--muted); }
+.empty-led span { display: block; margin-top: 6px; font-size: 11px; line-height: 1.5; color: var(--ink-2); }

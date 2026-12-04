@@ -10,7 +10,7 @@
  */
 'use strict';
 
-var VERSION = 'fqb-v3.19-2026-12-04';
+var VERSION = 'fqb-v3.20-2026-12-04';
 var CACHE = VERSION;
 var ASSETS = [
   './',
@@ -97,8 +97,19 @@ self.addEventListener('install', function (event) {
       return Promise.all(ASSETS.map(function (url) {
         return cache.add(new Request(url, { cache: 'reload' })).catch(function () { return null; });
       }));
-    }).then(function () { return self.skipWaiting(); })
+    }).then(function () {
+      /* 첫 설치면 바로 활성화한다. 이미 쓰고 있는 화면이 있는 업데이트는
+         기다렸다가 앱의 '새 버전' 배너를 눌렀을 때만 바꾼다(작업 중인 화면을 뺏지 않는다). */
+      if (!self.registration.active) return self.skipWaiting();
+      return null;
+    })
   );
+});
+
+/* 앱 화면의 '지금 새로고침' → 기다리던 새 워커가 바로 활성화된다 */
+self.addEventListener('message', function (event) {
+  var d = event.data || {};
+  if (d.type === 'SKIP_WAITING') self.skipWaiting();
 });
 
 self.addEventListener('activate', function (event) {
