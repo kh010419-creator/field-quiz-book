@@ -26,6 +26,13 @@ IMG_KIND_MIN = 28       # 도해 종류 수 (3차에서 8종 추가)
 NEW_ANSWER_MIN = 0.22
 NEW_ANSWER_MAX = 0.28
 
+# 보기 길이 편향 가드 (2026-12 보기 길이 균형 작업):
+# 정답만 길게 쓰면 "긴 문장이 답" 공략이 가능해지므로 전수 비율로 막는다.
+LEN_UNIQUE_MAX = 0.32      # 정답이 단독 최장인 문항 비율 상한
+LEN_TIE_MAX = 0.50         # 동률 포함 최장 비율 상한
+LEN_SHORTEST_MAX = 0.15    # 반대 편향(정답이 단독 최단) 비율 상한
+LEN_GAP_MAX = 2.0          # 정답 평균 길이 - 오답 평균 길이 상한
+
 OBJ_RE = re.compile(r"\n    \{")
 
 
@@ -155,6 +162,39 @@ def main():
     if img_kinds < IMG_KIND_MIN:
         fail("도해 종류 %d < %d" % (img_kinds, IMG_KIND_MIN))
     print("유사 85%% 이상 %d건" % dup)
+
+    # 보기 길이 편향 검사
+    longest = tie = shortest = 0
+    ans_len = wrong_len = 0
+    for p in problems:
+        if len(p["opts"]) != 4:
+            continue
+        L = [len(o) for o in p["opts"]]
+        a = L[p["ans"]]
+        w = [L[k] for k in range(4) if k != p["ans"]]
+        ans_len += a
+        wrong_len += sum(w)
+        if a > max(w):
+            longest += 1
+        if a >= max(w):
+            tie += 1
+        if a < min(w):
+            shortest += 1
+    n = max(1, len(problems))
+    ans_avg = ans_len / n
+    wrong_avg = wrong_len / (3 * n)
+    gap = ans_avg - wrong_avg
+    print("보기 길이: 정답 단독 최장 %d(%.1f%%) · 동률 포함 %d(%.1f%%) · 단독 최단 %d(%.1f%%) · 정답 %.2f자/오답 %.2f자 (차 %+.2f)" % (
+        longest, 100 * longest / n, tie, 100 * tie / n, shortest, 100 * shortest / n,
+        ans_avg, wrong_avg, gap))
+    if longest / n > LEN_UNIQUE_MAX:
+        fail("보기 길이 편향: 정답 단독 최장 %.1f%% > %.0f%%" % (100 * longest / n, 100 * LEN_UNIQUE_MAX))
+    if tie / n > LEN_TIE_MAX:
+        fail("보기 길이 편향: 동률 포함 최장 %.1f%% > %.0f%%" % (100 * tie / n, 100 * LEN_TIE_MAX))
+    if shortest / n > LEN_SHORTEST_MAX:
+        fail("보기 길이 편향: 정답 단독 최단 %.1f%% > %.0f%%" % (100 * shortest / n, 100 * LEN_SHORTEST_MAX))
+    if abs(gap) > LEN_GAP_MAX:
+        fail("보기 길이 편향: 정답-오답 평균 차 %+.2f자 (|%.1f| 초과)" % (gap, LEN_GAP_MAX))
 
     if bad:
         print("\n=== 문제 %d건 ===" % len(bad))

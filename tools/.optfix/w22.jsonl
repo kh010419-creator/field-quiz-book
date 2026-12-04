@@ -1,0 +1,70 @@
+{"file":"base.js","i":6,"a":"면수로 소스를 유화시킨다"}
+{"file":"legacy.js","i":4,"a":"원점·X축 점·XY평면 점"}
+{"file":"legacy.js","i":6,"a":"10%부터 단계적으로 올린다"}
+{"file":"legacy.js","i":8,"a":"IP 대역과 포트 설정"}
+{"file":"legacy.js","i":9,"a":"NPN/PNP가 반대 결선"}
+{"file":"legacy.js","i":13,"a":"단선과 0% 값을 구분하려고"}
+{"file":"legacy.js","i":21,"a":"베어링 마모와 축 정렬"}
+{"file":"legacy.js","i":25,"a":"조건이 잡히기 전이라서"}
+{"file":"legacy.js","i":26,"a":"손댈 수 있는 원인까지"}
+{"file":"legacy.js","i":28,"a":"MTBF 고장 간격, MTTR 수리 시간"}
+{"file":"legacy.js","i":30,"a":"18~23.5% 범위 확인"}
+{"file":"legacy.js","i":32,"a":"분말·CO2 소화기"}
+{"file":"legacy.js","i":39,"a":"입자와 담는 방식에 따라 달라서"}
+{"file":"electric.js","i":5,"a":"전선 굵기를 키운다"}
+{"file":"electric.js","i":6,"a":"분기를 하나씩 투입해 찾는다"}
+{"file":"electric.js","i":7,"a":"콘덴서를 병렬로 설치한다"}
+{"file":"electric.js","i":8,"a":"트레이를 보호접지에 접속한다"}
+{"file":"factory.js","i":1,"a":"필요한 것의 자리를 정한다"}
+{"file":"factory.js","i":3,"a":"재투입을 막아 작업자 보호"}
+{"file":"factory.js","i":6,"a":"작업자마다 기준을 맞추려고"}
+{"file":"cnc.js","i":1,"a":"G54로 잡은 공작물 원점"}
+{"file":"cnc.js","i":7,"a":"압력을 낮추고 소프트 죠를 쓴다"}
+{"file":"cnc.js","i":8,"a":"지정 시간만큼 기다린다"}
+{"file":"pneumatic.js","i":1,"a":"복동은 양쪽, 단동은 한쪽"}
+{"file":"pneumatic.js","i":6,"a":"넘는 압력을 탱크로 뺀다"}
+{"file":"pneumatic.js","i":8,"a":"쿠션과 충격 흡수기 상태"}
+{"file":"hvac.js","i":1,"a":"출구 온도가 증발 온도보다 높다"}
+{"file":"hvac.js","i":3,"a":"수분과 불응축 가스 제거"}
+{"file":"hvac.js","i":4,"a":"압력이 높고 POE라 수분에 민감"}
+{"file":"hvac.js","i":7,"wr":{"1":"팽창밸브 하나 정도로 본다"}}
+{"file":"quality.js","i":5,"a":"평균과 산포를 구분하려고"}
+{"file":"quality.js","i":8,"a":"측정의 반복성과 재현성"}
+{"file":"logistics.js","i":0,"a":"안전띠 매고 실내에 머문다"}
+{"file":"logistics.js","i":5,"a":"무거운 것을 아래로 두고 랩핑"}
+{"file":"logistics.js","i":8,"a":"높이 차이를 메워 준다"}
+{"file":"semiconductor.js","i":1,"a":"입자 접촉을 막고 여러 장 이송"}
+{"file":"semiconductor.js","i":4,"a":"RCA 세정(SC-1/2)"}
+{"file":"semiconductor.js","i":5,"a":"이방성 식각으로 미세 패턴 형성"}
+{"file":"sensor.js","i":9,"wr":{"1":"소금물처럼 전해질이 많은 용액"}}
+{"file":"it.js","i":5,"a":"ping은 도달, tracert는 경로"}
+{"file":"it.js","i":9,"a":"IP 충돌과 랜선 상태"}
+{"file":"data.js","i":0,"wr":{"1":"정규화 처리 과정"}}
+{"file":"data.js","i":5,"a":"스케일 차이로 특정 변수 과대 영향"}
+{"file":"coffee.js","i":6,"wr":{"0":"우유 지방 성분만 있는 거품"}}
+{"file":"auto.js","i":0,"a":"저온 점도 등급(5W)"}
+{"file":"auto.js","i":4,"a":"고장 코드를 읽는다"}
+{"file":"fire.js","i":3,"a":"밸브 열어 방수 압력 확인"}
+{"file":"fire.js","i":6,"a":"감전 위험과 재발화 때문"}
+{"file":"fire.js","i":8,"a":"정전에도 출구를 알 수 있게"}
+{"file":"construction.js","i":1,"a":"반죽질기(워커빌리티)"}
+{"file":"construction.js","i":2,"a":"철근 부식과 화재 확산 방지"}
+{"file":"construction.js","i":4,"a":"먼지·유분과 배합 불량"}
+{"file":"construction.js","i":5,"a":"굳기 전이라 처짐·균열 발생"}
+{"file":"construction.js","i":7,"a":"바탕 보강과 들뜸 방지"}
+{"file":"construction.js","i":8,"a":"열교를 줄여 구조체를 보호"}
+{"file":"construction.js","i":9,"a":"설계대로 시공됐는지 확인"}
+{"file":"tax.js","i":8,"wr":{"2":"판매량에 따라 붙는 수수료 비용"}}
+{"file":"tax.js","i":9,"a":"매입세액 공제 자료를 모은다"}
+{"file":"labor.js","i":4,"a":"1년 이상 근로 후 퇴직"}
+{"file":"labor.js","i":5,"a":"1년 이상 계약, 단순노무직 아님"}
+{"file":"b3-mfg.js","i":138,"a":"정지 중 냉매가 오일에 녹지 않게"}
+{"file":"b3-mfg.js","i":157,"a":"고객과 후속 공정으로 퍼지는 것을 막아"}
+{"file":"b3-mfg.js","i":161,"a":"양산 전에 품질 확보를 입증"}
+{"file":"b3-mfg.js","i":170,"a":"자주 나가는 상품을 출고구 가까이"}
+{"file":"b3-mfg.js","i":173,"a":"장부와 실물 재고가 일치하는 비율"}
+{"file":"b3-mfg.js","i":175,"a":"주문비와 보관비 합이 최소인 주문량"}
+{"file":"b3-mfg.js","i":178,"a":"도크 틈으로 냉기와 먼지를 막기 위해"}
+{"file":"b3-mfg.js","i":179,"a":"무너짐·낙하물 위험을 막기 위해"}
+{"file":"b3-mfg.js","i":181,"a":"MSDS·환기·소화설비"}
+{"file":"b3-life.js","i":26,"a":"그라인더에 남아 다음에 나오는 커피"}
