@@ -742,7 +742,9 @@
     /* 🧰 나의 현장 작업실 — 고른 배경과 자리별 장비만 저장한다.
        해금 여부는 풀이 기록에서 매번 다시 세므로, 없는 id·슬롯이 다른 장비·
        중복 장비는 조용히 버리고 기본값으로 되돌린다. */
-    var wsIn = (s.workshop && typeof s.workshop === 'object') ? s.workshop : {};
+    /* 이 기능이 없던 저장값에는 기본 작업실(안전모 한 점)을 준다. 사용자가 직접 비운
+       상태(gear가 빈 객체)는 그대로 둔다. */
+    var wsIn = (s.workshop && typeof s.workshop === 'object') ? s.workshop : { gear: { shelf: 'helmet' } };
     var wsBgOk = 'robot';
     WS_BGS.forEach(function (b) { if (b.id === wsIn.bg) wsBgOk = b.id; });
     var wsGearIn = (wsIn.gear && typeof wsIn.gear === 'object') ? wsIn.gear : {};
