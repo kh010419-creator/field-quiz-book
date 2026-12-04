@@ -1800,8 +1800,8 @@
       '</g>' +
       '<g class="ws-deco ws-deco-garage">' +
         '<rect class="ws-peg" x="0" y="22" width="360" height="126"/>' +
-        '<rect class="ws-window" x="286" y="30" width="58" height="42" rx="3"/>' +
-        '<path class="ws-window-line" d="M315 30v42M286 51h58"/>' +
+        '<rect class="ws-window" x="300" y="16" width="52" height="36" rx="3"/>' +
+        '<path class="ws-window-line" d="M326 16v36M300 34h52"/>' +
       '</g>' +
       '<rect class="ws-floor" x="0" y="150" width="360" height="70"/>' +
       '<rect class="ws-base" x="0" y="146" width="360" height="8"/>' +
