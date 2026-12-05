@@ -1,0 +1,442 @@
+{
+ "seed-230": {
+  "q": "What nominal voltage is most common for a single lithium-ion cell?",
+  "o": [
+   "2.4 V",
+   "3.7 V",
+   "12 V",
+   "48 V"
+  ],
+  "e": "A lithium-ion cell is nominally about 3.7 V, rising to around 4.2 V when full and falling below 3.0 V when empty. That is why a 48 V rack uses 13–14 cells in series."
+ },
+ "seed-231": {
+  "q": "Which description of SOC and SOH from a BMS is most accurate?",
+  "o": [
+   "SOC is the amount left, SOH the capability",
+   "Both mean battery temperature",
+   "SOC is lifetime, SOH is charge",
+   "Both are the same value under another name"
+  ],
+  "e": "State of charge is how much is left; state of health is how much performance remains versus new. As SOH falls, the same SOC delivers less range. Both come from BMS measurement and modelling."
+ },
+ "seed-232": {
+  "q": "Why does an ESS balance its cells?",
+  "o": [
+   "To reduce noise and vibration",
+   "To double the charge rate",
+   "To reduce the voltage difference between cells",
+   "To remove all heating"
+  ],
+  "e": "In a series string a single high cell stops the whole charge early, while a low cell risks over-discharge. Balancing narrows the spread so the pack lasts longer and delivers its rated capacity."
+ },
+ "seed-233": {
+  "q": "Which description of thermal runaway in a lithium-ion battery is best?",
+  "o": [
+   "Output falls in winter",
+   "Heat makes the reaction faster, which makes it hotter",
+   "The charger protects itself by switching off",
+   "Cell voltage falls to 0 V"
+  ],
+  "e": "Runaway is a chain: rising temperature drives decomposition that itself produces heat. Once started, cooling from outside struggles to stop it, which is why early detection, cooling and separation design matter."
+ },
+ "seed-234": {
+  "q": "Which advantage does LFP have over NMC?",
+  "o": [
+   "More energy for the same weight",
+   "Always more expensive",
+   "Higher thermal stability and longer life",
+   "Works without charging"
+  ],
+  "e": "LFP is thermally stable with a long cycle life, which is why ESS uses it widely. It stores less energy per volume than NMC, so the chemistry is chosen against the priority."
+ },
+ "seed-235": {
+  "q": "What does 1C mean in a battery specification?",
+  "o": [
+   "The current that discharges it in one hour",
+   "The rate that fully charges in a minute",
+   "The weight of one cell",
+   "The output of one charger"
+  ],
+  "e": "C-rate scales with capacity: 100 Ah at 1C is 100 A for one hour, and at 0.5C it is 50 A for two hours. Charge and discharge rate directly affects heating and life."
+ },
+ "seed-236": {
+  "q": "Why is a PV module's open-circuit voltage higher in winter?",
+  "o": [
+   "Sunlight is stronger",
+   "Lower module temperature raises voltage",
+   "Snow reflects the light",
+   "The inverter boosts the voltage"
+  ],
+  "e": "A solar cell's open-circuit voltage rises as temperature falls. String maximum voltage must therefore be calculated at the coldest expected temperature so it stays inside the inverter limit. In summer voltage falls and output drops with heat."
+ },
+ "seed-237": {
+  "q": "What does maximum power point tracking (MPPT) do?",
+  "o": [
+   "Cleans the module surface automatically",
+   "Puts the inverter in standby",
+   "Changes the panel angle by season",
+   "Tracks the best operating point as irradiance changes"
+  ],
+  "e": "A module's voltage-current curve has one point of maximum power, and it moves with cloud and temperature. MPPT follows that point continuously to get the most from the array."
+ },
+ "seed-238": {
+  "q": "Why does a grid-tied inverter need anti-islanding?",
+  "o": [
+   "So workers are not electrocuted by a live grid",
+   "To hide how much it generates",
+   "To charge double the tariff",
+   "To extend module life"
+  ],
+  "e": "If the grid fails but the inverter keeps pushing power, people repairing the line can be shocked. Anti-islanding senses the loss of grid and stops output quickly."
+ },
+ "seed-239": {
+  "q": "What do you check first before connecting a PV string to the inverter?",
+  "o": [
+   "The module brand name",
+   "Polarity and open-circuit voltage",
+   "The inverter colour",
+   "The cable manufacture date"
+  ],
+  "e": "Reversed polarity destroys the input stage immediately. Confirm the open-circuit voltage matches the design and that strings agree with each other. Following the order is what protects the equipment."
+ },
+ "seed-558": {
+  "q": "Why is a precharge circuit used in an ESS rack?",
+  "o": [
+   "To warm the battery first",
+   "To save a little charge cost",
+   "To stop inrush current burning the contacts",
+   "To silence the alarm briefly"
+  ],
+  "e": "When a rack is first connected, the inverter capacitors are empty and draw a huge current, welding contacts or blowing fuses. Precharge charges them slowly through a resistor before closing the main contactor."
+ },
+ "seed-559": {
+  "q": "An ESS insulation-monitoring alarm appears. What do you suspect first?",
+  "o": [
+   "Module efficiency has dropped",
+   "Condensation or cable damage reducing insulation",
+   "The internet connection is down",
+   "The electricity bill is unpaid"
+  ],
+  "e": "DC systems are sensitive to moisture and damage. Low insulation resistance raises shock and fire risk. Check condensation, cable sheath and connector seating, then megger section by section."
+ },
+ "seed-560": {
+  "q": "Why is water used on lithium battery fires?",
+  "o": [
+   "Water recharges the battery",
+   "Cooling the surroundings limits spread",
+   "Water generates electricity",
+   "Smoke dissolves in water"
+  ],
+  "e": "A lithium fire produces its own heat from internal reactions, so extinguishing the flame matters less than cooling neighbouring cells and equipment to slow propagation. Follow the system's specified suppression and response procedure."
+ },
+ "seed-561": {
+  "q": "Which operating practice extends cycle life?",
+  "o": [
+   "Always charge to 100%",
+   "Discharge fully to 0%",
+   "Narrow the depth of discharge and avoid heat",
+   "Use several chargers at once"
+  ],
+  "e": "Batteries age faster the deeper they cycle and the fuller they sit, and high temperature accelerates it sharply. Operating in a narrower window is why many systems limit the usable SOC range."
+ },
+ "seed-562": {
+  "q": "How is the round-trip efficiency of a PCS calculated?",
+  "o": [
+   "Charge divided by discharge",
+   "Energy out divided by energy in",
+   "Rated output divided by voltage",
+   "Cell count divided by rack count"
+  ],
+  "e": "Round-trip efficiency is energy returned divided by energy put in, always below 100% because of conversion and heat losses. Include rack, PCS and wiring losses to get a realistic figure."
+ },
+ "seed-563": {
+  "q": "What is the right action when SOC drifts from the real charge?",
+  "o": [
+   "Turn the SOC display off",
+   "Recalibrate from voltage and coulomb count",
+   "Buy a new battery",
+   "Reboot the inverter"
+  ],
+  "e": "SOC combines current integration with voltage and temperature models, so error accumulates. A calibration at a known full or empty point restores accuracy. Without periodic correction the display drifts away from reality."
+ },
+ "seed-564": {
+  "q": "Why fit both a fuse and a breaker in a DC battery circuit?",
+  "o": [
+   "Either one alone is enough",
+   "The breaker isolates by hand, the fuse clears faults",
+   "To double the voltage",
+   "To reduce noise and vibration"
+  ],
+  "e": "DC arcs are hard to extinguish, so clearing a big fault current is difficult. The breaker handles switching and isolation while the fuse clears faults fast and certainly — different jobs, so many designs use both."
+ },
+ "seed-565": {
+  "q": "Why does cell-to-cell temperature spread matter in ESS cooling?",
+  "o": [
+   "To meet a noise standard",
+   "Cells age at different rates",
+   "To save on electricity",
+   "To match cable lengths"
+  ],
+  "e": "The hottest cell sets the whole pack's charge and discharge limit and ages fastest. A wide spread costs capacity and triggers alarms, so airflow, module spacing and fan condition are checked regularly."
+ },
+ "seed-566": {
+  "q": "Which pairing of series and parallel connection is correct?",
+  "o": [
+   "Series adds voltage, parallel adds capacity",
+   "Series adds capacity, parallel adds voltage",
+   "Both add voltage",
+   "Both add capacity"
+  ],
+  "e": "Series connections add voltage and keep capacity; parallel adds capacity and keeps voltage. Combine them for the rack voltage and capacity you need, and update the BMS configuration whenever the arrangement changes."
+ },
+ "seed-567": {
+  "q": "Why can shading one module cut the whole string's output?",
+  "o": [
+   "The weak module blocks the current for all",
+   "Parallel wiring loses voltage",
+   "The inverter switches itself off",
+   "Cable resistance rises"
+  ],
+  "e": "A series string carries the same current through every module, so one shaded module throttles the rest. Bypass diodes limit the damage, but removing the shade is the real fix."
+ },
+ "seed-568": {
+  "q": "Why calculate string maximum voltage when wiring modules in series?",
+  "o": [
+   "Exceeding the inverter input limit destroys it",
+   "To choose cable colours",
+   "To plan module cleaning",
+   "To hide the generation figure"
+  ],
+  "e": "At low temperature the open-circuit voltage rises above the design value. Above the inverter's maximum input voltage the insulation fails and the unit is damaged, so string size is set by the coldest site temperature."
+ },
+ "seed-569": {
+  "q": "When does inverter clipping occur?",
+  "o": [
+   "When output exceeds the inverter rating",
+   "At night",
+   "When the battery is full",
+   "When the cable is too short"
+  ],
+  "e": "When the array is oversized relative to the inverter, at midday the inverter caps output and discards the rest. Design weighs the clipping loss against the saving on a smaller inverter."
+ },
+ "seed-570": {
+  "q": "What does peak shaving do in an ESS?",
+  "o": [
+   "Replaces the battery by season",
+   "Cuts maximum demand during peak hours",
+   "Discards surplus generation",
+   "Charges only at night"
+  ],
+  "e": "A plant's demand charge is set by its highest peak. Supplying part of that peak from the battery lowers contracted power and the bill, with charging moved to quieter hours."
+ },
+ "seed-571": {
+  "q": "What does the EMS do in an ESS?",
+  "o": [
+   "Cools the cells directly",
+   "Manages the charge plan and limits",
+   "Washes the modules",
+   "Pays the electricity bill"
+  ],
+  "e": "The EMS decides when and how much to charge or discharge and enforces temperature and SOC limits. It coordinates PCS, BMS and grid data. Protection comes first; revenue operation second."
+ },
+ "seed-572": {
+  "q": "Why follow torque specs on ESS rack busbar bolts?",
+  "o": [
+   "To match bolt colours",
+   "To keep contact resistance even and prevent heat",
+   "To reduce total weight",
+   "To reduce assembly noise"
+  ],
+  "e": "A loose bolt raises contact resistance and that joint alone runs hot. At ESS currents that heat is a fire risk, so tighten to spec and check torque marks and thermal images."
+ },
+ "seed-573": {
+  "q": "What does a thermal camera look for in an ESS inspection?",
+  "o": [
+   "Dust on the module surface",
+   "Abnormal heat at joints and cells",
+   "Total cable length",
+   "Inverter software version"
+  ],
+  "e": "Heat is the earliest sign of a problem. Under the same load, an unusually hot cell or connection means contact trouble or internal fault. Comparing with neighbours is the key."
+ },
+ "seed-968": {
+  "q": "What does the BMS usually do when one cell hits the upper voltage limit before the rest?",
+  "o": [
+   "Isolates that cell",
+   "Stops charging or reduces current",
+   "Ignores the voltage and keeps charging",
+   "Only sounds an alarm"
+  ],
+  "e": "Continuing to charge with one cell at the limit overcharges it. The BMS stops or reduces current to let the others catch up. Repeated events call for a balancing check and cell health review."
+ },
+ "seed-969": {
+  "q": "Which operating rule is least related to ESS fire prevention?",
+  "o": [
+   "Finding and replacing abnormal cells early",
+   "Maintaining ventilation, cooling and fire equipment",
+   "Turning alarms off to stop the noise",
+   "Keeping inspection records"
+  ],
+  "e": "Silencing alarms throws away the most important early warning. If noise is the problem, fix it with maintenance rather than by disabling the alarm. Prevention comes from detecting abnormalities quickly."
+ },
+ "seed-970": {
+  "q": "What is the purpose of earthing a PV array?",
+  "o": [
+   "To increase generation a little",
+   "To protect equipment from lightning and leakage",
+   "To fix modules to the structure",
+   "To hide the cables"
+  ],
+  "e": "Arrays outdoors face lightning and moisture. Earthing gives fault current a safe path, preventing shock and fire. Measure earth resistance and check connections regularly."
+ },
+ "seed-971": {
+  "q": "Why is frequency response control needed in a grid-tied ESS?",
+  "o": [
+   "To preheat the battery",
+   "To raise the tariff slightly",
+   "To help balance the grid quickly when frequency moves",
+   "To reduce alarms"
+  ],
+  "e": "Generation and demand must match to hold frequency. When a large generator trips, the ESS responds within seconds to help balance it, so response speed and available SOC matter."
+ },
+ "seed-972": {
+  "q": "What state is best for long-term storage of a lithium-ion pack?",
+  "o": [
+   "Fully discharged",
+   "Fully charged",
+   "Mid charge in a cool place",
+   "Submerged in water"
+  ],
+  "e": "Storing full or empty accelerates ageing; mid charge at cool temperature is better. Check the pack periodically during storage so it never over-discharges."
+ },
+ "seed-973": {
+  "q": "What precaution applies to insulation resistance testing at ESS commissioning?",
+  "o": [
+   "Test with everything connected",
+   "Fully charge the battery first",
+   "Disconnect the BMS and inverter",
+   "Leave the power on during the test"
+  ],
+  "e": "A megger applies high voltage that can damage electronics, so isolate the section before testing, and confirm discharge and residual charge. Skipping the order gives wrong readings or destroys equipment."
+ },
+ "seed-974": {
+  "q": "When a pack's capacity is given in Ah, what else must you know?",
+  "o": [
+   "Cable colour",
+   "Pack voltage",
+   "Module weight",
+   "Year installed"
+  ],
+  "e": "Ah is charge, so voltage must be multiplied in to get energy in Wh. 100 Ah at 48 V and at 400 V store very different energy. Convert to Wh or kWh when comparing."
+ },
+ "seed-975": {
+  "q": "Why remove rings before working on batteries?",
+  "o": [
+   "The battery recognises rings",
+   "Metal touching terminals causes a huge current",
+   "Hands slip more easily",
+   "To avoid static"
+  ],
+  "e": "Metal jewellery easily bridges terminals. DC delivers a very high current instantly, heating the ring and burning you. Wear insulated gloves, use insulated tools and take jewellery off first."
+ },
+ "seed-976": {
+  "q": "Why compare module output at standard test conditions (STC)?",
+  "o": [
+   "To lower the module price",
+   "To compare performance under identical conditions",
+   "To make installation easier",
+   "To extend life"
+  ],
+  "e": "STC is a reference of 1,000 W/m² irradiance and 25 °C module temperature. Only values measured there compare fairly between products. Real output is lower because of weather, temperature and soiling."
+ },
+ "seed-977": {
+  "q": "What is the safest default when an ESS rack loses communication?",
+  "o": [
+   "Keep the last command",
+   "Enter a protective state and stop charging",
+   "Raise output to maximum",
+   "Ignore the alarm and keep running"
+  ],
+  "e": "Without communications the system cannot see cell condition. The safe default is to stop charge and discharge and investigate. Define and test this behaviour in advance."
+ },
+ "seed-978": {
+  "q": "Why manage coolant flow and quality in liquid-cooled ESS?",
+  "o": [
+   "To match coolant colour",
+   "To remove heat evenly and prevent corrosion",
+   "To increase total weight",
+   "To reduce running noise"
+  ],
+  "e": "Low flow lets some cells run hotter; poor quality corrodes or blocks the loop. Leaks can lead to insulation failure, so set standards and change intervals."
+ },
+ "seed-979": {
+  "q": "Why fit insulating covers when moving battery modules?",
+  "o": [
+   "To save a little weight",
+   "To prevent short circuits between terminals",
+   "To make them look better",
+   "To charge faster"
+  ],
+  "e": "Module terminals are always live, and a tool or metal part bridging them causes a huge current. Cover terminals and keep them upward when carrying and storing."
+ },
+ "seed-980": {
+  "q": "What does energy arbitrage mean in ESS operation?",
+  "o": [
+   "Profit from not paying a bill",
+   "Profit from reselling the battery",
+   "Revenue from adding generators",
+   "Charging cheap and discharging expensive"
+  ],
+  "e": "It exploits time-of-use price differences. After round-trip losses and battery degradation the margin must still be positive, so tariffs and load patterns are analysed together."
+ },
+ "seed-981": {
+  "q": "Why does the arc persist when a DC breaker opens?",
+  "o": [
+   "Current never passes through zero",
+   "The breaker colour differs from AC",
+   "Voltage is always zero",
+   "The cable is short so resistance is low"
+  ],
+  "e": "AC current crosses zero every cycle and the arc goes out naturally. DC never does, so the arc continues and needs DC-rated breakers with arc chutes."
+ },
+ "seed-982": {
+  "q": "Cell voltage spread suddenly widens in a pack. What do you check first?",
+  "o": [
+   "Inverter colour and age",
+   "Cell connection tightness and cell condition",
+   "Module surface cleanliness",
+   "The cover of the installation manual"
+  ],
+  "e": "Spreading voltage points to poor connections, aging cells or a balancing fault. Check joint temperature and cell internal resistance to narrow it. Left alone it raises overcharge and over-discharge risk."
+ },
+ "seed-983": {
+  "q": "What is the right start-up order for a PV inverter?",
+  "o": [
+   "Confirm AC voltage, then connect the strings",
+   "Connect all DC strings first",
+   "Start without any settings",
+   "Wash the modules then connect"
+  ],
+  "e": "The inverter should see grid conditions before accepting DC. Check AC voltage, phase sequence and earthing, set it up, then connect strings one at a time. The order makes faults easier to find."
+ },
+ "seed-984": {
+  "q": "Why is over-discharge bad for a battery?",
+  "o": [
+   "The voltage gets too high",
+   "The electrodes are damaged and capacity does not return",
+   "It gains a little weight",
+   "It smells"
+  ],
+  "e": "Below the specified voltage irreversible internal changes occur. Even recharging may not restore capacity and safety is compromised, so BMS low-voltage cut-off and storage checks matter."
+ },
+ "seed-985": {
+  "q": "Why check protection coordination after installing PV and ESS?",
+  "o": [
+   "So protections operate in the right order and protect equipment",
+   "To squeeze out more generation",
+   "To raise the tariff",
+   "To reduce the number of cables"
+  ],
+  "e": "If device operating times and order do not match, the wrong breaker trips first or too late, enlarging the damage and slowing recovery. Record settings and test results at commissioning."
+ }
+}
