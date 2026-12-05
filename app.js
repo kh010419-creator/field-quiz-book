@@ -255,7 +255,7 @@
   var PACK_LOADING = {};
   var QDATA = {};             /* code → { seed-N: {q,o,e,a} } */
   var Q_LOADING = {};
-  var PACK_VERSION = 'i18n23-2026-12-05';
+  var PACK_VERSION = 'i18n24-2026-12-05';
   function fetchJson(path) {
     return fetch(path + '?v=' + PACK_VERSION, { cache: 'force-cache' })
       .then(function (r) { return r.ok ? r.json() : null; })
@@ -2235,7 +2235,7 @@
       WS_SLOTS.forEach(function (s0) {
         if (wsEquippedId(s0.id)) return;
         var p = (b.at && b.at[s0.id]) || [50, 50];
-        html += '<button class="wslot empty" style="left:' + p[0] + '%;top:' + p[1] + '%" data-act="ws-slot" data-slot="' + s0.id + '" aria-label="' + esc(s0.label) + ' 자리 채우기">＋</button>';
+        html += '<button class="wslot empty" style="left:' + p[0] + '%;top:' + p[1] + '%" data-act="ws-slot" data-slot="' + s0.id + '" aria-label="' + esc(isKO() ? s0.label + ' 자리 채우기' : wsTrText(s0.label)) + '">＋</button>';
       });
     }
     return html + '</div>';
@@ -2263,9 +2263,9 @@
     var goal = wsNextGoal();
     if (goal) {
       var gtxt = goal.left < 99
-        ? '<b>' + esc(goal.name) + '</b>까지 <b>' + goal.left + '문제</b> 남았어요'
-        : (goal.cond.k === 'daily' ? '<b>오늘의 5문제</b>를 완주하면 <b>' + esc(goal.name) + '</b>이 열려요'
-          : '<b>1:1 맞짱</b>에 참여하면 <b>' + esc(goal.name) + '</b>이 열려요');
+        ? i18nTpl('{a}까지 {b}문제 남았어요', { a: esc(goal.name), b: goal.left })
+        : (goal.cond.k === 'daily' ? i18nTpl('오늘의 5문제를 완주하면 {a}이 열려요', { a: esc(goal.name) })
+          : i18nTpl('1:1 맞짱에 참여하면 {a}이 열려요', { a: esc(goal.name) }));
       html += '<div class="ws-next"><span class="ws-next-ic" aria-hidden="true">🔓</span><span>' + gtxt + '</span></div>';
     }
 
