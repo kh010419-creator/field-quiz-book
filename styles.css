@@ -2805,15 +2805,35 @@ textarea.field { min-height: 84px; }
   transition: transform .14s ease;
   -webkit-tap-highlight-color: transparent;
 }
-.wslot .ws-im { filter: drop-shadow(0 6px 7px rgba(2, 8, 18, .55)); }
-/* 벽에 붙은 장비 — 빛이 위에서 오니 그림자를 오른쪽 아래로 */
-.wslot.wall .ws-im { filter: drop-shadow(4px 7px 6px rgba(2, 8, 18, .5)); }
+/* 손가락이 닿는 범위는 그림보다 조금 넓게 — 작은 소품도 누르기 쉽게 */
+.wslot::after { content: ''; position: absolute; inset: -11px; }
+.wslot .ws-im { position: relative; z-index: 2; }
+.wslot.floor .ws-im { filter: drop-shadow(0 2px 3px rgba(2, 8, 18, .28)); }
+/* 바닥·선반 위 소품이 뜨지 않도록 밑동에 닿는 타원 그림자 */
+.ws-shadow {
+  position: absolute; left: 50%; bottom: 0; width: 86%; height: 17%;
+  transform: translate(-50%, 42%); border-radius: 50%;
+  background: radial-gradient(50% 50% at 50% 50%, rgba(0, 0, 0, .62) 0%, rgba(0, 0, 0, .38) 45%, rgba(0, 0, 0, 0) 78%);
+  filter: blur(1.5px);
+  z-index: 1; pointer-events: none;
+}
+/* 벽에 붙은 장비 — 벽면 기울기에 맞춰 살짝 눕히고, 그림자를 오른쪽 아래로 */
+.wslot.wall { transform: skewY(var(--tilt, 0deg)); transform-origin: 50% 100%; }
+.wslot.wall .ws-im { filter: drop-shadow(3px 4px 4px rgba(2, 8, 18, .45)); }
 .wslot.wall .wslot-glow { display: none; }
 button.wslot:active { transform: scale(.94); }
+button.wslot.wall:active { transform: skewY(var(--tilt, 0deg)) scale(.97); }
+/* 방금 놓은 장비가 톡 튀어 오르는 표시 */
+.wslot.pop .ws-im { animation: wsPopIm .75s cubic-bezier(.34, 1.56, .64, 1); }
+@keyframes wsPopIm {
+  0% { transform: scale(.82); }
+  55% { transform: scale(1.07); }
+  100% { transform: scale(1); }
+}
 .wslot-glow {
   position: absolute; left: 50%; bottom: 1.5%; width: 118%; height: 30%;
   transform: translateX(-50%); border-radius: 50%; filter: blur(5px);
-  opacity: .45; pointer-events: none;
+  opacity: .28; pointer-events: none;
   background: radial-gradient(50% 50% at 50% 50%, rgba(148, 163, 184, .5), rgba(148, 163, 184, 0) 72%);
 }
 .wslot.g-common .wslot-glow { opacity: .3; }
@@ -2821,19 +2841,35 @@ button.wslot:active { transform: scale(.94); }
 .wslot.g-epic .wslot-glow { background: radial-gradient(50% 50% at 50% 50%, rgba(139, 92, 246, .62), rgba(139, 92, 246, 0) 72%); }
 .wslot.g-master .wslot-glow { background: radial-gradient(50% 50% at 50% 50%, rgba(245, 158, 11, .68), rgba(245, 158, 11, 0) 72%); }
 .wslot.empty {
-  width: 30px; height: 30px;
+  width: 34px; height: 34px;
   transform: translate(-50%, -100%);
   display: grid; place-items: center;
-  border: 1.4px dashed rgba(255, 255, 255, .6);
+  border: 1.4px dashed rgba(255, 255, 255, .72);
   border-radius: 50%;
   background: rgba(10, 17, 29, .42);
-  color: #fff; font-size: 14px; font-weight: 700; line-height: 1;
-  opacity: .9;
+  color: #fff; font-size: 15px; font-weight: 700; line-height: 1;
+  opacity: .92;
   -webkit-backdrop-filter: blur(1.5px);
   backdrop-filter: blur(1.5px);
+  animation: wsEmpty 2.4s ease-in-out infinite;
+}
+@keyframes wsEmpty {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 255, 255, .34); }
+  50% { box-shadow: 0 0 0 6px rgba(255, 255, 255, 0); }
 }
 button.wslot.empty:active { transform: translate(-50%, -100%) translateY(2px); background: rgba(255, 255, 255, .88); color: var(--brand); border-color: #fff; }
 .ws-hint { margin-top: 8px; font-size: 10.5px; color: var(--muted); line-height: 1.45; }
+/* 장면 아래 빠른 손질 — 한 번에 채우기 / 전부 비우기 */
+.ws-quick { display: flex; gap: 6px; margin-top: 9px; }
+.ws-qb {
+  flex: 1 1 0; min-width: 0;
+  padding: 7px 8px; border-radius: 10px;
+  border: 1px solid var(--line); background: var(--surface-2, #f5f7fb);
+  color: var(--ink-2); font-size: 11px; font-weight: 800; letter-spacing: -.02em;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  -webkit-tap-highlight-color: transparent;
+}
+.ws-qb:active { transform: translateY(1px); background: #e9eef8; }
 
 /* 등급 알약 — 모은 개수/전체 */
 .ws-grades { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }

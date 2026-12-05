@@ -144,32 +144,48 @@
   var WS_GRADE = { common: '일반', rare: '레어', epic: '에픽', master: '마스터' };
   var WS_GRADE_ORDER = ['common', 'rare', 'epic', 'master'];
   /* 배경 4종 — 3D 아이소메트릭 장면 그림 한 장(assets/workshop/bg-*.webp, 4:3).
-     at[자리] = [가로%, 세로%] — 장비의 '밑동'이 닿는 지점이다. 그림마다 가구 위치가 달라
-     배경별로 따로 적는다(전부 실브라우저 390px에서 눈으로 맞춘 값). */
+     그림은 '아무것도 놓이지 않은 빈 방'이다(빈 바닥·빈 작업대·빈 선반·빈 벽면).
+     at[자리] = [가로%, 세로%] — 장비의 '밑동'이 닿는 지점. 그림마다 가구 위치가 달라 배경별로 적는다.
+     atItem[장비] = 그 배경에서만 다른 자리(예: 로봇팔은 로봇 베이스 패드 위, 제어랙은 벽 아래 바닥).
+     k[자리] = 그 자리의 원근 배율(벽·선반처럼 먼 곳은 작게). tilt[자리] = 벽면 기울기(도).
+     값은 전부 390px 실브라우저 합성으로 눈으로 맞춘 값이다. */
   var WS_BGS = [
     { id: 'robot', name: '로봇 셀', emoji: '🤖', cond: WS_COND.base,
-      at: { wallL: [9, 27], shelf: [29.5, 35.8], desk: [41, 37.8], wallR: [85, 31], floorL: [27, 63], floorR: [79, 69] } },
+      at: { wallL: [14, 30], shelf: [70.5, 35], desk: [31, 39], wallR: [85, 28], floorL: [32, 62], floorR: [68, 63] },
+      atItem: { arm: [48.1, 53], plc: [15, 45] },
+      k: { wallL: 0.9, wallR: 0.85, shelf: 0.95, desk: 0.95 },
+      tilt: { wallL: 4, wallR: -4 } },
     { id: 'electric', name: '전기 제어반', emoji: '⚡', cond: WS_COND.total5,
-      at: { wallL: [9, 34], shelf: [67, 43.5], desk: [86, 48], wallR: [91, 28], floorL: [35, 62], floorR: [60, 72] } },
+      at: { wallL: [66, 30], shelf: [64, 46], desk: [80, 47], wallR: [88, 30], floorL: [44, 70], floorR: [58, 72] },
+      atItem: { plc: [30, 66] },
+      k: { wallL: 0.85, wallR: 0.85, shelf: 0.9, desk: 0.9, floorL: 0.95, floorR: 0.95 },
+      tilt: { wallL: -4, wallR: -4 } },
     { id: 'semi', name: '반도체 클린룸', emoji: '💧', cond: WS_COND.total15,
-      at: { wallL: [23, 37], shelf: [44, 45.5], desk: [53, 47], wallR: [73, 30], floorL: [26, 73], floorR: [60, 70] } },
+      at: { wallL: [17, 42], shelf: [52, 44], desk: [45, 44], wallR: [60, 34], floorL: [30, 65], floorR: [62, 72] },
+      atItem: { plc: [20, 62], toolbox: [45, 69], arm: [30, 68] },
+      k: { wallL: 0.85, wallR: 0.85, shelf: 0.9, desk: 0.9, floorL: 0.95, floorR: 0.95 },
+      tilt: { wallL: 3, wallR: 0 } },
     { id: 'garage', name: '개인 공구실', emoji: '🔧', cond: WS_COND.daily,
-      at: { wallL: [25, 37], shelf: [13, 42], desk: [72, 48], wallR: [78, 26], floorL: [30, 72], floorR: [62, 76] } }
+      at: { wallL: [91, 33], shelf: [18, 33], desk: [60, 46], wallR: [75, 18], floorL: [45, 66], floorR: [68, 68] },
+      atItem: { plc: [30, 63], arm: [40, 62] },
+      k: { wallL: 0.85, wallR: 0.85, shelf: 0.9, desk: 0.9, floorL: 0.95, floorR: 0.95 },
+      tilt: { wallL: -3, wallR: 0 } }
   ];
-  /* 장비 12종 — w는 장면 폭 대비 크기(%). 등급은 해금 난이도를 그대로 따른다. */
+  /* 장비 12종 — w는 장면 폭 대비 크기(%). 3D 아이소메트릭 소품 높이를 방의 사람 키 기준으로
+     환산한 값이다(안전모 0.3m ↔ 로봇팔 1.9m). 등급은 해금 난이도를 그대로 따른다. */
   var WS_ITEMS = [
-    { id: 'helmet', name: '안전모', slot: 'shelf', cond: WS_COND.base, grade: 'common', w: 12 },
-    { id: 'trophy', name: '1:1 트로피', slot: 'shelf', cond: WS_COND.duel, grade: 'master', w: 13 },
-    { id: 'pendant', name: '티칭 펜던트', slot: 'desk', cond: WS_COND.robot3, grade: 'rare', w: 13 },
-    { id: 'meter', name: '디지털 멀티미터', slot: 'desk', cond: WS_COND.electric3, grade: 'rare', w: 12 },
-    { id: 'arm', name: '6축 로봇팔', slot: 'floorL', cond: WS_COND.robot10, grade: 'master', w: 22 },
-    { id: 'toolbox', name: '공구함', slot: 'floorL', cond: WS_COND.total10, grade: 'epic', w: 16 },
-    { id: 'ext', name: '소화기', slot: 'wallL', cond: WS_COND.fire3, grade: 'rare', w: 11 },
-    { id: 'plc', name: 'PLC 제어랙', slot: 'wallL', cond: WS_COND.factory3, grade: 'rare', w: 16 },
-    { id: 'wafer', name: '웨이퍼 액자', slot: 'wallR', cond: WS_COND.semi3, grade: 'epic', w: 13 },
-    { id: 'sign', name: '안전 수칙 표지', slot: 'wallR', cond: WS_COND.total5, grade: 'common', w: 12 },
-    { id: 'coffee', name: '작업실 커피머신', slot: 'floorR', cond: WS_COND.daily, grade: 'epic', w: 13 },
-    { id: 'boots', name: '안전화', slot: 'floorR', cond: WS_COND.total15, grade: 'master', w: 15 }
+    { id: 'helmet', name: '안전모', slot: 'shelf', cond: WS_COND.base, grade: 'common', w: 7 },
+    { id: 'trophy', name: '1:1 트로피', slot: 'shelf', cond: WS_COND.duel, grade: 'master', w: 7.5 },
+    { id: 'pendant', name: '티칭 펜던트', slot: 'desk', cond: WS_COND.robot3, grade: 'rare', w: 7 },
+    { id: 'meter', name: '디지털 멀티미터', slot: 'desk', cond: WS_COND.electric3, grade: 'rare', w: 6.5 },
+    { id: 'arm', name: '6축 로봇팔', slot: 'floorL', cond: WS_COND.robot10, grade: 'master', w: 27 },
+    { id: 'toolbox', name: '공구함', slot: 'floorL', cond: WS_COND.total10, grade: 'epic', w: 9.5 },
+    { id: 'ext', name: '소화기', slot: 'wallL', cond: WS_COND.fire3, grade: 'rare', w: 8.5 },
+    { id: 'plc', name: 'PLC 제어랙', slot: 'wallL', cond: WS_COND.factory3, grade: 'rare', w: 24 },
+    { id: 'wafer', name: '웨이퍼 액자', slot: 'wallR', cond: WS_COND.semi3, grade: 'epic', w: 9.5 },
+    { id: 'sign', name: '안전 수칙 표지', slot: 'wallR', cond: WS_COND.total5, grade: 'common', w: 9.5 },
+    { id: 'coffee', name: '작업실 커피머신', slot: 'floorR', cond: WS_COND.daily, grade: 'epic', w: 10 },
+    { id: 'boots', name: '안전화', slot: 'floorR', cond: WS_COND.total15, grade: 'master', w: 9 }
   ];
 
 
@@ -255,7 +271,7 @@
   var PACK_LOADING = {};
   var QDATA = {};             /* code → { seed-N: {q,o,e,a} } */
   var Q_LOADING = {};
-  var PACK_VERSION = 'i18n24-2026-12-05';
+  var PACK_VERSION = 'i18n25-2026-12-05';
   function fetchJson(path) {
     return fetch(path + '?v=' + PACK_VERSION, { cache: 'force-cache' })
       .then(function (r) { return r.ok ? r.json() : null; })
@@ -2122,12 +2138,21 @@
   function wsImg(id, cls) {
     return '<img class="' + (cls || 'ws-im') + '" src="assets/workshop/item-' + id + '.webp" alt="" width="256" height="256" loading="lazy" decoding="async">';
   }
-  /* 장면(4:3) 위에 장비를 얹을 좌표 — 밑동(bx,by)을 기준으로 정사각 그림의 좌상단을 계산한다.
-     정사각 그림의 높이는 컨테이너 '높이' 기준으로 w×4/3(%)가 된다. */
-  function wsSpot(bg, slotId, w) {
-    var p = (bg && bg.at && bg.at[slotId]) || [50, 50];
+  /* 장면(4:3) 위에 장비를 얹을 좌표 — 밑동(by)이 자리에 닿도록 정사각 그림의 좌상단을 계산한다.
+     정사각 그림의 높이는 컨테이너 '높이' 기준으로 w×4/3(%)가 된다.
+     배경별 자리(at) · 장비별 예외 자리(atItem) · 원근 배율(k)을 모두 반영한다. */
+  function wsPlace(bg, it) {
+    var slot = it.slot;
+    var p = (bg && bg.atItem && bg.atItem[it.id]) || (bg && bg.at && bg.at[slot]) || [50, 50];
+    var k = (bg && bg.k && bg.k[slot]) || 1;
+    var w = Math.round(it.w * k * 10) / 10;
     var h = w * 4 / 3;
-    return { l: p[0] - w / 2, t: p[1] - h, bx: p[0], by: p[1] };
+    return { l: p[0] - w / 2, t: p[1] - h, w: w, bx: p[0], by: p[1], tilt: (bg && bg.tilt && bg.tilt[slot]) || 0 };
+  }
+  /* 빈 자리 표시 위치 */
+  function wsSpot(bg, slotId) {
+    var p = (bg && bg.at && bg.at[slotId]) || [50, 50];
+    return { bx: p[0], by: p[1] };
   }
   /* 해금 판정 — 모두 실제 기록에서 센다 */
   function wsTotalSolved() {
@@ -2218,7 +2243,7 @@
     WS_ITEMS.forEach(function (x) { consider(x.name, x.cond); });
     return best;
   }
-  /* 장면 — 3D 배경 그림 위에 놓인 장비. interactive=false면 자리 버튼 없이 그림만(티어 화면 카드용) */
+  /* 장면 — 빈 방 그림 위에 직접 놓은 장비. interactive=false면 자리 버튼 없이 그림만(티어 화면 카드용) */
   function wsSceneHtml(interactive) {
     var b = wsBgNow();
     var tag = interactive ? 'button' : 'span';
@@ -2226,19 +2251,36 @@
       '<img class="ws-bg" src="assets/workshop/bg-' + b.id + '.webp" alt="" width="720" height="540" decoding="async">';
     WS_ITEMS.forEach(function (it) {
       if (wsEquippedId(it.slot) !== it.id) return;
-      var s = wsSpot(b, it.slot, it.w);
-      html += '<' + tag + ' class="wslot g-' + it.grade + (WS_WALL[it.slot] ? ' wall' : '') + '" style="left:' + s.l.toFixed(2) + '%;top:' + s.t.toFixed(2) + '%;width:' + it.w + '%"' +
+      var s = wsPlace(b, it);
+      var wall = WS_WALL[it.slot];
+      html += '<' + tag + ' class="wslot g-' + it.grade + (wall ? ' wall' : ' floor') + '" style="left:' + s.l.toFixed(2) + '%;top:' + s.t.toFixed(2) + '%;width:' + s.w + '%' +
+        (s.tilt ? ';--tilt:' + s.tilt + 'deg' : '') + '"' +
         (interactive ? ' data-act="ws-slot" data-slot="' + it.slot + '" aria-label="' + esc(isKO() ? it.name + ' 자리 바꾸기' : wsTrText(it.name)) + '"' : '') + '>' +
+        (wall ? '' : '<span class="ws-shadow" aria-hidden="true"></span>') +
         '<span class="wslot-glow" aria-hidden="true"></span>' + wsImg(it.id) + '</' + tag + '>';
     });
     if (interactive) {
       WS_SLOTS.forEach(function (s0) {
         if (wsEquippedId(s0.id)) return;
-        var p = (b.at && b.at[s0.id]) || [50, 50];
-        html += '<button class="wslot empty" style="left:' + p[0] + '%;top:' + p[1] + '%" data-act="ws-slot" data-slot="' + s0.id + '" aria-label="' + esc(isKO() ? s0.label + ' 자리 채우기' : wsTrText(s0.label)) + '">＋</button>';
+        var p = wsSpot(b, s0.id);
+        html += '<button class="wslot empty" style="left:' + p.bx + '%;top:' + p.by + '%" data-act="ws-slot" data-slot="' + s0.id + '" aria-label="' + esc(isKO() ? s0.label + ' 자리 채우기' : wsTrText(s0.label)) + '">＋</button>';
       });
     }
     return html + '</div>';
+  }
+
+  /* 방금 놓은 장비가 눈에 들어오게 — 장면을 가운데로 올리고 톡 튀는 표시를 준다 */
+  function wsReveal(slot) {
+    var sc = document.querySelector('.ws-scene');
+    if (sc && sc.scrollIntoView) {
+      try { sc.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { sc.scrollIntoView(); }
+    }
+    setTimeout(function () {
+      var el = document.querySelector('.ws-scene .wslot[data-slot="' + slot + '"]');
+      if (!el) return;
+      el.classList.add('pop');
+      setTimeout(function () { el.classList.remove('pop'); }, 900);
+    }, 40);
   }
 
   function viewWorkshop() {
@@ -2250,7 +2292,11 @@
       '<div class="ws-top"><span class="ws-k"><i class="wsbn">' + esc(b.emoji) + '</i> <i class="wsbn">' + esc(b.name) + '</i></span>' +
       '<span class="ws-c">장비 <b>' + gearN + '</b> / ' + WS_ITEMS.length + ' · 해금 <b>' + onN + '</b></span></div>' +
       wsSceneHtml(true) +
-      '<div class="ws-hint">장비를 누르면 그 자리를 바꿀 수 있어요. 빈 자리(＋)는 아래 도감에서 채웁니다.</div>' +
+      '<div class="ws-quick">' +
+      '<button class="ws-qb" data-act="ws-fill">🪄 ' + i18nTpl('한 번에 채우기', {}) + '</button>' +
+      '<button class="ws-qb" data-act="ws-clear-all">🧹 ' + i18nTpl('전부 비우기', {}) + '</button>' +
+      '</div>' +
+      '<div class="ws-hint">' + i18nTpl('빈 자리(＋)를 누르면 그 자리에 놓을 장비를 바로 고를 수 있어요. 놓인 장비를 누르면 바꾸거나 치울 수 있어요.', {}) + '</div>' +
       '</section>';
 
     /* 등급별 수집 현황 — 4단계 배지로 모으는 맛을 눈에 보이게 */
@@ -5654,13 +5700,32 @@
           break;
         }
         wsState().gear[pit.slot] = pit.id;
-        save(); render();
+        save(); render(); wsReveal(pit.slot);
         toast(i18nTpl('{a}{j} {b}에 놓았어요.', {
           a: wsTrText(pit.name), j: isKO() ? wsJosa(pit.name) : '',
           b: wsTrText((WS_SLOTS.filter(function (s) { return s.id === pit.slot; })[0] || { label: '자리' }).label)
         }));
         break;
       }
+      case 'ws-fill': {
+        var filled = 0;
+        WS_SLOTS.forEach(function (s) {
+          var best = null;
+          WS_ITEMS.forEach(function (x) {
+            if (x.slot !== s.id || !wsCondState(x.cond).on) return;
+            if (!best || WS_GRADE_ORDER.indexOf(x.grade) > WS_GRADE_ORDER.indexOf(best.grade)) best = x;
+          });
+          if (best) { wsState().gear[s.id] = best.id; filled++; }
+        });
+        save(); render();
+        toast(filled ? i18nTpl('모은 장비 {n}종을 한 번에 놓았어요.', { n: filled }) : i18nTpl('아직 놓을 수 있는 장비가 없어요.', {}));
+        break;
+      }
+      case 'ws-clear-all':
+        wsState().gear = {};
+        save(); render();
+        toast(i18nTpl('작업실을 비웠어요.', {}));
+        break;
       case 'ws-slot':
         ui.wsSheet = t.getAttribute('data-slot');
         renderOverlay();
@@ -5675,7 +5740,7 @@
         }
         wsState().gear[eit.slot] = eit.id;
         ui.wsSheet = null;
-        save(); render();
+        save(); render(); wsReveal(eit.slot);
         toast(i18nTpl('{a}{j} 놓았어요.', { a: wsTrText(eit.name), j: isKO() ? wsJosa(eit.name) : '' }));
         break;
       }
