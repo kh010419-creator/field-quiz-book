@@ -2819,7 +2819,9 @@ textarea.field { min-height: 84px; }
 }
 /* 벽에 붙은 장비 — 벽면 기울기에 맞춰 살짝 눕히고, 그림자를 오른쪽 아래로 */
 .wslot.wall { transform: skewY(var(--tilt, 0deg)); transform-origin: 50% 100%; }
-.wslot.wall .ws-im { filter: drop-shadow(3px 4px 4px rgba(2, 8, 18, .45)); }
+/* 먼 벽·선반에 걸린 소품은 공기 원근으로 한 단계 죽인다(방 안의 깊이감) */
+.wslot.wall .ws-im { filter: saturate(.88) brightness(.94) drop-shadow(3px 4px 4px rgba(2, 8, 18, .45)); }
+.wslot.s-shelf .ws-im { filter: saturate(.92) brightness(.97) drop-shadow(0 2px 3px rgba(2, 8, 18, .3)); }
 .wslot.wall .wslot-glow { display: none; }
 button.wslot:active { transform: scale(.94); }
 button.wslot.wall:active { transform: skewY(var(--tilt, 0deg)) scale(.97); }

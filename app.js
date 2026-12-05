@@ -151,17 +151,17 @@
      값은 전부 390px 실브라우저 합성으로 눈으로 맞춘 값이다. */
   var WS_BGS = [
     { id: 'robot', name: '로봇 셀', emoji: '🤖', cond: WS_COND.base,
-      at: { wallL: [14, 30], shelf: [70.5, 35], desk: [31, 39], wallR: [85, 28], floorL: [32, 62], floorR: [68, 63] },
+      at: { wallL: [14, 30], shelf: [70.5, 35], desk: [31, 39], wallR: [82, 30], floorL: [32, 62], floorR: [68, 63] },
       atItem: { arm: [48.1, 53], plc: [15, 45] },
       k: { wallL: 0.9, wallR: 0.85, shelf: 0.95, desk: 0.95 },
       tilt: { wallL: 4, wallR: -4 } },
     { id: 'electric', name: '전기 제어반', emoji: '⚡', cond: WS_COND.total5,
-      at: { wallL: [66, 30], shelf: [64, 46], desk: [80, 47], wallR: [88, 30], floorL: [44, 70], floorR: [58, 72] },
+      at: { wallL: [66, 30], shelf: [68, 47.5], desk: [83, 48.5], wallR: [88, 30], floorL: [44, 70], floorR: [58, 72] },
       atItem: { plc: [30, 66] },
       k: { wallL: 0.85, wallR: 0.85, shelf: 0.9, desk: 0.9, floorL: 0.95, floorR: 0.95 },
       tilt: { wallL: -4, wallR: -4 } },
     { id: 'semi', name: '반도체 클린룸', emoji: '💧', cond: WS_COND.total15,
-      at: { wallL: [17, 42], shelf: [52, 44], desk: [45, 44], wallR: [60, 34], floorL: [30, 65], floorR: [62, 72] },
+      at: { wallL: [17, 44], shelf: [52, 44], desk: [45, 44], wallR: [60, 38], floorL: [30, 65], floorR: [62, 72] },
       atItem: { plc: [20, 62], toolbox: [45, 69], arm: [30, 68] },
       k: { wallL: 0.85, wallR: 0.85, shelf: 0.9, desk: 0.9, floorL: 0.95, floorR: 0.95 },
       tilt: { wallL: 3, wallR: 0 } },
@@ -2253,7 +2253,7 @@
       if (wsEquippedId(it.slot) !== it.id) return;
       var s = wsPlace(b, it);
       var wall = WS_WALL[it.slot];
-      html += '<' + tag + ' class="wslot g-' + it.grade + (wall ? ' wall' : ' floor') + '" style="left:' + s.l.toFixed(2) + '%;top:' + s.t.toFixed(2) + '%;width:' + s.w + '%' +
+      html += '<' + tag + ' class="wslot g-' + it.grade + (wall ? ' wall' : ' floor') + ' s-' + it.slot + '" style="left:' + s.l.toFixed(2) + '%;top:' + s.t.toFixed(2) + '%;width:' + s.w + '%' +
         (s.tilt ? ';--tilt:' + s.tilt + 'deg' : '') + '"' +
         (interactive ? ' data-act="ws-slot" data-slot="' + it.slot + '" aria-label="' + esc(isKO() ? it.name + ' 자리 바꾸기' : wsTrText(it.name)) + '"' : '') + '>' +
         (wall ? '' : '<span class="ws-shadow" aria-hidden="true"></span>') +
