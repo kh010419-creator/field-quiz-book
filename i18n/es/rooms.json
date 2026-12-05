@@ -50,7 +50,7 @@
   },
   "logistics": {
    "name": "Logística/Carretilla elevadora",
-   "desc": "Carga, movimiento, seguridad.",
+   "desc": "Carga, flujo, seguridad",
    "intro": "El movimiento de un almacén puede determinar la carga diaria y los accidentes.",
    "deep": "A fondo · Diseño de movimiento y carga de almacén."
   },
@@ -110,7 +110,7 @@
   },
   "auto": {
    "name": "mantenimiento del auto",
-   "desc": "Diagnóstico, consumibles, campo de batalla.",
+   "desc": "Diagnóstico, consumibles, electricidad",
    "intro": "Reducir el problema a solo sonidos, olores y el tablero.",
    "deep": "A fondo · Escáner de diagnóstico y seguimiento del campo de batalla."
   },

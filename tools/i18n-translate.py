@@ -24,6 +24,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from importlib import import_module  # noqa: E402
 _UNITS = import_module('i18n-units')
 _UNITS2 = import_module('i18n-units2')
+_OVR = import_module('i18n-overrides')
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EXTRA = json.load(open(os.path.join(ROOT, 'i18n/_extra.json'), encoding='utf-8'))
@@ -201,6 +202,16 @@ def ko_rooms():
     return rooms, cats
 
 
+def author_bases(ui):
+    """'로봇 12년차' 같은 사전 키에서 분야 단어만 모은다(한국어 → 목표어로 따로 번역)."""
+    out = []
+    for k in ui['dict']:
+        m = re.match(r'^(.+?)\s+\d+년차$', k)
+        if m:
+            out.append(m.group(1))
+    return out
+
+
 def load_sources():
     base = os.path.join(ROOT, 'i18n/en')
     ui = json.load(open(os.path.join(base, 'ui.json'), encoding='utf-8'))
@@ -268,6 +279,12 @@ def writer(lang, ui, rooms, qs, cache, what):
         return out
 
     def tr_dict(k, v):
+        wf = _OVR.word_fix(lang, k, None)
+        if wf is not None:
+            return wf
+        m = re.match(r'^(.+?)\s+(\d+)년차$', k)
+        if m and lang in YEARS:
+            return '%s · %s %s' % (tr(m.group(1)), m.group(2), YEARS[lang])
         g = _UNITS.gloss_for(lang, k, None)
         if g is not None:
             return g
@@ -283,7 +300,8 @@ def writer(lang, ui, rooms, qs, cache, what):
         json.dump(new_ui, open(os.path.join(d, 'ui.json'), 'w', encoding='utf-8'), ensure_ascii=False)
     if what in ('rooms', 'all'):
         krooms, kcats = ko_rooms()
-        new_rooms = {'rooms': {rid: {f: (tr_deep(krooms[rid][f]) if f == 'deep' else tr(krooms[rid][f]))
+        new_rooms = {'rooms': {rid: {f: (tr_deep(krooms[rid][f]) if f == 'deep'
+                                       else _OVR.room_fix(lang, rid, f, tr(krooms[rid][f])))
                                      for f in ('name', 'desc', 'intro', 'deep')} for rid in krooms},
                      'cats': [{'id': c['id'], 'label': tr(c['label'])} for c in kcats]}
         json.dump(new_rooms, open(os.path.join(d, 'rooms.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
@@ -306,6 +324,7 @@ def run(lang, what):
         return 0
     if what in ('ui', 'all'):
         translate_all(collect(ui, rooms, qs, 'ui'), lang, 'en')
+        translate_all(author_bases(ui), lang, 'ko')
     if what in ('rooms', 'all'):
         translate_all(collect(ui, rooms, qs, 'rooms'), lang, 'ko')
     if what in ('questions', 'all'):

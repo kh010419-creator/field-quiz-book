@@ -50,7 +50,7 @@
   },
   "logistics": {
    "name": "Logistik/Gabelstapler",
-   "desc": "Beladung, Bewegung, Sicherheit",
+   "desc": "Verladung, Wegeführung, Sicherheit",
    "intro": "Die Bewegung eines Lagers kann die tägliche Belastung und Unfälle bestimmen.",
    "deep": "Deep Dive · Lagerbewegung und Ladegestaltung"
   },
@@ -110,7 +110,7 @@
   },
   "auto": {
    "name": "Autowartung",
-   "desc": "Diagnose, Verbrauchsmaterialien, Schlachtfeld",
+   "desc": "Diagnose, Verschleißteile, Elektrik",
    "intro": "Das Problem lässt sich auf Geräusche, Gerüche und das Armaturenbrett eingrenzen.",
    "deep": "Deep Dive · Diagnosescanner und Schlachtfeldverfolgung"
   },

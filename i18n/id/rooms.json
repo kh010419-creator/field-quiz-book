@@ -50,7 +50,7 @@
   },
   "logistics": {
    "name": "Logistik/Forklift",
-   "desc": "Pemuatan, pergerakan, keamanan",
+   "desc": "Pemuatan, alur, keselamatan",
    "intro": "Pergerakan satu gudang dapat menentukan muatan harian dan kecelakaan.",
    "deep": "Mendalam · Pergerakan gudang dan desain pemuatan"
   },
@@ -110,7 +110,7 @@
   },
   "auto": {
    "name": "perawatan mobil",
-   "desc": "Diagnosis, bahan habis pakai, medan perang",
+   "desc": "Diagnosa, suku cadang, kelistrikan",
    "intro": "Mempersempit masalah hanya pada suara, bau, dan dasbor.",
    "deep": "Mendalam · Pemindai diagnostik dan pelacakan medan perang"
   },

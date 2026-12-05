@@ -50,7 +50,7 @@
   },
   "logistics": {
    "name": "Logística/Empilhadeira",
-   "desc": "Carregamento, movimento, segurança",
+   "desc": "Carga, fluxo, segurança",
    "intro": "A movimentação de um armazém pode determinar a carga diária e acidentes.",
    "deep": "Aprofundar · Movimentação de armazém e projeto de carregamento"
   },
@@ -110,7 +110,7 @@
   },
   "auto": {
    "name": "manutenção de carro",
-   "desc": "Diagnóstico, consumíveis, campo de batalha",
+   "desc": "Diagnóstico, peças de desgaste, elétrica",
    "intro": "Restringindo o problema apenas a sons, cheiros e painel.",
    "deep": "Aprofundar · Scanner de diagnóstico e rastreamento de campo de batalha"
   },

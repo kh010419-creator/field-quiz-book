@@ -50,7 +50,7 @@
   },
   "logistics": {
    "name": "Hậu cần/Xe nâng",
-   "desc": "Tải, di chuyển, an toàn",
+   "desc": "Xếp hàng, luồng di chuyển, an toàn",
    "intro": "Sự di chuyển của một nhà kho có thể xác định tải trọng hàng ngày và tai nạn.",
    "deep": "Chuyên sâu · Thiết kế di chuyển và bốc xếp kho"
   },
@@ -110,7 +110,7 @@
   },
   "auto": {
    "name": "bảo dưỡng xe",
-   "desc": "Chẩn đoán, vật tư tiêu hao, chiến trường",
+   "desc": "Chẩn đoán, phụ tùng hao mòn, điện xe",
    "intro": "Thu hẹp vấn đề chỉ còn âm thanh, mùi và bảng điều khiển.",
    "deep": "Chuyên sâu · Máy quét chẩn đoán và theo dõi chiến trường"
   },
