@@ -279,6 +279,12 @@
         if (!s) return;
         p.question = s.q; p.options = s.opts; p.explain = s.ex; p.author = s.author;
       });
+      (state.notices || []).forEach(function (nt) {
+        var m2 = /^seed-(\d+)$/.exec(nt.pid || '');
+        if (!m2) return;
+        var s2 = SEEDS[+m2[1]];
+        if (s2) nt.text = s2.q.slice(0, 22) + '…';
+      });
     }
   }
 
@@ -298,10 +304,11 @@
     if (!core) return null;
     initUiDict();
     if (Object.prototype.hasOwnProperty.call(UI_DICT, core)) return UI_DICT[core];
+    var out = core, hit = false;
     for (var i = 0; i < UI_RULES.length; i++) {
-      if (UI_RULES[i][0].test(core)) return core.replace(UI_RULES[i][0], UI_RULES[i][1]);
+      if (UI_RULES[i][0].test(out)) { out = out.replace(UI_RULES[i][0], UI_RULES[i][1]); hit = true; }
     }
-    return null;
+    return hit ? out : null;
   }
   var TR_ATTRS = ['aria-label', 'placeholder', 'title', 'alt'];
   function translateDom(root) {
@@ -313,12 +320,17 @@
     while (n && guard++ < 20000) {
       if (n.nodeType === 3) {
         var raw = n.nodeValue;
+        var hostEl = n.parentElement;
+        if (hostEl && hostEl.closest && hostEl.closest('noscript,script,style,.lang-btn')) {
+          n = walker.nextNode();
+          continue;
+        }
         if (raw && /[가-힣]/.test(raw)) {
           var lead = /^\s*/.exec(raw)[0];
           var tail = /\s*$/.exec(raw)[0];
           var core = raw.slice(lead.length, raw.length - tail.length);
           var out = trCore(core);
-          if (out != null && out !== core) n.nodeValue = lead + out + tail;
+          if (out != null && out !== core) n.nodeValue = lead + out.replace(/[ \t]{2,}/g, ' ') + tail;
         }
       } else if (n.nodeType === 1 && n !== host && n.tagName !== 'SCRIPT' && n.tagName !== 'STYLE') {
         for (var i = 0; i < TR_ATTRS.length; i++) {
@@ -333,6 +345,28 @@
     }
   }
 
+  /* 화면이 다시 그려지거나 토스트처럼 나중에 붙는 문구도 영어로 바꾼다 */
+  var trTimer = 0, trBusy = false, trObs = null;
+  function scheduleTr() {
+    if (trTimer) return;
+    trTimer = setTimeout(function () {
+      trTimer = 0;
+      trBusy = true;
+      try { translateDom(document.body); } catch (e) { /* 무시 */ }
+      trBusy = false;
+    }, 30);
+  }
+  function watchDom() {
+    if (!isEN() || trObs || !window.MutationObserver) return;
+    trObs = new MutationObserver(function (muts) {
+      if (trBusy) return;
+      for (var i = 0; i < muts.length; i++) {
+        if (muts[i].addedNodes && muts[i].addedNodes.length) { scheduleTr(); return; }
+      }
+    });
+    trObs.observe(document.body, { childList: true, subtree: true });
+  }
+
   /* 영어 데이터를 받은 뒤 화면 전체를 다시 그린다 */
   function applyLang() {
     document.documentElement.lang = LANG;
@@ -343,6 +377,7 @@
       translateDom(document.body);
     }
     document.documentElement.classList.remove('i18n-wait');
+    watchDom();
     try {
       if (isEN()) document.title = 'Field Quiz Book · 10-second field quiz';
     } catch (e) { /* 무시 */ }
@@ -6221,8 +6256,12 @@
     } catch (e) { return false; }
   }
 
+  /* 서버에만 남아 있는 옛 방(한국 법·제도 전용이던 tax·labor·realestate)은
+     2026-12-05 글로벌 개편으로 앱에서 내렸다 — 카탈로그에 있어도 붙이지 않는다. */
+  var RETIRED_ROOMS = { tax: 1, labor: 1, realestate: 1 };
   function mergeCloudRoom(r) {
     if (!r || typeof r.id !== 'string' || !/^[a-z0-9_-]{1,20}$/i.test(r.id)) return false;
+    if (RETIRED_ROOMS[r.id]) return false;
     if (findRoom(r.id)) return false;
     ROOMS.push({
       id: r.id,
