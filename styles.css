@@ -2753,6 +2753,8 @@ textarea.field { min-height: 84px; }
 .wsbar .wsb-ics + .chev { margin-left: 2px; }
 
 /* ---------- 🧰 내 현장 작업실: 3D 장면 · 등급 · 수집 카드 ---------- */
+/* 배경 이름만 따로 감싸 사전이 정확히 찾게 한다(기울임 없이) */
+.wsbn { font-style: normal; }
 /* 등급 색 — 카드·배지·발광이 모두 이 네 값을 쓴다 */
 .ws-hero, .ws-grades, .ws-items, .ws-pickrow {
   --g-common: #94a3b8; --g-rare: #3b82f6; --g-epic: #8b5cf6; --g-master: #f59e0b;

@@ -255,7 +255,7 @@
   var PACK_LOADING = {};
   var QDATA = {};             /* code → { seed-N: {q,o,e,a} } */
   var Q_LOADING = {};
-  var PACK_VERSION = 'i18n21-2026-12-05';
+  var PACK_VERSION = 'i18n22-2026-12-05';
   function fetchJson(path) {
     return fetch(path + '?v=' + PACK_VERSION, { cache: 'force-cache' })
       .then(function (r) { return r.ok ? r.json() : null; })
@@ -1879,7 +1879,7 @@
     }).join('');
     html += '<button class="wsbar" data-act="open-workshop">' +
       '<span class="wsb-ic" aria-hidden="true">🧰</span>' +
-      '<span class="wsb-t"><b>내 현장 작업실</b><span>' + esc(wsm.bg.name) + ' · 장비 ' + wsm.count + '종</span></span>' +
+      '<span class="wsb-t"><b>내 현장 작업실</b><span><i class="wsbn">' + esc(wsm.bg.name) + '</i> · 장비 ' + wsm.count + '종</span></span>' +
       (wmini ? '<span class="wsb-ics" aria-hidden="true">' + wmini + '</span>' : '') +
       '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>' +
       '</button>';
@@ -2160,11 +2160,15 @@
     return { on: false, now: 0, need: 0 };
   }
   function wsCondText(c, short) {
-    if (!c || c.k === 'base') return short ? '기본' : '기본으로 열려 있어요';
-    if (c.k === 'total') return short ? '총 ' + c.n + '문제' : '총 ' + c.n + '문제를 풀면 해금돼요';
-    if (c.k === 'room') return short ? c.label + ' ' + c.n + '문제' : c.label + ' 방에서 ' + c.n + '문제를 풀면 해금돼요';
-    if (c.k === 'daily') return short ? '오늘 5문제 완주' : '오늘의 5문제를 한 번 완주하면 해금돼요';
-    if (c.k === 'duel') return short ? '맞짱 1승·참여' : '1:1 맞짱에서 이기거나 도전장을 보내면 해금돼요';
+    if (!c || c.k === 'base') return short ? i18nTpl('기본', {}) : i18nTpl('기본으로 열려 있어요', {});
+    if (c.k === 'total') return short
+      ? i18nTpl('총 {n}문제', { n: c.n })
+      : i18nTpl('총 {n}문제를 풀면 해금돼요', { n: c.n });
+    if (c.k === 'room') return short
+      ? i18nTpl('{l} {n}문제', { l: wsTrText(c.label), n: c.n })
+      : i18nTpl('{l} 방에서 {n}문제를 풀면 해금돼요', { l: wsTrText(c.label), n: c.n });
+    if (c.k === 'daily') return short ? i18nTpl('오늘 5문제 완주', {}) : i18nTpl('오늘의 5문제를 한 번 완주하면 해금돼요', {});
+    if (c.k === 'duel') return short ? i18nTpl('맞짱 1승·참여', {}) : i18nTpl('1:1 맞짱에서 이기거나 도전장을 보내면 해금돼요', {});
     return '';
   }
   /* 이 자리에 놓인 장비 id — 잠긴 장비(저장값 변조)는 없는 것으로 친다 */
@@ -2243,7 +2247,7 @@
     var onN = WS_ITEMS.filter(function (x) { return wsCondState(x.cond).on; }).length;
     var html = ownerBar('배경 4종·장비 12종 전부 해금 · 자유롭게 배치해 보세요') +
       '<section class="ws-hero">' +
-      '<div class="ws-top"><span class="ws-k">' + esc(b.emoji) + ' ' + esc(b.name) + '</span>' +
+      '<div class="ws-top"><span class="ws-k"><i class="wsbn">' + esc(b.emoji) + '</i> <i class="wsbn">' + esc(b.name) + '</i></span>' +
       '<span class="ws-c">장비 <b>' + gearN + '</b> / ' + WS_ITEMS.length + ' · 해금 <b>' + onN + '</b></span></div>' +
       wsSceneHtml(true) +
       '<div class="ws-hint">장비를 누르면 그 자리를 바꿀 수 있어요. 빈 자리(＋)는 아래 도감에서 채웁니다.</div>' +
@@ -2278,7 +2282,8 @@
     html += '<section class="sec"><div class="sec-head"><h2>장비 도감</h2><span class="more">' + gearN + '종 배치 · ' + onN + '종 해금</span></div>' +
       '<div class="ws-items">' + WS_ITEMS.map(function (x) {
         var st = wsCondState(x.cond), on = st.on, eq = wsEquippedId(x.slot) === x.id;
-        var sub = eq ? '배치됨 · 눌러 치우기' : (on ? '눌러서 놓기' : '🔒 ' + wsCondText(x.cond, true) + (st.need ? ' · ' + st.now + '/' + st.need : ''));
+        /* 카드 폭이 좁아 상태 문구는 짧게 — 자세한 안내는 자리 시트에서 */
+        var sub = eq ? '배치됨' : (on ? '눌러서 놓기' : '🔒 ' + wsCondText(x.cond, true) + (st.need ? ' · ' + st.now + '/' + st.need : ''));
         return '<button class="witem g-' + x.grade + (on ? '' : ' locked') + (eq ? ' on' : '') + '" data-act="ws-pick" data-item="' + x.id + '">' +
           '<span class="witem-art">' + wsImg(x.id) + '<span class="witem-g">' + WS_GRADE[x.grade] + '</span></span>' +
           '<b>' + esc(x.name) + '</b><span class="witem-s">' + esc(sub) + '</span></button>';
@@ -4734,7 +4739,7 @@
       '<span class="more" data-act="open-workshop">꾸미기</span></div>' +
       '<button class="ws-card" data-act="open-workshop" aria-label="내 현장 작업실 열기">' +
       wsSceneHtml(false) +
-      '<span class="ws-card-t"><b>' + esc(wsm.bg.name) + '</b><span>' +
+      '<span class="ws-card-t"><b><i class="wsbn">' + esc(wsm.bg.name) + '</i></b><span>' +
       (wsm.count ? esc(wsm.items.map(function (x) { return x.name; }).join(' · ')) : '아직 놓인 장비가 없어요 — 문제를 풀어 채워 보세요') +
       '</span></span></button></section>';
 
