@@ -3166,3 +3166,9 @@ html[dir="rtl"] .sheet, html[dir="rtl"] .top1-q, html[dir="rtl"] .q-text,
 html[dir="rtl"] .opt, html[dir="rtl"] .ex-text { direction: rtl; text-align: right; }
 html[dir="rtl"] .lang-row { text-align: right; }
 html[dir="rtl"] .sec-head h2, html[dir="rtl"] .room-name, html[dir="rtl"] .rl-name { text-align: right; }
+
+/* ---------- 다국어 레이아웃 보정 (긴 언어 이름·제목이 줄바꿈으로 깨지지 않게) ---------- */
+.appbar-title .t, .appbar-title .s { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lang-btn { white-space: nowrap; flex: 0 0 auto; min-width: 34px; }
+.mebar .mb-sub, .mebar .mb-id b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.room-name, .rl-name, .sec-head h2 { overflow-wrap: anywhere; }
