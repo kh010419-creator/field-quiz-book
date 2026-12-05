@@ -1,0 +1,154 @@
+{
+ "rooms": {
+  "robot": {
+   "name": "Robots y PLC",
+   "desc": "Configuración, puesta en servicio, enseñanza.",
+   "intro": "Desde la instalación hasta la producción en masa: el manual dicta el orden, no la sensación.",
+   "deep": "A fondo · Interlocks and comms troubleshooting"
+  },
+  "electric": {
+   "name": "Electricidad e instalaciones",
+   "desc": "Disyuntores, cableado, medición.",
+   "intro": "Un solo cable o disyuntor es donde comienzan la mayoría de los errores en el sitio.",
+   "deep": "A fondo · Insulation and earth testing"
+  },
+  "factory": {
+   "name": "Planta y seguridad",
+   "desc": "Trabajo acelerado, de calidad y arriesgado",
+   "intro": "Lo que sólo se aprende una vez que la línea está funcionando.",
+   "deep": "A fondo · Ramp-up and permit-to-work"
+  },
+  "cnc": {
+   "name": "Mecanizado y CNC",
+   "desc": "Herramientas, avances, dimensiones.",
+   "intro": "El espacio entre el dibujo y la pieza que tienes en la mano.",
+   "deep": "A fondo · Tool life and chatter control"
+  },
+  "pneumatic": {
+   "name": "Hidráulica y Neumática",
+   "desc": "Cilindros, válvulas, presión.",
+   "intro": "Una línea de aire o una gota de aceite cambia la forma en que todo se mueve.",
+   "deep": "A fondo · Circuits and pressure loss"
+  },
+  "welding": {
+   "name": "Soldadura y tuberías",
+   "desc": "Corriente, ángulo, articulaciones.",
+   "intro": "Cada cuenta lleva tu corriente y el ángulo de tu mano.",
+   "deep": "A fondo · Defects and non-destructive testing"
+  },
+  "hvac": {
+   "name": "Refrigeración y climatización",
+   "desc": "Refrigerante, sobrecalentamiento, compresores.",
+   "intro": "Lectura de presión y temperatura de una queja: “no hace frío”.",
+   "deep": "A fondo · Charging and performance testing"
+  },
+  "quality": {
+   "name": "Calidad y Metrología",
+   "desc": "Tolerancias, calibres, inspección.",
+   "intro": "Entre 0,01 mm y un sello de paso, qué dudar ante el calibre.",
+   "deep": "A fondo · Uncertainty and MSA"
+  },
+  "logistics": {
+   "name": "Logística y Montacargas",
+   "desc": "Carga, flujo, seguridad.",
+   "intro": "La disposición de un pasillo decide tanto el rendimiento como los accidentes.",
+   "deep": "A fondo · Warehouse flow and load planning"
+  },
+  "maintenance": {
+   "name": "Mantenimiento y TPM",
+   "desc": "Preventivo, predictivo, confiabilidad.",
+   "intro": "La diferencia entre arreglar después de una parada y saberlo antes.",
+   "deep": "A fondo · Condition monitoring and failure analysis"
+  },
+  "cad": {
+   "name": "CAD y diseño mecánico",
+   "desc": "Planos, tolerancias, montaje.",
+   "intro": "Una tolerancia en un dibujo decide el costo y si se ensambla.",
+   "deep": "A fondo · GD&T and tolerance design"
+  },
+  "semiconductor": {
+   "name": "Semiconductores y salas limpias",
+   "desc": "Partículas, vacío, proceso.",
+   "intro": "Una habitación donde una partícula cambia el rendimiento.",
+   "deep": "A fondo · Vacuum tools and particle control"
+  },
+  "sensor": {
+   "name": "Instrumentación y sensores",
+   "desc": "4–20 mA, calibración",
+   "intro": "No se confía en los instrumentos, están calibrados.",
+   "deep": "A fondo · Noise and measurement error"
+  },
+  "it": {
+   "name": "TI y redes",
+   "desc": "IP, interruptores, cortes",
+   "intro": "El cable está enchufado y sigue fallando, reduciéndolo paso a paso.",
+   "deep": "A fondo · VLANs and fault tracing"
+  },
+  "data": {
+   "name": "Datos e IA",
+   "desc": "Tablas, métricas, comprobaciones de modelos.",
+   "intro": "Encontrar el punto donde los números de una tabla empiezan a mentir.",
+   "deep": "A fondo · Data quality and overfitting"
+  },
+  "energy": {
+   "name": "ESS de batería y energía solar",
+   "desc": "Células, BMS, PV, PCS",
+   "intro": "Donde la CC se encuentra con la química: un voltaje decide el riesgo de incendio y la vida.",
+   "deep": "A fondo · Thermal runaway and grid coupling"
+  },
+  "kitchen": {
+   "name": "Servicio de cocina y alimentación",
+   "desc": "Caldo, calor, condimento",
+   "intro": "Caliente y sal como se aprende a mano: la parte que las recetas omiten.",
+   "deep": "A fondo · Salinity design and hygiene"
+  },
+  "coffee": {
+   "name": "Café y panadería",
+   "desc": "Extracción, fermentación, calor.",
+   "intro": "Los mismos granos, la misma máquina: por qué cada taller hace un tiro diferente.",
+   "deep": "A fondo · Extraction variables and fermentation"
+  },
+  "auto": {
+   "name": "Reparación de automóviles",
+   "desc": "Diagnóstico, piezas de desgaste, electricidad.",
+   "intro": "Acotar una avería a partir de un sonido, un olor, un testigo.",
+   "deep": "A fondo · Scan tools and electrical tracing"
+  },
+  "fire": {
+   "name": "Seguridad y protección contra incendios",
+   "desc": "Detectores, supresión, escape.",
+   "intro": "Sistemas que nunca notas hasta el momento en que deben funcionar.",
+   "deep": "A fondo · Inspection and evacuation design"
+  },
+  "construction": {
+   "name": "Trabajos de construcción y sitio",
+   "desc": "Hormigón, impermeabilización, acabados.",
+   "intro": "Lo que fue enterrado temprano vuelve después como un defecto.",
+   "deep": "A fondo · Sequencing and defect response"
+  },
+  "fun": {
+   "name": "Trivia y acertijos",
+   "desc": "Hechos mundiales, lógica, calentamientos.",
+   "intro": "Datos mundiales y acertijos de lógica para calentar. Aquí las risas vienen antes que los puntos.",
+   "deep": ""
+  }
+ },
+ "cats": [
+  {
+   "id": "all",
+   "label": "Todo"
+  },
+  {
+   "id": "mfg",
+   "label": "Planta y equipo"
+  },
+  {
+   "id": "tech",
+   "label": "Tecnología e ingeniería"
+  },
+  {
+   "id": "life",
+   "label": "Todos los días y oficios"
+  }
+ ]
+}

@@ -10,7 +10,7 @@
  */
 'use strict';
 
-var VERSION = 'fqb-v3.35-2026-12-05';
+var VERSION = 'fqb-v3.36-2026-12-05';
 var CACHE = VERSION;
 var ASSETS = [
   './',
@@ -21,8 +21,8 @@ var ASSETS = [
   './supabase-config.js',
   './moderation.js',
   './app.js',
-  './i18n/en-rooms.js',
-  './i18n/en-ui.js',
+  './i18n/en/ui.json',
+  './i18n/en/rooms.json',
   './manifest.json',
   './seeds/rooms.js',
   './seeds/base.js',

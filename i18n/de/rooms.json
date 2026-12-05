@@ -1,0 +1,154 @@
+{
+ "rooms": {
+  "robot": {
+   "name": "Roboter und SPS",
+   "desc": "Aufbau, Inbetriebnahme, Einweisung",
+   "intro": "Von der Installation bis zur Massenproduktion – das Handbuch bestimmt die Reihenfolge, nicht das Gefühl.",
+   "deep": "Deep Dive · Interlocks and comms troubleshooting"
+  },
+  "electric": {
+   "name": "Elektrik und Einrichtungen",
+   "desc": "Leistungsschalter, Verkabelung, Messung",
+   "intro": "Die meisten Baustellenfehler beginnen mit einem einzelnen Kabel oder Unterbrecher.",
+   "deep": "Deep Dive · Insulation and earth testing"
+  },
+  "factory": {
+   "name": "Anlage & Sicherheit",
+   "desc": "Anlauf, Qualität, riskante Arbeit",
+   "intro": "Was man erst lernt, wenn die Leitung tatsächlich läuft.",
+   "deep": "Deep Dive · Ramp-up and permit-to-work"
+  },
+  "cnc": {
+   "name": "Bearbeitung & CNC",
+   "desc": "Werkzeuge, Vorschübe, Abmessungen",
+   "intro": "Die Lücke zwischen der Zeichnung und dem Teil in Ihrer Hand.",
+   "deep": "Deep Dive · Tool life and chatter control"
+  },
+  "pneumatic": {
+   "name": "Hydraulik und Pneumatik",
+   "desc": "Zylinder, Ventile, Druck",
+   "intro": "Eine Luftleitung oder ein Tropfen Öl verändern die Art und Weise, wie sich alles bewegt.",
+   "deep": "Deep Dive · Circuits and pressure loss"
+  },
+  "welding": {
+   "name": "Schweißen und Rohrleitungen",
+   "desc": "Strom, Winkel, Gelenke",
+   "intro": "Jede Perle trägt Ihren Strom und Ihren Handwinkel.",
+   "deep": "Deep Dive · Defects and non-destructive testing"
+  },
+  "hvac": {
+   "name": "Kühlung und Klimatechnik",
+   "desc": "Kältemittel, Überhitzung, Kompressoren",
+   "intro": "Ablesen von Druck und Temperatur aus einer Beschwerde: „Es ist nicht kalt“.",
+   "deep": "Deep Dive · Charging and performance testing"
+  },
+  "quality": {
+   "name": "Qualität und Messtechnik",
+   "desc": "Toleranzen, Lehren, Inspektion",
+   "intro": "Zwischen 0,01 mm und einem Passstempel, was vor dem Messgerät zu bezweifeln ist.",
+   "deep": "Deep Dive · Uncertainty and MSA"
+  },
+  "logistics": {
+   "name": "Logistik & Gabelstapler",
+   "desc": "Beladung, Fluss, Sicherheit",
+   "intro": "Eine Ganganordnung entscheidet über Durchsatz und Unfälle.",
+   "deep": "Deep Dive · Warehouse flow and load planning"
+  },
+  "maintenance": {
+   "name": "Wartung und TPM",
+   "desc": "Präventiv, vorausschauend, zuverlässig",
+   "intro": "Der Unterschied zwischen dem Reparieren nach einem Stopp und dem Wissen davor.",
+   "deep": "Deep Dive · Condition monitoring and failure analysis"
+  },
+  "cad": {
+   "name": "CAD und mechanisches Design",
+   "desc": "Zeichnungen, Toleranzen, Montage",
+   "intro": "Eine Toleranz in einer Zeichnung entscheidet über die Kosten und darüber, ob sie zusammengebaut werden soll.",
+   "deep": "Deep Dive · GD&T and tolerance design"
+  },
+  "semiconductor": {
+   "name": "Halbleiter & Reinraum",
+   "desc": "Partikel, Vakuum, Prozess",
+   "intro": "Ein Raum, in dem ein Teilchen seinen Ertrag verändert.",
+   "deep": "Deep Dive · Vacuum tools and particle control"
+  },
+  "sensor": {
+   "name": "Instrumentierung und Sensoren",
+   "desc": "4–20 mA, Kalibrierung",
+   "intro": "Man vertraut den Instrumenten nicht, sie sind kalibriert.",
+   "deep": "Deep Dive · Noise and measurement error"
+  },
+  "it": {
+   "name": "IT & Netzwerk",
+   "desc": "IP, Switches, Ausfälle",
+   "intro": "Das Kabel ist eingesteckt und es funktioniert immer noch nicht – so lässt sich das Problem Schritt für Schritt eingrenzen.",
+   "deep": "Deep Dive · VLANs and fault tracing"
+  },
+  "data": {
+   "name": "Daten & KI",
+   "desc": "Tabellen, Metriken, Modellprüfungen",
+   "intro": "Finden Sie den Punkt, an dem die Zahlen in einer Tabelle zu liegen beginnen.",
+   "deep": "Deep Dive · Data quality and overfitting"
+  },
+  "energy": {
+   "name": "Batterie- und Solar-ESS",
+   "desc": "Zellen, BMS, PV, PCS",
+   "intro": "Wo Gleichstrom auf Chemie trifft – eine Spannung entscheidet über Brandgefahr und Leben.",
+   "deep": "Deep Dive · Thermal runaway and grid coupling"
+  },
+  "kitchen": {
+   "name": "Koch- und Lebensmittelservice",
+   "desc": "Brühe, Hitze, Gewürze",
+   "intro": "Erhitzen und salzen wie von Hand gelernt – Teilrezepte weglassen.",
+   "deep": "Deep Dive · Salinity design and hygiene"
+  },
+  "coffee": {
+   "name": "Kaffee & Bäckerei",
+   "desc": "Extraktion, Fermentation, Hitze",
+   "intro": "Gleiche Bohnen, gleiche Maschine – warum jeder Laden einen anderen Versuch macht.",
+   "deep": "Deep Dive · Extraction variables and fermentation"
+  },
+  "auto": {
+   "name": "Autoreparatur",
+   "desc": "Diagnose, Verschleißteile, Elektrik",
+   "intro": "Eingrenzen eines Fehlers anhand eines Geräuschs, eines Geruchs oder einer Warnleuchte.",
+   "deep": "Deep Dive · Scan tools and electrical tracing"
+  },
+  "fire": {
+   "name": "Brandschutz und Brandschutz",
+   "desc": "Detektoren, Unterdrückung, Flucht",
+   "intro": "Systeme, die man erst in dem Moment bemerkt, in dem sie funktionieren müssen.",
+   "deep": "Deep Dive · Inspection and evacuation design"
+  },
+  "construction": {
+   "name": "Bau- und Baustellenarbeiten",
+   "desc": "Beton, Abdichtung, Oberflächen",
+   "intro": "Was früh vergraben wurde, kommt später als Mangel wieder zurück.",
+   "deep": "Deep Dive · Sequencing and defect response"
+  },
+  "fun": {
+   "name": "Wissenswertes und Denksportaufgaben",
+   "desc": "Weltfakten, Logik, Aufwärmübungen",
+   "intro": "Weltfakten und Logikrätsel zum Aufwärmen. Hier kommt Lachen vor Punkten.",
+   "deep": ""
+  }
+ },
+ "cats": [
+  {
+   "id": "all",
+   "label": "Alle"
+  },
+  {
+   "id": "mfg",
+   "label": "Anlagen und Ausrüstung"
+  },
+  {
+   "id": "tech",
+   "label": "Technik und Ingenieurwesen"
+  },
+  {
+   "id": "life",
+   "label": "Alltag & Handwerk"
+  }
+ ]
+}

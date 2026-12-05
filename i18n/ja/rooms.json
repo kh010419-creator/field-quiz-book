@@ -1,0 +1,154 @@
+{
+ "rooms": {
+  "robot": {
+   "name": "ロボットとPLC",
+   "desc": "セットアップ、試運転、ティーチング",
+   "intro": "インストールから量産まで、マニュアルには順序があり、感覚はありません。",
+   "deep": "深掘り · Interlocks and comms troubleshooting"
+  },
+  "electric": {
+   "name": "電気と設備",
+   "desc": "ブレーカー、配線、計測",
+   "intro": "現場でのミスのほとんどは、1 本のワイヤーまたはブレーカーから始まります。",
+   "deep": "深掘り · Insulation and earth testing"
+  },
+  "factory": {
+   "name": "プラントと安全性",
+   "desc": "強化、高品質、危険な作業",
+   "intro": "実際にラインを走らせてみないと分からないこと。",
+   "deep": "深掘り · Ramp-up and permit-to-work"
+  },
+  "cnc": {
+   "name": "機械加工とCNC",
+   "desc": "ツール、フィード、寸法",
+   "intro": "絵と手に持ったパーツとの隙間。",
+   "deep": "深掘り · Tool life and chatter control"
+  },
+  "pneumatic": {
+   "name": "油圧および空気圧",
+   "desc": "シリンダー、バルブ、圧力",
+   "intro": "一本の空気管や一滴のオイルがすべての動きを変えます。",
+   "deep": "深掘り · Circuits and pressure loss"
+  },
+  "welding": {
+   "name": "溶接・配管",
+   "desc": "電流、角度、関節",
+   "intro": "すべてのビーズがあなたの流れと手の角度を伝えます。",
+   "deep": "深掘り · Defects and non-destructive testing"
+  },
+  "hvac": {
+   "name": "冷凍と冷暖房空調設備",
+   "desc": "冷媒、過熱、コンプレッサー",
+   "intro": "「寒くない」という 1 つの不満から気圧と気温を読み取ります。",
+   "deep": "深掘り · Charging and performance testing"
+  },
+  "quality": {
+   "name": "品質と計測",
+   "desc": "公差、ゲージ、検査",
+   "intro": "0.01mmと合格スタンプの間、ゲージの前で何を疑うべきか。",
+   "deep": "深掘り · Uncertainty and MSA"
+  },
+  "logistics": {
+   "name": "物流とフォークリフト",
+   "desc": "荷重、流れ、安全性",
+   "intro": "1 つの通路レイアウトがスループットと事故の両方を決定します。",
+   "deep": "深掘り · Warehouse flow and load planning"
+  },
+  "maintenance": {
+   "name": "メンテナンスとTPM",
+   "desc": "予防、予測、信頼性",
+   "intro": "停止後に修正することと、停止前に知ることの違い。",
+   "deep": "深掘り · Condition monitoring and failure analysis"
+  },
+  "cad": {
+   "name": "CADと機械設計",
+   "desc": "図面、公差、組み立て",
+   "intro": "図面上の 1 つの公差によって、コストと組み立てられるかどうかが決まります。",
+   "deep": "深掘り · GD&T and tolerance design"
+  },
+  "semiconductor": {
+   "name": "半導体とクリーンルーム",
+   "desc": "粒子、真空、プロセス",
+   "intro": "粒子ひとつで収量が変わる部屋。",
+   "deep": "深掘り · Vacuum tools and particle control"
+  },
+  "sensor": {
+   "name": "計測機器とセンサー",
+   "desc": "4 ～ 20 mA、校正",
+   "intro": "計測器は信頼できるものではなく、校正されています。",
+   "deep": "深掘り · Noise and measurement error"
+  },
+  "it": {
+   "name": "ITとネットワーキング",
+   "desc": "IP、スイッチ、停止",
+   "intro": "ケーブルが接続されていますが、それでも失敗します。段階的に絞り込んでいきます。",
+   "deep": "深掘り · VLANs and fault tracing"
+  },
+  "data": {
+   "name": "データとAI",
+   "desc": "テーブル、メトリクス、モデルのチェック",
+   "intro": "表内の数字が並び始める点を見つける。",
+   "deep": "深掘り · Data quality and overfitting"
+  },
+  "energy": {
+   "name": "バッテリー＆ソーラーESS",
+   "desc": "セル、BMS、PV、PCS",
+   "intro": "DC と化学が出会う場所 - 1 つの電圧が火災の危険性と寿命を決定します。",
+   "deep": "深掘り · Thermal runaway and grid coupling"
+  },
+  "kitchen": {
+   "name": "調理・食事サービス",
+   "desc": "だし汁、火加減、調味料",
+   "intro": "熱と塩は手作業で学んだとおりです。レシピの一部は省きます。",
+   "deep": "深掘り · Salinity design and hygiene"
+  },
+  "coffee": {
+   "name": "コーヒー＆ベーカリー",
+   "desc": "抽出、発酵、加熱",
+   "intro": "同じ豆、同じ機械 – なぜ各店で異なるショットを抽出するのか。",
+   "deep": "深掘り · Extraction variables and fermentation"
+  },
+  "auto": {
+   "name": "自動車修理",
+   "desc": "診断、摩耗部品、電気機器",
+   "intro": "音、臭い、警告灯ひとつから故障を絞り込みます。",
+   "deep": "深掘り · Scan tools and electrical tracing"
+  },
+  "fire": {
+   "name": "火災安全と保護",
+   "desc": "探知機、制圧、脱出",
+   "intro": "システムは、動作しなければならない瞬間になるまで気付かないものです。",
+   "deep": "深掘り · Inspection and evacuation design"
+  },
+  "construction": {
+   "name": "建設および現場作業",
+   "desc": "コンクリート、防水、仕上げ",
+   "intro": "初期に埋もれたものが、後になって欠陥として戻ってくる。",
+   "deep": "深掘り · Sequencing and defect response"
+  },
+  "fun": {
+   "name": "トリビアと頭の体操",
+   "desc": "世界の事実、論理、ウォーミングアップ",
+   "intro": "ウォーミングアップのための世界の事実と論理のパズル。ここではポイントよりも笑いが優先されます。",
+   "deep": ""
+  }
+ },
+ "cats": [
+  {
+   "id": "all",
+   "label": "全て"
+  },
+  {
+   "id": "mfg",
+   "label": "プラントと設備"
+  },
+  {
+   "id": "tech",
+   "label": "技術とエンジニアリング"
+  },
+  {
+   "id": "life",
+   "label": "日常と取引"
+  }
+ ]
+}

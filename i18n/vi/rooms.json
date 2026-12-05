@@ -1,0 +1,154 @@
+{
+ "rooms": {
+  "robot": {
+   "name": "Robot & PLC",
+   "desc": "Thiết lập, vận hành, giảng dạy",
+   "intro": "Từ lắp đặt đến sản xuất hàng loạt — sách hướng dẫn có trình tự chứ không phải cảm nhận.",
+   "deep": "Chuyên sâu · Interlocks and comms troubleshooting"
+  },
+  "electric": {
+   "name": "Điện & Cơ sở vật chất",
+   "desc": "Máy cắt, dây điện, đo lường",
+   "intro": "Một dây hoặc cầu dao duy nhất là nơi bắt đầu của hầu hết các lỗi ở trang web.",
+   "deep": "Chuyên sâu · Insulation and earth testing"
+  },
+  "factory": {
+   "name": "Nhà máy & An toàn",
+   "desc": "Công việc tăng tốc, chất lượng, rủi ro",
+   "intro": "Những gì bạn chỉ học được khi dòng thực sự chạy.",
+   "deep": "Chuyên sâu · Ramp-up and permit-to-work"
+  },
+  "cnc": {
+   "name": "Gia công & CNC",
+   "desc": "Công cụ, nguồn cấp dữ liệu, kích thước",
+   "intro": "Khoảng cách giữa bản vẽ và phần trong tay bạn.",
+   "deep": "Chuyên sâu · Tool life and chatter control"
+  },
+  "pneumatic": {
+   "name": "Thủy lực & Khí nén",
+   "desc": "Xi lanh, van, áp suất",
+   "intro": "Một đường dẫn khí hoặc một giọt dầu sẽ thay đổi cách mọi thứ chuyển động.",
+   "deep": "Chuyên sâu · Circuits and pressure loss"
+  },
+  "welding": {
+   "name": "Hàn & Đường ống",
+   "desc": "Dòng điện, góc, khớp",
+   "intro": "Mỗi hạt mang dòng điện và góc tay của bạn.",
+   "deep": "Chuyên sâu · Defects and non-destructive testing"
+  },
+  "hvac": {
+   "name": "Điện lạnh & HVAC",
+   "desc": "Chất làm lạnh, quá nhiệt, máy nén",
+   "intro": "Đọc áp suất và nhiệt độ từ một lời phàn nàn: “Trời không lạnh”.",
+   "deep": "Chuyên sâu · Charging and performance testing"
+  },
+  "quality": {
+   "name": "Chất lượng & Đo lường",
+   "desc": "Dung sai, đồng hồ đo, kiểm tra",
+   "intro": "Giữa 0,01 mm và tem vượt qua, còn nghi ngờ gì trước máy đo.",
+   "deep": "Chuyên sâu · Uncertainty and MSA"
+  },
+  "logistics": {
+   "name": "Hậu cần & Xe nâng",
+   "desc": "Tải, dòng chảy, an toàn",
+   "intro": "Bố trí một lối đi quyết định cả lưu lượng và tai nạn.",
+   "deep": "Chuyên sâu · Warehouse flow and load planning"
+  },
+  "maintenance": {
+   "name": "Bảo trì & TPM",
+   "desc": "Phòng ngừa, dự đoán, độ tin cậy",
+   "intro": "Sự khác biệt giữa sửa chữa sau khi dừng và biết trước đó.",
+   "deep": "Chuyên sâu · Condition monitoring and failure analysis"
+  },
+  "cad": {
+   "name": "CAD & Thiết kế cơ khí",
+   "desc": "Bản vẽ, dung sai, lắp ráp",
+   "intro": "Một dung sai trên bản vẽ sẽ quyết định chi phí và liệu nó có được lắp ráp hay không.",
+   "deep": "Chuyên sâu · GD&T and tolerance design"
+  },
+  "semiconductor": {
+   "name": "Chất bán dẫn & Phòng sạch",
+   "desc": "Hạt, chân không, quá trình",
+   "intro": "Một căn phòng nơi một hạt thay đổi năng suất.",
+   "deep": "Chuyên sâu · Vacuum tools and particle control"
+  },
+  "sensor": {
+   "name": "Thiết bị & Cảm biến",
+   "desc": "4–20 mA, hiệu chuẩn",
+   "intro": "Dụng cụ không đáng tin cậy, chúng được hiệu chỉnh.",
+   "deep": "Chuyên sâu · Noise and measurement error"
+  },
+  "it": {
+   "name": "CNTT & Mạng",
+   "desc": "IP, thiết bị chuyển mạch, mất điện",
+   "intro": "Đã cắm cáp vào mà vẫn bị lỗi — hãy thu hẹp lại từng bước một.",
+   "deep": "Chuyên sâu · VLANs and fault tracing"
+  },
+  "data": {
+   "name": "Dữ liệu & AI",
+   "desc": "Bảng, số liệu, kiểm tra mô hình",
+   "intro": "Tìm điểm mà các số trong bảng bắt đầu nằm.",
+   "deep": "Chuyên sâu · Data quality and overfitting"
+  },
+  "energy": {
+   "name": "Pin & Năng lượng mặt trời ESS",
+   "desc": "Tế bào, BMS, PV, PCS",
+   "intro": "Nơi DC gặp hóa học - một điện áp quyết định nguy cơ hỏa hoạn và tuổi thọ.",
+   "deep": "Chuyên sâu · Thermal runaway and grid coupling"
+  },
+  "kitchen": {
+   "name": "Nấu ăn & Dịch vụ ăn uống",
+   "desc": "Nước kho, nhiệt, gia vị",
+   "intro": "Nhiệt và muối được học bằng tay - phần công thức nấu ăn bị loại bỏ.",
+   "deep": "Chuyên sâu · Salinity design and hygiene"
+  },
+  "coffee": {
+   "name": "Cà phê & tiệm bánh",
+   "desc": "Chiết xuất, lên men, nhiệt",
+   "intro": "Cùng một loại đậu, cùng một chiếc máy - tại sao mỗi cửa hàng lại đưa ra một cách khác nhau.",
+   "deep": "Chuyên sâu · Extraction variables and fermentation"
+  },
+  "auto": {
+   "name": "Sửa chữa ô tô",
+   "desc": "Chẩn đoán, bộ phận hao mòn, điện",
+   "intro": "Thu hẹp lỗi từ một âm thanh, một mùi, một đèn cảnh báo.",
+   "deep": "Chuyên sâu · Scan tools and electrical tracing"
+  },
+  "fire": {
+   "name": "An Toàn & Phòng Cháy Chữa Cháy",
+   "desc": "Máy dò, trấn áp, trốn thoát",
+   "intro": "Những hệ thống bạn không bao giờ để ý cho đến thời điểm chúng phải hoạt động.",
+   "deep": "Chuyên sâu · Inspection and evacuation design"
+  },
+  "construction": {
+   "name": "Công trình xây dựng & công trường",
+   "desc": "Bê tông, chống thấm, hoàn thiện",
+   "intro": "Cái gì chôn vùi sớm sẽ quay trở lại như một khiếm khuyết.",
+   "deep": "Chuyên sâu · Sequencing and defect response"
+  },
+  "fun": {
+   "name": "Câu đố & câu hỏi hóc búa",
+   "desc": "Sự thật thế giới, logic, khởi động",
+   "intro": "Sự thật thế giới và các câu đố logic để khởi động. Ở đây tiếng cười đến trước điểm.",
+   "deep": ""
+  }
+ },
+ "cats": [
+  {
+   "id": "all",
+   "label": "Tất cả"
+  },
+  {
+   "id": "mfg",
+   "label": "Nhà máy & Thiết bị"
+  },
+  {
+   "id": "tech",
+   "label": "Công nghệ & Kỹ thuật"
+  },
+  {
+   "id": "life",
+   "label": "Hàng ngày & Giao dịch"
+  }
+ ]
+}

@@ -16,6 +16,13 @@
   var DAILY_LIMIT = 3;
   var BLIND_MS = 10000;    /* 미해결 문제 열람 즉시 시작되는 10초 */
   var LS_KEY = 'fqb.state.v2';
+  /* 전자책 열람 안내 4줄 — 언어별 문장 틀(i18n/<언어>/ui.json 사전의 키가 되는 한국어 원문) */
+  var EBOOK_RULE = [
+    '<b>긴급 열람 3회 묶음 · {a}원</b> — 1회 900원꼴, 1회당 1시간. 챕터에서 1회씩 사용합니다.',
+    '<b>전체 소장판 · {a}원</b> — 모든 심화 챕터를 계속 열람합니다.',
+    '3회 묶음을 산 뒤 소장판으로 바꾸면 <b>이미 낸 {a}원을 빼고 {b}원</b>만 결제합니다.',
+    '{a}일 연속 출석하면 <b>24시간 무료 열람권</b> 1장을 받아 심화 챕터 하나를 열 수 있습니다.'
+  ];
   /* 🔓 제작자 전체 열람 — 이 기기 localStorage 한 칸에만 켜지는 스위치 */
   var OWNER_KEY = 'fqb.owner.v1';
   var OWNER_CODE = 'fqb-kroong-1204';   /* ?owner=<코드> 로 들어오면 켜진다 */
@@ -190,43 +197,113 @@
   var CATS = (window.FQB_CATS || [{ id: 'all', label: '전체' }]).slice();
   var ROOMS = (window.FQB_ROOMS || []).slice();
 
-  /* ---------- 언어 (KO / EN) ----------
-     브라우저 언어가 한국어가 아니면 영어로 열리고, URL ?lang=en|ko · localStorage ·
-     상단 KO/EN 버튼으로 바꾼다. 문항·분야 이름은 데이터(i18n/en)를, UI 문구는
-     i18n/en-ui.js 사전을 화면에 그린 뒤 입혀서 바꾼다(원문은 항상 한국어로 보관). */
+  /* ---------- 언어 (12개) ----------
+     ko는 원문 그대로다. 나머지 11개 언어는 i18n/<코드>/ 언어팩(ui.json·rooms.json·questions.json)을
+     그 언어를 처음 고를 때만 받아온다(lazy) — 첫 화면 로딩을 무겁게 하지 않는다.
+     브라우저 언어가 목록에 있으면 그 언어로 열리고, 없으면 영어로 연다.
+     URL ?lang=xx · localStorage · 상단 언어 버튼(선택 시트)으로 바꾼다. */
+  var LANGS = [
+    { c: 'ko', s: 'KO', n: '한국어', t: '현장지식 퀴즈북 · 10초 현장 퀴즈 챌린지' },
+    { c: 'en', s: 'EN', n: 'English', t: 'Field Quiz Book · 10-second field quiz' },
+    { c: 'ja', s: 'JA', n: '日本語', t: '現場知識クイズブック · 10秒現場クイズ' },
+    { c: 'zh', s: 'ZH', n: '简体中文', t: '现场知识问答书 · 10秒现场问答' },
+    { c: 'es', s: 'ES', n: 'Español', t: 'Field Quiz Book · quiz de campo en 10 segundos' },
+    { c: 'de', s: 'DE', n: 'Deutsch', t: 'Field Quiz Book · 10-Sekunden-Feldquiz' },
+    { c: 'fr', s: 'FR', n: 'Français', t: 'Field Quiz Book · quiz terrain en 10 secondes' },
+    { c: 'pt', s: 'PT', n: 'Português', t: 'Field Quiz Book · quiz de campo em 10 segundos' },
+    { c: 'vi', s: 'VI', n: 'Tiếng Việt', t: 'Field Quiz Book · quiz hiện trường 10 giây' },
+    { c: 'id', s: 'ID', n: 'Bahasa Indonesia', t: 'Field Quiz Book · kuis lapangan 10 detik' },
+    { c: 'hi', s: 'HI', n: 'हिन्दी', t: 'फील्ड क्विज़ बुक · 10 सेकंड फील्ड क्विज़' },
+    { c: 'ar', s: 'AR', n: 'العربية', t: 'كتاب أسئلة الميدان · اختبار ميداني في 10 ثوانٍ', rtl: true }
+  ];
   var LANG_KEY = 'fqb.lang.v1';
+  var LANG_CODES = LANGS.map(function (l) { return l.c; });
+  function langOf(code) {
+    for (var i = 0; i < LANGS.length; i++) if (LANGS[i].c === code) return LANGS[i];
+    return LANGS[0];
+  }
   var LANG = (function () {
     try {
-      var m = /[?&]lang=(ko|en)(?:&|$)/.exec(location.search);
-      if (m) return m[1];
+      var m = /[?&]lang=([a-zA-Z-]{2,7})(?:&|$)/.exec(location.search);
+      if (m) {
+        var q = m[1].toLowerCase().split('-')[0];
+        if (LANG_CODES.indexOf(q) >= 0) return q;
+      }
     } catch (e) { /* 무시 */ }
     try {
       var saved = localStorage.getItem(LANG_KEY);
-      if (saved === 'ko' || saved === 'en') return saved;
+      if (saved && LANG_CODES.indexOf(saved) >= 0) return saved;
     } catch (e) { /* 무시 */ }
     try {
       var nav = String(navigator.language || navigator.userLanguage || 'ko').toLowerCase();
-      return nav.indexOf('ko') === 0 ? 'ko' : 'en';
+      var b = nav.split('-')[0];
+      if (LANG_CODES.indexOf(b) >= 0) return b;
+      return 'en';   /* 목록에 없는 언어권은 영어로 */
     } catch (e) { return 'ko'; }
   })();
+  function isKO() { return LANG === 'ko'; }
   function isEN() { return LANG === 'en'; }
+  function isRTL() { return !!langOf(LANG).rtl; }
   var ROOMS_KO = ROOMS.map(function (r) { var o = {}; for (var k in r) o[k] = r[k]; return o; });
   var CATS_KO = CATS.map(function (c) { var o = {}; for (var k in c) o[k] = c[k]; return o; });
+
+  /* ---------- 언어팩 로딩 (lazy) ----------
+     i18n/<코드>/ui.json      UI 문구 사전 {dict, rules}
+     i18n/<코드>/rooms.json   분야 이름·설명·소개·심화
+     i18n/<코드>/questions.json  1,040문항(질문·보기·해설·출제자)
+     한 언어팩은 한 번만 받고 기억한다. 주소에 버전을 붙여 캐시가 옛 팩을 돌려주지 않게 한다. */
+  var PACK = {};              /* code → { ui, rooms } */
+  var PACK_LOADING = {};
+  var QDATA = {};             /* code → { seed-N: {q,o,e,a} } */
+  var Q_LOADING = {};
+  var PACK_VERSION = 'i18n12-2026-12-05';
+  function fetchJson(path) {
+    return fetch(path + '?v=' + PACK_VERSION, { cache: 'force-cache' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .catch(function () { return null; });
+  }
+  function loadPack(code) {
+    if (code === 'ko') return Promise.resolve(true);
+    if (PACK[code]) return Promise.resolve(true);
+    if (PACK_LOADING[code]) return PACK_LOADING[code];
+    PACK_LOADING[code] = Promise.all([fetchJson('i18n/' + code + '/ui.json'), fetchJson('i18n/' + code + '/rooms.json')])
+      .then(function (res) {
+        PACK_LOADING[code] = null;
+        if (!res[0] || !res[1]) return false;
+        PACK[code] = { ui: res[0], rooms: res[1] };
+        return true;
+      });
+    return PACK_LOADING[code];
+  }
+  function loadQuestions(code) {
+    if (code === 'ko') return Promise.resolve(true);
+    if (QDATA[code]) return Promise.resolve(true);
+    if (Q_LOADING[code]) return Q_LOADING[code];
+    Q_LOADING[code] = fetchJson('i18n/' + code + '/questions.json').then(function (data) {
+      Q_LOADING[code] = null;
+      if (!data) return false;
+      QDATA[code] = data;
+      return true;
+    });
+    return Q_LOADING[code];
+  }
+
   function localizeRooms() {
-    var en = isEN() && window.FQB_EN_ROOMS ? window.FQB_EN_ROOMS : null;
+    var pack = LANG !== 'ko' && PACK[LANG] ? PACK[LANG].rooms : null;
+    var tr = pack && pack.rooms ? pack.rooms : null;
     ROOMS.forEach(function (r, i) {
       var ko = ROOMS_KO[i] || r;
-      var t = en && en[r.id];
-      r.name = t ? t.name : ko.name;
-      r.desc = t ? t.desc : ko.desc;
-      r.intro = t ? t.intro : ko.intro;
-      r.deep = t ? t.deep : ko.deep;
+      var t = tr && tr[r.id];
+      r.name = t && t.name ? t.name : ko.name;
+      r.desc = t && t.desc ? t.desc : ko.desc;
+      r.intro = t && t.intro ? t.intro : ko.intro;
+      r.deep = t && t.deep ? t.deep : ko.deep;
     });
-    var enCats = isEN() && window.FQB_EN_CATS ? window.FQB_EN_CATS : null;
+    var trCats = pack && pack.cats ? pack.cats : null;
     CATS.forEach(function (c, i) {
       var ko = CATS_KO[i] || c;
-      var t = enCats && enCats.filter(function (x) { return x.id === c.id; })[0];
-      c.label = t ? t.label : ko.label;
+      var t = trCats && trCats.filter(function (x) { return x.id === c.id; })[0];
+      c.label = t && t.label ? t.label : ko.label;
     });
   }
 
@@ -241,39 +318,23 @@
   }
   var SEEDS = (window.FQB_CORE_SEEDS || []).filter(validSeed)
     .concat((window.FQB_SEEDS || []).filter(validSeed));
-  /* 원문(한국어) 보관 — 영어로 전환했다가 돌아올 때 되돓린다 */
+  /* 원문(한국어) 보관 — 다른 언어로 전환했다가 돌아올 때 되돌린다 */
   var SEEDS_KO = SEEDS.map(function (s) {
     return { q: s.q, opts: s.opts.slice(), ex: s.ex, author: s.author };
   });
-  var EN_Q = null;          /* seed-N → { q, o:[4], e, a } (i18n/en/questions.json) */
-  var EN_LOADING = null;    /* 진행 중인 로딩 약속 */
 
-  /* 영어 문항 묶음의 버전 — 문항을 고칠 때마다 올린다. 파일 주소에 붙여
-     브라우저·서비스워커 캐시가 옛 묶음을 계속 돌려주지 않게 한다. */
-  var EN_Q_VERSION = 'q1040-2026-12-05';
-
-  function loadEnQuestions() {
-    if (EN_Q) return Promise.resolve(EN_Q);
-    if (EN_LOADING) return EN_LOADING;
-    EN_LOADING = fetch('i18n/en/questions.json?v=' + EN_Q_VERSION, { cache: 'force-cache' })
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (data) { EN_Q = data || {}; EN_LOADING = null; return EN_Q; })
-      .catch(function () { EN_LOADING = null; return null; });
-    return EN_LOADING;
-  }
-
-  /* 시드·저장값의 문항 문장을 한국어/영어로 맞춘다. 문제·보기·해설·출제자만 바꾸고
+  /* 시드·저장값의 문항 문장을 선택한 언어로 맞춘다. 문제·보기·해설·출제자만 바꾸고
      포인트·기록 같은 저장값은 건드리지 않는다. */
   function localizeSeeds() {
-    var on = isEN() && !!EN_Q;
+    var data = LANG !== 'ko' && QDATA[LANG] ? QDATA[LANG] : null;
     SEEDS.forEach(function (s, i) {
       var ko = SEEDS_KO[i];
       if (!ko) return;
-      var en = on ? EN_Q['seed-' + i] : null;
-      s.q = en ? en.q : ko.q;
-      s.opts = en && en.o && en.o.length === 4 ? en.o : ko.opts;
-      s.ex = en ? en.e : ko.ex;
-      s.author = en && en.a ? en.a : ko.author;
+      var t = data ? data['seed-' + i] : null;
+      s.q = t && t.q ? t.q : ko.q;
+      s.opts = t && t.o && t.o.length === 4 ? t.o : ko.opts;
+      s.ex = t && t.e ? t.e : ko.ex;
+      s.author = t && t.a ? t.a : ko.author;
     });
     if (typeof state !== 'undefined' && state && state.problems) {
       state.problems.forEach(function (p) {
@@ -293,12 +354,12 @@
   }
 
   /* ---------- UI 문구 번역 (화면을 그린 뒤 입힌다) ----------
-     i18n/en-ui.js 의 사전(dict)과 규칙(rules)을 쓴다. 텍스트 노드와
+     i18n/<코드>/ui.json 의 사전(dict)과 규칙(rules)을 쓴다. 텍스트 노드와
      aria-label·placeholder·title·alt 속성만 바꾸므로 마크업은 손대지 않는다. */
   var UI_DICT = null, UI_RULES = null;
   function initUiDict() {
     if (UI_DICT !== null) return;
-    var src = window.FQB_EN_UI || {};
+    var src = (PACK[LANG] && PACK[LANG].ui) || {};
     UI_DICT = src.dict || {};
     UI_RULES = (src.rules || []).map(function (r) {
       try { return [new RegExp(r[0]), r[1]]; } catch (e) { return null; }
@@ -314,9 +375,22 @@
     }
     return hit ? out : null;
   }
+  /* 문장 틀 + 값 채우기 — 숫자·가격이 문장 안에 들어가는 안내문은 사전에 틀을 넣어 두고
+     {a} 같은 자리만 바꾼다(원문 한국어가 그대로 키가 된다). */
+  function i18nTpl(ko, vars) {
+    var s = ko;
+    if (!isKO() && PACK[LANG]) {
+      initUiDict();
+      var t = UI_DICT[ko];
+      if (typeof t === 'string' && t) s = t;
+    }
+    return s.replace(/\{(\w+)\}/g, function (_, k) {
+      return vars && vars[k] != null ? String(vars[k]) : '';
+    });
+  }
   var TR_ATTRS = ['aria-label', 'placeholder', 'title', 'alt'];
   function translateDom(root) {
-    if (!isEN() || !window.FQB_EN_UI) return;
+    if (isKO() || !PACK[LANG]) return;
     var host = root || document.body;
     if (!host) return;
     var walker = document.createTreeWalker(host, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, null);
@@ -325,7 +399,7 @@
       if (n.nodeType === 3) {
         var raw = n.nodeValue;
         var hostEl = n.parentElement;
-        if (hostEl && hostEl.closest && hostEl.closest('noscript,script,style,.lang-btn')) {
+        if (hostEl && hostEl.closest && hostEl.closest('noscript,script,style,.lang-btn,.lang-row,.admin-input')) {
           n = walker.nextNode();
           continue;
         }
@@ -349,7 +423,7 @@
     }
   }
 
-  /* 화면이 다시 그려지거나 토스트처럼 나중에 붙는 문구도 영어로 바꾼다 */
+  /* 화면이 다시 그려지거나 토스트처럼 나중에 붙는 문구도 선택한 언어로 바꾼다 */
   var trTimer = 0, trBusy = false, trObs = null;
   function scheduleTr() {
     if (trTimer) return;
@@ -361,7 +435,7 @@
     }, 30);
   }
   function watchDom() {
-    if (!isEN() || trObs || !window.MutationObserver) return;
+    if (isKO() || trObs || !window.MutationObserver) return;
     trObs = new MutationObserver(function (muts) {
       if (trBusy) return;
       for (var i = 0; i < muts.length; i++) {
@@ -371,9 +445,11 @@
     trObs.observe(document.body, { childList: true, subtree: true });
   }
 
-  /* 영어 데이터를 받은 뒤 화면 전체를 다시 그린다 */
+  /* 언어를 바꾼 뒤 화면 전체를 다시 그린다 */
   function applyLang() {
     document.documentElement.lang = LANG;
+    document.documentElement.dir = isRTL() ? 'rtl' : 'ltr';
+    document.documentElement.classList.toggle('rtl', isRTL());
     localizeRooms();
     localizeSeeds();
     if (typeof render === 'function' && state) {
@@ -382,27 +458,39 @@
     }
     document.documentElement.classList.remove('i18n-wait');
     watchDom();
-    try {
-      if (isEN()) document.title = 'Field Quiz Book · 10-second field quiz';
-    } catch (e) { /* 무시 */ }
+    try { document.title = langOf(LANG).t || document.title; } catch (e) { /* 무시 */ }
   }
   localizeRooms();
-  if (isEN()) document.documentElement.classList.add('i18n-wait');
+  if (!isKO()) document.documentElement.classList.add('i18n-wait');
 
   function setLang(next, opts) {
-    var want = next === 'en' ? 'en' : 'ko';
+    var want = LANG_CODES.indexOf(next) >= 0 ? next : 'ko';
     try { localStorage.setItem(LANG_KEY, want); } catch (e) { /* 무시 */ }
     LANG = want;
+    UI_DICT = null; UI_RULES = null;
     try {
       var url = new URL(location.href);
       url.searchParams.set('lang', want);
       history.replaceState(null, '', url.toString());
     } catch (e) { /* 무시 */ }
-    if (want === 'en' && !EN_Q) {
-      loadEnQuestions().then(function () { applyLang(); if (opts && opts.toast) toast('English mode'); });
+    if (want === 'ko') {
+      applyLang();
+      if (opts && opts.toast) toast('한국어로 바뀌었어요');
       return;
     }
-    applyLang();
+    document.documentElement.classList.add('i18n-wait');
+    Promise.all([loadPack(want), loadQuestions(want)]).then(function (res) {
+      if (LANG !== want) return;
+      if (!res[0]) {
+        /* 언어팩을 못 받으면 한국어로 되돌린다 — 반쪽짜리 화면을 보여 주지 않는다 */
+        LANG = 'ko'; UI_DICT = null; UI_RULES = null;
+        applyLang();
+        toast('이 언어팩을 불러오지 못했어요. 한국어로 열었습니다.');
+        return;
+      }
+      applyLang();
+      if (opts && opts.toast) toast(langOf(want).n);
+    });
   }
 
 
@@ -1196,7 +1284,7 @@
     } catch (e) { /* file:// 등 — 주소는 그대로 둔다 */ }
   }
 
-  ui = { tab: 'rooms', roomId: null, quiz: null, reader: null, sheet: null, addRoom: 'robot', correct: -1, rankKind: 'correct', rankOpen: false, reportPid: null, reportReason: '', reportNote: '', tut: null, zoom: null, roomCat: 'all', roomQuery: '', bookCat: 'all', bookQuery: '', readerJump: null, readerDeep: false, daily: null, dailyResult: null, addPhoto: '', sosPhoto: '', sosRoom: 'robot', sosWrite: false, sosOpen: null, duel: null, duelIntro: null, duelResult: null, wsSheet: null };
+  ui = { tab: 'rooms', roomId: null, quiz: null, reader: null, sheet: null, addRoom: 'robot', correct: -1, rankKind: 'correct', rankOpen: false, reportPid: null, reportReason: '', reportNote: '', tut: null, admin: false, zoom: null, roomCat: 'all', roomQuery: '', bookCat: 'all', bookQuery: '', readerJump: null, readerDeep: false, daily: null, dailyResult: null, addPhoto: '', sosPhoto: '', sosRoom: 'robot', sosWrite: false, sosOpen: null, duel: null, duelIntro: null, duelResult: null, wsSheet: null };
   state = load();
   ensureDaily();
 
@@ -1579,7 +1667,7 @@
     }
 
     var chip = showChip
-      ? '<button class="lang-btn" data-act="lang" aria-label="' + (isEN() ? '한국어로 보기' : 'View in English') + '">' + (isEN() ? 'KO' : 'EN') + '</button>' +
+      ? '<button class="lang-btn" data-act="lang" aria-label="' + (isKO() ? '언어 바꾸기' : 'Language') + '">' + langOf(LANG).s + '</button>' +
         '<button class="guide-btn" data-act="tut-open" aria-label="이용 안내 다시 보기">?</button>' +
         '<div class="point-chip" data-act="go-points">' + fmtNum(state.points) + '<span class="p">P</span></div>'
       : '';
@@ -2532,15 +2620,10 @@
     var upAmt = PRICE - PASS_PRICE;
     html += '<section class="sec"><div class="sec-head"><h2>열람 안내</h2><span class="more">심화 챕터 기준</span></div>' +
       '<div class="rules" style="margin-top:0"><ul>' +
-      (isEN()
-        ? '<li><b>3 quick accesses · ₩' + fmtNum(PASS_PRICE) + '</b> — about ₩900 each, one hour per use. One use per chapter.</li>' +
-          '<li><b>Full collection · ₩' + fmtNum(PRICE) + '</b> — every deep chapter stays open.</li>' +
-          '<li>Bought the bundle and switching to the collection? You pay only the <b>₩' + fmtNum(upAmt) + ' difference</b> after the ₩' + fmtNum(PASS_PRICE) + ' already paid.</li>' +
-          '<li>Reach a 7-day streak to get <b>a free 24-hour pass</b> and open one deep chapter.</li>'
-        : '<li><b>긴급 열람 3회 묶음 · ' + fmtNum(PASS_PRICE) + '원</b> — 1회 900원꼴, 1회당 1시간. 챕터에서 1회씩 사용합니다.</li>' +
-          '<li><b>전체 소장판 · ' + fmtNum(PRICE) + '원</b> — 모든 심화 챕터를 계속 열람합니다.</li>' +
-          '<li>3회 묶음을 산 뒤 소장판으로 바꾸면 <b>이미 낸 ' + fmtNum(PASS_PRICE) + '원을 빼고 ' + fmtNum(upAmt) + '원</b>만 결제합니다.</li>' +
-          '<li>7일 연속 출석하면 <b>24시간 무료 열람권</b> 1장을 받아 심화 챕터 하나를 열 수 있습니다.</li>') +
+      '<li>' + i18nTpl(EBOOK_RULE[0], { a: fmtNum(PASS_PRICE) }) + '</li>' +
+      '<li>' + i18nTpl(EBOOK_RULE[1], { a: fmtNum(PRICE) }) + '</li>' +
+      '<li>' + i18nTpl(EBOOK_RULE[2], { a: fmtNum(PASS_PRICE), b: fmtNum(upAmt) }) + '</li>' +
+      '<li>' + i18nTpl(EBOOK_RULE[3], { a: 7 }) + '</li>' +
       '</ul></div>' +
       '<div class="small muted" style="margin-top:8px;line-height:1.55">지금 화면의 문제·랭킹은 데모용 샘플 값입니다.</div>' +
       '</section>';
@@ -2743,7 +2826,7 @@
     renderAppbar();
     renderTabbar();
     renderOverlay();
-    if (isEN()) { translateDom($('#appbar')); translateDom($('#tabbar')); translateDom(screen); translateDom($('#overlays')); }
+    if (!isKO() && PACK[LANG]) { translateDom($('#appbar')); translateDom($('#tabbar')); translateDom(screen); translateDom($('#overlays')); }
   }
 
   /* ---------- 퀴즈 오버레이 ---------- */
@@ -3951,6 +4034,7 @@
     if (ui.wsSheet) html += wsSheet();
     if (ui.zoom) html += zoomView();
     if (ui.tut !== null) html += viewTutorial();
+    if (ui.admin) html += adminSheet();
     if (ui.tierResult) html += viewTierResult();
     root.innerHTML = html;
 
@@ -3958,6 +4042,37 @@
     if (ui.quiz || ui.reader || ui.flash || ui.tierQuiz || ui.duel || ui.duelIntro) appbar.style.visibility = 'hidden';
     else appbar.style.visibility = '';
     if (ui.reader) bindReader();
+  }
+
+  /* ---------- 언어 선택 시트 (12개) ---------- */
+  function langSheet() {
+    var rows = LANGS.map(function (l) {
+      return '<button class="lang-row' + (l.c === LANG ? ' on' : '') + '" data-act="set-lang" data-lang="' + l.c + '" lang="' + l.c +
+        '" dir="' + (l.rtl ? 'rtl' : 'ltr') + '"><span class="lr-n">' + esc(l.n) + '</span>' +
+        '<span class="lr-s">' + l.s + '</span>' + (l.c === LANG ? '<span class="lr-chk" aria-hidden="true">✓</span>' : '') + '</button>';
+    }).join('');
+    return '<div class="sheet-wrap" data-act="sheet-close"><div class="sheet lang-sheet" data-stop="1" role="dialog" aria-modal="true" aria-label="언어 선택">' +
+      '<h3>언어 선택</h3><div class="sub">12개 언어로 앱을 쓸 수 있어요. 고른 언어는 이 기기에 기억됩니다.</div>' +
+      '<div class="lang-list">' + rows + '</div>' +
+      '<div class="acts"><button class="btn sec" data-act="sheet-close">닫기</button></div>' +
+      '</div></div>';
+  }
+
+  /* ---------- 관리자(제작자) 열기 시트 ----------
+     일반 사용자에게는 코드 힌트를 주지 않는다. 틀린 값은 그냥 열리지 않고, 맞는 코드일 때만
+     이 기기의 전체 열람 스위치(?owner= 와 같은 상태)가 켜진다. */
+  function adminSheet() {
+    return '<div class="tut" role="dialog" aria-modal="true" aria-label="관리자 열기">' +
+      '<div class="tut-card admin-card">' +
+      '<div class="tut-top"><span class="tut-brand">Admin</span>' +
+      '<button class="tut-skip" data-act="admin-close">닫기</button></div>' +
+      '<div class="tut-body">' +
+      '<h2 class="tut-h">관리자 열기 / Admin</h2>' +
+      '<p class="tut-p">관리자 코드를 입력하면 이 기기에서 전체 열람이 켜집니다.</p>' +
+      '<input id="owner-code" class="admin-input" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Code" aria-label="관리자 코드">' +
+      '<div class="acts admin-acts"><button class="btn sec" data-act="admin-close">취소</button>' +
+      '<button class="btn" data-act="admin-submit">확인</button></div>' +
+      '</div></div></div>';
   }
 
   function withdrawSheet() {
@@ -4217,6 +4332,7 @@
       (i > 0 ? '<button class="btn sec" data-act="tut-prev">이전</button>' : '') +
       '<button class="btn" data-act="' + (last ? 'tut-close' : 'tut-next') + '">' + (last ? '시작하기' : '다음') + '</button>' +
       '</div></div>' +
+      '<div class="tut-admin-row"><button class="tut-admin" data-act="admin-open">관리자 열기 / Admin</button></div>' +
       '</div></div>';
   }
 
@@ -5294,6 +5410,16 @@
   }
 
   /* ---------- 이벤트 ---------- */
+  /* 관리자 코드 입력창에서 Enter — 확인 버튼과 같은 동작 */
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Enter') return;
+    var el = ev.target;
+    if (!el || el.id !== 'owner-code') return;
+    ev.preventDefault();
+    var btn = document.querySelector('[data-act="admin-submit"]');
+    if (btn) btn.click();
+  });
+
   document.addEventListener('click', function (ev) {
     var t = ev.target.closest('[data-act]');
     if (!t) return;
@@ -5305,8 +5431,41 @@
 
     switch (act) {
       case 'lang':
-        setLang(isEN() ? 'ko' : 'en', { toast: true });
+        ui.sheet = 'lang';
+        renderOverlay();
         break;
+      case 'set-lang':
+        ui.sheet = null;
+        renderOverlay();
+        setLang(t.getAttribute('data-lang'), { toast: true });
+        break;
+      case 'admin-open':
+        ui.admin = true;
+        renderOverlay();
+        break;
+      case 'admin-close':
+        ui.admin = false;
+        renderOverlay();
+        break;
+      case 'admin-submit': {
+        var codeBox = $('#owner-code');
+        var codeVal = codeBox ? String(codeBox.value || '').trim() : '';
+        if (!codeVal) { toast('관리자 코드를 입력해 주세요.'); break; }
+        if (codeVal === OWNER_CODE) {
+          ownerSet(true);
+          ui.admin = false;
+          ui.tut = null;
+          ui.quiz = null; ui.sheet = null; ui.wsSheet = null;
+          renderOverlay();
+          render();
+          toast('🔓 제작자 전체 열람 모드가 켜졌어요. 이 기기에서만 모든 잠금이 풀립니다.');
+        } else {
+          /* 틀린 코드 — 열리지 않는다. 어떤 값이 맞는지는 알려 주지 않는다. */
+          toast('코드를 확인해 주세요.');
+          if (codeBox) { codeBox.value = ''; codeBox.focus(); }
+        }
+        break;
+      }
       case 'tab':
         ui.tab = t.getAttribute('data-tab');
         ui.roomId = null;
@@ -6253,8 +6412,12 @@
   var streakNow = ensureAttendance();
   if (sweep()) save();
   render();
-  if (isEN()) {
-    loadEnQuestions().then(function () { if (isEN()) applyLang(); });
+  if (!isKO()) {
+    /* 첫 화면은 한국어로 그려 두고, 언어팩이 도착하면 그 언어로 다시 그린다(i18n-wait로 가려 둔다) */
+    Promise.all([loadPack(LANG), loadQuestions(LANG)]).then(function (res) {
+      if (!res[0]) { LANG = 'ko'; applyLang(); return; }
+      applyLang();
+    });
   }
   if (ownerJustOn) toast('🔓 제작자 전체 열람 모드가 켜졌어요. 이 기기에서만 모든 잠금이 풀립니다.');
   if (streakNow) {

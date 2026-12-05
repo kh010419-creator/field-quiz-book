@@ -5,3 +5,7 @@ __pycache__/
 # 편집기·OS 부산물
 .DS_Store
 Thumbs.db
+
+# 언어팩 번역 캐시(생성물 — tools/i18n-translate.py 로 다시 만들 수 있음)
+work/i18n-cache/
+work/i18n-screens/

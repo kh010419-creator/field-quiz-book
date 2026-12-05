@@ -1,0 +1,154 @@
+{
+ "rooms": {
+  "robot": {
+   "name": "Robôs e CLP",
+   "desc": "Configuração, comissionamento, ensino",
+   "intro": "Da instalação à produção em massa – o manual tem a ordem, não a sensação.",
+   "deep": "Aprofundar · Interlocks and comms troubleshooting"
+  },
+  "electric": {
+   "name": "Elétrica e Instalações",
+   "desc": "Disjuntores, fiação, medição",
+   "intro": "Um único fio ou disjuntor é onde começa a maioria dos erros do site.",
+   "deep": "Aprofundar · Insulation and earth testing"
+  },
+  "factory": {
+   "name": "Planta e Segurança",
+   "desc": "Avanço, qualidade e trabalho arriscado",
+   "intro": "O que você só aprende quando a linha está realmente funcionando.",
+   "deep": "Aprofundar · Ramp-up and permit-to-work"
+  },
+  "cnc": {
+   "name": "Usinagem e CNC",
+   "desc": "Ferramentas, feeds, dimensões",
+   "intro": "A lacuna entre o desenho e a peça em sua mão.",
+   "deep": "Aprofundar · Tool life and chatter control"
+  },
+  "pneumatic": {
+   "name": "Hidráulica e Pneumática",
+   "desc": "Cilindros, válvulas, pressão",
+   "intro": "Uma linha de ar ou uma gota de óleo muda a forma como tudo se move.",
+   "deep": "Aprofundar · Circuits and pressure loss"
+  },
+  "welding": {
+   "name": "Soldagem e tubulação",
+   "desc": "Corrente, ângulo, juntas",
+   "intro": "Cada conta carrega sua corrente e seu ângulo de mão.",
+   "deep": "Aprofundar · Defects and non-destructive testing"
+  },
+  "hvac": {
+   "name": "Refrigeração e HVAC",
+   "desc": "Refrigerante, superaquecimento, compressores",
+   "intro": "Lendo pressão e temperatura de uma reclamação: “não está frio”.",
+   "deep": "Aprofundar · Charging and performance testing"
+  },
+  "quality": {
+   "name": "Qualidade e Metrologia",
+   "desc": "Tolerâncias, medidores, inspeção",
+   "intro": "Entre 0,01 mm e um carimbo de passagem, o que duvidar antes do medidor.",
+   "deep": "Aprofundar · Uncertainty and MSA"
+  },
+  "logistics": {
+   "name": "Logística e Empilhadeiras",
+   "desc": "Carregamento, fluxo, segurança",
+   "intro": "Um layout de corredor decide tanto o rendimento quanto os acidentes.",
+   "deep": "Aprofundar · Warehouse flow and load planning"
+  },
+  "maintenance": {
+   "name": "Manutenção e TPM",
+   "desc": "Preventivo, preditivo, confiável",
+   "intro": "A diferença entre consertar depois de uma parada e saber antes dela.",
+   "deep": "Aprofundar · Condition monitoring and failure analysis"
+  },
+  "cad": {
+   "name": "CAD e projeto mecânico",
+   "desc": "Desenhos, tolerâncias, montagem",
+   "intro": "Uma tolerância em um desenho decide o custo e se ele será montado.",
+   "deep": "Aprofundar · GD&T and tolerance design"
+  },
+  "semiconductor": {
+   "name": "Semicondutores e salas limpas",
+   "desc": "Partículas, vácuo, processo",
+   "intro": "Uma sala onde uma partícula muda de rendimento.",
+   "deep": "Aprofundar · Vacuum tools and particle control"
+  },
+  "sensor": {
+   "name": "Instrumentação e Sensores",
+   "desc": "4–20 mA, calibração",
+   "intro": "Os instrumentos não são confiáveis, eles são calibrados.",
+   "deep": "Aprofundar · Noise and measurement error"
+  },
+  "it": {
+   "name": "TI e redes",
+   "desc": "IP, switches, interrupções",
+   "intro": "O cabo está conectado e ainda falha – restringindo-o passo a passo.",
+   "deep": "Aprofundar · VLANs and fault tracing"
+  },
+  "data": {
+   "name": "Dados e IA",
+   "desc": "Tabelas, métricas, verificações de modelo",
+   "intro": "Encontrar o ponto onde os números de uma tabela começam a mentir.",
+   "deep": "Aprofundar · Data quality and overfitting"
+  },
+  "energy": {
+   "name": "Bateria e ESS solar",
+   "desc": "Células, BMS, PV, PCS",
+   "intro": "Onde a CC encontra a química – uma tensão decide o risco de incêndio e a vida.",
+   "deep": "Aprofundar · Thermal runaway and grid coupling"
+  },
+  "kitchen": {
+   "name": "Culinária e serviço de alimentação",
+   "desc": "Estoque, calor, tempero",
+   "intro": "Aqueça e salgue conforme aprendido à mão - a parte que as receitas deixam de fora.",
+   "deep": "Aprofundar · Salinity design and hygiene"
+  },
+  "coffee": {
+   "name": "Café e Padaria",
+   "desc": "Extração, fermentação, calor",
+   "intro": "Os mesmos grãos, a mesma máquina - por que cada loja faz uma dose diferente.",
+   "deep": "Aprofundar · Extraction variables and fermentation"
+  },
+  "auto": {
+   "name": "Reparação de automóveis",
+   "desc": "Diagnóstico, peças de desgaste, parte elétrica",
+   "intro": "Limitar uma falha a partir de um som, um cheiro, uma luz de advertência.",
+   "deep": "Aprofundar · Scan tools and electrical tracing"
+  },
+  "fire": {
+   "name": "Segurança e proteção contra incêndio",
+   "desc": "Detectores, supressão, fuga",
+   "intro": "Sistemas que você nunca percebe até o momento em que eles precisam funcionar.",
+   "deep": "Aprofundar · Inspection and evacuation design"
+  },
+  "construction": {
+   "name": "Construção e obras no local",
+   "desc": "Concreto, impermeabilização, acabamentos",
+   "intro": "O que foi enterrado cedo volta depois como defeito.",
+   "deep": "Aprofundar · Sequencing and defect response"
+  },
+  "fun": {
+   "name": "Curiosidades e quebra-cabeças",
+   "desc": "Fatos mundiais, lógica, aquecimentos",
+   "intro": "Fatos mundiais e quebra-cabeças lógicos para aquecer. Aqui as risadas vêm antes dos pontos.",
+   "deep": ""
+  }
+ },
+ "cats": [
+  {
+   "id": "all",
+   "label": "Todos"
+  },
+  {
+   "id": "mfg",
+   "label": "Plantas e Equipamentos"
+  },
+  {
+   "id": "tech",
+   "label": "Tecnologia e Engenharia"
+  },
+  {
+   "id": "life",
+   "label": "Diário e negociações"
+  }
+ ]
+}

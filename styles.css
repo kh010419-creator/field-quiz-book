@@ -3128,3 +3128,41 @@ button.wslot:active { transform: scale(.94); }
 .lang-btn:active{transform:scale(.97)}
 html.i18n-wait #phone{opacity:0}
 #phone{transition:opacity .18s ease}
+
+/* ---------- 언어 선택 시트 (12개 언어) ---------- */
+.lang-list { margin: 14px 0 4px; max-height: 58vh; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.lang-row {
+  width: 100%; display: flex; align-items: center; gap: 10px;
+  padding: 12px 13px; margin-bottom: 7px; border-radius: 14px;
+  border: 1px solid var(--line, #e2e8f0); background: #fff; color: var(--ink, #0f172a);
+  font: inherit; cursor: pointer; text-align: start;
+}
+.lang-row:active { background: var(--surface-2, #f4f6fa); }
+.lang-row.on { border-color: var(--brand, #2563eb); background: #eef4ff; }
+.lr-n { flex: 1; font-size: 14px; font-weight: 700; letter-spacing: -0.01em; }
+.lr-s { font-size: 11px; font-weight: 800; color: var(--muted); letter-spacing: .04em; }
+.lr-chk { color: var(--brand, #2563eb); font-size: 14px; font-weight: 800; }
+
+/* ---------- 관리자 열기 (도움말 하단) ---------- */
+.tut-admin-row { padding: 0 18px 16px; text-align: center; }
+.tut-admin {
+  background: none; border: 0; color: #94a3b8; font: inherit;
+  font-size: 11.5px; letter-spacing: .01em; padding: 6px 8px; cursor: pointer;
+}
+.tut-admin:active { color: #64748b; }
+.admin-card { max-width: 340px; }
+.admin-input {
+  width: 100%; margin: 12px 0 4px; padding: 12px 13px; border-radius: 12px;
+  border: 1px solid var(--line, #e2e8f0); background: #fff; color: var(--ink, #0f172a);
+  font: inherit; font-size: 15px; letter-spacing: .04em;
+}
+.admin-input:focus { outline: 2px solid rgba(37, 99, 235, .35); outline-offset: 1px; }
+.admin-acts { display: flex; gap: 8px; margin-top: 12px; }
+.admin-acts .btn { flex: 1; }
+
+/* ---------- 아랍어(RTL) — 미러링해도 어색하지 않게 최소 보정 ---------- */
+html[dir="rtl"] .appbar-title, html[dir="rtl"] .tut-p, html[dir="rtl"] .tut-li,
+html[dir="rtl"] .sheet, html[dir="rtl"] .top1-q, html[dir="rtl"] .q-text,
+html[dir="rtl"] .opt, html[dir="rtl"] .ex-text { direction: rtl; text-align: right; }
+html[dir="rtl"] .lang-row { text-align: right; }
+html[dir="rtl"] .sec-head h2, html[dir="rtl"] .room-name, html[dir="rtl"] .rl-name { text-align: right; }
