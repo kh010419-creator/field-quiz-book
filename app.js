@@ -255,7 +255,7 @@
   var PACK_LOADING = {};
   var QDATA = {};             /* code → { seed-N: {q,o,e,a} } */
   var Q_LOADING = {};
-  var PACK_VERSION = 'i18n22-2026-12-05';
+  var PACK_VERSION = 'i18n23-2026-12-05';
   function fetchJson(path) {
     return fetch(path + '?v=' + PACK_VERSION, { cache: 'force-cache' })
       .then(function (r) { return r.ok ? r.json() : null; })
@@ -2228,7 +2228,7 @@
       if (wsEquippedId(it.slot) !== it.id) return;
       var s = wsSpot(b, it.slot, it.w);
       html += '<' + tag + ' class="wslot g-' + it.grade + (WS_WALL[it.slot] ? ' wall' : '') + '" style="left:' + s.l.toFixed(2) + '%;top:' + s.t.toFixed(2) + '%;width:' + it.w + '%"' +
-        (interactive ? ' data-act="ws-slot" data-slot="' + it.slot + '" aria-label="' + esc(it.name) + ' 자리 바꾸기"' : '') + '>' +
+        (interactive ? ' data-act="ws-slot" data-slot="' + it.slot + '" aria-label="' + esc(isKO() ? it.name + ' 자리 바꾸기' : wsTrText(it.name)) + '"' : '') + '>' +
         '<span class="wslot-glow" aria-hidden="true"></span>' + wsImg(it.id) + '</' + tag + '>';
     });
     if (interactive) {
@@ -2270,7 +2270,7 @@
     }
 
     var bgOn = WS_BGS.filter(function (x) { return wsCondState(x.cond).on; }).length;
-    html += '<section class="sec"><div class="sec-head"><h2>작업장 배경</h2><span class="more">' + bgOn + ' / ' + WS_BGS.length + ' 개방</span></div>' +
+    html += '<section class="sec"><div class="sec-head"><h2>작업장 배경</h2><span class="more">' + i18nTpl('{a} / {b} 개방', { a: bgOn, b: WS_BGS.length }) + '</span></div>' +
       '<div class="ws-bgs">' + WS_BGS.map(function (x) {
         var st = wsCondState(x.cond), on = st.on, sel = b.id === x.id;
         var sub = sel ? '사용 중' : (on ? '눌러서 변경' : '🔒 ' + wsCondText(x.cond, true) + (st.need ? ' · ' + st.now + '/' + st.need : ''));
@@ -2279,7 +2279,7 @@
           '<span class="wsbg-t"><b>' + esc(x.name) + '</b><span>' + esc(sub) + '</span></span></button>';
       }).join('') + '</div></section>';
 
-    html += '<section class="sec"><div class="sec-head"><h2>장비 도감</h2><span class="more">' + gearN + '종 배치 · ' + onN + '종 해금</span></div>' +
+    html += '<section class="sec"><div class="sec-head"><h2>장비 도감</h2><span class="more">' + i18nTpl('{a}종 배치 · {b}종 해금', { a: gearN, b: onN }) + '</span></div>' +
       '<div class="ws-items">' + WS_ITEMS.map(function (x) {
         var st = wsCondState(x.cond), on = st.on, eq = wsEquippedId(x.slot) === x.id;
         /* 카드 폭이 좁아 상태 문구는 짧게 — 자세한 안내는 자리 시트에서 */
