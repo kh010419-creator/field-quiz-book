@@ -296,7 +296,7 @@ def writer(lang, ui, rooms, qs, cache, what):
         new_ui = {'dict': {k: tr_dict(k, v) for k, v in ui['dict'].items()},
                   'rules': [[rx, tr_rule(rx, rep)] for rx, rep in ui['rules']]}
         for k, en_val in EXTRA.items():
-            new_ui['dict'][k] = en_val if lang == 'en' else unprotect(tr(protect(en_val)))
+            new_ui['dict'][k] = en_val if lang == 'en' else tr_dict(k, en_val)
         json.dump(new_ui, open(os.path.join(d, 'ui.json'), 'w', encoding='utf-8'), ensure_ascii=False)
     if what in ('rooms', 'all'):
         krooms, kcats = ko_rooms()
