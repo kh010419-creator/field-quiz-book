@@ -161,7 +161,7 @@
       k: { wallL: 0.85, wallR: 0.85, shelf: 0.9, desk: 0.9, floorL: 0.95, floorR: 0.95 },
       tilt: { wallL: -4, wallR: -4 } },
     { id: 'semi', name: '반도체 클린룸', emoji: '💧', cond: WS_COND.total15,
-      at: { wallL: [17, 44], shelf: [52, 44], desk: [45, 44], wallR: [60, 38], floorL: [30, 65], floorR: [62, 72] },
+      at: { wallL: [17, 44], shelf: [52, 44], desk: [45, 44], wallR: [60, 42], floorL: [30, 65], floorR: [62, 72] },
       atItem: { plc: [20, 62], toolbox: [45, 69], arm: [30, 68] },
       k: { wallL: 0.85, wallR: 0.85, shelf: 0.9, desk: 0.9, floorL: 0.95, floorR: 0.95 },
       tilt: { wallL: 3, wallR: 0 } },

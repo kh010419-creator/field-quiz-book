@@ -2811,10 +2811,10 @@ textarea.field { min-height: 84px; }
 .wslot.floor .ws-im { filter: drop-shadow(0 2px 3px rgba(2, 8, 18, .28)); }
 /* 바닥·선반 위 소품이 뜨지 않도록 밑동에 닿는 타원 그림자 */
 .ws-shadow {
-  position: absolute; left: 50%; bottom: 0; width: 86%; height: 17%;
-  transform: translate(-50%, 42%); border-radius: 50%;
-  background: radial-gradient(50% 50% at 50% 50%, rgba(0, 0, 0, .62) 0%, rgba(0, 0, 0, .38) 45%, rgba(0, 0, 0, 0) 78%);
-  filter: blur(1.5px);
+  position: absolute; left: 50%; bottom: 0; width: 96%; height: 20%;
+  transform: translate(-50%, 38%); border-radius: 50%;
+  background: radial-gradient(50% 50% at 50% 50%, rgba(0, 0, 0, .78) 0%, rgba(0, 0, 0, .5) 42%, rgba(0, 0, 0, 0) 76%);
+  filter: blur(1.2px);
   z-index: 1; pointer-events: none;
 }
 /* 벽에 붙은 장비 — 벽면 기울기에 맞춰 살짝 눕히고, 그림자를 오른쪽 아래로 */
