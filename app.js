@@ -2529,10 +2529,15 @@
     var upAmt = PRICE - PASS_PRICE;
     html += '<section class="sec"><div class="sec-head"><h2>열람 안내</h2><span class="more">심화 챕터 기준</span></div>' +
       '<div class="rules" style="margin-top:0"><ul>' +
-      '<li><b>긴급 열람 3회 묶음 · ' + fmtNum(PASS_PRICE) + '원</b> — 1회 900원꼴, 1회당 1시간. 챕터에서 1회씩 사용합니다.</li>' +
-      '<li><b>전체 소장판 · ' + fmtNum(PRICE) + '원</b> — 모든 심화 챕터를 계속 열람합니다.</li>' +
-      '<li>3회 묶음을 산 뒤 소장판으로 바꾸면 <b>이미 낸 ' + fmtNum(PASS_PRICE) + '원을 빼고 ' + fmtNum(upAmt) + '원</b>만 결제합니다.</li>' +
-      '<li>7일 연속 출석하면 <b>24시간 무료 열람권</b> 1장을 받아 심화 챕터 하나를 열 수 있습니다.</li>' +
+      (isEN()
+        ? '<li><b>3 quick accesses · ₩' + fmtNum(PASS_PRICE) + '</b> — about ₩900 each, one hour per use. One use per chapter.</li>' +
+          '<li><b>Full collection · ₩' + fmtNum(PRICE) + '</b> — every deep chapter stays open.</li>' +
+          '<li>Bought the bundle and switching to the collection? You pay only the <b>₩' + fmtNum(upAmt) + ' difference</b> after the ₩' + fmtNum(PASS_PRICE) + ' already paid.</li>' +
+          '<li>Reach a 7-day streak to get <b>a free 24-hour pass</b> and open one deep chapter.</li>'
+        : '<li><b>긴급 열람 3회 묶음 · ' + fmtNum(PASS_PRICE) + '원</b> — 1회 900원꼴, 1회당 1시간. 챕터에서 1회씩 사용합니다.</li>' +
+          '<li><b>전체 소장판 · ' + fmtNum(PRICE) + '원</b> — 모든 심화 챕터를 계속 열람합니다.</li>' +
+          '<li>3회 묶음을 산 뒤 소장판으로 바꾸면 <b>이미 낸 ' + fmtNum(PASS_PRICE) + '원을 빼고 ' + fmtNum(upAmt) + '원</b>만 결제합니다.</li>' +
+          '<li>7일 연속 출석하면 <b>24시간 무료 열람권</b> 1장을 받아 심화 챕터 하나를 열 수 있습니다.</li>') +
       '</ul></div>' +
       '<div class="small muted" style="margin-top:8px;line-height:1.55">지금 화면의 문제·랭킹은 데모용 샘플 값입니다.</div>' +
       '</section>';
