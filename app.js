@@ -983,7 +983,12 @@
      화면 목록·전자책·개수 집계('N문항')에서 모두 빠진다. */
   function isModHidden(p) {
     if (!p) return false;
-    return modHiddenId(p.dbId) || (p.id && p.id.indexOf('db-') === 0 && modHiddenId(p.id.slice(3)));
+    if (modHiddenId(p.dbId) || (p.id && p.id.indexOf('db-') === 0 && modHiddenId(p.id.slice(3)))) return true;
+    /* 테스트가 남긴 진단 문항은 uuid 목록에 없어도 본문 모양으로 걸러 낸다.
+       '서버 점검 1205-103752-…' 처럼 날짜·시각이 박힌 문장만 대상이라 일반 사용자 글이 걸릴 일은 없다.
+       (uuid 목록은 지우기 전 임시 차단용 — 새 테스트 문항이 생길 때마다 숫자가 틀어지는 것을 막는다) */
+    if (p.dbId && /^(서버 점검|라이브 점검|프로브 질문)\s*\d{4}-\d{4,6}/.test(String(p.question || ''))) return true;
+    return false;
   }
   function isUnsolved(p) { return p.status === 'open' && p.solves === 0; }
   /* 신고 3회로 자동 비공개(검토 대기)된 문제와 회수된 문제는 목록·전자책에서 빠진다 */

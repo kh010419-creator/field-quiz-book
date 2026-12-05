@@ -15,8 +15,9 @@
 window.FQB_MODERATION = {
   updated: '2026-12-05a',
   hiddenQuestionIds: [
-    /* 2026-12-05 로컬 테스트(test_day13)가 남긴 진단용 문항 1건 — robot 방, solves 0 */
+    /* 2026-12-05 로컬·라이브 테스트가 남긴 진단용 문항 2건 — robot 방, solves 0 */
     'a70eaa04-2b25-40a9-890a-9166e8f44eac',
+    '92894362-92f6-40be-9e04-1b6cd47c2364',
     /* 2026-12-04 라이브·로컬 테스트가 남긴 진단용 문항 3건 */
     'b275fc9d-eaa8-4ea9-9f72-a706a8376498',
     '6cb0220b-9d0d-4218-ae83-814cf54df2a2',
