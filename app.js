@@ -815,6 +815,25 @@
       s.problems.push(problemFromSeed(sd, i, now));
     });
 
+    /* 2026-12-05 글로벌 개편 — 회계·세무/노무·인사/부동산·경매 자리에 배터리ESS·CAD·설비보전
+       문항이 들어갔다. id(seed-N)는 그대로라 저장된 문제가 옛 방 이름을 들고 남아 있으면
+       새 방은 0문항으로 보이고 옛 방에 문항이 남는다. 시드와 방·본문이 다른 항목만 맞춰 준다.
+       푼 기록·신고·유익함 같은 사용자 값은 그대로 둔다. */
+    var seedAt = dict();
+    SEEDS.forEach(function (sd, i) { seedAt['seed-' + i] = sd; });
+    s.problems.forEach(function (p) {
+      var sd = seedAt[p.id];
+      if (!sd || p.mine || p.dbId) return;
+      if (p.roomId === sd.room && p.question === sd.q) return;
+      p.roomId = sd.room;
+      p.question = sd.q;
+      p.options = sd.opts.slice(0, 4);
+      p.answer = sd.ans;
+      p.explain = sd.ex;
+      p.author = sd.author;
+      p.deep = !!sd.deep;
+    });
+
     /* 운영자 숨김 문항(moderation.js) — 이미 저장된 것도 목록·집계에서 뺀다.
        서버 행을 지우기 전까지 화면에 '서버 점검…' 같은 진단 문항이 남지 않게 하는 장치다. */
     s.problems = s.problems.filter(function (p) { return !isModHidden(p); });
