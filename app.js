@@ -148,11 +148,11 @@
      배경별로 따로 적는다(전부 실브라우저 390px에서 눈으로 맞춘 값). */
   var WS_BGS = [
     { id: 'robot', name: '로봇 셀', emoji: '🤖', cond: WS_COND.base,
-      at: { wallL: [9, 27], shelf: [29.5, 36], desk: [38, 37.5], wallR: [85, 31], floorL: [27, 63], floorR: [79, 69] } },
+      at: { wallL: [9, 27], shelf: [29.5, 35.8], desk: [41, 37.8], wallR: [85, 31], floorL: [27, 63], floorR: [79, 69] } },
     { id: 'electric', name: '전기 제어반', emoji: '⚡', cond: WS_COND.total5,
       at: { wallL: [9, 34], shelf: [67, 43.5], desk: [86, 48], wallR: [91, 28], floorL: [35, 62], floorR: [60, 72] } },
     { id: 'semi', name: '반도체 클린룸', emoji: '💧', cond: WS_COND.total15,
-      at: { wallL: [24, 31], shelf: [44, 45.5], desk: [53, 47], wallR: [73, 30], floorL: [26, 73], floorR: [60, 70] } },
+      at: { wallL: [23, 37], shelf: [44, 45.5], desk: [53, 47], wallR: [73, 30], floorL: [26, 73], floorR: [60, 70] } },
     { id: 'garage', name: '개인 공구실', emoji: '🔧', cond: WS_COND.daily,
       at: { wallL: [25, 37], shelf: [13, 42], desk: [72, 48], wallR: [78, 26], floorL: [30, 72], floorR: [62, 76] } }
   ];
@@ -255,7 +255,7 @@
   var PACK_LOADING = {};
   var QDATA = {};             /* code → { seed-N: {q,o,e,a} } */
   var Q_LOADING = {};
-  var PACK_VERSION = 'i18n20-2026-12-05';
+  var PACK_VERSION = 'i18n21-2026-12-05';
   function fetchJson(path) {
     return fetch(path + '?v=' + PACK_VERSION, { cache: 'force-cache' })
       .then(function (r) { return r.ok ? r.json() : null; })
@@ -2104,6 +2104,19 @@
   function wsBg(id) {
     for (var i = 0; i < WS_BGS.length; i++) if (WS_BGS[i].id === id) return WS_BGS[i];
     return null;
+  }
+  /* 이름 뒤 조사 — 한국어에서만 쓴다(다른 언어는 i18nTpl 틀이 처리) */
+  function wsJosa(n) {
+    var c = n ? n.charCodeAt(n.length - 1) : 0;
+    if (c < 0xAC00 || c > 0xD7A3) return '을(를)';
+    return (c - 0xAC00) % 28 ? '을' : '를';
+  }
+  /* 사전에 있는 이름·자리 이름을 그 언어로 */
+  function wsTrText(v) {
+    if (isKO()) return v;
+    initUiDict();
+    var t = UI_DICT[v];
+    return (typeof t === 'string' && t) ? t : v;
   }
   /* 장비 그림은 3D 렌더를 투명 배경으로 잘라 낸 webp 한 장이다(256px, 8~16KB) */
   function wsImg(id, cls) {
@@ -5618,7 +5631,7 @@
         wsState().bg = bx.id;
         save();
         render();
-        toast(bx.name + ' 작업장으로 바꿨어요.');
+        toast(isKO() ? bx.name + ' 작업장으로 바꿨어요.' : i18nTpl('{b} 작업장으로 바꿨어요.', { b: wsTrText(bx.name) }));
         break;
       }
       case 'ws-pick': {
@@ -5632,12 +5645,15 @@
         if (wsEquippedId(pit.slot) === pit.id) {
           delete wsState().gear[pit.slot];
           save(); render();
-          toast(pit.name + '을(를) 치워 두었어요.');
+          toast(i18nTpl('{a}{j} 치워 두었어요.', { a: wsTrText(pit.name), j: isKO() ? wsJosa(pit.name) : '' }));
           break;
         }
         wsState().gear[pit.slot] = pit.id;
         save(); render();
-        toast(pit.name + '을(를) ' + (WS_SLOTS.filter(function (s) { return s.id === pit.slot; })[0] || { label: '자리' }).label + '에 놓았어요.');
+        toast(i18nTpl('{a}{j} {b}에 놓았어요.', {
+          a: wsTrText(pit.name), j: isKO() ? wsJosa(pit.name) : '',
+          b: wsTrText((WS_SLOTS.filter(function (s) { return s.id === pit.slot; })[0] || { label: '자리' }).label)
+        }));
         break;
       }
       case 'ws-slot':
@@ -5655,7 +5671,7 @@
         wsState().gear[eit.slot] = eit.id;
         ui.wsSheet = null;
         save(); render();
-        toast(eit.name + '을(를) 놓았어요.');
+        toast(i18nTpl('{a}{j} 놓았어요.', { a: wsTrText(eit.name), j: isKO() ? wsJosa(eit.name) : '' }));
         break;
       }
       case 'ws-clear':
