@@ -248,10 +248,14 @@
   var EN_Q = null;          /* seed-N → { q, o:[4], e, a } (i18n/en/questions.json) */
   var EN_LOADING = null;    /* 진행 중인 로딩 약속 */
 
+  /* 영어 문항 묶음의 버전 — 문항을 고칠 때마다 올린다. 파일 주소에 붙여
+     브라우저·서비스워커 캐시가 옛 묶음을 계속 돌려주지 않게 한다. */
+  var EN_Q_VERSION = 'q1040-2026-12-05';
+
   function loadEnQuestions() {
     if (EN_Q) return Promise.resolve(EN_Q);
     if (EN_LOADING) return EN_LOADING;
-    EN_LOADING = fetch('i18n/en/questions.json', { cache: 'force-cache' })
+    EN_LOADING = fetch('i18n/en/questions.json?v=' + EN_Q_VERSION, { cache: 'force-cache' })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (data) { EN_Q = data || {}; EN_LOADING = null; return EN_Q; })
       .catch(function () { EN_LOADING = null; return null; });
