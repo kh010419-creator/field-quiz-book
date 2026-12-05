@@ -13,8 +13,10 @@
  *  - 서버 목록 조회는 그대로 두고 앱에서만 거른다(RLS 때문에 앱 키로는 DELETE가 되지 않는다).
  */
 window.FQB_MODERATION = {
-  updated: '2026-12-04b',
+  updated: '2026-12-05a',
   hiddenQuestionIds: [
+    /* 2026-12-05 로컬 테스트(test_day13)가 남긴 진단용 문항 1건 — robot 방, solves 0 */
+    'a70eaa04-2b25-40a9-890a-9166e8f44eac',
     /* 2026-12-04 라이브·로컬 테스트가 남긴 진단용 문항 3건 */
     'b275fc9d-eaa8-4ea9-9f72-a706a8376498',
     '6cb0220b-9d0d-4218-ae83-814cf54df2a2',

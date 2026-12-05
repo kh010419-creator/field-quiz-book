@@ -49,6 +49,10 @@
   var SRS_MAX = 300;            /* 기기에 보관하는 복습 예약 최대 수 */
   var SOS_MAX = 60;            /* 기기에 보관하는 SOS 글 수 */
   var SOS_ANSWERS_MAX = 20;    /* 글 하나에 붙는 답변 수 */
+  var SOS_ANSWERS_DAILY = 10;  /* 하루 답변 상한 — 여러 글에 같은 답을 뿌리는 도배를 완화 */
+  /* 📈 이번 주 리포트 — 하루에 같은 문제는 한 번만 세는 '푼 문제' 기록.
+     포인트·적립과 무관한 자기 점검용이라 기기에만 남긴다(최근 2주치). */
+  var WEEK_LOG_MAX = 600;
   /* 데모 시뮬레이션 버튼은 ?demo=1 에서만 노출 — 실사용 화면에서 포인트 파밍에 쓰이지 않게 */
   var DEMO = (function () { try { return /[?&]demo=1(&|$)/.test(location.search); } catch (e) { return false; } })();
 
@@ -711,7 +715,7 @@
     /* 분야별 실력(정답률)·연속 정답·개인 최고 기록 — 저장값 변조에 대비해 범위를 강제한다.
        roomStats는 '실제로 존재하는 방'만 남기고 정답 수가 시도 수를 넘지 않게 자른다. */
     var rsIn = (s.roomStats && typeof s.roomStats === 'object') ? s.roomStats : {};
-    var rsOut = {};
+    var rsOut = dict();
     Object.keys(rsIn).slice(0, 40).forEach(function (rid) {
       var row = rsIn[rid];
       if (!row || typeof row !== 'object') return;
@@ -868,10 +872,34 @@
         };
       });
 
-    if (!s.rankings || typeof s.rankings !== 'object') s.rankings = {};
-    Object.keys(s.rankings).forEach(function (rid) {
-      var rows = Array.isArray(s.rankings[rid]) ? s.rankings[rid] : [];
-      s.rankings[rid] = rows.filter(function (r) { return r && typeof r === 'object'; }).slice(0, 20).map(function (r) {
+    /* 📈 이번 주 리포트 기록 — 최근 3주 밖의 날짜·이상한 id는 버리고, 하루 한 문제 중복도 다시 센다 */
+    var wkIn = Array.isArray(s.weekLog) ? s.weekLog : [];
+    var wkOut = [], wkSeen = dict(), wkCut = dayKeyBack(21);
+    wkIn.slice(-WEEK_LOG_MAX * 2).forEach(function (e) {
+      if (!e || typeof e !== 'object') return;
+      var ed = String(e.d || '');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(ed) || ed < wkCut) return;   /* YYYY-MM-DD는 문자열 비교로도 날짜 순서가 맞다 */
+      var ep = txt(e.p, 40);
+      if (!/^[A-Za-z0-9_-]{1,40}$/.test(ep)) return;
+      if (has(wkSeen, ed + '|' + ep)) return;
+      wkSeen[ed + '|' + ep] = 1;
+      wkOut.push({ d: ed, r: roomOf(txt(e.r, 20)).id, p: ep, c: e.c ? 1 : 0 });
+    });
+    s.weekLog = wkOut.slice(-WEEK_LOG_MAX);
+
+    /* SOS 답변 하루 상한 카운터 */
+    s.sosAnsDay = s.sosAnsDay && typeof s.sosAnsDay === 'object' ? s.sosAnsDay : {};
+    s.sosAnsDay.d = txt(s.sosAnsDay.d, 10);
+    s.sosAnsDay.n = Math.floor(num(s.sosAnsDay.n, 0, 0, SOS_ANSWERS_DAILY));
+
+    /* 랭킹 저장값 — 키를 그대로 객체에 넣으면 '__proto__' 같은 이름이 프로토타입을 건드린다.
+       프로토타입 없는 사전(dict)에 담고 위험한 이름은 버린다. */
+    var rankIn = (s.rankings && typeof s.rankings === 'object') ? s.rankings : {};
+    s.rankings = dict();
+    Object.keys(rankIn).slice(0, 40).forEach(function (rid) {
+      if (/^(__proto__|constructor|prototype)$/.test(rid)) return;
+      var rows = Array.isArray(rankIn[rid]) ? rankIn[rid] : [];
+      s.rankings[roomOf(txt(rid, 20)).id] = rows.filter(function (r) { return r && typeof r === 'object'; }).slice(0, 20).map(function (r) {
         return { name: txt(r.name, 24), promo: txt(r.promo, 40), correct: Math.floor(num(r.correct, 0, 0, 1e6)), defenses: Math.floor(num(r.defenses, 0, 0, 1e6)) };
       });
     });
@@ -2648,6 +2676,7 @@
 
   function recordAnswer(p, idx, timedOut, ms, review, rapid) {
     var correct = !timedOut && idx === p.answer;
+    weekLogPush(p, correct);   /* 📈 이번 주 리포트 — 내 문제는 세지 않는다 */
     /* 티어 경험치 — 정답을 맞힐 때마다 쌓인다. 포인트·문제 풀이 수와 무관한 재미 요소다.
        (내가 낸 문제는 제외 — 자기 문제로 게이지를 채우는 것은 실력이 아니다) */
     if (correct && !p.mine) tierGain();
@@ -3023,9 +3052,10 @@
     }
     return ids;
   }
-  function studyIds() {
+  function studyIds(roomId) {
     var fresh = [], seen = [];
     studyPool().forEach(function (p) {
+      if (roomId && p.roomId !== roomId) return;   /* 약점 분야만 골라 풀기 */
       (state.solved[p.id] || state.tried[p.id] ? seen : fresh).push(p.id);
     });
     /* 아직 안 풀어본 문제를 먼저 — 다 돌면 이미 본 문제를 복습으로 이어 준다 */
@@ -3034,8 +3064,18 @@
   function openStudy() {
     var pool = studyPool();
     if (!pool.length) { toast('아직 공개된 문제가 없어요. 누군가 맞힌 문제부터 랜덤 공부에 나옵니다.'); return; }
-    ui.study = { ids: studyIds(), i: 0 };
+    ui.study = { ids: studyIds(), i: 0, room: null };
     openQuiz(ui.study.ids[0], null, true);
+  }
+  /* 이번 주 리포트의 약점 분야 — 같은 분야 문제만 이어서 풀게 한다 */
+  function openStudyRoom(roomId) {
+    var ids = studyIds(roomId);
+    if (!ids.length) {
+      toast('이 분야에서 지금 풀 수 있는 문제가 없어요. 누군가 맞힌 문제가 쌓이면 열립니다.');
+      return;
+    }
+    ui.study = { ids: ids, i: 0, room: roomId };
+    openQuiz(ids[0], null, true);
   }
   function studyNext() {
     var s = ui.study;
@@ -3045,7 +3085,7 @@
       s.i += 1;
       if (s.i >= s.ids.length) {
         var prev = s.ids[s.ids.length - 1];
-        s.ids = studyIds();
+        s.ids = studyIds(s.room);
         if (s.ids.length > 1 && s.ids[0] === prev) {
           var tmp = s.ids[0]; s.ids[0] = s.ids[s.ids.length - 1]; s.ids[s.ids.length - 1] = tmp;
         }
@@ -4131,6 +4171,131 @@
   }
 
   /* ---------- 📊 실력 티어 ---------- */
+  /* ---------- 📈 이번 주 리포트 ----------
+     Elevate(주간 리포트·분야별 숙련도)와 NYT Games(개인 결산 통계)에서 가져온 형태.
+     최근 7일 동안 '하루에 한 번' 손떤 문제만 세어 정답률·약점 분야를 낸다.
+     같은 문제를 반복해 수치를 부풀리지 못하고, 포인트·적립과도 완전히 분리돼 있다. */
+  var WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
+  function dayKeyBack(back) {
+    var d = new Date();
+    d.setHours(12, 0, 0, 0);   /* 자정 경계에서 날짜가 튀지 않게 정오를 기준으로 */
+    d.setDate(d.getDate() - back);
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  }
+  function weekLogPush(p, correct) {
+    if (!p || p.mine) return;
+    var d = todayKey();
+    if (!Array.isArray(state.weekLog)) state.weekLog = [];
+    var log = state.weekLog;
+    for (var i = log.length - 1; i >= 0; i--) {
+      if (log[i] && log[i].d === d && log[i].p === p.id) return;   /* 하루에 같은 문제는 한 번 */
+    }
+    log.push({ d: d, r: p.roomId, p: p.id, c: correct ? 1 : 0 });
+    if (log.length > WEEK_LOG_MAX) log.splice(0, log.length - WEEK_LOG_MAX);
+  }
+  function weekReport() {
+    var days = [], daySet = dict(), prevSet = dict();
+    for (var i = 6; i >= 0; i--) {
+      var dt = new Date();
+      dt.setHours(12, 0, 0, 0);
+      dt.setDate(dt.getDate() - i);
+      var row = { key: dayKeyBack(i), w: WEEKDAYS[dt.getDay()], n: 0, c: 0, today: i === 0 };
+      days.push(row);
+      daySet[row.key] = row;
+    }
+    for (var j = 7; j <= 13; j++) prevSet[dayKeyBack(j)] = 1;
+    var cur = { n: 0, c: 0 }, prev = { n: 0, c: 0 }, rooms = dict();
+    (Array.isArray(state.weekLog) ? state.weekLog : []).forEach(function (e) {
+      if (!e || typeof e !== 'object') return;
+      if (has(daySet, e.d)) {
+        var day = daySet[e.d];
+        day.n += 1; day.c += e.c ? 1 : 0;
+        cur.n += 1; cur.c += e.c ? 1 : 0;
+        var rm = rooms[e.r] || (rooms[e.r] = { r: e.r, n: 0, c: 0 });
+        rm.n += 1; rm.c += e.c ? 1 : 0;
+      } else if (has(prevSet, e.d)) {
+        prev.n += 1; prev.c += e.c ? 1 : 0;
+      }
+    });
+    var acc = cur.n ? Math.round(cur.c / cur.n * 100) : 0;
+    /* 지난 주와 버를 만한 표본이 있을 때만 비교한다(2문제 차이로 '상승'이라 말하지 않게) */
+    var prevAcc = prev.n >= 3 ? Math.round(prev.c / prev.n * 100) : null;
+    var list = Object.keys(rooms).map(function (k) {
+      var x = rooms[k];
+      x.acc = Math.round(x.c / x.n * 100);
+      x.room = roomOf(x.r);
+      return x;
+    }).sort(function (a, b) { return a.acc - b.acc || b.n - a.n; });
+    var weak = list.filter(function (x) { return x.n >= 3; });
+    if (weak.length < 2) weak = list.filter(function (x) { return x.n >= 2; });
+    return {
+      days: days, n: cur.n, c: cur.c, acc: acc,
+      prevN: prev.n, prevAcc: prevAcc, delta: prevAcc == null ? null : acc - prevAcc,
+      rooms: list, weak: weak.slice(0, 2),
+      activeDays: days.filter(function (d) { return d.n > 0; }).length
+    };
+  }
+  function weekTip(w) {
+    if (!w.n) return '이번 주 기록이 아직 없어요. 3문제만 풀면 첫 리포트가 열립니다.';
+    if (w.weak.length && w.weak[0].acc < 60) {
+      var x = w.weak[0];
+      return x.room.name + '이 이번 주 약점이에요 — ' + x.n + '문제 중 ' + x.c + '문제 정답(' + x.acc + '%). 같은 분야 3문제만 더 풀어 보세요.';
+    }
+    if (w.acc >= 80) {
+      return '이번 주 정답률 ' + w.acc + '% — 현장 감각이 살아 있어요.' +
+        (w.weak.length ? ' 가장 약한 ' + w.weak[0].room.name + '만 보완하면 더 올라갑니다.' : '');
+    }
+    if (w.activeDays >= 4) return '이번 주 ' + w.activeDays + '일 풀었어요. 꾸준함이 정답률보다 오래 갑니다.';
+    return '이번 주 ' + w.n + '문제 · 정답률 ' + w.acc + '%. 하루 3문제면 다음 주에 비교가 됩니다.';
+  }
+  function weekShareText() {
+    var w = weekReport();
+    if (!w.n) return '';
+    return '🧠 이번 주 현장 퀴즈 ' + w.n + '문제 · 정답률 ' + w.acc + '%' +
+      (w.weak.length ? '\n약점 분야: ' + w.weak[0].room.name : '') +
+      '\n10초로 내 현장 실력 확인하기\n' + appUrl() + '?src=week\n#현장지식퀴즈북';
+  }
+  function weekSectionHtml() {
+    var w = weekReport();
+    var max = 1;
+    w.days.forEach(function (d) { if (d.n > max) max = d.n; });
+    var bars = w.days.map(function (d) {
+      var h = d.n ? 10 + Math.round(d.n / max * 40) : 4;
+      return '<span class="wk-d' + (d.today ? ' today' : '') + (d.n ? ' has' : '') + '">' +
+        '<i style="height:' + h + 'px"></i><em>' + esc(d.w) + '</em></span>';
+    }).join('');
+    var delta = '';
+    if (w.delta != null) {
+      var up = w.delta >= 0;
+      delta = '<span class="wk-delta ' + (up ? 'up' : 'down') + '">' +
+        (up ? '▲' : '▼') + ' ' + Math.abs(w.delta) + '%p <em>지난 주</em></span>';
+    }
+    var weakHtml = '';
+    if (w.weak.length) {
+      weakHtml = '<div class="wk-weak">' + w.weak.map(function (x) {
+        return '<div class="wk-w">' +
+          '<span class="wk-wn">' + esc(x.room.emoji) + ' ' + esc(x.room.name) + '</span>' +
+          '<span class="wk-wv">' + x.acc + '%<em>' + x.c + '/' + x.n + '</em></span>' +
+          '<button class="wk-btn" data-act="study-room" data-room="' + esc(x.room.id) + '">3문제 풀기</button>' +
+          '</div>';
+      }).join('') + '</div>';
+    }
+    var acts = w.n
+      ? '<div class="wk-acts"><button class="btn sec" data-act="week-share">리포트 복사</button>' +
+        '<button class="btn" data-act="open-study">랜덤 공부</button></div>'
+      : '<div class="wk-acts"><button class="btn block" data-act="open-daily">오늘의 5문제 시작</button></div>';
+    return '<section class="sec"><div class="sec-head"><h2>📈 이번 주 리포트</h2>' +
+      '<span class="more">최근 7일 · ' + w.activeDays + '일 참여</span></div>' +
+      '<div class="card week-card">' +
+      '<div class="wk-top"><div class="wk-big"><b>' + w.n + '문제</b>' +
+      '<span>' + (w.n ? '정답률 ' + w.acc + '%' : '기록 없음') + '</span></div>' + delta + '</div>' +
+      '<div class="wk-bars">' + bars + '</div>' +
+      weakHtml +
+      '<p class="wk-tip">' + esc(weekTip(w)) + '</p>' +
+      acts +
+      '</div></section>';
+  }
+
   function viewTier() {
     var t = tierState();
     var cur = tierOf(t.i);
@@ -4156,6 +4321,9 @@
           : '<div class="th-lock">게이지가 100%가 되면 승급전이 열립니다. 정답 1문제마다 +' + TIER_XP_STEP + ' XP</div>');
     }
     html += '</section>';
+
+    /* 📈 이번 주 리포트 — 내 실적을 숫자로 보는 자리(티어 화면). 홈은 그대로 두었다. */
+    html += weekSectionHtml();
 
     html += '<section class="sec"><div class="sec-head"><h2>티어 단계</h2>' +
       '<span class="more">' + (t.placed ? (t.tries || 0) + '번 도전' : '배치 전') + '</span></div>' +
@@ -4812,10 +4980,14 @@
     if (body.length < 10) return fail('답변을 10자 이상 적어 주세요. (' + body.length + '자)');
     var risk = textRisk(body);
     if (risk) return fail(textRiskMsg(risk));
+    var day = todayKey();
+    if (!state.sosAnsDay || state.sosAnsDay.d !== day) state.sosAnsDay = { d: day, n: 0 };
+    if (state.sosAnsDay.n >= SOS_ANSWERS_DAILY) return fail('답변은 하루 ' + SOS_ANSWERS_DAILY + '개까지 남길 수 있어요. 내일 다시 열립니다.');
     p.answers = p.answers || [];
     if (p.answers.length >= SOS_ANSWERS_MAX) return fail('이 글에는 답변이 가득 찼어요.');
     if (p.answers.some(function (a) { return a.mine && normKey(a.body) === normKey(body); })) return fail('같은 답변을 이미 올렸어요.');
     p.answers.push({ id: 'sa-' + Date.now(), author: MY_NICK, body: body, ts: Date.now(), mine: true, adopted: false });
+    state.sosAnsDay.n += 1;
     save();
     render();
     toast('답변을 남겼어요. 글쓴이가 채택하면 베스트 답변이 됩니다.');
@@ -4899,6 +5071,18 @@
         break;
       case 'open-study':
         openStudy();
+        break;
+      case 'study-room':
+        openStudyRoom(t.getAttribute('data-room') || '');
+        break;
+      case 'week-share':
+        (function () {
+          var wt = weekShareText();
+          if (!wt) { toast('이번 주 기록이 아직 없어요. 3문제만 풀면 리포트가 열립니다.'); return; }
+          copyText(wt).then(function (ok) {
+            toast(ok ? '이번 주 리포트를 복사했어요. 단톡방에 붙여넣으세요.' : '복사가 막혔어요. 화면을 잠시 눌러 직접 복사해 주세요.');
+          });
+        })();
         break;
       case 'open-flash':
         openFlash('all');
@@ -6154,6 +6338,16 @@
       };
     },
     tierShare: function () { return tierShareText(); },
+    week: function () {
+      var w = weekReport();
+      return {
+        n: w.n, c: w.c, acc: w.acc, prevN: w.prevN, prevAcc: w.prevAcc, delta: w.delta,
+        activeDays: w.activeDays, days: w.days.map(function (d) { return { key: d.key, w: d.w, n: d.n, c: d.c, today: d.today }; }),
+        weak: w.weak.map(function (x) { return { room: x.room.id, name: x.room.name, n: x.n, c: x.c, acc: x.acc }; }),
+        rooms: w.rooms.map(function (x) { return { room: x.room.id, n: x.n, c: x.c, acc: x.acc }; }),
+        tip: weekTip(w), share: weekShareText(), log: (state.weekLog || []).length
+      };
+    },
     workshop: function () {
       var w = wsSummary(), gear = {};
       WS_SLOTS.forEach(function (s) { var id = wsEquippedId(s.id); if (id) gear[s.id] = id; });
