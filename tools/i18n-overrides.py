@@ -33,6 +33,13 @@ WORD_FIX = {
     '전부 풀림': {'ja': '全解放', 'zh': '全部解锁', 'es': 'Todo desbloqueado', 'de': 'Alles frei',
              'fr': 'Tout débloqué', 'pt': 'Tudo liberado', 'vi': 'Đã mở hết', 'id': 'Semua terbuka',
              'hi': 'सब खुला', 'ar': 'الكل مفتوح'},
+    '관리자 열기 / Admin': dict.fromkeys(['ja', 'zh', 'es', 'de', 'fr', 'pt', 'vi', 'id', 'hi', 'ar'], 'Admin'),
+    '내 수첩': {'ja': 'マイノート', 'zh': '我的笔记', 'es': 'Mi cuaderno', 'de': 'Mein Notizbuch',
+             'fr': 'Mon carnet', 'pt': 'Meu caderno', 'vi': 'Sổ tay của tôi', 'id': 'Catatan saya',
+             'hi': 'मेरा नोटबुक', 'ar': 'دفتر ملاحظاتي'},
+    '무료 방': {'ja': '無料ルーム', 'zh': '免费房间', 'es': 'Sala gratis', 'de': 'Gratisraum',
+             'fr': 'Salle gratuite', 'pt': 'Sala grátis', 'vi': 'Phòng miễn phí', 'id': 'Ruang gratis',
+             'hi': 'मुफ़्त कमरा', 'ar': 'غرفة مجانية'},
 }
 
 
