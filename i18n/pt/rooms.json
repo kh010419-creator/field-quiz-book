@@ -112,7 +112,7 @@
    "name": "manutenção de carro",
    "desc": "Diagnóstico, peças de desgaste, elétrica",
    "intro": "Restringindo o problema apenas a sons, cheiros e painel.",
-   "deep": "Aprofundar · Scanner de diagnóstico e rastreamento de campo de batalha"
+   "deep": "Aprofundar · Scanner de diagnóstico e rastreamento elétrico"
   },
   "fire": {
    "name": "Combate a incêndios e prevenção de desastres",

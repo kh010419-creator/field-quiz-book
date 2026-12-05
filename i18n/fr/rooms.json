@@ -112,7 +112,7 @@
    "name": "entretien de voiture",
    "desc": "Diagnostic, pièces d'usure, électricité",
    "intro": "Limiter le problème aux seuls sons, odeurs et tableau de bord.",
-   "deep": "Approfondir · Scanner de diagnostic et suivi du champ de bataille"
+   "deep": "Approfondir · Scanner de diagnostic et recherche de panne électrique"
   },
   "fire": {
    "name": "Lutte contre les incendies et prévention des catastrophes",

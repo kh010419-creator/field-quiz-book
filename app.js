@@ -113,15 +113,18 @@
      퀘스트·포인트와 무관한 '내 공간' 재미 요소다. 해금 조건은 저장값이 아니라 실제
      풀이 기록(solved·ledger·duelRec)에서 매번 다시 계산한다 — localStorage를 고쳐도
      없는 장비가 열리지 않는다. 저장하는 것은 '고른 배경'과 '자리별 장비'뿐이다.
-     무거운 3D 대신 선 2~3개짜리 2D SVG라서 390px 폰에서도 렉이 없다. */
+     3D 장면은 배경 그림 1장(35~48KB) + 놓인 장비 그림 몇 장만 불러오므로 390px 폰에서도 가볍다. */
+  /* 자리 6곳 — 이름만 정의하고, 배경마다 놓이는 위치(at)는 WS_BGS가 들고 있다 */
   var WS_SLOTS = [
-    { id: 'wallL', label: '벽 왼쪽', mx: 8, my: 82 },
-    { id: 'floorL', label: '바닥 왼쪽', mx: 30, my: 76 },
-    { id: 'shelf', label: '선반', mx: 57, my: 28 },
-    { id: 'desk', label: '작업대', mx: 61, my: 50 },
-    { id: 'wallR', label: '벽 오른쪽', mx: 77, my: 34 },
-    { id: 'floorR', label: '바닥 오른쪽', mx: 85, my: 54 }
+    { id: 'wallL', label: '벽 왼쪽' },
+    { id: 'floorL', label: '바닥 왼쪽' },
+    { id: 'shelf', label: '선반' },
+    { id: 'desk', label: '작업대' },
+    { id: 'wallR', label: '벽 오른쪽' },
+    { id: 'floorR', label: '바닥 오른쪽' }
   ];
+  /* 벽에 거는 자리 — 바닥 그림자 대신 벽에 붙은 그림자로 그린다 */
+  var WS_WALL = { wallL: 1, wallR: 1 };
   /* 해금 조건 — base(기본) · total(총 N문제) · room(분야 N문제) · daily(오늘의 5문제 완주) · duel(맞짱) */
   var WS_COND = {
     base: { k: 'base' },
@@ -137,42 +140,38 @@
     daily: { k: 'daily' },
     duel: { k: 'duel' }
   };
+  /* 등급 4단계 — 모으는 맛을 만드는 축. 색은 styles.css의 .g-*와 1:1로 맞춘다. */
+  var WS_GRADE = { common: '일반', rare: '레어', epic: '에픽', master: '마스터' };
+  var WS_GRADE_ORDER = ['common', 'rare', 'epic', 'master'];
+  /* 배경 4종 — 3D 아이소메트릭 장면 그림 한 장(assets/workshop/bg-*.webp, 4:3).
+     at[자리] = [가로%, 세로%] — 장비의 '밑동'이 닿는 지점이다. 그림마다 가구 위치가 달라
+     배경별로 따로 적는다(전부 실브라우저 390px에서 눈으로 맞춘 값). */
   var WS_BGS = [
-    { id: 'robot', name: '로봇 셀', emoji: '🤖', cond: WS_COND.base },
-    { id: 'electric', name: '전기 제어반', emoji: '⚡', cond: WS_COND.total5 },
-    { id: 'semi', name: '반도체 클린룸', emoji: '💧', cond: WS_COND.total15 },
-    { id: 'garage', name: '개인 공구실', emoji: '🔧', cond: WS_COND.daily }
+    { id: 'robot', name: '로봇 셀', emoji: '🤖', cond: WS_COND.base,
+      at: { wallL: [9, 27], shelf: [29.5, 36], desk: [38, 37.5], wallR: [85, 31], floorL: [27, 63], floorR: [79, 69] } },
+    { id: 'electric', name: '전기 제어반', emoji: '⚡', cond: WS_COND.total5,
+      at: { wallL: [9, 34], shelf: [67, 43.5], desk: [86, 48], wallR: [91, 28], floorL: [35, 62], floorR: [60, 72] } },
+    { id: 'semi', name: '반도체 클린룸', emoji: '💧', cond: WS_COND.total15,
+      at: { wallL: [24, 31], shelf: [44, 45.5], desk: [53, 47], wallR: [73, 30], floorL: [26, 73], floorR: [60, 70] } },
+    { id: 'garage', name: '개인 공구실', emoji: '🔧', cond: WS_COND.daily,
+      at: { wallL: [25, 37], shelf: [13, 42], desk: [72, 48], wallR: [78, 26], floorL: [30, 72], floorR: [62, 76] } }
   ];
-  /* x·y·w는 장면(360×220) 안에서의 위치(%) — 아이콘은 정사각형이라 y+h가 놓이는 면에 닿는다 */
+  /* 장비 12종 — w는 장면 폭 대비 크기(%). 등급은 해금 난이도를 그대로 따른다. */
   var WS_ITEMS = [
-    { id: 'helmet', name: '안전모', slot: 'shelf', art: 'helmet', cond: WS_COND.base, x: 51, y: 16, w: 12 },
-    { id: 'trophy', name: '1:1 트로피', slot: 'shelf', art: 'trophy', cond: WS_COND.duel, x: 50.5, y: 14.3, w: 13 },
-    { id: 'pendant', name: '티칭 펜던트', slot: 'desk', art: 'pendant', cond: WS_COND.robot3, x: 52, y: 36.1, w: 13 },
-    { id: 'meter', name: '디지털 멀티미터', slot: 'desk', art: 'meter', cond: WS_COND.electric3, x: 58, y: 37.7, w: 12 },
-    { id: 'arm', name: '6축 로봇팔', slot: 'floorL', art: 'arm', cond: WS_COND.robot10, x: 18, y: 53.9, w: 24 },
-    { id: 'toolbox', name: '공구함', slot: 'floorL', art: 'toolbox', cond: WS_COND.total10, x: 21, y: 67, w: 16 },
-    { id: 'ext', name: '소화기', slot: 'wallL', art: 'ext', cond: WS_COND.fire3, x: 4, y: 75.2, w: 11 },
-    { id: 'plc', name: 'PLC 제어랙', slot: 'wallL', art: 'plc', cond: WS_COND.factory3, x: 2, y: 67, w: 16 },
-    { id: 'wafer', name: '웨이퍼 액자', slot: 'wallR', art: 'wafer', cond: WS_COND.semi3, x: 71, y: 22, w: 13 },
-    { id: 'sign', name: '안전 수칙 표지', slot: 'wallR', art: 'sign', cond: WS_COND.total5, x: 72, y: 24, w: 12 },
-    { id: 'coffee', name: '작업실 커피머신', slot: 'floorR', art: 'coffee', cond: WS_COND.daily, x: 78, y: 40.6, w: 13 },
-    { id: 'boots', name: '안전화', slot: 'floorR', art: 'boots', cond: WS_COND.total15, x: 76, y: 66.4, w: 15 }
+    { id: 'helmet', name: '안전모', slot: 'shelf', cond: WS_COND.base, grade: 'common', w: 12 },
+    { id: 'trophy', name: '1:1 트로피', slot: 'shelf', cond: WS_COND.duel, grade: 'master', w: 13 },
+    { id: 'pendant', name: '티칭 펜던트', slot: 'desk', cond: WS_COND.robot3, grade: 'rare', w: 13 },
+    { id: 'meter', name: '디지털 멀티미터', slot: 'desk', cond: WS_COND.electric3, grade: 'rare', w: 12 },
+    { id: 'arm', name: '6축 로봇팔', slot: 'floorL', cond: WS_COND.robot10, grade: 'master', w: 22 },
+    { id: 'toolbox', name: '공구함', slot: 'floorL', cond: WS_COND.total10, grade: 'epic', w: 16 },
+    { id: 'ext', name: '소화기', slot: 'wallL', cond: WS_COND.fire3, grade: 'rare', w: 11 },
+    { id: 'plc', name: 'PLC 제어랙', slot: 'wallL', cond: WS_COND.factory3, grade: 'rare', w: 16 },
+    { id: 'wafer', name: '웨이퍼 액자', slot: 'wallR', cond: WS_COND.semi3, grade: 'epic', w: 13 },
+    { id: 'sign', name: '안전 수칙 표지', slot: 'wallR', cond: WS_COND.total5, grade: 'common', w: 12 },
+    { id: 'coffee', name: '작업실 커피머신', slot: 'floorR', cond: WS_COND.daily, grade: 'epic', w: 13 },
+    { id: 'boots', name: '안전화', slot: 'floorR', cond: WS_COND.total15, grade: 'master', w: 15 }
   ];
-  /* 장비 그림 — viewBox 64×64, 클래스만으로 색을 맞춘다(.sf 바탕 · .ac 포인트 · .ln 선) */
-  var WS_ART = {
-    helmet: '<svg class="ws-svg" viewBox="0 0 64 64" aria-hidden="true"><path class="sf" d="M11 42a21 21 0 0 1 42 0z"/><path class="ac" d="M29 21h6v9h-6z"/><rect class="sf" x="7" y="41" width="50" height="9" rx="4.5"/></svg>',
-    trophy: '<svg class="ws-svg" viewBox="0 0 64 64" aria-hidden="true"><path class="sf" d="M21 10h22v13a11 11 0 0 1-22 0z"/><path class="ln" d="M21 15h-6a6 6 0 0 0 6 6M43 15h6a6 6 0 0 1-6 6"/><path class="ln" d="M32 34v9"/><path class="sf" d="M23 54h18l-3-9H26z"/><path class="ac" d="M28 17h8v4h-8z"/></svg>',
-    pendant: '<svg class="ws-svg" viewBox="0 0 64 64" aria-hidden="true"><path class="ln" d="M42 8c9 0 9 8 1 8"/><rect class="sf" x="10" y="16" width="44" height="32" rx="7"/><rect class="ac2" x="16" y="22" width="22" height="14" rx="2.5"/><circle class="ac" cx="46" cy="26" r="3.4"/><circle class="ln" cx="46" cy="38" r="3.2"/><circle class="ln" cx="21" cy="42" r="2.2"/><circle class="ln" cx="30" cy="42" r="2.2"/></svg>',
-    meter: '<svg class="ws-svg" viewBox="0 0 64 64" aria-hidden="true"><rect class="sf" x="13" y="10" width="32" height="44" rx="5"/><rect class="ac2" x="18" y="16" width="22" height="13" rx="2"/><circle class="ln" cx="32" cy="42" r="5"/><path class="ln" d="M32 42l3-4"/><path class="ln" d="M45 14c8 0 10 8 3 12"/><path class="ln" d="M49 27l4 6"/></svg>',
-    arm: '<svg class="ws-svg" viewBox="0 0 64 64" aria-hidden="true"><rect class="sf" x="12" y="46" width="40" height="12" rx="6"/><path class="ln thick" d="M32 46V34"/><circle class="sf" cx="32" cy="31" r="7"/><path class="ln thick" d="M32 25l13-9"/><circle class="sf" cx="46" cy="14" r="6.5"/><path class="ln thick" d="M46 14l6 9"/><path class="sf" d="M49 21l8 4-2 5-8-4z"/><path class="ln" d="M56 29l5 3M58 24l5 1"/><rect class="ac" x="13" y="50" width="38" height="4" rx="2"/></svg>',
-    toolbox: '<svg class="ws-svg" viewBox="0 0 64 64" aria-hidden="true"><rect class="sf" x="8" y="26" width="48" height="26" rx="5"/><path class="ln" d="M24 26v-7a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v7"/><path class="ac" d="M8 35h48v4H8z"/><rect class="ac" x="28" y="32" width="8" height="11" rx="2"/></svg>',
-    ext: '<svg class="ws-svg" viewBox="0 0 64 64" aria-hidden="true"><rect class="sf" x="23" y="20" width="19" height="33" rx="8"/><path class="ac" d="M27 12h11v5H27z"/><path class="ln" d="M32 17v3"/><path class="ln" d="M42 24c6 3 5 11-1 14"/><rect class="ac" x="27" y="30" width="11" height="12" rx="2"/></svg>',
-    plc: '<svg class="ws-svg" viewBox="0 0 64 64" aria-hidden="true"><rect class="sf" x="14" y="8" width="36" height="46" rx="4"/><rect class="ac2" x="20" y="14" width="24" height="7" rx="1.5"/><rect class="ac2" x="20" y="25" width="24" height="7" rx="1.5"/><rect class="ac2" x="20" y="36" width="24" height="7" rx="1.5"/><circle class="ac" cx="24" cy="48" r="2.2"/><circle class="ln" cx="32" cy="48" r="2.2"/><path class="ln" d="M38 48h6"/></svg>',
-    wafer: '<svg class="ws-svg" viewBox="0 0 64 64" aria-hidden="true"><rect class="sf" x="9" y="12" width="46" height="40" rx="3"/><circle class="ac2" cx="32" cy="32" r="13"/><path class="ln thin" d="M21 26h22M21 32h22M21 38h22M27 20v24M37 20v24"/><path class="ln" d="M29 46h6"/></svg>',
-    sign: '<svg class="ws-svg" viewBox="0 0 64 64" aria-hidden="true"><rect class="sf" x="8" y="12" width="48" height="40" rx="4"/><circle class="ac" cx="23" cy="30" r="7"/><path class="ln" d="M19.5 30l2.5 2.5 4.5-5" stroke="#fff"/><path class="ln" d="M35 25h13M35 32h13M16 43h32"/></svg>',
-    coffee: '<svg class="ws-svg" viewBox="0 0 64 64" aria-hidden="true"><rect class="sf" x="14" y="8" width="36" height="44" rx="5"/><rect class="ac" x="20" y="14" width="24" height="7" rx="2"/><rect class="lnb" x="23" y="28" width="18" height="7" rx="2"/><path class="ln" d="M30 36h5"/><path class="sf" d="M26 42h12l-1.5 10h-9z"/><path class="ln" d="M38 44h4a3.5 3.5 0 0 1 0 7h-3"/></svg>',
-    boots: '<svg class="ws-svg" viewBox="0 0 64 64" aria-hidden="true"><path class="sf" d="M8 26h11v13h9v7H8z"/><path class="ac" d="M8 39h20v7H8z"/><path class="sf" d="M30 26h11v13h9v7H30z"/><path class="ac" d="M30 39h20v7H30z"/></svg>'
-  };
+
 
   /* 데모 시드의 '최초 해결자' — 데모 랭킹에 이미 있는 닉네임만 돌려 쓴다(새 사람을 지어내지 않는다) */
   var DEMO_FIRST = {
@@ -256,7 +255,7 @@
   var PACK_LOADING = {};
   var QDATA = {};             /* code → { seed-N: {q,o,e,a} } */
   var Q_LOADING = {};
-  var PACK_VERSION = 'i18n19-2026-12-05';
+  var PACK_VERSION = 'i18n20-2026-12-05';
   function fetchJson(path) {
     return fetch(path + '?v=' + PACK_VERSION, { cache: 'force-cache' })
       .then(function (r) { return r.ok ? r.json() : null; })
@@ -1876,7 +1875,7 @@
     /* 🧰 내 현장 작업실 — 한 줄. 누르면 바로 그 화면으로 */
     var wsm = wsSummary();
     var wmini = wsm.items.slice(0, 3).map(function (x) {
-      return '<span class="ws-mini" aria-hidden="true">' + wsArt(x.art) + '</span>';
+      return '<span class="ws-mini" aria-hidden="true">' + wsImg(x.id) + '</span>';
     }).join('');
     html += '<button class="wsbar" data-act="open-workshop">' +
       '<span class="wsb-ic" aria-hidden="true">🧰</span>' +
@@ -2106,7 +2105,17 @@
     for (var i = 0; i < WS_BGS.length; i++) if (WS_BGS[i].id === id) return WS_BGS[i];
     return null;
   }
-  function wsArt(k) { return WS_ART[k] || ''; }
+  /* 장비 그림은 3D 렌더를 투명 배경으로 잘라 낸 webp 한 장이다(256px, 8~16KB) */
+  function wsImg(id, cls) {
+    return '<img class="' + (cls || 'ws-im') + '" src="assets/workshop/item-' + id + '.webp" alt="" width="256" height="256" loading="lazy" decoding="async">';
+  }
+  /* 장면(4:3) 위에 장비를 얹을 좌표 — 밑동(bx,by)을 기준으로 정사각 그림의 좌상단을 계산한다.
+     정사각 그림의 높이는 컨테이너 '높이' 기준으로 w×4/3(%)가 된다. */
+  function wsSpot(bg, slotId, w) {
+    var p = (bg && bg.at && bg.at[slotId]) || [50, 50];
+    var h = w * 4 / 3;
+    return { l: p[0] - w / 2, t: p[1] - h, bx: p[0], by: p[1] };
+  }
   /* 해금 판정 — 모두 실제 기록에서 센다 */
   function wsTotalSolved() {
     var n = 0;
@@ -2192,65 +2201,24 @@
     WS_ITEMS.forEach(function (x) { consider(x.name, x.cond); });
     return best;
   }
-  /* 장면 배경 — 가구·벽은 공통이고 배경별 장식만 CSS로 켠다 */
-  function wsSceneArt() {
-    return '<svg class="ws-art" viewBox="0 0 360 220" preserveAspectRatio="none" aria-hidden="true" focusable="false">' +
-      '<rect class="ws-wall" x="0" y="0" width="360" height="152"/>' +
-      '<g class="ws-deco ws-deco-robot">' +
-        '<rect class="ws-fence" x="64" y="54" width="3" height="98"/>' +
-        '<rect class="ws-fence" x="126" y="54" width="3" height="98"/>' +
-        '<rect class="ws-fence" x="188" y="54" width="3" height="98"/>' +
-        '<path class="ws-fence-line" d="M64 72h127M64 122h127"/>' +
-      '</g>' +
-      '<g class="ws-deco ws-deco-electric">' +
-        '<rect class="ws-metal2" x="4" y="18" width="54" height="128" rx="4"/>' +
-        '<rect class="ws-metal" x="12" y="28" width="38" height="46" rx="2"/>' +
-        '<rect class="ws-metal" x="12" y="84" width="38" height="46" rx="2"/>' +
-        '<rect class="ws-metal" x="60" y="10" width="296" height="9" rx="4"/>' +
-        '<path class="ws-fence-line" d="M96 19v10M160 19v10M224 19v10M288 19v10"/>' +
-      '</g>' +
-      '<g class="ws-deco ws-deco-semi">' +
-        '<rect class="ws-base" x="0" y="0" width="360" height="22"/>' +
-        '<path class="ws-fence-line" d="M0 22h360M60 0v22M120 0v22M180 0v22M240 0v22M300 0v22"/>' +
-        '<rect class="ws-stripe" x="0" y="126" width="360" height="18"/>' +
-      '</g>' +
-      '<g class="ws-deco ws-deco-garage">' +
-        '<rect class="ws-peg" x="0" y="22" width="360" height="126"/>' +
-        '<rect class="ws-window" x="300" y="16" width="52" height="36" rx="3"/>' +
-        '<path class="ws-window-line" d="M326 16v36M300 34h52"/>' +
-      '</g>' +
-      '<rect class="ws-floor" x="0" y="150" width="360" height="70"/>' +
-      '<rect class="ws-base" x="0" y="146" width="360" height="8"/>' +
-      '<g class="ws-deco ws-deco-robot">' +
-        '<rect class="ws-hazard" x="0" y="142" width="70" height="8"/>' +
-      '</g>' +
-      '<path class="ws-floorgrid" d="M0 168h360M0 190h360"/>' +
-      '<rect class="ws-wood" x="174" y="76" width="80" height="6" rx="2"/>' +
-      '<path class="ws-metal" d="M180 82v12h6zM248 82v12h-6z"/>' +
-      '<rect class="ws-wood" x="172" y="122" width="100" height="8" rx="2"/>' +
-      '<rect class="ws-metal" x="180" y="130" width="6" height="58"/>' +
-      '<rect class="ws-metal" x="258" y="130" width="6" height="58"/>' +
-      '<rect class="ws-metal" x="180" y="176" width="84" height="4"/>' +
-      '<rect class="ws-metal2" x="276" y="132" width="66" height="6" rx="2"/>' +
-      '<rect class="ws-metal2" x="280" y="138" width="58" height="56" rx="3"/>' +
-      '<path class="ws-fence-line" d="M280 152h58M280 168h58"/>' +
-      '</svg>';
-  }
-  /* interactive=false면 자리 버튼 없이 그림만 (티어 화면 카드용) */
+  /* 장면 — 3D 배경 그림 위에 놓인 장비. interactive=false면 자리 버튼 없이 그림만(티어 화면 카드용) */
   function wsSceneHtml(interactive) {
     var b = wsBgNow();
     var tag = interactive ? 'button' : 'span';
-    var html = '<div class="ws-scene ws-bg-' + b.id + '">' + wsSceneArt();
+    var html = '<div class="ws-scene ws-bg-' + b.id + '">' +
+      '<img class="ws-bg" src="assets/workshop/bg-' + b.id + '.webp" alt="" width="720" height="540" decoding="async">';
     WS_ITEMS.forEach(function (it) {
       if (wsEquippedId(it.slot) !== it.id) return;
-      html += '<' + tag + ' class="wslot" style="left:' + it.x + '%;top:' + it.y + '%;width:' + it.w + '%"' +
+      var s = wsSpot(b, it.slot, it.w);
+      html += '<' + tag + ' class="wslot g-' + it.grade + (WS_WALL[it.slot] ? ' wall' : '') + '" style="left:' + s.l.toFixed(2) + '%;top:' + s.t.toFixed(2) + '%;width:' + it.w + '%"' +
         (interactive ? ' data-act="ws-slot" data-slot="' + it.slot + '" aria-label="' + esc(it.name) + ' 자리 바꾸기"' : '') + '>' +
-        wsArt(it.art) + '</' + tag + '>';
+        '<span class="wslot-glow" aria-hidden="true"></span>' + wsImg(it.id) + '</' + tag + '>';
     });
     if (interactive) {
-      WS_SLOTS.forEach(function (s) {
-        if (wsEquippedId(s.id)) return;
-        html += '<button class="wslot empty" style="left:' + s.mx + '%;top:' + s.my + '%" data-act="ws-slot" data-slot="' + s.id + '" aria-label="' + esc(s.label) + ' 자리 채우기">＋</button>';
+      WS_SLOTS.forEach(function (s0) {
+        if (wsEquippedId(s0.id)) return;
+        var p = (b.at && b.at[s0.id]) || [50, 50];
+        html += '<button class="wslot empty" style="left:' + p[0] + '%;top:' + p[1] + '%" data-act="ws-slot" data-slot="' + s0.id + '" aria-label="' + esc(s0.label) + ' 자리 채우기">＋</button>';
       });
     }
     return html + '</div>';
@@ -2259,13 +2227,21 @@
   function viewWorkshop() {
     var b = wsBgNow();
     var gearN = wsEquipped().length;
+    var onN = WS_ITEMS.filter(function (x) { return wsCondState(x.cond).on; }).length;
     var html = ownerBar('배경 4종·장비 12종 전부 해금 · 자유롭게 배치해 보세요') +
       '<section class="ws-hero">' +
       '<div class="ws-top"><span class="ws-k">' + esc(b.emoji) + ' ' + esc(b.name) + '</span>' +
-      '<span class="ws-c">장비 <b>' + gearN + '</b> / ' + WS_ITEMS.length + ' · 해금 <b>' + WS_ITEMS.filter(function (x) { return wsCondState(x.cond).on; }).length + '</b></span></div>' +
+      '<span class="ws-c">장비 <b>' + gearN + '</b> / ' + WS_ITEMS.length + ' · 해금 <b>' + onN + '</b></span></div>' +
       wsSceneHtml(true) +
       '<div class="ws-hint">장비를 누르면 그 자리를 바꿀 수 있어요. 빈 자리(＋)는 아래 도감에서 채웁니다.</div>' +
       '</section>';
+
+    /* 등급별 수집 현황 — 4단계 배지로 모으는 맛을 눈에 보이게 */
+    html += '<div class="ws-grades">' + WS_GRADE_ORDER.map(function (g) {
+      var all = WS_ITEMS.filter(function (x) { return x.grade === g; });
+      var got = all.filter(function (x) { return wsCondState(x.cond).on; }).length;
+      return '<span class="ws-gr g-' + g + (got ? '' : ' none') + '"><i>' + WS_GRADE[g] + '</i><b>' + got + '<em>/' + all.length + '</em></b></span>';
+    }).join('') + '</div>';
 
     var goal = wsNextGoal();
     if (goal) {
@@ -2282,17 +2258,16 @@
         var st = wsCondState(x.cond), on = st.on, sel = b.id === x.id;
         var sub = sel ? '사용 중' : (on ? '눌러서 변경' : '🔒 ' + wsCondText(x.cond, true) + (st.need ? ' · ' + st.now + '/' + st.need : ''));
         return '<button class="wsbg ws-bg-' + x.id + (sel ? ' on' : '') + (on ? '' : ' locked') + '" data-act="ws-bg" data-bg="' + x.id + '">' +
-          '<span class="wsbg-pv" aria-hidden="true"><i></i><b>' + esc(x.emoji) + '</b></span>' +
+          '<span class="wsbg-pv"><img src="assets/workshop/bg-' + x.id + '.webp" alt="" width="720" height="540" loading="lazy" decoding="async"></span>' +
           '<span class="wsbg-t"><b>' + esc(x.name) + '</b><span>' + esc(sub) + '</span></span></button>';
       }).join('') + '</div></section>';
 
-    var itemOn = WS_ITEMS.filter(function (x) { return wsCondState(x.cond).on; }).length;
-    html += '<section class="sec"><div class="sec-head"><h2>장비·소품</h2><span class="more">' + gearN + '종 배치 · ' + itemOn + '종 해금</span></div>' +
+    html += '<section class="sec"><div class="sec-head"><h2>장비 도감</h2><span class="more">' + gearN + '종 배치 · ' + onN + '종 해금</span></div>' +
       '<div class="ws-items">' + WS_ITEMS.map(function (x) {
         var st = wsCondState(x.cond), on = st.on, eq = wsEquippedId(x.slot) === x.id;
         var sub = eq ? '배치됨 · 눌러 치우기' : (on ? '눌러서 놓기' : '🔒 ' + wsCondText(x.cond, true) + (st.need ? ' · ' + st.now + '/' + st.need : ''));
-        return '<button class="witem' + (on ? '' : ' locked') + (eq ? ' on' : '') + '" data-act="ws-pick" data-item="' + x.id + '">' +
-          '<span class="witem-art" aria-hidden="true">' + wsArt(x.art) + '</span>' +
+        return '<button class="witem g-' + x.grade + (on ? '' : ' locked') + (eq ? ' on' : '') + '" data-act="ws-pick" data-item="' + x.id + '">' +
+          '<span class="witem-art">' + wsImg(x.id) + '<span class="witem-g">' + WS_GRADE[x.grade] + '</span></span>' +
           '<b>' + esc(x.name) + '</b><span class="witem-s">' + esc(sub) + '</span></button>';
       }).join('') + '</div>' +
       '<div class="ws-note">문제를 풀면 장비가 하나씩 열립니다. 포인트·적립과는 무관한 재미 요소예요.</div></section>';
@@ -2312,9 +2287,9 @@
       if (x.slot !== slot.id) return;
       var st = wsCondState(x.cond), on = st.on, is = eq === x.id;
       var sub = on ? (is ? '지금 이 자리에 있어요' : '눌러서 이 자리에 놓기') : '🔒 ' + wsCondText(x.cond) + (st.need ? ' (' + st.now + '/' + st.need + ')' : '');
-      html += '<button class="ws-pickrow' + (on ? '' : ' locked') + (is ? ' on' : '') + '" data-act="ws-equip" data-item="' + x.id + '">' +
-        '<span class="wi" aria-hidden="true">' + wsArt(x.art) + '</span>' +
-        '<span class="wt"><b>' + esc(x.name) + '</b><span>' + esc(sub) + '</span></span>' +
+      html += '<button class="ws-pickrow g-' + x.grade + (on ? '' : ' locked') + (is ? ' on' : '') + '" data-act="ws-equip" data-item="' + x.id + '">' +
+        '<span class="wi" aria-hidden="true">' + wsImg(x.id) + '</span>' +
+        '<span class="wt"><b>' + esc(x.name) + '<em class="wt-g">' + WS_GRADE[x.grade] + '</em></b><span>' + esc(sub) + '</span></span>' +
         '<span class="go">' + (is ? '✓' : (on ? '놓기' : '잠김')) + '</span></button>';
     });
     html += '</div>';

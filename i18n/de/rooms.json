@@ -112,7 +112,7 @@
    "name": "Autowartung",
    "desc": "Diagnose, Verschleißteile, Elektrik",
    "intro": "Das Problem lässt sich auf Geräusche, Gerüche und das Armaturenbrett eingrenzen.",
-   "deep": "Deep Dive · Diagnosescanner und Schlachtfeldverfolgung"
+   "deep": "Deep Dive · Diagnosescanner und Fehlersuche in der Elektrik"
   },
   "fire": {
    "name": "Brandbekämpfung und Katastrophenvorsorge",
