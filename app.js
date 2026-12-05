@@ -807,7 +807,10 @@
         };
       })
       /* 본문·보기가 비어 있는 항목은 화면에 의미가 없으므로 버린다 (변조된 저장값 대비) */
-      .filter(function (p) { return p.question && p.options.some(function (o) { return !!o; }); });
+      .filter(function (p) { return p.question && p.options.some(function (o) { return !!o; }); })
+      /* 서버에서 받아 온 문항(db-…)인데 uuid가 없는 항목은 옛 병합이 남긴 잔여물이다.
+         uuid가 없으면 운영자 숨김 목록과도 맞출 수 없어 정리 대상에서 빠지므로 버린다. */
+      .filter(function (p) { return p.id.indexOf('db-') !== 0 || !!p.dbId; });
     if (!s.problems.length) return null;
 
     /* 새 시드가 추가된 뒤에도 기존 저장값을 쓰는 사용자가 622문항을 모두 보게 한다.
