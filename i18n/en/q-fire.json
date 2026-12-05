@@ -1,0 +1,442 @@
+{
+ "seed-210": {
+  "q": "Which fires can the ABC dry powder extinguisher found in homes and offices put out?",
+  "o": [
+   "Only ordinary combustible fires",
+   "Ordinary, flammable liquid and electrical fires",
+   "Only metal fires",
+   "Only radioactive material fires"
+  ],
+  "e": "ABC powder covers A (ordinary combustibles), B (flammable liquids and gases) and C (electrical), so it is a general purpose choice. Metal fires (D) need a dedicated agent. Pull the pin, stand with your back to the wind and sweep the powder across the base."
+ },
+ "seed-211": {
+  "q": "At what temperature does a sprinkler head usually operate?",
+  "o": [
+   "About 40 °C",
+   "About 100 °C",
+   "About 68 °C",
+   "About 200 °C"
+  ],
+  "e": "A standard head has a heat-sensitive element that fails at about 68 °C and lets the water out. Hot areas such as kitchens use higher-rated heads. Stacking goods close to a head blocks the heat and the spray, delaying control."
+ },
+ "seed-212": {
+  "q": "What is the difference between a smoke detector and a heat detector?",
+  "o": [
+   "Both detect smoke only",
+   "Smoke detectors make the noise",
+   "Heat detectors spray water",
+   "Smoke detects smoke, heat detects temperature"
+  ],
+  "e": "Smoke detectors catch the early smoke of a fire; heat detectors false-alarm less where dust or steam is present. Match the detector to the space and do not block airflow around it. Function-test them regularly."
+ },
+ "seed-213": {
+  "q": "What do you check first when using an indoor fire hydrant?",
+  "o": [
+   "Open the valve and confirm discharge pressure",
+   "Lock the cabinet",
+   "Cut the hose in half",
+   "Switch off the power"
+  ],
+  "e": "Connect valve, hose and nozzle, then confirm pressure before opening up. Opening the valve with the hose still kinked can rupture it. Knowing where it is and how to use it before an emergency matters most."
+ },
+ "seed-214": {
+  "q": "Why should lifts not be used to evacuate during a fire?",
+  "o": [
+   "They are too slow",
+   "Power loss or smoke could trap you",
+   "The stairs are farther",
+   "The doors open by themselves"
+  ],
+  "e": "Fire can cut the power or fill the shaft with smoke and stop the lift. Use the stairs unless it is a designated fire-fighting lift. Cover your nose with a damp cloth and keep low."
+ },
+ "seed-215": {
+  "q": "Why test fire equipment regularly and keep records?",
+  "o": [
+   "To know in advance that it will work when needed",
+   "To buy new equipment",
+   "To make reports thicker",
+   "To lower the insurance premium"
+  ],
+  "e": "Fire equipment sits unused, so failures stay hidden. Regular tests of pump start, alarm transmission and valve opening prove it will work in a real fire. Records also expose recurring faults."
+ },
+ "seed-216": {
+  "q": "Why must water not be used on an electrical fire (Class C)?",
+  "o": [
+   "It makes the fire worse",
+   "Water generates electricity",
+   "Water does not evaporate",
+   "Shock risk and re-ignition"
+  ],
+  "e": "Spraying water on live equipment lets current travel through it and shock you. Isolate the power first and use CO2 or dry powder. Never apply water before confirming the supply is dead."
+ },
+ "seed-217": {
+  "q": "What is smoke control primarily for?",
+  "o": [
+   "Exhausting smoke so people can escape",
+   "Spraying water to put out the fire",
+   "Cooling the building",
+   "Running the lifts"
+  ],
+  "e": "Smoke exhaust and supply fans clear smoke to keep visibility and reduce toxic gas build-up, buying time to escape. Test dampers, fans and detector interlocks periodically."
+ },
+ "seed-218": {
+  "q": "Why are exit signs needed?",
+  "o": [
+   "To make the building look nice",
+   "So exits are visible during a power cut",
+   "To call the fire brigade",
+   "To switch on the air conditioning"
+  ],
+  "e": "Exit signs run on emergency power for a set time so exits stay visible in smoke and darkness. Check normal illumination and battery changeover regularly. Never stack goods where they block the signs."
+ },
+ "seed-219": {
+  "q": "What is the correct order for using an extinguisher?",
+  "o": [
+   "Throw it at the fire and run",
+   "Hold the handle and pull the pin",
+   "Pull the pin, aim at the base and sweep",
+   "Spray facing into the wind"
+  ],
+  "e": "Pull the pin, aim the nozzle at the base of the flames, then squeeze and sweep like a broom. Stand with your back to the wind to avoid smoke and heat. If the fire is large, evacuate and call the fire service."
+ },
+ "seed-526": {
+  "q": "What three elements does combustion need?",
+  "o": [
+   "Fuel, oxygen, heat",
+   "Water, earth, air",
+   "Electricity, magnet, light",
+   "Noise, vibration, moisture"
+  ],
+  "e": "Fire needs fuel, oxygen and a temperature high enough to ignite. Extinguishing means removing one of them. When choosing an extinguisher, think about which element it removes."
+ },
+ "seed-527": {
+  "q": "Which difference between dry powder and CO2 extinguishers is correct?",
+  "o": [
+   "Powder sprays water",
+   "CO2 makes fires worse",
+   "Powder leaves residue, CO2 is clean",
+   "Both use the same agent"
+  ],
+  "e": "Powder works well on larger fires but leaves dust that can ruin precision equipment. CO2 leaves nothing behind, which suits electrical and electronic installations. In enclosed spaces it displaces oxygen, so ventilate afterwards."
+ },
+ "seed-528": {
+  "q": "Why must nothing be stacked around a sprinkler head?",
+  "o": [
+   "The head gets too heavy and falls",
+   "Heat cannot reach it, so it operates late",
+   "The water gets hot",
+   "The alarm will not sound"
+  ],
+  "e": "A sprinkler opens when heat reaches its element. Goods close by shield the heat and block the spray pattern. Keep clearance below the head and the spray radius clear."
+ },
+ "seed-529": {
+  "q": "Which difference between smoke and heat detectors is correct?",
+  "o": [
+   "Smoke is detected by smoke, heat by temperature",
+   "Both detect temperature",
+   "Heat detectors detect smoke first",
+   "Smoke detectors detect water"
+  ],
+  "e": "Smoke detectors catch the early smoke of a fire and give earlier warning. Heat detectors reduce false alarms in kitchens and dusty areas where smoke is common. Choose by the environment of the space."
+ },
+ "seed-530": {
+  "q": "Why do fire doors close automatically?",
+  "o": [
+   "To stop smoke and fire spreading to the stairs",
+   "It is a fast-opening device",
+   "To reduce noise",
+   "To switch off the air conditioning"
+  ],
+  "e": "A fire door resists fire and smoke for a set time and protects the escape stairs. Chocking it open lets smoke fill the stairs and block escape. Check the self-closing device and that the door is not propped."
+ },
+ "seed-531": {
+  "q": "Why are emergency lights needed?",
+  "o": [
+   "They save electricity",
+   "To set the mood",
+   "To replace air conditioning",
+   "To light the escape route when normal lighting fails"
+  ],
+  "e": "When fire cuts the power, ordinary lighting goes out and escape becomes hard. Emergency lights run on batteries for a set time. Use the test button to check illumination and battery condition."
+ },
+ "seed-532": {
+  "q": "What is a fire pump for?",
+  "o": [
+   "Supplying water to the fire protection system",
+   "Supplying domestic water",
+   "Generating electricity",
+   "Exhausting smoke"
+  ],
+  "e": "A fire pump delivers enough flow and pressure to the system in a fire. Test-run it regularly to confirm discharge pressure and check valve operation. Running dry damages it, so keep the suction flooded."
+ },
+ "seed-533": {
+  "q": "What does an automatic fire detection system do?",
+  "o": [
+   "Puts out the fire directly",
+   "Supplies water",
+   "Raises the alarm and shows where the fire is",
+   "Locks the exit doors"
+  ],
+  "e": "When a detector triggers, the panel raises the alarm and indicates the zone so people can respond early. Confirm the panel indication matches the actual zone. Check detectors for false alarms and breaks too."
+ },
+ "seed-534": {
+  "q": "Why check that the extinguisher gauge is in the normal range?",
+  "o": [
+   "To reduce its weight",
+   "To match its colour",
+   "To confirm the propellant pressure is enough",
+   "To reduce noise"
+  ],
+  "e": "An extinguisher pushes the agent out with pressure, so if it has leaked the extinguisher will not discharge. Check that the needle sits in the green zone periodically. Check the pin and hose at the same time."
+ },
+ "seed-535": {
+  "q": "Why is a fire escape stair different from an ordinary stair?",
+  "o": [
+   "It has more floors",
+   "It has an escalator",
+   "Water flows down it",
+   "It is built to resist smoke and fire"
+  ],
+  "e": "Fire escape stairs use fire doors and lobbies to keep smoke out and serve as the last line of escape. Goods stored on stairs reduce the width and slow evacuation. Check exit marking and that doors open freely."
+ },
+ "seed-536": {
+  "q": "Why give the exact building address and entrance when reporting a fire?",
+  "o": [
+   "So crews arrive and get in by the fastest route",
+   "To reduce the fee",
+   "To show off the building name",
+   "To cancel the report"
+  ],
+  "e": "An address alone does not tell crews which entrance and floor to use. Building name, floor, nearest road and access point cut the time after arrival. Leave a reachable phone number too."
+ },
+ "seed-537": {
+  "q": "Which extinguisher suits a flammable liquid fire (Class B)?",
+  "o": [
+   "A bucket of water",
+   "A wet towel",
+   "A sandbag",
+   "Foam or dry powder"
+  ],
+  "e": "Oil floats on water, so water spreads the fire. Foam blankets the surface and cuts off oxygen, and powder knocks down the flame. For an oil fire, shut off the gas and starve it of oxygen first."
+ },
+ "seed-538": {
+  "q": "Why feel a door with the back of your hand before opening it in a fire?",
+  "o": [
+   "To check its colour",
+   "To check for heat on the other side",
+   "To warm your hand",
+   "To open it faster"
+  ],
+  "e": "A hot handle means fire and smoke are on the other side. Opening the door feeds air to the fire and lets smoke pour through. Find another route and seal the gaps with damp cloth."
+ },
+ "seed-539": {
+  "q": "Why stand with your back to the wind when using an extinguisher?",
+  "o": [
+   "The extinguisher gets lighter",
+   "So powder and smoke do not blow into your face",
+   "To make the fire bigger",
+   "To save water"
+  ],
+  "e": "Facing into the wind blows agent and smoke back at you, blocking sight and breathing. Stand with the wind behind you, stay low and aim at the base of the fire. Keep the exit behind you."
+ },
+ "seed-540": {
+  "q": "Which items should an extinguisher inspection check?",
+  "o": [
+   "Manufacture year, gauge, pin and hose",
+   "Only its weight",
+   "Colour and brand",
+   "How clean the storage area is"
+  ],
+  "e": "An extinguisher with lost pressure or a missing pin is useless when needed. Check the manufacture year, gauge needle, body corrosion and hose cracking together. Confirm the inspection tag and location marking."
+ },
+ "seed-541": {
+  "q": "Why must you not re-enter a building after evacuating?",
+  "o": [
+   "The doors were locked",
+   "The fire is already out",
+   "Your shoes are wet",
+   "Smoke and collapse risk remain"
+  ],
+  "e": "Even with flames out, smoke, toxic gas and weakened structure remain. Re-entering makes it hard to account for people and hinders rescue. After evacuating, check in at the assembly point."
+ },
+ "seed-932": {
+  "q": "What does the PASS acronym for using an extinguisher mean?",
+  "o": [
+   "Pull, aim, squeeze, sweep",
+   "Turn it over and throw it",
+   "Spray water then call 119",
+   "Open the door and wait outside"
+  ],
+  "e": "Rehearsing the sequence means your body acts even when panicked. Stand with your back to the wind, sweep from the base upward, and keep your escape route behind you."
+ },
+ "seed-933": {
+  "q": "Why must water not be used on a kitchen oil fire?",
+  "o": [
+   "Water cools the oil",
+   "Water flashes to steam and throws burning oil",
+   "Smoke reduces a lot",
+   "The oil solidifies and puts it out"
+  ],
+  "e": "Oil is far hotter than 100 °C, so water touching it vaporises explosively and throws oil out. Use a Class K extinguisher or a damp cloth to cut off oxygen and turn off the gas."
+ },
+ "seed-934": {
+  "q": "Which difference between pendant and upright sprinkler heads is correct?",
+  "o": [
+   "Both mount on the wall",
+   "Pendants hardly spray any water",
+   "Pendant sprays down, upright sprays up",
+   "Uprights hang below the ceiling"
+  ],
+  "e": "Each head has a defined spray direction, and mounting it the wrong way spoils distribution. Choose the type to suit the ceiling finish and pipe position."
+ },
+ "seed-935": {
+  "q": "What characterises a pre-action sprinkler system?",
+  "o": [
+   "The pipes are always full of water",
+   "Detectors fill the pipes first",
+   "It sprays extinguishing gas",
+   "It works without heads"
+  ],
+  "e": "The pipes normally hold air or nitrogen to reduce accidental discharge and freezing. A detector fills them with water and the heads then discharge, which suits critical computer rooms."
+ },
+ "seed-936": {
+  "q": "What does a water flow switch do?",
+  "o": [
+   "Heats the water in the pipes",
+   "Signals an alarm when water flows",
+   "Detects smoke and heat",
+   "Closes the emergency doors"
+  ],
+  "e": "When a head opens and water flows, the flow switch detects it and sends the alarm and pump start signal. It also helps tell a real discharge from a fault."
+ },
+ "seed-937": {
+  "q": "What determines the spacing of fire detectors?",
+  "o": [
+   "Wall colour and finish",
+   "Coverage area and mounting height",
+   "Floor material and colour",
+   "Number of doors"
+  ],
+  "e": "How far smoke spreads to a detector depends on height and structure. Set spacing and position to the standard, accounting for obstructions and ceiling shape."
+ },
+ "seed-938": {
+  "q": "What should be checked on an exit sign's illumination?",
+  "o": [
+   "Continuous lighting and emergency changeover",
+   "Whether the colour looks nice",
+   "Whether the alarm is loud",
+   "Whether it is light in weight"
+  ],
+  "e": "An exit sign must keep its brightness for a set time during a power cut. Check continuous lighting, emergency changeover and battery condition so the escape route stays visible."
+ },
+ "seed-939": {
+  "q": "What is dangerous about fitting a hold-open device to a fire door?",
+  "o": [
+   "The door gets heavy",
+   "The handle burns you",
+   "It is noisy when closing",
+   "The door does not close and fire spreads"
+  ],
+  "e": "A fire door is the barrier against smoke and fire. If you want it held open, it must release automatically on a fire alarm signal."
+ },
+ "seed-940": {
+  "q": "What does a jockey pump do alongside a fire pump?",
+  "o": [
+   "Supplies water to the hydrants",
+   "Stops the main pump starting too often",
+   "Makes the alarm louder",
+   "Cleans the water tank"
+  ],
+  "e": "Small leaks in pipes and valves drop the pressure and start the main pump repeatedly. The jockey pump tops up the small losses, and the main pump starts when a large flow is needed."
+ },
+ "seed-941": {
+  "q": "Why check the reserve water level for a hydrant system?",
+  "o": [
+   "To confirm water for initial firefighting",
+   "To set the water temperature",
+   "To check water quality",
+   "To clean the pipes"
+  ],
+  "e": "Fire water is designed for a set flow and duration at the start of a fire. Check tank level and refill equipment so the supply does not run out during a real discharge."
+ },
+ "seed-942": {
+  "q": "Which description of supply and exhaust in smoke control is correct?",
+  "o": [
+   "Smoke is fed into the stairs",
+   "Air is fed into the fire room",
+   "Supply to stairs, exhaust from the fire room",
+   "Both do exactly the same"
+  ],
+  "e": "Escape routes are pressurised to keep smoke out and the fire room is exhausted to keep visibility. Test the pressure difference and damper operation regularly."
+ },
+ "seed-943": {
+  "q": "Besides the gauge, what does an extinguisher inspection check?",
+  "o": [
+   "Pin, hose and corrosion",
+   "Whether the paint is clean",
+   "Whether the weight is balanced",
+   "Whether the handle is the right temperature"
+  ],
+  "e": "Normal pressure is not enough if the pin is missing or the hose is blocked. Check body corrosion and caked powder, and recharge immediately after use."
+ },
+ "seed-944": {
+  "q": "What must be done after a gaseous extinguishing system discharges?",
+  "o": [
+   "Ventilate and do not re-enter at once",
+   "Go straight in and open the windows",
+   "Switch the lights on to see",
+   "Spray water to wash it clean"
+  ],
+  "e": "Gaseous agents work by reducing oxygen or absorbing heat. After discharge there is little oxygen and residual gas, so ventilate and confirm it is safe before entering."
+ },
+ "seed-945": {
+  "q": "What posture is right when passing through heavy smoke?",
+  "o": [
+   "Stand upright and run",
+   "Climb over the stair rail",
+   "Take the lift",
+   "Move low, keeping a hand on the wall"
+  ],
+  "e": "Smoke and hot gases gather near the ceiling, so the air near the floor is more survivable. Keep a hand on the wall so you do not lose direction, stay low and cover your nose with a damp cloth."
+ },
+ "seed-946": {
+  "q": "What is best to do before the fire service arrives?",
+  "o": [
+   "Go inside to fight the fire",
+   "Evacuate people and prepare access and information",
+   "Take the lift",
+   "Close every door and wait"
+  ],
+  "e": "Evacuating and clearing access before they arrive cuts the damage a lot. Tell them where people may remain and what materials are present. Fighting the fire yourself is dangerous unless trained."
+ },
+ "seed-947": {
+  "q": "Which difference between an operational test and detailed inspection is correct?",
+  "o": [
+   "They are the same check",
+   "Operational test checks function, detailed inspection examines components and performance closely",
+   "Operational test only reads documents",
+   "Detailed inspection only covers extinguishers"
+  ],
+  "e": "An operational test runs the equipment and confirms signals are transmitted. A detailed inspection measures components such as pipework, valves and pump performance against criteria. Run them separately and record each."
+ },
+ "seed-948": {
+  "q": "What is the advantage of CO2 extinguishers in an electrical room?",
+  "o": [
+   "No residue, so less damage",
+   "Much cheaper than water",
+   "Makes more smoke",
+   "Increases oxygen"
+  ],
+  "e": "CO2 smothers the fire and leaves almost no trace, which suits precision equipment. In a sealed room it can displace oxygen, so ventilate after use."
+ },
+ "seed-949": {
+  "q": "Where should smoke detectors not be installed?",
+  "o": [
+   "A living room or bedroom",
+   "An apartment corridor or stair",
+   "An office ceiling or wall",
+   "A kitchen or bathroom"
+  ],
+  "e": "Cooking smoke and shower steam are mistaken for fire and cause frequent false alarms. Use heat or fixed-temperature detectors in kitchens and adjust the position."
+ }
+}
