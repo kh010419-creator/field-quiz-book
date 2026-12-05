@@ -1777,7 +1777,7 @@
     html += '<button class="mebar" data-act="open-me" aria-label="내 프로필과 실력 티어 열기">' +
       '<span class="mb-av" aria-hidden="true">' + tCur.emoji + '</span>' +
       '<span class="mb-id"><b>' + esc(MY_NICK) + '</b><span class="mb-tier">' + esc(tCur.name) + '</span></span>' +
-      '<span class="mb-meta">오늘 <b>' + todaySolved + '</b>문제 · 맞짱 <b>' +
+      '<span class="mb-meta">오늘 <b>' + todaySolved + '문제</b> · 맞짱 <b>' +
       (duelN ? drec.w + '승 ' + drec.l + '패' : '0승 0패') + '</b></span>' +
       '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>' +
       '</button>';
