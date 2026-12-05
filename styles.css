@@ -3172,3 +3172,6 @@ html[dir="rtl"] .sec-head h2, html[dir="rtl"] .room-name, html[dir="rtl"] .rl-na
 .lang-btn { white-space: nowrap; flex: 0 0 auto; min-width: 34px; }
 .mebar .mb-sub, .mebar .mb-id b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .room-name, .rl-name, .sec-head h2 { overflow-wrap: anywhere; }
+.mebar .mb-meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.mebar .mb-id { flex: 0 1 auto; }
+.mebar > svg, .mebar > .chev { flex: 0 0 auto; }
