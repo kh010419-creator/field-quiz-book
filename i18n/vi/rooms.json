@@ -1,154 +1,154 @@
 {
  "rooms": {
   "robot": {
-   "name": "Robot & PLC",
-   "desc": "Thiết lập, vận hành, giảng dạy",
-   "intro": "Từ lắp đặt đến sản xuất hàng loạt — sách hướng dẫn có trình tự chứ không phải cảm nhận.",
-   "deep": "Chuyên sâu · Interlocks and comms troubleshooting"
+   "name": "Robot tự động hóa/PLC",
+   "desc": "Cài đặt, chạy thử, cảm nhận hiện trường giảng dạy",
+   "intro": "Từ lắp đặt đến sản xuất hàng loạt, sách hướng dẫn chỉ bao gồm trình tự và không có ý nghĩa.",
+   "deep": "Chuyên sâu · Xử lý sự cố khóa liên động và truyền thông"
   },
   "electric": {
-   "name": "Điện & Cơ sở vật chất",
-   "desc": "Máy cắt, dây điện, đo lường",
-   "intro": "Một dây hoặc cầu dao duy nhất là nơi bắt đầu của hầu hết các lỗi ở trang web.",
-   "deep": "Chuyên sâu · Insulation and earth testing"
+   "name": "Điện/thiết bị",
+   "desc": "Cơ bản về ngắt mạch, nối dây và đo lường",
+   "intro": "Lỗi tại chỗ làm chia cắt một sợi dây và một cầu dao.",
+   "deep": "Chuyên sâu · Đo điện trở cách điện và nối đất"
   },
   "factory": {
-   "name": "Nhà máy & An toàn",
-   "desc": "Công việc tăng tốc, chất lượng, rủi ro",
-   "intro": "Những gì bạn chỉ học được khi dòng thực sự chạy.",
-   "deep": "Chuyên sâu · Ramp-up and permit-to-work"
+   "name": "Địa điểm sản xuất/an toàn",
+   "desc": "Phản ứng sản xuất hàng loạt/chất lượng/công việc rủi ro",
+   "intro": "Từ nguồn cấp dữ liệu đầu tiên đến khi dừng dòng, những điều bạn học được sau khi quá trình đang chạy.",
+   "deep": "Chuyên sâu · Phản ứng sản xuất hàng loạt và quy trình làm việc nguy hiểm"
   },
   "cnc": {
-   "name": "Gia công & CNC",
-   "desc": "Công cụ, nguồn cấp dữ liệu, kích thước",
-   "intro": "Khoảng cách giữa bản vẽ và phần trong tay bạn.",
-   "deep": "Chuyên sâu · Tool life and chatter control"
+   "name": "Gia công/CNC",
+   "desc": "Quản lý công cụ/chuyển giao/kích thước",
+   "intro": "Một ngày của sự khác biệt giữa kích thước bản vẽ và kích thước thực tế, dụng cụ và vận chuyển.",
+   "deep": "Chuyên sâu · Kiểm soát tuổi thọ và độ rung của dụng cụ"
   },
   "pneumatic": {
-   "name": "Thủy lực & Khí nén",
-   "desc": "Xi lanh, van, áp suất",
-   "intro": "Một đường dẫn khí hoặc một giọt dầu sẽ thay đổi cách mọi thứ chuyển động.",
-   "deep": "Chuyên sâu · Circuits and pressure loss"
+   "name": "Thủy lực/khí nén",
+   "desc": "Cài đặt xi lanh/van/áp suất",
+   "intro": "Các cơ sở có chuyển động thay đổi chỉ bằng một luồng không khí hoặc một giọt dầu.",
+   "deep": "Chuyên sâu · Mạch thủy lực và tổn thất áp suất"
   },
   "welding": {
-   "name": "Hàn & Đường ống",
-   "desc": "Dòng điện, góc, khớp",
-   "intro": "Mỗi hạt mang dòng điện và góc tay của bạn.",
-   "deep": "Chuyên sâu · Defects and non-destructive testing"
+   "name": "Hàn/đường ống",
+   "desc": "Hiện tại/Góc/Khớp",
+   "intro": "Một hạt chứa cả góc dòng điện và góc tay. Nhận biết bằng thị giác và âm thanh.",
+   "deep": "Chuyên sâu · Khuyết tật mối hàn và kiểm tra không phá hủy"
   },
   "hvac": {
-   "name": "Điện lạnh & HVAC",
+   "name": "Điện lạnh/HVAC",
    "desc": "Chất làm lạnh, quá nhiệt, máy nén",
-   "intro": "Đọc áp suất và nhiệt độ từ một lời phàn nàn: “Trời không lạnh”.",
-   "deep": "Chuyên sâu · Charging and performance testing"
+   "intro": "Đọc áp suất và nhiệt độ chỉ bằng một từ: “Không mát”.",
+   "deep": "Chuyên sâu · Kiểm tra hiệu suất và sạc chất làm lạnh"
   },
   "quality": {
-   "name": "Chất lượng & Đo lường",
-   "desc": "Dung sai, đồng hồ đo, kiểm tra",
-   "intro": "Giữa 0,01 mm và tem vượt qua, còn nghi ngờ gì trước máy đo.",
-   "deep": "Chuyên sâu · Uncertainty and MSA"
+   "name": "Chất lượng/Đo lường",
+   "desc": "Dung sai/Máy đo/Kiểm tra",
+   "intro": "Từ 0,01mm đến phán đoán thông qua, những điều cần nghi ngờ trước dụng cụ đo.",
+   "deep": "Chuyên sâu · Độ không đảm bảo đo và MSA"
   },
   "logistics": {
-   "name": "Hậu cần & Xe nâng",
-   "desc": "Tải, dòng chảy, an toàn",
-   "intro": "Bố trí một lối đi quyết định cả lưu lượng và tai nạn.",
-   "deep": "Chuyên sâu · Warehouse flow and load planning"
+   "name": "Hậu cần/Xe nâng",
+   "desc": "Tải, di chuyển, an toàn",
+   "intro": "Sự di chuyển của một nhà kho có thể xác định tải trọng hàng ngày và tai nạn.",
+   "deep": "Chuyên sâu · Thiết kế di chuyển và bốc xếp kho"
   },
   "maintenance": {
-   "name": "Bảo trì & TPM",
-   "desc": "Phòng ngừa, dự đoán, độ tin cậy",
-   "intro": "Sự khác biệt giữa sửa chữa sau khi dừng và biết trước đó.",
-   "deep": "Chuyên sâu · Condition monitoring and failure analysis"
+   "name": "Bảo trì cơ sở/TPM",
+   "desc": "Quản lý phòng ngừa/dự báo/độ tin cậy",
+   "intro": "Sự khác biệt giữa những người sửa chữa mọi thứ sau khi dừng lại và những người biết trước khi dừng lại.",
+   "deep": "Chuyên sâu · Bảo trì dự đoán và phân tích lỗi"
   },
   "cad": {
-   "name": "CAD & Thiết kế cơ khí",
-   "desc": "Bản vẽ, dung sai, lắp ráp",
-   "intro": "Một dung sai trên bản vẽ sẽ quyết định chi phí và liệu nó có được lắp ráp hay không.",
-   "deep": "Chuyên sâu · GD&T and tolerance design"
+   "name": "CAD/Thiết kế cơ khí",
+   "desc": "Bản vẽ, dung sai, thiết kế lắp ráp",
+   "intro": "Dung sai của một đường trên bản vẽ quyết định chi phí xử lý và sự thành công hay thất bại của quá trình lắp ráp.",
+   "deep": "Chuyên sâu · GD&T và thiết kế dung sai"
   },
   "semiconductor": {
-   "name": "Chất bán dẫn & Phòng sạch",
-   "desc": "Hạt, chân không, quá trình",
-   "intro": "Một căn phòng nơi một hạt thay đổi năng suất.",
-   "deep": "Chuyên sâu · Vacuum tools and particle control"
+   "name": "Chất bán dẫn·Phòng sạch",
+   "desc": "Hạt·Chân Không·Quy Trình",
+   "intro": "Một căn phòng mà chỉ một hạt bụi cũng có thể thay đổi năng suất. Duy trì các tiêu chuẩn vô hình.",
+   "deep": "Chuyên sâu · Thiết bị chân không và quản lý hạt"
   },
   "sensor": {
-   "name": "Thiết bị & Cảm biến",
-   "desc": "4–20 mA, hiệu chuẩn",
-   "intro": "Dụng cụ không đáng tin cậy, chúng được hiệu chỉnh.",
-   "deep": "Chuyên sâu · Noise and measurement error"
+   "name": "Đo lường/Cảm biến",
+   "desc": "4~20mA·Hiệu chuẩn",
+   "intro": "Đo lường không phải là tin tưởng mà là phỏng đoán. Kiểm tra điểm 0 và nhịp trước.",
+   "deep": "Chuyên sâu · Tiếng ồn và lỗi đo lường"
   },
   "it": {
-   "name": "CNTT & Mạng",
-   "desc": "IP, thiết bị chuyển mạch, mất điện",
-   "intro": "Đã cắm cáp vào mà vẫn bị lỗi — hãy thu hẹp lại từng bước một.",
-   "deep": "Chuyên sâu · VLANs and fault tracing"
+   "name": "CNTT·Mạng",
+   "desc": "Phản hồi IP/Chuyển đổi/Lỗi",
+   "intro": "Thu hẹp từng bước nguyên nhân khiến cáp cắm vào nhưng không hoạt động.",
+   "deep": "Chuyên sâu · Theo dõi lỗi Vlan và truyền thông"
   },
   "data": {
-   "name": "Dữ liệu & AI",
-   "desc": "Bảng, số liệu, kiểm tra mô hình",
-   "intro": "Tìm điểm mà các số trong bảng bắt đầu nằm.",
-   "deep": "Chuyên sâu · Data quality and overfitting"
+   "name": "Dữ liệu/AI",
+   "desc": "Bảng, chỉ số, xác minh mô hình",
+   "intro": "Tìm ra vị trí của các số trong một bảng.",
+   "deep": "Chuyên sâu · Chất lượng dữ liệu và trang bị quá mức"
   },
   "energy": {
-   "name": "Pin & Năng lượng mặt trời ESS",
-   "desc": "Tế bào, BMS, PV, PCS",
-   "intro": "Nơi DC gặp hóa học - một điện áp quyết định nguy cơ hỏa hoạn và tuổi thọ.",
-   "deep": "Chuyên sâu · Thermal runaway and grid coupling"
+   "name": "Pin/ESS tái tạo",
+   "desc": "Tế bào, BMS, năng lượng mặt trời, PCS",
+   "intro": "Nơi gặp nhau của dòng điện một chiều và hóa học. Một điện áp có thể có nghĩa là sự khác biệt giữa lửa và tuổi thọ.",
+   "deep": "Chuyên sâu · Ngăn chặn sự thoát nhiệt và kết nối lưới"
   },
   "kitchen": {
-   "name": "Nấu ăn & Dịch vụ ăn uống",
-   "desc": "Nước kho, nhiệt, gia vị",
-   "intro": "Nhiệt và muối được học bằng tay - phần công thức nấu ăn bị loại bỏ.",
-   "deep": "Chuyên sâu · Salinity design and hygiene"
+   "name": "Ngành nấu ăn và nhà hàng",
+   "desc": "Thực hành canh nước dùng, kiểm soát nhiệt độ và độ mặn",
+   "intro": "Tiêu chuẩn giữa lửa và lửa học được qua kinh nghiệm làm bếp. Những thứ không được viết trong công thức.",
+   "deep": "Chuyên sâu · Thiết kế độ mặn và quản lý vệ sinh"
   },
   "coffee": {
-   "name": "Cà phê & tiệm bánh",
-   "desc": "Chiết xuất, lên men, nhiệt",
-   "intro": "Cùng một loại đậu, cùng một chiếc máy - tại sao mỗi cửa hàng lại đưa ra một cách khác nhau.",
-   "deep": "Chuyên sâu · Extraction variables and fermentation"
+   "name": "Cà phê/Bánh ngọt",
+   "desc": "Chiết xuất, lên men, nhiệt độ",
+   "intro": "Mặc dù cùng một hạt cà phê và cùng một chiếc máy nhưng lý do tại sao mỗi cửa hàng lại bán ra một chiếc cốc khác nhau.",
+   "deep": "Chuyên sâu · Thông số chiết xuất và thiết kế lên men"
   },
   "auto": {
-   "name": "Sửa chữa ô tô",
-   "desc": "Chẩn đoán, bộ phận hao mòn, điện",
-   "intro": "Thu hẹp lỗi từ một âm thanh, một mùi, một đèn cảnh báo.",
-   "deep": "Chuyên sâu · Scan tools and electrical tracing"
+   "name": "bảo dưỡng xe",
+   "desc": "Chẩn đoán, vật tư tiêu hao, chiến trường",
+   "intro": "Thu hẹp vấn đề chỉ còn âm thanh, mùi và bảng điều khiển.",
+   "deep": "Chuyên sâu · Máy quét chẩn đoán và theo dõi chiến trường"
   },
   "fire": {
-   "name": "An Toàn & Phòng Cháy Chữa Cháy",
-   "desc": "Máy dò, trấn áp, trốn thoát",
-   "intro": "Những hệ thống bạn không bao giờ để ý cho đến thời điểm chúng phải hoạt động.",
-   "deep": "Chuyên sâu · Inspection and evacuation design"
+   "name": "Phòng chống cháy nổ và thiên tai",
+   "desc": "Đầu báo, thiết bị chữa cháy, sơ tán",
+   "intro": "Các cơ sở thường vô hình nhưng chỉ hoạt động khi cần thiết.",
+   "deep": "Chuyên sâu · Kiểm tra thiết bị chữa cháy và thiết kế sơ tán"
   },
   "construction": {
-   "name": "Công trình xây dựng & công trường",
-   "desc": "Bê tông, chống thấm, hoàn thiện",
-   "intro": "Cái gì chôn vùi sớm sẽ quay trở lại như một khiếm khuyết.",
-   "deep": "Chuyên sâu · Sequencing and defect response"
+   "name": "Kiến trúc/Xây dựng",
+   "desc": "Bê tông/Chống thấm/Hoàn thiện",
+   "intro": "Những thứ được giấu vào trong vô hình thì sau này lại lộ ra là khiếm khuyết.",
+   "deep": "Chuyên sâu · Quản lý quy trình và phản hồi lỗi"
   },
   "fun": {
-   "name": "Câu đố & câu hỏi hóc búa",
-   "desc": "Sự thật thế giới, logic, khởi động",
-   "intro": "Sự thật thế giới và các câu đố logic để khởi động. Ở đây tiếng cười đến trước điểm.",
+   "name": "lẽ thường/điều vô lý",
+   "desc": "Ý thức chung của thế giới, Logic, Khởi động vô nghĩa",
+   "intro": "Khởi động với kiến ​​thức thế giới và các câu đố logic. Ở đây, tiếng cười đến trước điểm số.",
    "deep": ""
   }
  },
  "cats": [
   {
    "id": "all",
-   "label": "Tất cả"
+   "label": "toàn bộ"
   },
   {
    "id": "mfg",
-   "label": "Nhà máy & Thiết bị"
+   "label": "Sản xuất/thiết bị"
   },
   {
    "id": "tech",
-   "label": "Công nghệ & Kỹ thuật"
+   "label": "CNTT·Công nghệ"
   },
   {
    "id": "life",
-   "label": "Hàng ngày & Giao dịch"
+   "label": "Cuộc sống/Nghề nghiệp"
   }
  ]
 }

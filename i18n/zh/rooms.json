@@ -1,154 +1,154 @@
 {
  "rooms": {
   "robot": {
-   "name": "机器人与PLC",
-   "desc": "设置、调试、教学",
-   "intro": "从安装到批量生产——手册只提供顺序，而不是感觉。",
-   "deep": "深入 · Interlocks and comms troubleshooting"
+   "name": "自动化机器人/PLC",
+   "desc": "安装、试运行、教学现场感",
+   "intro": "从安装到量产，说明书只有命令，没有任何意义。",
+   "deep": "深入 · 联锁和通讯故障排除"
   },
   "electric": {
-   "name": "电力及设施",
-   "desc": "断路器、接线、测量",
-   "intro": "大多数现场错误都是从单根电线或断路器开始的。",
-   "deep": "深入 · Insulation and earth testing"
+   "name": "电力/设备",
+   "desc": "断路器、接线和测量基础知识",
+   "intro": "现场错误导致一根电线和一个断路器分离。",
+   "deep": "深入 · 绝缘电阻和接地测量"
   },
   "factory": {
-   "name": "工厂与安全",
-   "desc": "爬坡、质量、高风险工作",
-   "intro": "只有在生产线实际运行后您才能学到什么。",
-   "deep": "深入 · Ramp-up and permit-to-work"
+   "name": "生产现场/安全",
+   "desc": "量产应对/质量/风险工作",
+   "intro": "从第一次进料到生产线停止，您在流程运行后学到的东西。",
+   "deep": "深入 · 量产应对及危险作业程序"
   },
   "cnc": {
-   "name": "机械加工和数控",
-   "desc": "工具、进给、尺寸",
-   "intro": "图纸和您手中的零件之间的间隙。",
-   "deep": "深入 · Tool life and chatter control"
+   "name": "机械加工/数控",
+   "desc": "刀具/传输/尺寸管理",
+   "intro": "请注意，请注意以下事项：",
+   "deep": "深入 · 刀具寿命和振动控制"
   },
   "pneumatic": {
-   "name": "液压与气动",
-   "desc": "气缸、阀门、压力",
-   "intro": "一条空气管道或一滴油会改变一切的移动方式。",
-   "deep": "深入 · Circuits and pressure loss"
+   "name": "液压/气动",
+   "desc": "气缸/阀门/压力设置",
+   "intro": "其运动随着一股气流或一滴油而改变的设施。",
+   "deep": "深入 · 液压回路和压力损失"
   },
   "welding": {
-   "name": "焊接与管道",
-   "desc": "电流、角度、关节",
-   "intro": "每颗珠子都带有您的电流和手部角度。",
-   "deep": "深入 · Defects and non-destructive testing"
+   "name": "焊接/管道",
+   "desc": "电流/角度/关节",
+   "intro": "一颗珠子包含当前角度和手角。通过视觉和听觉来认识。",
+   "deep": "深入 · 焊接缺陷和无损检测"
   },
   "hvac": {
-   "name": "制冷与暖通空调",
+   "name": "制冷/暖通空调",
    "desc": "制冷剂、过热度、压缩机",
-   "intro": "从一项投诉中读取压力和温度：“不冷”。",
-   "deep": "深入 · Charging and performance testing"
+   "intro": "从一个词就能读出压力和温度：“这不酷。”",
+   "deep": "深入 · 制冷剂充注及性能测试"
   },
   "quality": {
-   "name": "质量与计量",
-   "desc": "公差、规格、检查",
-   "intro": "0.01毫米到合格印记之间，在量规前要怀疑什么。",
-   "deep": "深入 · Uncertainty and MSA"
+   "name": "质量/测量",
+   "desc": "公差/规格/检验",
+   "intro": "0.01mm 和通过性判断之间，在测量仪器之前需要怀疑的东西。",
+   "deep": "深入 · 测量不确定度和 MSA"
   },
   "logistics": {
-   "name": "物流与叉车",
-   "desc": "装载、流动、安全",
-   "intro": "一种通道布局决定吞吐量和事故。",
-   "deep": "深入 · Warehouse flow and load planning"
+   "name": "物流/叉车",
+   "desc": "装载、移动、安全",
+   "intro": "请注意，请注意以下事项：",
+   "deep": "深入 · 仓库移动及装车设计"
   },
   "maintenance": {
-   "name": "维护和TPM",
-   "desc": "预防性、预测性、可靠性",
-   "intro": "停车后修复和停车前了解之间的区别。",
-   "deep": "深入 · Condition monitoring and failure analysis"
+   "name": "全面生产管理 (TPM)",
+   "desc": "预防/预测/可靠性管理",
+   "intro": "请注意，请注意以下事项：",
+   "deep": "深入 · 预测性维护和故障分析"
   },
   "cad": {
-   "name": "计算机辅助设计与机械设计",
-   "desc": "图纸、公差、装配",
-   "intro": "图纸上的一个公差决定了成本以及能否组装。",
-   "deep": "深入 · GD&T and tolerance design"
+   "name": "CAD/机械设计",
+   "desc": "图纸、公差、装配设计",
+   "intro": "请注意，请注意以下事项：",
+   "deep": "深入 · GD&T 和公差设计"
   },
   "semiconductor": {
-   "name": "半导体与洁净室",
-   "desc": "颗粒、真空、过程",
-   "intro": "一个粒子改变产量的房间。",
-   "deep": "深入 · Vacuum tools and particle control"
+   "name": "半导体·洁净室",
+   "desc": "粒子·真空·工艺",
+   "intro": "一个灰尘就能改变产量的房间。维持隐形标准。",
+   "deep": "深入 · 真空设备和颗粒管理"
   },
   "sensor": {
-   "name": "仪器仪表和传感器",
-   "desc": "4–20 mA，校准",
-   "intro": "仪器不可信，它们是经过校准的。",
-   "deep": "深入 · Noise and measurement error"
+   "name": "测量/传感器",
+   "desc": "4~20mA·校准",
+   "intro": "测量不是相信，而是猜测。首先检查零位和量程。",
+   "deep": "深入 · 噪声和测量误差"
   },
   "it": {
-   "name": "信息技术与网络",
-   "desc": "IP、交换机、中断",
-   "intro": "电缆已插入，但仍然失败 - 逐步缩小范围。",
-   "deep": "深入 · VLANs and fault tracing"
+   "name": "信息技术·网络",
+   "desc": "IP/交换机/故障响应",
+   "intro": "逐步缩小电缆已插入但不工作的原因。",
+   "deep": "深入 · VLAN 和通信故障跟踪"
   },
   "data": {
-   "name": "数据与人工智能",
-   "desc": "表格、指标、模型检查",
-   "intro": "找到表格中数字开始出现的点。",
-   "deep": "深入 · Data quality and overfitting"
+   "name": "数据/人工智能",
+   "desc": "表格、指标、模型验证",
+   "intro": "找出数字在表格中的位置。",
+   "deep": "深入 · 数据质量和过度拟合"
   },
   "energy": {
-   "name": "电池及太阳能储能系统",
-   "desc": "电池、BMS、PV、PCS",
-   "intro": "直流电与化学的结合——一种电压决定火灾风险和生命。",
-   "deep": "深入 · Thermal runaway and grid coupling"
+   "name": "电池/可再生ESS",
+   "desc": "电池、BMS、太阳能、PCS",
+   "intro": "直流电与化学相遇的地方。一种电压可能意味着火灾和寿命的差异。",
+   "deep": "深入 · 热失控预防和电网互联"
   },
   "kitchen": {
-   "name": "烹饪和餐饮服务",
-   "desc": "高汤、热量、调味料",
-   "intro": "手工学习的热量和盐——食谱中遗漏的部分。",
-   "deep": "深入 · Salinity design and hygiene"
+   "name": "烹饪和餐饮业",
+   "desc": "肉汤、热量控制和盐度的实践",
+   "intro": "火与火之间的标准是通过厨房的经验学到的。菜谱上没有写的东西。",
+   "deep": "深入 · 盐度设计和卫生管理"
   },
   "coffee": {
-   "name": "咖啡与面包店",
-   "desc": "提取、发酵、加热",
-   "intro": "同样的咖啡豆，同样的机器——为什么每家商店的咖啡豆都不一样。",
-   "deep": "深入 · Extraction variables and fermentation"
+   "name": "咖啡/面包店",
+   "desc": "提取、发酵、温度",
+   "intro": "尽管是相同的咖啡豆和相同的机器，但每家商店推出的咖啡杯却有所不同。",
+   "deep": "深入 · 提取参数及发酵设计"
   },
   "auto": {
-   "name": "汽车修理",
-   "desc": "诊断、易损件、电气",
-   "intro": "从声音、气味、一个警告灯来缩小故障范围。",
-   "deep": "深入 · Scan tools and electrical tracing"
+   "name": "汽车保养",
+   "desc": "诊断、耗材、战场",
+   "intro": "将问题范围缩小到声音、气味和仪表板。",
+   "deep": "深入 · 诊断扫描仪和战场跟踪"
   },
   "fire": {
-   "name": "消防安全与防护",
-   "desc": "探测器、压制、逃生",
-   "intro": "您永远不会注意到系统，直到它们必须工作的那一刻。",
-   "deep": "深入 · Inspection and evacuation design"
+   "name": "消防防灾",
+   "desc": "探测器、灭火设备、疏散",
+   "intro": "关闭后，关闭电源。",
+   "deep": "深入 · 消防设备检查及疏散设计"
   },
   "construction": {
-   "name": "建筑及现场工作",
-   "desc": "混凝土、防水、饰面",
-   "intro": "早期埋藏的东西后来又作为缺陷回来了。",
-   "deep": "深入 · Sequencing and defect response"
+   "name": "建筑/施工",
+   "desc": "混凝土/防水/饰面",
+   "intro": "那些被隐藏起来的东西后来会被暴露为缺陷。",
+   "deep": "深入 · 流程管理和缺陷响应"
   },
   "fun": {
-   "name": "琐事和脑筋急转弯",
-   "desc": "世界事实、逻辑、热身",
-   "intro": "世界事实和逻辑谜题热身。在这里，笑声先于分数。",
+   "name": "常识/废话",
+   "desc": "世界常识、逻辑、废话热身",
+   "intro": "通过世界知识和逻辑测验来热身。在这里，笑声先于分数。",
    "deep": ""
   }
  },
  "cats": [
   {
    "id": "all",
-   "label": "全部"
+   "label": "全部的"
   },
   {
    "id": "mfg",
-   "label": "厂房及设备"
+   "label": "制造/设备"
   },
   {
    "id": "tech",
-   "label": "技术与工程"
+   "label": "IT·技术"
   },
   {
    "id": "life",
-   "label": "日常与交易"
+   "label": "生活/职业"
   }
  ]
 }

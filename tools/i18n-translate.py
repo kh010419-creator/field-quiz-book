@@ -23,6 +23,7 @@ import urllib.request
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from importlib import import_module  # noqa: E402
 _UNITS = import_module('i18n-units')
+_UNITS2 = import_module('i18n-units2')
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EXTRA = json.load(open(os.path.join(ROOT, 'i18n/_extra.json'), encoding='utf-8'))
@@ -65,8 +66,8 @@ def save_cache(lang, cache):
     os.replace(tmp, os.path.join(CACHE_DIR, lang + '.json'))
 
 
-def request_batch(texts, target, host_i=0, tries=0):
-    params = [('client', 'dict-chrome-ex'), ('sl', 'en'), ('tl', target)]
+def request_batch(texts, target, sl='en', host_i=0, tries=0):
+    params = [('client', 'dict-chrome-ex'), ('sl', sl), ('tl', target)]
     params += [('q', t) for t in texts]
     url = HOSTS[host_i % len(HOSTS)] + '?' + urllib.parse.urlencode(params)
     try:
@@ -84,11 +85,11 @@ def request_batch(texts, target, host_i=0, tries=0):
         if len(texts) == 1:
             return [texts[0]]
         mid = len(texts) // 2
-        return request_batch(texts[:mid], target, host_i, tries) + request_batch(texts[mid:], target, host_i, tries)
+        return request_batch(texts[:mid], target, sl, host_i, tries) + request_batch(texts[mid:], target, sl, host_i, tries)
     except Exception:
         if tries < 5:
             time.sleep(0.8 * (tries + 1))
-            return request_batch(texts, target, host_i + 1, tries + 1)
+            return request_batch(texts, target, sl, host_i + 1, tries + 1)
         return list(texts)
 
 
@@ -131,7 +132,7 @@ def chunks(texts, target):
     return out
 
 
-def translate_all(strings, lang, workers=4):
+def translate_all(strings, lang, sl='en', workers=4):
     target = LANGS[lang]
     cache = load_cache(lang)
     todo = []
@@ -147,7 +148,7 @@ def translate_all(strings, lang, workers=4):
     batches = chunks(todo, target)
     done = 0
     with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as ex:
-        futs = {ex.submit(request_batch, b, target): b for b in batches}
+        futs = {ex.submit(request_batch, b, target, sl): b for b in batches}
         for fut in concurrent.futures.as_completed(futs):
             b = futs[fut]
             res = fut.result()
@@ -173,13 +174,31 @@ def repair(cache, lang):
         print('  %s: 의심 %d건 재번역(묶음 %d)' % (lang, len(todo), size))
         batches = [todo[i:i + size] for i in range(0, len(todo), size)]
         with concurrent.futures.ThreadPoolExecutor(max_workers=4) as ex:
-            futs = {ex.submit(request_batch, b, LANGS[lang]): b for b in batches}
+            futs = {ex.submit(request_batch, b, LANGS[lang], 'ko' if (b and b[0] and re.search(r'[가-힣]', b[0])) else 'en'): b for b in batches}
             for fut in concurrent.futures.as_completed(futs):
                 b = futs[fut]
                 for src, dst in zip(b, fut.result()):
                     if dst.strip() and (not is_suspect(src, dst, lang) or not cache.get(src, '').strip()):
                         cache[src] = dst
         save_cache(lang, cache)
+
+
+def ko_rooms():
+    """seeds/rooms.js(한국어 원문)에서 22개 방 이름·설명·소개·심화를 읽는다.
+    방 문구는 영어 중간본보다 한국어 원문에서 옮기는 편이 자연스럽다."""
+    src = open(os.path.join(ROOT, 'seeds/rooms.js'), encoding='utf-8').read()
+    rooms = {}
+    for m in re.finditer(r"\{\s*id: '([a-z]+)'.*?\}", src, re.S):
+        block = m.group(0)
+        rid = m.group(1)
+        def f(name):
+            mm = re.search(r"%s: '((?:[^'\\]|\\.)*)'" % name, block)
+            return mm.group(1).replace("\\'", "'") if mm else ''
+        rooms[rid] = {'name': f('name'), 'desc': f('desc'), 'intro': f('intro'), 'deep': f('deep')}
+    cats = [{'id': c[0], 'label': c[1]} for c in re.findall(r"\{ id: '([a-z]+)', label: '([^']+)' \}", src)]
+    known = json.load(open(os.path.join(ROOT, 'i18n/en/rooms.json'), encoding='utf-8'))['rooms']
+    rooms = {k: v for k, v in rooms.items() if k in known}   # 카테고리 항목 제외
+    return rooms, cats
 
 
 def load_sources():
@@ -201,9 +220,13 @@ def collect(ui, rooms, qs, what):
             if HAS_WORD.search(en_val):
                 out.append(protect(en_val))
     if what in ('rooms', 'all'):
-        for r in rooms['rooms'].values():
+        krooms, kcats = ko_rooms()
+        for r in krooms.values():
             out += [r['name'], r['desc'], r['intro'], r['deep']]
-        out += [c['label'] for c in rooms['cats']]
+            m = re.match(r'^심화 · (.+)$', r['deep'])
+            if m:
+                out.append(m.group(1))   # '심화 · ' 를 뗀 본문도 따로 번역해 둔다
+        out += [c['label'] for c in kcats]
     if what in ('questions', 'all'):
         for v in qs.values():
             out.append(v['q'])
@@ -228,13 +251,13 @@ def writer(lang, ui, rooms, qs, cache, what):
         return tr(a)
 
     def tr_deep(s):
-        m = re.match(r'^Deep dive · (.+)$', s or '')
+        m = re.match(r'^심화 · (.+)$', s or '')
         if m and lang in DEEP:
             return '%s · %s' % (DEEP[lang], tr(m.group(1)))
         return tr(s)
 
     def tr_rule(rx, rep):
-        fixed = _UNITS.rule_for(lang, rx, None)
+        fixed = _UNITS.rule_for(lang, rx, None) or _UNITS2.rule2_for(lang, rx, None)
         if fixed is not None:
             return fixed
         if not HAS_WORD.search(rep):
@@ -259,8 +282,10 @@ def writer(lang, ui, rooms, qs, cache, what):
             new_ui['dict'][k] = en_val if lang == 'en' else unprotect(tr(protect(en_val)))
         json.dump(new_ui, open(os.path.join(d, 'ui.json'), 'w', encoding='utf-8'), ensure_ascii=False)
     if what in ('rooms', 'all'):
-        new_rooms = {'rooms': {k: {f: (tr_deep(r[f]) if f == 'deep' else tr(r[f])) for f in ('name', 'desc', 'intro', 'deep')} for k, r in rooms['rooms'].items()},
-                     'cats': [{'id': c['id'], 'label': tr(c['label'])} for c in rooms['cats']]}
+        krooms, kcats = ko_rooms()
+        new_rooms = {'rooms': {rid: {f: (tr_deep(krooms[rid][f]) if f == 'deep' else tr(krooms[rid][f]))
+                                     for f in ('name', 'desc', 'intro', 'deep')} for rid in krooms},
+                     'cats': [{'id': c['id'], 'label': tr(c['label'])} for c in kcats]}
         json.dump(new_rooms, open(os.path.join(d, 'rooms.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     if what in ('questions', 'all'):
         new_q = {}
@@ -271,15 +296,21 @@ def writer(lang, ui, rooms, qs, cache, what):
 
 def run(lang, what):
     ui, rooms, qs = load_sources()
-    strings = collect(ui, rooms, qs, what)
-    print('== %s (%s) — 고유 문장 %d' % (lang, LANGS.get(lang, lang), len(set(strings))) if lang != 'all' else '== all')
+    print('== %s (%s)' % (lang, LANGS.get(lang, lang)) if lang != 'all' else '== all')
     if lang == 'all':
-        strings = collect(ui, rooms, qs, what)
-        with concurrent.futures.ThreadPoolExecutor(max_workers=3) as ex:
-            list(ex.map(lambda l: (translate_all(strings, l), writer(l, ui, rooms, qs, load_cache(l), what)), LANGS.keys()))
+        with concurrent.futures.ThreadPoolExecutor(max_workers=2) as ex:
+            list(ex.map(lambda l: (translate_all(collect(ui, rooms, qs, 'ui'), l, 'en'),
+                                   translate_all(collect(ui, rooms, qs, 'rooms'), l, 'ko'),
+                                   translate_all(collect(ui, rooms, qs, 'questions'), l, 'en'),
+                                   writer(l, ui, rooms, qs, load_cache(l), what)), LANGS.keys()))
         return 0
-    cache = translate_all(strings, lang)
-    writer(lang, ui, rooms, qs, cache, what)
+    if what in ('ui', 'all'):
+        translate_all(collect(ui, rooms, qs, 'ui'), lang, 'en')
+    if what in ('rooms', 'all'):
+        translate_all(collect(ui, rooms, qs, 'rooms'), lang, 'ko')
+    if what in ('questions', 'all'):
+        translate_all(collect(ui, rooms, qs, 'questions'), lang, 'en')
+    writer(lang, ui, rooms, qs, load_cache(lang), what)
     print('  → i18n/%s/ 기록 완료' % lang)
     return 0
 

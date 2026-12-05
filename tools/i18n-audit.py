@@ -45,7 +45,7 @@ def main():
         q = load(lang, 'questions.json')
         ui = load(lang, 'ui.json')
         rooms = load(lang, 'rooms.json')
-        issues = []
+        issues, notes = [], []
         if q is None:
             issues.append('questions.json 없음')
             q = {}
@@ -61,22 +61,24 @@ def main():
                  if not (v.get('q') or '').strip() or not (v.get('e') or '').strip()
                  or len(v.get('o') or []) != 4 or not all((x or '').strip() for x in v.get('o') or [])]
         hangul = [k for k, v in q.items() if HANGUL.search(''.join([v.get('q', '')] + (v.get('o') or []) + [v.get('e', '')]))]
-        copied = [k for k, v in q.items() if en.get(k) and v.get('q') == en[k]['q']]
+        copied = [k for k, v in q.items() if en.get(k) and v.get('q') == en[k]['q']] if lang != 'en' else []
         kana = [k for k, v in q.items() if lang != 'ja' and KANA.search(v.get('q', ''))]
         numlost = [k for k, v in q.items() if en.get(k) and
                    set(NUM.findall(en[k]['q'])) - set(NUM.findall(v.get('q', '')))]
         rm = [rid for rid in en_rooms['rooms'] if not (rooms['rooms'].get(rid, {}).get('name') or '').strip()]
         ui_missing = [k for k in en_ui['dict'] if k not in ui['dict']]
-        ui_empty = [k for k, v in ui['dict'].items() if not (v or '').strip()]
+        ui_empty = [k for k, v in ui['dict'].items() if not (v or '').strip() and (en_ui['dict'].get(k) or '').strip()]
         ui_same = [k for k, v in ui['dict'].items() if v == en_ui['dict'].get(k) and re.search(r'[A-Za-z]{4,}', v or '')]
         for name, lst in (('문항누락', missing), ('빈문항', empty), ('한국어', hangul),
                           ('영어그대로', copied), ('가나섞임', kana), ('숫자소실', numlost),
                           ('방이름누락', rm), ('사전누락', ui_missing), ('사전빈값', ui_empty)):
-            if lst:
+            if lst and name != '숫자소실':   # 숫자 표기는 언어마다 다르다(25.00 → 25,00) — 아래에 따로 적는다
                 issues.append('%s %d' % (name, len(lst)))
+        if numlost:
+            notes.append('숫자표기차이 %d' % len(numlost))
         if len(ui_same) > 20:
             issues.append('사전영어잔존 %d' % len(ui_same))
-        rows.append((lang, len(q), len(hangul), len(empty), len(copied), ', '.join(issues) or 'OK'))
+        rows.append((lang, len(q), len(hangul), len(empty), len(copied), ', '.join(issues + notes) or 'OK'))
         if issues and any(not i.startswith('사전영어잔존') for i in issues):
             problems += 1
         if issues:

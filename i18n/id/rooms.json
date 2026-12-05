@@ -1,154 +1,154 @@
 {
  "rooms": {
   "robot": {
-   "name": "Robot & PLC",
-   "desc": "Pengaturan, commissioning, pengajaran",
-   "intro": "Dari pemasangan hingga produksi massal — manualnya yang mengatur, bukan nuansanya.",
-   "deep": "Mendalam · Interlocks and comms troubleshooting"
+   "name": "Robot otomasi/PLC",
+   "desc": "Instalasi, uji coba, pengertian lapangan pengajaran",
+   "intro": "Dari instalasi hingga produksi massal, manual ini hanya berisi keteraturan dan tidak masuk akal.",
+   "deep": "Mendalam · Pemecahan masalah interlock dan komunikasi"
   },
   "electric": {
-   "name": "Listrik & Fasilitas",
-   "desc": "Pemutus, pengkabelan, pengukuran",
-   "intro": "Satu kabel atau pemutus adalah tempat sebagian besar kesalahan situs dimulai.",
-   "deep": "Mendalam · Insulation and earth testing"
+   "name": "Listrik/peralatan",
+   "desc": "Pemutus sirkuit, pengkabelan, dan dasar-dasar pengukuran",
+   "intro": "Kesalahan di lokasi yang memisahkan satu untaian kabel dan satu pemutus arus.",
+   "deep": "Mendalam · Resistansi isolasi dan pengukuran grounding"
   },
   "factory": {
-   "name": "Pabrik & Keamanan",
-   "desc": "Pekerjaan yang meningkat, berkualitas, dan berisiko",
-   "intro": "Apa yang hanya Anda pelajari setelah jalur benar-benar berjalan.",
-   "deep": "Mendalam · Ramp-up and permit-to-work"
+   "name": "Tempat produksi/keamanan",
+   "desc": "Respon produksi massal/kualitas/pekerjaan risiko",
+   "intro": "Dari feed pertama hingga penghentian baris, hal-hal yang Anda pelajari setelah proses berjalan.",
+   "deep": "Mendalam · Respons produksi massal dan prosedur kerja berbahaya"
   },
   "cnc": {
-   "name": "Permesinan & CNC",
-   "desc": "Alat, umpan, dimensi",
-   "intro": "Kesenjangan antara gambar dan bagian di tangan Anda.",
-   "deep": "Mendalam · Tool life and chatter control"
+   "name": "Pemesinan/CNC",
+   "desc": "Alat/transfer/manajemen dimensi",
+   "intro": "Sehari perbedaan antara dimensi gambar dan dimensi sebenarnya, perkakas dan transportasi.",
+   "deep": "Mendalam · Kontrol umur alat dan getaran"
   },
   "pneumatic": {
-   "name": "Hidraulik & Pneumatik",
-   "desc": "Silinder, katup, tekanan",
-   "intro": "Satu jalur udara atau setetes oli mengubah cara segala sesuatu bergerak.",
-   "deep": "Mendalam · Circuits and pressure loss"
+   "name": "Hidrolik/pneumatik",
+   "desc": "Pengaturan silinder/katup/tekanan",
+   "intro": "Fasilitas yang pergerakannya berubah dengan satu aliran udara atau setetes minyak.",
+   "deep": "Mendalam · Sirkuit hidrolik dan kehilangan tekanan"
   },
   "welding": {
-   "name": "Pengelasan & Perpipaan",
-   "desc": "Arus, sudut, sambungan",
-   "intro": "Setiap manik membawa arus dan sudut tangan Anda.",
-   "deep": "Mendalam · Defects and non-destructive testing"
+   "name": "Pengelasan/perpipaan",
+   "desc": "Arus/Sudut/Sendi",
+   "intro": "Satu manik berisi sudut arus dan tangan. Mengetahui melalui penglihatan dan pendengaran.",
+   "deep": "Mendalam · Cacat las dan pengujian non-destruktif"
   },
   "hvac": {
-   "name": "Pendinginan & HVAC",
+   "name": "Pendinginan/HVAC",
    "desc": "Refrigeran, superheat, kompresor",
-   "intro": "Membaca tekanan dan suhu dari satu keluhan: “tidak dingin”.",
-   "deep": "Mendalam · Charging and performance testing"
+   "intro": "Membaca tekanan dan suhu hanya dari satu kata: “Tidak dingin.”",
+   "deep": "Mendalam · Pengisian bahan pendingin dan pengujian kinerja"
   },
   "quality": {
-   "name": "Kualitas & Metrologi",
-   "desc": "Toleransi, pengukur, inspeksi",
-   "intro": "Antara 0,01 mm dan stempel lulus, apa yang perlu diragukan sebelum mengukur.",
-   "deep": "Mendalam · Uncertainty and MSA"
+   "name": "Kualitas/Pengukuran",
+   "desc": "Toleransi/Pengukur/Inspeksi",
+   "intro": "Antara 0,01mm dan penilaian yang lewat, hal-hal yang perlu dicurigai sebelum alat ukur.",
+   "deep": "Mendalam · Ketidakpastian pengukuran dan MSA"
   },
   "logistics": {
-   "name": "Logistik & Forklift",
-   "desc": "Pemuatan, aliran, keamanan",
-   "intro": "Tata letak satu lorong menentukan throughput dan kecelakaan.",
-   "deep": "Mendalam · Warehouse flow and load planning"
+   "name": "Logistik/Forklift",
+   "desc": "Pemuatan, pergerakan, keamanan",
+   "intro": "Pergerakan satu gudang dapat menentukan muatan harian dan kecelakaan.",
+   "deep": "Mendalam · Pergerakan gudang dan desain pemuatan"
   },
   "maintenance": {
-   "name": "Pemeliharaan & TPM",
-   "desc": "Pencegahan, prediktif, keandalan",
-   "intro": "Perbedaan antara memperbaiki setelah berhenti dan mengetahui sebelumnya.",
-   "deep": "Mendalam · Condition monitoring and failure analysis"
+   "name": "Pemeliharaan fasilitas/TPM",
+   "desc": "Manajemen pencegahan/prakiraan/keandalan",
+   "intro": "Perbedaan antara orang yang memperbaiki keadaan setelah berhenti dan orang yang mengetahui sebelum berhenti.",
+   "deep": "Mendalam · Pemeliharaan prediktif dan analisis kegagalan"
   },
   "cad": {
-   "name": "CAD & Desain Mekanik",
-   "desc": "Gambar, toleransi, perakitan",
-   "intro": "Satu toleransi pada gambar menentukan biaya dan apakah gambar tersebut dirakit.",
-   "deep": "Mendalam · GD&T and tolerance design"
+   "name": "CAD/Desain Mekanik",
+   "desc": "Gambar, toleransi, desain perakitan",
+   "intro": "Toleransi satu garis pada gambar menentukan biaya pemrosesan dan keberhasilan atau kegagalan perakitan.",
+   "deep": "Mendalam · GD&T dan desain toleransi"
   },
   "semiconductor": {
-   "name": "Semikonduktor & Ruang Bersih",
-   "desc": "Partikel, vakum, proses",
-   "intro": "Sebuah ruangan di mana satu partikel mengubah hasil.",
-   "deep": "Mendalam · Vacuum tools and particle control"
+   "name": "Semikonduktor·Ruang bersih",
+   "desc": "Partikel·Vakum·Proses",
+   "intro": "Sebuah ruangan di mana satu debu saja dapat mengubah hasil panen. Mempertahankan standar yang tidak terlihat.",
+   "deep": "Mendalam · Peralatan vakum dan manajemen partikel"
   },
   "sensor": {
-   "name": "Instrumentasi & Sensor",
-   "desc": "4–20 mA, kalibrasi",
-   "intro": "Instrumen tidak dipercaya, melainkan dikalibrasi.",
-   "deep": "Mendalam · Noise and measurement error"
+   "name": "Pengukuran/Sensor",
+   "desc": "4~20mA·Kalibrasi",
+   "intro": "Pengukuran bukan tentang percaya, tapi tentang menebak. Periksa titik nol dan rentangnya terlebih dahulu.",
+   "deep": "Mendalam · Kebisingan dan kesalahan pengukuran"
   },
   "it": {
-   "name": "TI & Jaringan",
-   "desc": "IP, sakelar, pemadaman",
-   "intro": "Kabel sudah terpasang dan masih gagal — mempersempitnya selangkah demi selangkah.",
-   "deep": "Mendalam · VLANs and fault tracing"
+   "name": "TI·Jaringan",
+   "desc": "IP/Switch/Respon Kegagalan",
+   "intro": "Persempit langkah demi langkah alasan mengapa kabel tersambung tetapi tidak berfungsi.",
+   "deep": "Mendalam · VLAN dan pelacakan kegagalan komunikasi"
   },
   "data": {
-   "name": "Data & AI",
-   "desc": "Tabel, metrik, pemeriksaan model",
-   "intro": "Menemukan titik di mana angka-angka dalam sebuah tabel mulai berbohong.",
-   "deep": "Mendalam · Data quality and overfitting"
+   "name": "Data/AI",
+   "desc": "Tabel, indikator, verifikasi model",
+   "intro": "Mencari tahu di mana letak angka-angka dalam sebuah tabel.",
+   "deep": "Mendalam · Kualitas data dan overfitting"
   },
   "energy": {
-   "name": "Baterai & Solar ESS",
-   "desc": "Sel, BMS, PV, PCS",
-   "intro": "Saat DC bertemu dengan bahan kimia — satu voltase menentukan risiko kebakaran dan kehidupan.",
-   "deep": "Mendalam · Thermal runaway and grid coupling"
+   "name": "Baterai/ESS terbarukan",
+   "desc": "Sel, BMS, tenaga surya, PCS",
+   "intro": "Tempat pertemuan arus searah dan kimia. Satu voltase dapat berarti perbedaan antara api dan umur.",
+   "deep": "Mendalam · Pencegahan pelepasan panas dan interkoneksi jaringan"
   },
   "kitchen": {
-   "name": "Memasak & Layanan Makanan",
-   "desc": "Kaldu, panas, bumbu",
-   "intro": "Panaskan dan garam seperti yang dipelajari dengan tangan - bagian resepnya tidak ada.",
-   "deep": "Mendalam · Salinity design and hygiene"
+   "name": "Industri memasak dan restoran",
+   "desc": "Praktek kaldu, pengatur panas, dan salinitas",
+   "intro": "Standar antara api dan api dipelajari melalui pengalaman di dapur. Hal-hal yang tidak tertulis di resep.",
+   "deep": "Mendalam · Desain salinitas dan manajemen kebersihan"
   },
   "coffee": {
-   "name": "Kopi & Roti",
-   "desc": "Ekstraksi, fermentasi, panas",
-   "intro": "Kacang yang sama, mesin yang sama — mengapa setiap toko menghasilkan produk yang berbeda.",
-   "deep": "Mendalam · Extraction variables and fermentation"
+   "name": "Kopi/Toko Roti",
+   "desc": "Ekstraksi, fermentasi, suhu",
+   "intro": "Meskipun biji kopinya sama dan mesinnya sama, alasan mengapa setiap toko mengeluarkan cangkir yang berbeda adalah.",
+   "deep": "Mendalam · Parameter ekstraksi dan desain fermentasi"
   },
   "auto": {
-   "name": "Perbaikan Mobil",
-   "desc": "Diagnostik, suku cadang aus, kelistrikan",
-   "intro": "Mempersempit kesalahan dari suara, bau, satu lampu peringatan.",
-   "deep": "Mendalam · Scan tools and electrical tracing"
+   "name": "perawatan mobil",
+   "desc": "Diagnosis, bahan habis pakai, medan perang",
+   "intro": "Mempersempit masalah hanya pada suara, bau, dan dasbor.",
+   "deep": "Mendalam · Pemindai diagnostik dan pelacakan medan perang"
   },
   "fire": {
-   "name": "Keamanan & Perlindungan Kebakaran",
-   "desc": "Detektor, penindasan, pelarian",
-   "intro": "Sistem yang tidak pernah Anda sadari sampai suatu saat sistem tersebut harus berfungsi.",
-   "deep": "Mendalam · Inspection and evacuation design"
+   "name": "Pemadam kebakaran dan pencegahan bencana",
+   "desc": "Detektor, peralatan pemadam kebakaran, evakuasi",
+   "intro": "Fasilitas yang biasanya tidak terlihat tetapi hanya beroperasi bila diperlukan.",
+   "deep": "Mendalam · Inspeksi peralatan pemadam kebakaran dan desain evakuasi"
   },
   "construction": {
-   "name": "Konstruksi & Pekerjaan Lokasi",
-   "desc": "Beton, kedap air, finishing",
-   "intro": "Apa yang terkubur lebih awal akan muncul kembali di kemudian hari sebagai cacat.",
-   "deep": "Mendalam · Sequencing and defect response"
+   "name": "Arsitektur/Konstruksi",
+   "desc": "Beton/Tahan Air/Finishing",
+   "intro": "Hal-hal yang tidak terlihat kemudian terungkap sebagai cacat.",
+   "deep": "Mendalam · Manajemen proses dan respons cacat"
   },
   "fun": {
-   "name": "Trivia & Asah Otak",
-   "desc": "Fakta dunia, logika, pemanasan",
-   "intro": "Fakta dunia dan teka-teki logika untuk pemanasan. Di sini tawa diutamakan sebelum poin.",
+   "name": "Akal sehat/omong kosong",
+   "desc": "Akal Sehat Dunia, Logika, Pemanasan yang Tidak Masuk Akal",
+   "intro": "Lakukan pemanasan dengan kuis pengetahuan dan logika dunia. Di sini, tawa lebih penting daripada skor.",
    "deep": ""
   }
  },
  "cats": [
   {
    "id": "all",
-   "label": "Semua"
+   "label": "seluruh"
   },
   {
    "id": "mfg",
-   "label": "Pabrik & Peralatan"
+   "label": "Manufaktur/peralatan"
   },
   {
    "id": "tech",
-   "label": "Teknologi & Rekayasa"
+   "label": "TI·Teknologi"
   },
   {
    "id": "life",
-   "label": "Sehari-hari & Perdagangan"
+   "label": "Kehidupan/Profesi"
   }
  ]
 }

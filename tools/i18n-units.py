@@ -139,6 +139,27 @@ GLOSSARY = {
               'id': 'Bab mendalam', 'hi': 'गहन अध्याय', 'ar': 'الفصل المتقدم'},
 }
 
+# 첫 화면에 바로 보이는 문구 — 기계번역이 뜻을 놓치는 것만 직접 지정한다.
+GLOSSARY.update({
+    '아는 사람만 아는 것,': {'ja': '現場を知る人だけが知っていること、', 'zh': '只有内行人知道的事，',
+        'es': 'Lo que solo saben los que están en planta,', 'de': 'Was nur Praktiker wissen,',
+        'fr': 'Ce que seuls les habitués savent,', 'pt': 'O que só quem está na planta sabe,',
+        'vi': 'Điều chỉ người trong nghề biết,', 'id': 'Yang hanya diketahui orang lapangan,',
+        'hi': 'जो सिर्फ़ मैदानी लोग जानते हैं,', 'ar': 'ما يعرفه أهل الميدان فقط،'},
+    '10초 안에 꺼내 보세요': {'ja': '10秒で引き出してください', 'zh': '10秒内拿出来',
+        'es': 'sácalo en 10 segundos', 'de': 'in 10 Sekunden abrufen', 'fr': 'sortez-le en 10 secondes',
+        'pt': 'mostre em 10 segundos', 'vi': 'lấy ra trong 10 giây', 'id': 'keluarkan dalam 10 detik',
+        'hi': '10 सेकंड में निकालें', 'ar': 'استخرجها في 10 ثوانٍ'},
+    '전부 풀림': {'ja': '全解放', 'zh': '全部解锁', 'es': 'Todo desbloqueado', 'de': 'Alles frei',
+        'fr': 'Tout débloqué', 'pt': 'Tudo liberado', 'vi': 'Đã mở hết', 'id': 'Semua terbuka',
+        'hi': 'सब खुला', 'ar': 'الكل مفتوح'},
+    '현장 실무 지식 · 실시간 편찬': {'ja': '現場実務知識・リアルタイム編纂', 'zh': '现场实务知识 · 实时编纂',
+        'es': 'Conocimiento de planta · compilado en vivo', 'de': 'Praxiswissen · live zusammengestellt',
+        'fr': 'Savoir de terrain · compilé en direct', 'pt': 'Conhecimento de campo · compilado ao vivo',
+        'vi': 'Kiến thức hiện trường · biên soạn trực tiếp', 'id': 'Pengetahuan lapangan · disusun langsung',
+        'hi': 'फ़ील्ड ज्ञान · लाइव संकलन', 'ar': 'معرفة ميدانية · تُجمَّع مباشرة'},
+})
+
 
 def rule_for(lang, rx, fallback):
     return UNIT.get(lang, {}).get(rx, fallback)
