@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>설비보전·TPM 현장 Q&amp;A 44문항 — 현장지식 퀴즈북</title>
+<meta name="description" content="설비보전·TPM 현장 Q&amp;A 44문항. 설비보전·TPM 분야 실무자들이 직접 낸 문제와 해설을 검색으로 찾아보고, 10초 퀴즈로 내 실력을 확인하세요.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://kh010419-creator.github.io/field-quiz-book/guide/maintenance.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="현장지식 퀴즈북">
+<meta property="og:title" content="설비보전·TPM 현장 Q&amp;A 44문항 — 현장지식 퀴즈북">
+<meta property="og:description" content="설비보전·TPM 현장 Q&amp;A 44문항. 설비보전·TPM 분야 실무자들이 직접 낸 문제와 해설을 검색으로 찾아보고, 10초 퀴즈로 내 실력을 확인하세요.">
+<meta property="og:url" content="https://kh010419-creator.github.io/field-quiz-book/guide/maintenance.html">
+<meta name="theme-color" content="#2b59ff">
+<style>
+:root{--ink:#15181d;--ink2:#3d434d;--muted:#737a86;--line:#e7e9ee;--brand:#2b59ff;--brand-ink:#1c3ec8;--tint:#eef2ff;--ok:#0b7a56}
+*{box-sizing:border-box}
+body{margin:0;background:#f2f4f7;color:var(--ink);font:15px/1.6 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;letter-spacing:-.01em;word-break:keep-all;overflow-wrap:anywhere}
+a{color:var(--brand-ink)}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px 64px}
+header.top{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.top-in{max-width:760px;margin:0 auto;padding:11px 16px;display:flex;align-items:center;gap:10px}
+.brand{font-weight:800;letter-spacing:-.03em;text-decoration:none;color:var(--ink);font-size:15px}
+.brand small{display:block;font-size:10.5px;font-weight:600;color:var(--muted);letter-spacing:0}
+.top .cta{margin-left:auto}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 14px;border-radius:12px;background:var(--brand);color:#fff;font-weight:800;font-size:12.5px;text-decoration:none;border:0}
+.btn.ghost{background:#fff;color:var(--brand-ink);border:1px solid #cfd9f7}
+.btn.block{display:flex;width:100%}
+.hero{margin:16px 0 10px;padding:18px 16px;border-radius:18px;background:linear-gradient(150deg,#eef3ff,#e3ebff);border:1px solid #d6e0fb}
+.hero .k{font-size:11px;font-weight:800;color:var(--brand-ink);letter-spacing:.03em}
+.hero h1{margin:6px 0 6px;font-size:22px;line-height:1.35;letter-spacing:-.035em}
+.hero p{margin:0;font-size:12.5px;color:#3f4b63}
+.hero .btn{margin-top:12px}
+nav.crumbs{font-size:11.5px;color:var(--muted);margin:14px 0 0}
+nav.crumbs a{color:var(--muted);text-decoration:none}
+.list{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+@media (max-width:560px){.list{grid-template-columns:1fr}}
+.room{display:flex;align-items:center;gap:10px;padding:12px 13px;border-radius:14px;background:#fff;border:1px solid var(--line);text-decoration:none;color:var(--ink)}
+.room .em{font-size:20px}
+.room b{display:block;font-size:13px;letter-spacing:-.02em}
+.room span{font-size:11px;color:var(--muted)}
+.room .ct{margin-left:auto;font-size:11px;font-weight:800;color:var(--brand-ink);white-space:nowrap}
+section.sec{margin-top:22px}
+section.sec > h2{font-size:15px;margin:0 0 10px;letter-spacing:-.02em}
+.qa{padding:15px 16px;border-radius:16px;background:#fff;border:1px solid var(--line);margin-bottom:10px}
+.qa h3{margin:0 0 8px;font-size:14.5px;line-height:1.55;letter-spacing:-.02em}
+.qa .a{display:inline-block;padding:4px 10px;border-radius:99px;background:#e8f7f1;color:#0b7a56;font-weight:800;font-size:12px}
+.qa .ex{margin:9px 0 0;font-size:12.5px;line-height:1.7;color:var(--ink2)}
+.qa figure{margin:10px 0 0}
+.qa img{display:block;width:100%;max-width:520px;height:auto;border-radius:12px;border:1px solid var(--line);background:#fff}
+.qa figcaption{margin-top:5px;font-size:11px;color:var(--muted)}
+.qa .by{margin-top:9px;font-size:11px;color:var(--muted)}
+.qa .by b{color:var(--ink2);font-weight:700}
+.cta-box{margin-top:18px;padding:16px;border-radius:16px;background:#fff;border:1px solid #d6e0fb;text-align:center}
+.cta-box b{display:block;font-size:14px;letter-spacing:-.02em}
+.cta-box p{margin:4px 0 12px;font-size:11.5px;color:var(--muted)}
+.others{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.others a{padding:5px 9px;border-radius:99px;background:#fff;border:1px solid var(--line);font-size:11px;text-decoration:none;color:var(--ink2)}
+footer.foot{margin-top:30px;padding-top:14px;border-top:1px solid var(--line);font-size:11px;line-height:1.7;color:var(--muted)}
+footer.foot a{color:var(--muted)}
+</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "TPM의 기본 사고 중 '자주보전'이 뜻하는 것은?", "acceptedAnswer": {"@type": "Answer", "text": "운전자가 스스로 청소·점검·급유하는 것\n자주보전은 설비를 쓰는 사람이 기본 관리(청소·급유·조임)를 직접 하는 활동이다. 이상을 가장 먼저 발견하는 사람이 운전자이기 때문이다. 보전 담당자는 그 뒤의 전문 정비에 집중한다."}}, {"@type": "Question", "name": "MTBF와 MTTR을 바르게 설명한 것은?", "acceptedAnswer": {"@type": "Answer", "text": "평균 고장 간격과 평균 수리 시간\nMTBF는 고장 없이 얼마나 오래 갔는지, MTTR은 고장 후 얼마나 빨리 복구했는지를 뜻한다. 가용성은 이 두 값의 비율로 계산한다. 고장을 줄이는 일과 복구를 빠르게 하는 일은 대책이 다르다."}}, {"@type": "Question", "name": "회전기계 진동을 측정해 상태를 판단하는 이유는?", "acceptedAnswer": {"@type": "Answer", "text": "고장이 일찍 드러나는 신호다\n고장은 진동 변화로 먼저 나타나는 경우가 많다. 주파수 성분을 보면 원인이 불균형인지 정렬인지 베어링인지 좁힐 수 있다. 추세를 관리하면 정비 시점을 계획할 수 있다."}}, {"@type": "Question", "name": "설비 가용성을 높이는 방법으로 가장 효과가 큰 것은?", "acceptedAnswer": {"@type": "Answer", "text": "고장을 줄이고 복구를 빠르게\n가용성은 고장 없이 돌아간 시간의 비율이다. 고장을 줄이는 예방 활동과, 고장 시 빨리 고치는 준비가 함께 필요하다. 둘 중 하나만 개선하면 효과가 금방 한계에 부딪힌다."}}, {"@type": "Question", "name": "예방보전과 예지보전의 차이로 맞는 것은?", "acceptedAnswer": {"@type": "Answer", "text": "예방은 주기적으로, 예지는 상태로\n예방보전은 시간이나 가동량을 기준으로 미리 정비한다. 예지보전은 진동·온도·오일 같은 상태 데이터를 보고 필요한 시점에 정비한다. 상태를 알면 불필요한 정비와 돌발 고장을 함께 줄일 수 있다."}}, {"@type": "Question", "name": "그리스를 과도하게 주입할 때 생기는 문제로 가장 맞는 것은?", "acceptedAnswer": {"@type": "Answer", "text": "압력과 발열이 커져 실이 손상된다\n그리스가 너무 많으면 교반 열이 생기고 압력으로 실이 밀려 나간다. 그러면 오히려 누설과 조기 고장이 온다. 정해진 양과 주기를 지키고 교체 시 오염을 막는 것이 중요하다."}}, {"@type": "Question", "name": "모터와 펌프의 축 정렬이 틀어졌을 때 나타나는 증상으로 가장 맞는 것은?", "acceptedAnswer": {"@type": "Answer", "text": "진동과 커플링 마모가 늘어난다\n축이 어긋나면 커플링과 베어링에 주기적인 힘이 걸린다. 진동과 발열, 마모가 함께 늘어난다. 레이저 정렬로 규정 범위에 맞추고, 배관 하중과 열팽창도 함께 고려한다."}}, {"@type": "Question", "name": "5 Why 분석의 목적을 가장 바르게 설명한 것은?", "acceptedAnswer": {"@type": "Answer", "text": "원인을 파고들어 근본을 찾는다\n증상에서 시작해 왜 그런지 반복해 묻다 보면 관리·절차의 빈틈까지 드러난다. 사람을 탓하는 데서 멈추면 재발한다. 대책은 확인 가능한 형태로 정하고 효과를 검증한다."}}, {"@type": "Question", "name": "진동 측정값이 갑자기 커졌을 때 가장 먼저 할 일은?", "acceptedAnswer": {"@type": "Answer", "text": "측정 조건 확인 후 원인을 좁힌다\n측정 위치나 부하, 센서 부착 상태가 달라도 값이 튄다. 같은 조건에서 다시 재 보고 다른 부위와 비교한다. 그다음 불균형·정렬·체결·베어링 순으로 원인을 좁힌다."}}, {"@type": "Question", "name": "FMEA에서 RPN을 계산하는 방법으로 맞는 것은?", "acceptedAnswer": {"@type": "Answer", "text": "심각도·발생도·검출도를 곱한다\n세 가지 평가를 곱해 위험 우선순위를 정한다. 값이 크면 먼저 손대지만, 심각도가 매우 높은 항목은 점수와 별개로 우선 처리한다. 대책 후 점수가 실제로 줄었는지 다시 평가한다."}}, {"@type": "Question", "name": "설비 중요도 분석을 하는 이유는?", "acceptedAnswer": {"@type": "Answer", "text": "정지 영향이 큰 설비에 자원을 먼저\n정비 자원은 한정되어 있다. 생산 정지 영향과 안전, 품질 위험을 기준으로 우선순위를 정한다. 중요 설비에는 예지보전과 예비품을 집중하고 나머지는 효율적으로 관리한다."}}, {"@type": "Question", "name": "예비품을 ABC로 나눠 관리하는 기준으로 가장 맞는 것은?", "acceptedAnswer": {"@type": "Answer", "text": "사용 빈도와 정지 영향, 조달 기간\n자주 쓰고 없으면 라인이 멈추는 품목은 반드시 확보한다. 드물지만 조달이 오래 걸리는 품목도 따로 관리한다. 비싸지만 거의 안 쓰는 품목은 대체나 공유 방안을 검토한다."}}, {"@type": "Question", "name": "정비 작업지시(work order)를 기록으로 남기는 이유는?", "acceptedAnswer": {"@type": "Answer", "text": "이력과 비용, 반복 고장을 파악\n무엇을 언제 왜 고쳤는지 쌓이면 같은 고장의 반복과 비용을 볼 수 있다. 예방 정비 주기와 예비품 계획도 이 기록에서 나온다. 기록이 없으면 경험에만 의존하게 된다."}}, {"@type": "Question", "name": "5S 활동의 순서로 가장 알맞은 것은?", "acceptedAnswer": {"@type": "Answer", "text": "정리·정돈·청소·청결·습관\n필요한 것과 아닌 것을 나누고(정리), 자리를 정하고(정돈), 깨끗이 하고(청소), 상태를 유지하고(청결), 습관으로 만든다. 순서를 지켜야 효과가 유지된다. 5S는 설비 이상을 빨리 발견하는 바탕이 된다."}}, {"@type": "Question", "name": "설비 고장 곡선에서 초기 고장 구간의 특징은?", "acceptedAnswer": {"@type": "Answer", "text": "시간이 지날수록 고장이 줄어든다\n초기에는 조립 불량이나 설치 문제로 고장이 몰렸다가 줄어든다. 이후 우발 고장이 일정하게 이어지고, 마모기에는 다시 늘어난다. 구간별로 정비 전략을 다르게 가져간다."}}, {"@type": "Question", "name": "전동기 전류 스펙트럼 분석으로 알 수 있는 것은?", "acceptedAnswer": {"@type": "Answer", "text": "베어링 손상이나 로터 이상\n전류 신호에는 회전과 부하의 변화가 담겨 있다. 주파수 성분을 보면 베어링 결함이나 로터 문제를 찾을 수 있다. 진동과 함께 보면 진단 정확도가 올라간다."}}, {"@type": "Question", "name": "고장 원인을 사람 탓으로 끝내면 안 되는 이유는?", "acceptedAnswer": {"@type": "Answer", "text": "빈틈을 못 고쳐 반복된다\n사람은 실수를 한다는 전제로 시스템을 설계해야 한다. 실수를 유발한 조건을 찾아 바꿔야 재발이 막힌다. 대책은 확인 가능한 형태로 정하고 효과를 검증한다."}}, {"@type": "Question", "name": "RCM(신뢰성 중심 정비)의 출발점으로 가장 맞는 것은?", "acceptedAnswer": {"@type": "Answer", "text": "설비 기능과 고장 영향을 먼저 정의\n무엇을 지켜야 하는 기능인지, 고장이 나면 어떤 결과가 생기는지부터 정한다. 그 영향에 따라 정비 방식을 고른다. 중요한 고장에 자원을 집중하는 것이 핵심이다."}}, {"@type": "Question", "name": "정비 작업 전 LOTO(잠금·표지)를 하는 이유는?", "acceptedAnswer": {"@type": "Answer", "text": "기동해 다치는 것을 막으려고\n정비 중 다른 사람이 전원을 넣으면 큰 사고가 난다. 에너지를 차단하고 잠근 뒤 표지를 붙여 책임자를 분명히 한다. 잔류 에너지 확인과 해제 절차도 함께 지킨다."}}, {"@type": "Question", "name": "설비 교체 작업 시간을 줄이는 SMED의 핵심 사고는?", "acceptedAnswer": {"@type": "Answer", "text": "내부 작업과 외부 작업을 나눈다\nSMED는 정지 중에만 할 수 있는 작업(내부)과 미리 할 수 있는 작업(외부)을 구분한다. 준비와 치구 개선으로 내부 작업을 외부로 옮기면 교체 시간이 크게 줄어든다. 라인 정지 손실을 줄이는 기본 기법이다."}}]}</script>
+</head>
+<body>
+<header class="top"><div class="top-in">
+<a class="brand" href="../">현장지식 퀴즈북<small>현장 실무 Q&amp;A 아카이브</small></a>
+<a class="btn cta" href="../?src=seo">10초 퀴즈로 실력 테스트하기 →</a>
+</div></header>
+<div class="wrap">
+<nav class="crumbs"><a href="./">분야 전체</a> › 설비보전·TPM</nav>
+<div class="hero"><div class="k">🔧 설비보전·TPM · 공개 Q&amp;A 44문항</div><h1>설비보전·TPM 현장 Q&amp;A</h1><p>멈춘 뒤에 고치는 사람과, 멈추기 전에 아는 사람의 차이.</p><a class="btn" href="../?src=seo">10초 퀴즈로 실력 테스트하기 →</a></div>
+<section class="sec"><h2>설비보전·TPM 문항 44개</h2>
+<article class="qa" id="q-250">
+<h3>Q. TPM의 기본 사고 중 &#x27;자주보전&#x27;이 뜻하는 것은?</h3>
+<div class="a">정답 · 운전자가 스스로 청소·점검·급유하는 것</div>
+<p class="ex">자주보전은 설비를 쓰는 사람이 기본 관리(청소·급유·조임)를 직접 하는 활동이다. 이상을 가장 먼저 발견하는 사람이 운전자이기 때문이다. 보전 담당자는 그 뒤의 전문 정비에 집중한다.</p>
+<div class="by">출제 <b>보전 14년차</b> · 유익함 9 · 정답 24명</div>
+</article>
+<article class="qa" id="q-251">
+<h3>Q. MTBF와 MTTR을 바르게 설명한 것은?</h3>
+<div class="a">정답 · 평균 고장 간격과 평균 수리 시간</div>
+<p class="ex">MTBF는 고장 없이 얼마나 오래 갔는지, MTTR은 고장 후 얼마나 빨리 복구했는지를 뜻한다. 가용성은 이 두 값의 비율로 계산한다. 고장을 줄이는 일과 복구를 빠르게 하는 일은 대책이 다르다.</p>
+<div class="by">출제 <b>설비 10년차</b> · 유익함 7 · 정답 20명</div>
+</article>
+<article class="qa" id="q-254">
+<h3>Q. 회전기계 진동을 측정해 상태를 판단하는 이유는?</h3>
+<div class="a">정답 · 고장이 일찍 드러나는 신호다</div>
+<p class="ex">고장은 진동 변화로 먼저 나타나는 경우가 많다. 주파수 성분을 보면 원인이 불균형인지 정렬인지 베어링인지 좁힐 수 있다. 추세를 관리하면 정비 시점을 계획할 수 있다.</p>
+<div class="by">출제 <b>진동 13년차</b> · 유익함 7 · 정답 18명</div>
+</article>
+<article class="qa" id="q-252">
+<h3>Q. 설비 가용성을 높이는 방법으로 가장 효과가 큰 것은?</h3>
+<div class="a">정답 · 고장을 줄이고 복구를 빠르게</div>
+<p class="ex">가용성은 고장 없이 돌아간 시간의 비율이다. 고장을 줄이는 예방 활동과, 고장 시 빨리 고치는 준비가 함께 필요하다. 둘 중 하나만 개선하면 효과가 금방 한계에 부딪힌다.</p>
+<div class="by">출제 <b>신뢰성 12년차</b> · 유익함 6 · 정답 17명</div>
+</article>
+<article class="qa" id="q-253">
+<h3>Q. 예방보전과 예지보전의 차이로 맞는 것은?</h3>
+<div class="a">정답 · 예방은 주기적으로, 예지는 상태로</div>
+<p class="ex">예방보전은 시간이나 가동량을 기준으로 미리 정비한다. 예지보전은 진동·온도·오일 같은 상태 데이터를 보고 필요한 시점에 정비한다. 상태를 알면 불필요한 정비와 돌발 고장을 함께 줄일 수 있다.</p>
+<div class="by">출제 <b>보전 11년차</b> · 유익함 6 · 정답 16명</div>
+</article>
+<article class="qa" id="q-256">
+<h3>Q. 그리스를 과도하게 주입할 때 생기는 문제로 가장 맞는 것은?</h3>
+<div class="a">정답 · 압력과 발열이 커져 실이 손상된다</div>
+<p class="ex">그리스가 너무 많으면 교반 열이 생기고 압력으로 실이 밀려 나간다. 그러면 오히려 누설과 조기 고장이 온다. 정해진 양과 주기를 지키고 교체 시 오염을 막는 것이 중요하다.</p>
+<div class="by">출제 <b>윤활 12년차</b> · 유익함 6 · 정답 16명</div>
+</article>
+<article class="qa" id="q-257">
+<h3>Q. 모터와 펌프의 축 정렬이 틀어졌을 때 나타나는 증상으로 가장 맞는 것은?</h3>
+<div class="a">정답 · 진동과 커플링 마모가 늘어난다</div>
+<p class="ex">축이 어긋나면 커플링과 베어링에 주기적인 힘이 걸린다. 진동과 발열, 마모가 함께 늘어난다. 레이저 정렬로 규정 범위에 맞추고, 배관 하중과 열팽창도 함께 고려한다.</p>
+<div class="by">출제 <b>정렬 11년차</b> · 유익함 6 · 정답 15명</div>
+</article>
+<article class="qa" id="q-258">
+<h3>Q. 5 Why 분석의 목적을 가장 바르게 설명한 것은?</h3>
+<div class="a">정답 · 원인을 파고들어 근본을 찾는다</div>
+<p class="ex">증상에서 시작해 왜 그런지 반복해 묻다 보면 관리·절차의 빈틈까지 드러난다. 사람을 탓하는 데서 멈추면 재발한다. 대책은 확인 가능한 형태로 정하고 효과를 검증한다.</p>
+<div class="by">출제 <b>분석 12년차</b> · 유익함 6 · 정답 16명</div>
+</article>
+<article class="qa" id="q-255">
+<h3>Q. 진동 측정값이 갑자기 커졌을 때 가장 먼저 할 일은?</h3>
+<div class="a">정답 · 측정 조건 확인 후 원인을 좁힌다</div>
+<p class="ex">측정 위치나 부하, 센서 부착 상태가 달라도 값이 튄다. 같은 조건에서 다시 재 보고 다른 부위와 비교한다. 그다음 불균형·정렬·체결·베어링 순으로 원인을 좁힌다.</p>
+<div class="by">출제 <b>진동 10년차</b> · 유익함 5 · 정답 14명</div>
+</article>
+<article class="qa" id="q-259">
+<h3>Q. FMEA에서 RPN을 계산하는 방법으로 맞는 것은?</h3>
+<div class="a">정답 · 심각도·발생도·검출도를 곱한다</div>
+<p class="ex">세 가지 평가를 곱해 위험 우선순위를 정한다. 값이 크면 먼저 손대지만, 심각도가 매우 높은 항목은 점수와 별개로 우선 처리한다. 대책 후 점수가 실제로 줄었는지 다시 평가한다.</p>
+<div class="by">출제 <b>신뢰성 10년차</b> · 유익함 5 · 정답 14명</div>
+</article>
+<article class="qa" id="q-590">
+<h3>Q. 설비 중요도 분석을 하는 이유는?</h3>
+<div class="a">정답 · 정지 영향이 큰 설비에 자원을 먼저</div>
+<p class="ex">정비 자원은 한정되어 있다. 생산 정지 영향과 안전, 품질 위험을 기준으로 우선순위를 정한다. 중요 설비에는 예지보전과 예비품을 집중하고 나머지는 효율적으로 관리한다.</p>
+<div class="by">출제 <b>보전 9년차</b> · 유익함 5 · 정답 13명</div>
+</article>
+<article class="qa" id="q-591">
+<h3>Q. 예비품을 ABC로 나눠 관리하는 기준으로 가장 맞는 것은?</h3>
+<div class="a">정답 · 사용 빈도와 정지 영향, 조달 기간</div>
+<p class="ex">자주 쓰고 없으면 라인이 멈추는 품목은 반드시 확보한다. 드물지만 조달이 오래 걸리는 품목도 따로 관리한다. 비싸지만 거의 안 쓰는 품목은 대체나 공유 방안을 검토한다.</p>
+<div class="by">출제 <b>자재 8년차</b> · 유익함 5 · 정답 13명</div>
+</article>
+<article class="qa" id="q-592">
+<h3>Q. 정비 작업지시(work order)를 기록으로 남기는 이유는?</h3>
+<div class="a">정답 · 이력과 비용, 반복 고장을 파악</div>
+<p class="ex">무엇을 언제 왜 고쳤는지 쌓이면 같은 고장의 반복과 비용을 볼 수 있다. 예방 정비 주기와 예비품 계획도 이 기록에서 나온다. 기록이 없으면 경험에만 의존하게 된다.</p>
+<div class="by">출제 <b>CMMS 10년차</b> · 유익함 5 · 정답 12명</div>
+</article>
+<article class="qa" id="q-593">
+<h3>Q. 5S 활동의 순서로 가장 알맞은 것은?</h3>
+<div class="a">정답 · 정리·정돈·청소·청결·습관</div>
+<p class="ex">필요한 것과 아닌 것을 나누고(정리), 자리를 정하고(정돈), 깨끗이 하고(청소), 상태를 유지하고(청결), 습관으로 만든다. 순서를 지켜야 효과가 유지된다. 5S는 설비 이상을 빨리 발견하는 바탕이 된다.</p>
+<div class="by">출제 <b>TPM 12년차</b> · 유익함 5 · 정답 13명</div>
+</article>
+<article class="qa" id="q-594">
+<h3>Q. 설비 고장 곡선에서 초기 고장 구간의 특징은?</h3>
+<div class="a">정답 · 시간이 지날수록 고장이 줄어든다</div>
+<p class="ex">초기에는 조립 불량이나 설치 문제로 고장이 몰렸다가 줄어든다. 이후 우발 고장이 일정하게 이어지고, 마모기에는 다시 늘어난다. 구간별로 정비 전략을 다르게 가져간다.</p>
+<div class="by">출제 <b>설비 13년차</b> · 유익함 5 · 정답 12명</div>
+</article>
+<article class="qa" id="q-595">
+<h3>Q. 전동기 전류 스펙트럼 분석으로 알 수 있는 것은?</h3>
+<div class="a">정답 · 베어링 손상이나 로터 이상</div>
+<p class="ex">전류 신호에는 회전과 부하의 변화가 담겨 있다. 주파수 성분을 보면 베어링 결함이나 로터 문제를 찾을 수 있다. 진동과 함께 보면 진단 정확도가 올라간다.</p>
+<div class="by">출제 <b>진단 11년차</b> · 유익함 5 · 정답 12명</div>
+</article>
+<article class="qa" id="q-599">
+<h3>Q. 고장 원인을 사람 탓으로 끝내면 안 되는 이유는?</h3>
+<div class="a">정답 · 빈틈을 못 고쳐 반복된다</div>
+<p class="ex">사람은 실수를 한다는 전제로 시스템을 설계해야 한다. 실수를 유발한 조건을 찾아 바꿔야 재발이 막힌다. 대책은 확인 가능한 형태로 정하고 효과를 검증한다.</p>
+<div class="by">출제 <b>루트코즈 12년차</b> · 유익함 5 · 정답 12명</div>
+</article>
+<article class="qa" id="q-601">
+<h3>Q. RCM(신뢰성 중심 정비)의 출발점으로 가장 맞는 것은?</h3>
+<div class="a">정답 · 설비 기능과 고장 영향을 먼저 정의</div>
+<p class="ex">무엇을 지켜야 하는 기능인지, 고장이 나면 어떤 결과가 생기는지부터 정한다. 그 영향에 따라 정비 방식을 고른다. 중요한 고장에 자원을 집중하는 것이 핵심이다.</p>
+<div class="by">출제 <b>신뢰성 13년차</b> · 유익함 5 · 정답 12명</div>
+</article>
+<article class="qa" id="q-1006">
+<h3>Q. 정비 작업 전 LOTO(잠금·표지)를 하는 이유는?</h3>
+<div class="a">정답 · 기동해 다치는 것을 막으려고</div>
+<p class="ex">정비 중 다른 사람이 전원을 넣으면 큰 사고가 난다. 에너지를 차단하고 잠근 뒤 표지를 붙여 책임자를 분명히 한다. 잔류 에너지 확인과 해제 절차도 함께 지킨다.</p>
+<div class="by">출제 <b>안전 12년차</b> · 유익함 5 · 정답 12명</div>
+</article>
+<article class="qa" id="q-1021">
+<h3>Q. 설비 교체 작업 시간을 줄이는 SMED의 핵심 사고는?</h3>
+<div class="a">정답 · 내부 작업과 외부 작업을 나눈다</div>
+<p class="ex">SMED는 정지 중에만 할 수 있는 작업(내부)과 미리 할 수 있는 작업(외부)을 구분한다. 준비와 치구 개선으로 내부 작업을 외부로 옮기면 교체 시간이 크게 줄어든다. 라인 정지 손실을 줄이는 기본 기법이다.</p>
+<div class="by">출제 <b>생산 11년차</b> · 유익함 5 · 정답 12명</div>
+</article>
+<article class="qa" id="q-596">
+<h3>Q. 초음파 탐지기로 압축공기 누설을 찾는 원리는?</h3>
+<div class="a">정답 · 새는 곳의 고주파음을 잡는다</div>
+<p class="ex">작은 구멍으로 새는 공기는 사람이 듣기 어려운 고주파음을 낸다. 초음파 센서는 이 소리를 증폭해 위치를 찾는다. 누설은 전기 낭비가 크므로 정기 점검이 이익으로 이어진다.</p>
+<div class="by">출제 <b>진단 9년차</b> · 유익함 4 · 정답 11명</div>
+</article>
+<article class="qa" id="q-597">
+<h3>Q. 오일 분석에서 수분 함량을 확인하는 이유는?</h3>
+<div class="a">정답 · 윤활 성능 저하와 부식 방지</div>
+<p class="ex">물이 섞이면 유막이 약해지고 부식이 생긴다. 마모 입자가 늘고 베어링 수명이 줄어든다. 정기적으로 수분과 입자, 점도를 확인해 교체 시점을 정한다.</p>
+<div class="by">출제 <b>윤활 9년차</b> · 유익함 4 · 정답 10명</div>
+</article>
+<article class="qa" id="q-598">
+<h3>Q. 과잉 정비(over-maintenance)의 부작용으로 가장 맞는 것은?</h3>
+<div class="a">정답 · 비용과 정지가 늘고 위험도 커진다</div>
+<p class="ex">필요 없는 분해 조립은 조립 오차와 이물 유입 위험을 만든다. 정지 시간과 비용도 늘어난다. 상태에 맞춰 필요한 만큼만 정비하는 것이 신뢰성을 높인다.</p>
+<div class="by">출제 <b>보전 10년차</b> · 유익함 4 · 정답 11명</div>
+</article>
+<article class="qa" id="q-600">
+<h3>Q. 정비 계획 준수율(KPI)이 낮을 때 생기는 일로 가장 맞는 것은?</h3>
+<div class="a">정답 · 예방 정비가 밀려 돌발 고장이 는다</div>
+<p class="ex">계획이 자꾸 밀리면 예방 정비가 사후 대응으로 바뀐다. 그러면 돌발 정지가 늘고 비용이 커진다. 준수율을 보며 계획 자체가 현실적인지도 함께 점검한다.</p>
+<div class="by">출제 <b>계획 11년차</b> · 유익함 4 · 정답 10명</div>
+</article>
+<article class="qa" id="q-602">
+<h3>Q. 베어링 급유 방식 중 자동 급유기를 쓰는 이유는?</h3>
+<div class="a">정답 · 정해진 양을 일정하게 공급</div>
+<p class="ex">사람이 손으로 넣으면 양과 시기가 달라지기 쉽다. 자동 급유기는 규정량을 일정하게 공급한다. 다만 급유기 자체의 설정과 잔량도 점검 대상이다.</p>
+<div class="by">출제 <b>윤활 11년차</b> · 유익함 4 · 정답 10명</div>
+</article>
+<article class="qa" id="q-603">
+<h3>Q. 벨트 장력이 너무 약할 때 나타나는 증상은?</h3>
+<div class="a">정답 · 슬립으로 소음과 발열이 생긴다</div>
+<p class="ex">장력이 부족하면 벨트가 미끄러지며 열과 소음이 생긴다. 반대로 너무 팽팽하면 베어링 하중이 커진다. 규정 장력을 측정해 맞추고 장력 조정 후 정렬도 확인한다.</p>
+<div class="by">출제 <b>설비 9년차</b> · 유익함 4 · 정답 10명</div>
+</article>
+<article class="qa" id="q-604">
+<h3>Q. 체인 장력 조정에서 주의할 점으로 맞는 것은?</h3>
+<div class="a">정답 · 너무 팽팽하면 축에 무리가 간다</div>
+<p class="ex">체인은 적절한 처짐이 있어야 한다. 지나치게 팽팽하면 축과 베어링에 하중이 걸리고, 너무 느슨하면 이탈과 마모가 생긴다. 규정 처짐과 윤활을 함께 관리한다.</p>
+<div class="by">출제 <b>기계 10년차</b> · 유익함 4 · 정답 9명</div>
+</article>
+<article class="qa" id="q-605">
+<h3>Q. 펌프 캐비테이션의 대표적인 증상은?</h3>
+<div class="a">정답 · 깨지는 소음과 진동, 유량 저하</div>
+<p class="ex">흡입 측 압력이 낮아지면 액체가 기포가 되었다가 터지며 충격을 준다. 소음과 진동, 임펠러 손상으로 이어진다. 흡입 조건과 여과기 막힘, 배관 저항을 먼저 확인한다.</p>
+<div class="by">출제 <b>진단 10년차</b> · 유익함 4 · 정답 9명</div>
+</article>
+<article class="qa" id="q-1004">
+<h3>Q. 팬의 불균형을 의심할 수 있는 신호로 가장 맞는 것은?</h3>
+<div class="a">정답 · 회전수에 비례해 진동이 커진다</div>
+<p class="ex">불균형은 회전 주파수 성분이 두드러지게 커지는 특징이 있다. 먼지 부착과 날개 손상이 흔한 원인이다. 청소와 밸런싱, 체결 상태 확인으로 해결한다.</p>
+<div class="by">출제 <b>회전기 11년차</b> · 유익함 4 · 정답 9명</div>
+</article>
+<article class="qa" id="q-1005">
+<h3>Q. 감속기 오일 레벨을 규정에 맞춰야 하는 이유는?</h3>
+<div class="a">정답 · 부족하면 윤활 부족, 과다하면 발열</div>
+<p class="ex">오일이 부족하면 기어가 직접 닿아 마모된다. 너무 많으면 교반하며 거품이 생기고 온도가 올라간다. 규정 레벨과 교환 주기, 누유 여부를 함께 관리한다.</p>
+<div class="by">출제 <b>정비 9년차</b> · 유익함 4 · 정답 9명</div>
+</article>
+<article class="qa" id="q-1007">
+<h3>Q. 작업허가서(permit to work)를 쓰는 목적은?</h3>
+<div class="a">정답 · 위험 작업을 미리 검토하고 승인</div>
+<p class="ex">화기·고소·밀폐 같은 위험 작업은 사전에 위험 요소를 검토해야 한다. 허가서는 조건과 보호 조치, 책임자를 정한다. 작업 후에는 현장을 정리하고 종료를 확인한다.</p>
+<div class="by">출제 <b>안전 10년차</b> · 유익함 4 · 정답 10명</div>
+</article>
+<article class="qa" id="q-1008">
+<h3>Q. 구름베어링 보관에서 주의할 점으로 맞는 것은?</h3>
+<div class="a">정답 · 습기와 진동을 피해 보관한다</div>
+<p class="ex">베어링은 습기와 먼지, 진동에 민감하다. 진동은 정지 상태에서도 미세한 압흔을 만든다. 원포장 상태로 서늘하고 건조한 곳에 두고 선입선출로 쓴다.</p>
+<div class="by">출제 <b>보전 12년차</b> · 유익함 4 · 정답 9명</div>
+</article>
+<article class="qa" id="q-1009">
+<h3>Q. 설비 정지 시간을 기록할 때 구분해야 하는 항목으로 가장 맞는 것은?</h3>
+<div class="a">정답 · 고장 정지, 계획 정지, 자재 대기</div>
+<p class="ex">고장 정지와 계획 정지는 대책이 전혀 다르다. 자재나 품질 대기로 멈춘 시간도 따로 봐야 원인이 보인다. 구분 없이 합치면 개선할 곳을 찾기 어렵다.</p>
+<div class="by">출제 <b>신뢰성 11년차</b> · 유익함 4 · 정답 9명</div>
+</article>
+<article class="qa" id="q-1010">
+<h3>Q. 설비 상태 모니터링에서 추세 관리가 중요한 이유는?</h3>
+<div class="a">정답 · 변화 속도가 시점을 알려 준다</div>
+<p class="ex">같은 진동 값이라도 설비마다 정상 범위가 다르다. 시간에 따른 변화를 보면 언제 정비할지 판단할 수 있다. 기준선을 만들고 알람 단계를 정해 두는 것이 핵심이다.</p>
+<div class="by">출제 <b>진단 12년차</b> · 유익함 4 · 정답 9명</div>
+</article>
+<article class="qa" id="q-1011">
+<h3>Q. 설비에 이상 표시(꼬리표)를 붙이는 활동의 목적은?</h3>
+<div class="a">정답 · 이상을 드러내 개선 대상으로 관리</div>
+<p class="ex">작은 이상도 표시해 두면 개선 목록이 된다. 고치고 확인하는 과정이 반복되면 설비 기본 상태가 좋아진다. 표시한 뒤 방치하면 활동이 무너지므로 처리 기한을 정한다.</p>
+<div class="by">출제 <b>TPM 10년차</b> · 유익함 4 · 정답 8명</div>
+</article>
+<article class="qa" id="q-1012">
+<h3>Q. 정비 작업 표준서를 만드는 이유는?</h3>
+<div class="a">정답 · 같은 품질과 안전을 지키려고</div>
+<p class="ex">표준서에는 순서와 준비물, 주의점, 판정 기준이 담긴다. 경험이 적은 사람도 같은 결과를 낼 수 있게 한다. 작업 중 발견한 문제를 다시 표준에 반영하는 순환이 중요하다.</p>
+<div class="by">출제 <b>보전 13년차</b> · 유익함 4 · 정답 8명</div>
+</article>
+<article class="qa" id="q-1013">
+<h3>Q. 예방 정비 주기를 정할 때 근거로 삼을 자료로 가장 맞는 것은?</h3>
+<div class="a">정답 · 고장 이력과 상태 데이터</div>
+<p class="ex">주기는 경험과 데이터로 정하고 결과로 다시 조정한다. 너무 짧으면 과잉 정비, 너무 길면 돌발 고장이 된다. 고장 이력과 상태 추세를 함께 보며 주기를 갱신한다.</p>
+<div class="by">출제 <b>계획 12년차</b> · 유익함 4 · 정답 8명</div>
+</article>
+<article class="qa" id="q-1014">
+<h3>Q. 설비 고장을 &#x27;기능 고장&#x27;으로 정의할 때 가장 맞는 것은?</h3>
+<div class="a">정답 · 정해진 성능을 못 내는 상태</div>
+<p class="ex">기능 고장은 규정된 성능 기준을 벗어난 상태를 말한다. 완전히 멈추지 않아도 성능이 떨어지면 고장이다. 기준을 분명히 해야 점검과 판정이 일관된다.</p>
+<div class="by">출제 <b>신뢰성 9년차</b> · 유익함 4 · 정답 8명</div>
+</article>
+<article class="qa" id="q-1015">
+<h3>Q. 밀폐공간 작업 전에 반드시 해야 하는 것은?</h3>
+<div class="a">정답 · 산소와 유해가스를 재고 환기한다</div>
+<p class="ex">밀폐공간은 산소 결핍과 유해가스가 쌓이기 쉽다. 측정과 환기, 감시인 배치 없이 들어가면 큰 사고가 난다. 구조 장비와 연락 방법도 미리 정해 둔다.</p>
+<div class="by">출제 <b>안전 11년차</b> · 유익함 4 · 정답 8명</div>
+</article>
+<article class="qa" id="q-1016">
+<h3>Q. 커플링 정렬에서 열팽창을 고려해야 하는 이유는?</h3>
+<div class="a">정답 · 운전 중 축 위치가 달라지기 때문에</div>
+<p class="ex">운전 온도에서 축과 하우징이 늘어나 정렬이 틀어질 수 있다. 그래서 상온 정렬에 열팽창 보정을 더한다. 보정값은 설비 사양과 운전 온도 기준으로 계산한다.</p>
+<div class="by">출제 <b>진단 9년차</b> · 유익함 4 · 정답 8명</div>
+</article>
+<article class="qa" id="q-1017">
+<h3>Q. 정비 후 시운전 확인 항목으로 가장 거리가 먼 것은?</h3>
+<div class="a">정답 · 작업자의 개인 취미</div>
+<p class="ex">정비 후에는 복원 상태와 안전 장치, 운전 조건을 확인해야 한다. 공구나 부품이 남아 있지 않은지도 중요하다. 확인 결과를 기록하면 다음 정비의 기준이 된다.</p>
+<div class="by">출제 <b>보전 11년차</b> · 유익함 4 · 정답 8명</div>
+</article>
+<article class="qa" id="q-1018">
+<h3>Q. 설비 신뢰성을 높이는 가장 기본적인 방법은?</h3>
+<div class="a">정답 · 설치와 정렬, 윤활, 청결</div>
+<p class="ex">고장의 상당수는 기본 관리의 부족에서 나온다. 정확한 설치와 정렬, 적정 윤활, 청결이 유지되면 수명이 크게 달라진다. 특별한 기술보다 기본의 반복이 효과가 크다.</p>
+<div class="by">출제 <b>신뢰성 12년차</b> · 유익함 4 · 정답 8명</div>
+</article>
+<article class="qa" id="q-1019">
+<h3>Q. 정비 인력과 작업을 계획할 때 가장 먼저 볼 것은?</h3>
+<div class="a">정답 · 긴급도와 설비 정지 영향</div>
+<p class="ex">한정된 인력으로 가장 중요한 일을 먼저 해야 한다. 정지 영향과 안전 위험, 긴급도를 기준으로 순서를 정한다. 계획과 실제의 차이를 기록하면 다음 계획이 정확해진다.</p>
+<div class="by">출제 <b>계획 10년차</b> · 유익함 4 · 정답 8명</div>
+</article>
+<article class="qa" id="q-1020">
+<h3>Q. 설비 이력 관리에서 같은 고장이 반복되는 것을 확인하는 방법은?</h3>
+<div class="a">정답 · 고장 코드와 원인, 조치를 기록</div>
+<p class="ex">같은 기준으로 기록해야 반복을 셀 수 있다. 반복되는 고장은 근본 원인이 남아 있다는 신호다. 기록을 분석해 설계나 절차를 바꾸는 것이 진짜 대책이다.</p>
+<div class="by">출제 <b>보전 10년차</b> · 유익함 4 · 정답 8명</div>
+</article>
+</section>
+<div class="cta-box"><b>이 문제, 10초 안에 맞힐 수 있나요?</b><p>같은 분야 문제를 앱에서 바로 풀고, 틀리면 해설로 확인하세요.</p><a class="btn block" href="../?src=seo">10초 퀴즈로 실력 테스트하기 →</a></div>
+<div class="others"><a href="./robot.html">🤖 자동화로봇·PLC</a><a href="./electric.html">⚡ 전기·설비</a><a href="./factory.html">🏭 제조현장·안전</a><a href="./cnc.html">⚙️ 기계가공·CNC</a><a href="./pneumatic.html">🛠️ 유압·공압</a><a href="./welding.html">🔥 용접·배관</a><a href="./hvac.html">❄️ 냉동공조·HVAC</a><a href="./quality.html">📏 품질·측정</a><a href="./">전체 분야</a></div>
+<footer class="foot">
+<p>이 페이지는 현장 실무자들이 직접 낸 문제 중 <b>이미 정답이 검증된 공개 문항</b>만 모아 자동 생성됩니다. 아직 아무도 못 푼 문제는 앱에서 도전하기 전까지 공개되지 않습니다.</p>
+<p><a href="../">앱 열기</a> · <a href="./">분야 전체 목록</a> · 문항·해설은 실제 현장 경험을 바탕으로 하지만 장비·브랜드마다 기준이 다를 수 있습니다.</p>
+</footer>
+</div>
+</body>
+</html>

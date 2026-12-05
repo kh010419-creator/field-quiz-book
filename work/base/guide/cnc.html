@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>기계가공·CNC 현장 Q&amp;A 44문항 — 현장지식 퀴즈북</title>
+<meta name="description" content="기계가공·CNC 현장 Q&amp;A 44문항. 기계가공·CNC 분야 실무자들이 직접 낸 문제와 해설을 검색으로 찾아보고, 10초 퀴즈로 내 실력을 확인하세요.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://kh010419-creator.github.io/field-quiz-book/guide/cnc.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="현장지식 퀴즈북">
+<meta property="og:title" content="기계가공·CNC 현장 Q&amp;A 44문항 — 현장지식 퀴즈북">
+<meta property="og:description" content="기계가공·CNC 현장 Q&amp;A 44문항. 기계가공·CNC 분야 실무자들이 직접 낸 문제와 해설을 검색으로 찾아보고, 10초 퀴즈로 내 실력을 확인하세요.">
+<meta property="og:url" content="https://kh010419-creator.github.io/field-quiz-book/guide/cnc.html">
+<meta name="theme-color" content="#2b59ff">
+<style>
+:root{--ink:#15181d;--ink2:#3d434d;--muted:#737a86;--line:#e7e9ee;--brand:#2b59ff;--brand-ink:#1c3ec8;--tint:#eef2ff;--ok:#0b7a56}
+*{box-sizing:border-box}
+body{margin:0;background:#f2f4f7;color:var(--ink);font:15px/1.6 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;letter-spacing:-.01em;word-break:keep-all;overflow-wrap:anywhere}
+a{color:var(--brand-ink)}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px 64px}
+header.top{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.top-in{max-width:760px;margin:0 auto;padding:11px 16px;display:flex;align-items:center;gap:10px}
+.brand{font-weight:800;letter-spacing:-.03em;text-decoration:none;color:var(--ink);font-size:15px}
+.brand small{display:block;font-size:10.5px;font-weight:600;color:var(--muted);letter-spacing:0}
+.top .cta{margin-left:auto}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 14px;border-radius:12px;background:var(--brand);color:#fff;font-weight:800;font-size:12.5px;text-decoration:none;border:0}
+.btn.ghost{background:#fff;color:var(--brand-ink);border:1px solid #cfd9f7}
+.btn.block{display:flex;width:100%}
+.hero{margin:16px 0 10px;padding:18px 16px;border-radius:18px;background:linear-gradient(150deg,#eef3ff,#e3ebff);border:1px solid #d6e0fb}
+.hero .k{font-size:11px;font-weight:800;color:var(--brand-ink);letter-spacing:.03em}
+.hero h1{margin:6px 0 6px;font-size:22px;line-height:1.35;letter-spacing:-.035em}
+.hero p{margin:0;font-size:12.5px;color:#3f4b63}
+.hero .btn{margin-top:12px}
+nav.crumbs{font-size:11.5px;color:var(--muted);margin:14px 0 0}
+nav.crumbs a{color:var(--muted);text-decoration:none}
+.list{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+@media (max-width:560px){.list{grid-template-columns:1fr}}
+.room{display:flex;align-items:center;gap:10px;padding:12px 13px;border-radius:14px;background:#fff;border:1px solid var(--line);text-decoration:none;color:var(--ink)}
+.room .em{font-size:20px}
+.room b{display:block;font-size:13px;letter-spacing:-.02em}
+.room span{font-size:11px;color:var(--muted)}
+.room .ct{margin-left:auto;font-size:11px;font-weight:800;color:var(--brand-ink);white-space:nowrap}
+section.sec{margin-top:22px}
+section.sec > h2{font-size:15px;margin:0 0 10px;letter-spacing:-.02em}
+.qa{padding:15px 16px;border-radius:16px;background:#fff;border:1px solid var(--line);margin-bottom:10px}
+.qa h3{margin:0 0 8px;font-size:14.5px;line-height:1.55;letter-spacing:-.02em}
+.qa .a{display:inline-block;padding:4px 10px;border-radius:99px;background:#e8f7f1;color:#0b7a56;font-weight:800;font-size:12px}
+.qa .ex{margin:9px 0 0;font-size:12.5px;line-height:1.7;color:var(--ink2)}
+.qa figure{margin:10px 0 0}
+.qa img{display:block;width:100%;max-width:520px;height:auto;border-radius:12px;border:1px solid var(--line);background:#fff}
+.qa figcaption{margin-top:5px;font-size:11px;color:var(--muted)}
+.qa .by{margin-top:9px;font-size:11px;color:var(--muted)}
+.qa .by b{color:var(--ink2);font-weight:700}
+.cta-box{margin-top:18px;padding:16px;border-radius:16px;background:#fff;border:1px solid #d6e0fb;text-align:center}
+.cta-box b{display:block;font-size:14px;letter-spacing:-.02em}
+.cta-box p{margin:4px 0 12px;font-size:11.5px;color:var(--muted)}
+.others{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.others a{padding:5px 9px;border-radius:99px;background:#fff;border:1px solid var(--line);font-size:11px;text-decoration:none;color:var(--ink2)}
+footer.foot{margin-top:30px;padding-top:14px;border-top:1px solid var(--line);font-size:11px;line-height:1.7;color:var(--muted)}
+footer.foot a{color:var(--muted)}
+</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "G90과 G91의 차이로 맞는 것은?", "acceptedAnswer": {"@type": "Answer", "text": "G90은 절대, G91은 증분 좌표\nG90은 프로그램 원점 기준 절대 위치로, G91은 현재 위치에서의 이동량으로 움직인다. 증분 모드에서 절대 좌표를 착각하고 입력하면 축이 크게 엉뚱한 곳으로 간다. 프로그램 첫머리에 모드를 명시한다."}}, {"@type": "Question", "name": "G76 나사 절삭 사이클을 쓰는 장점은?", "acceptedAnswer": {"@type": "Answer", "text": "나눠 절삭해 날 부담을 줄이고 정밀하게\n나사는 한 번에 깊게 파면 날이 부러지거나 면이 거칠다. G76은 절입량을 나누고 마지막에 다듬어 정밀한 산형과 치수를 만든다."}}, {"@type": "Question", "name": "같은 기계에서 여러 공작물을 서로 다른 원점으로 쓸 때 맞는 방법은?", "acceptedAnswer": {"@type": "Answer", "text": "G54, G55로 좌표계를 나눠 각각 잡는다\n공작물 좌표계를 여러 개 두면 바이스나 팔레트마다 원점을 따로 잡아 프로그램만 바꿔 쓸 수 있다. 원점이 어긋나면 첫 가공 전에 좌표를 확인한다."}}, {"@type": "Question", "name": "칩 컨베이어가 멈춘 채 가공을 계속하면 생기는 문제는?", "acceptedAnswer": {"@type": "Answer", "text": "칩이 쌓여 배출과 절삭유 순환이 막힌다\n칩이 쌓이면 절삭유가 돌지 못하고 칩이 공작물에 끼어 면이 상한다. 컨베이어와 칩 브레이커 상태를 확인하고, 막히면 가공을 멈추고 치운다."}}, {"@type": "Question", "name": "장시간 가공에서 열변형을 줄이는 방법으로 맞는 것은?", "acceptedAnswer": {"@type": "Answer", "text": "예열하고 절삭유 온도를 일정하게\n기계와 공작물이 데워지면 치수가 조금씩 움직인다. 예열 후 시작하고 절삭유와 실내 온도를 일정하게 유지하며, 기준 치수를 다시 재어 보정한다."}}, {"@type": "Question", "name": "공작물 좌표계를 G54로 잡았다. 이 좌표계를 기준으로 프로그램이 움직일 때 원점은?", "acceptedAnswer": {"@type": "Answer", "text": "G54 공작물 원점\nG54~G59는 공작물마다 따로 잡아 두는 좌표계다. 프로그램은 G54 원점을 기준으로 지시한 좌표를 해석한다. 작업 전에 G54 값이 실제 공작물과 맞는지, 다른 작업자가 바꾸지 않았는지 확인한다."}}, {"@type": "Question", "name": "알루미늄을 고속으로 가공할 때 칩이 날에 달라붙는 현상을 줄이는 방법은?", "acceptedAnswer": {"@type": "Answer", "text": "예리한 날과 충분한 절삭유\n알루미늄은 열이 나면 연성이 커져 날 끝에 붙는 용착이 생긴다. 예리한 날, 큰 날당 이송, 충분한 절삭유로 열을 빼앗는 것이 핵심이다. 회전수만 낮추면 오히려 날당 이송이 작아져 마찰이 늘어난다."}}, {"@type": "Question", "name": "G00과 G01의 차이로 맞는 것은?", "acceptedAnswer": {"@type": "Answer", "text": "G00은 급속, G01은 절삭 이송\nG00은 공구를 빨리 옮길 때 쓰고 절삭은 하지 않는다. G01은 F로 준 이송속도로 직선 절삭한다. G00으로 소재에 접근하다 충돌하는 사고가 많으니 안전 높이를 두고 G01로 전환한다."}}, {"@type": "Question", "name": "선반에서 G96(일정 원주속도) 제어를 쓰는 이유는?", "acceptedAnswer": {"@type": "Answer", "text": "지름이 변해도 절삭 속도를 일정하게 유지\nG96은 지름이 작아질수록 회전수를 올려 날 끝의 절삭 속도를 일정하게 맞춘다. 단면 가공이나 테이퍼에서 면이 고르고 공구 마모도 일정해진다."}}, {"@type": "Question", "name": "절삭 중 채터(진동)가 생길 때 가장 먼저 조정할 값은?", "acceptedAnswer": {"@type": "Answer", "text": "회전수와 절입 깊이를 바꿔 공진을 피한다\n채터는 공구와 공작물의 고유 진동수와 가공 조건이 맞을 때 커진다. 회전수와 절입을 조금씩 바꿔 공진에서 벗어나게 하고, 공구 돌출을 줄이는 것도 도움이 된다."}}, {"@type": "Question", "name": "공구 홀더 HSK와 BT의 큰 차이로 맞는 것은?", "acceptedAnswer": {"@type": "Answer", "text": "HSK는 테이퍼와 플랜지를 함께 접촉한다\nHSK는 테이퍼와 플랜지가 동시에 닿아 축 방향 위치가 일정하고 고속 회전에 유리하다. BT는 7/24 테이퍼와 풀스터드로 고정하는 전통 방식이다."}}, {"@type": "Question", "name": "밀링 바이스에 얇은 판을 물릴 때 평행대를 쓰는 이유는?", "acceptedAnswer": {"@type": "Answer", "text": "판이 들떠 밀려 올라가는 것을 막기 위해\n얇은 판은 조이면 가운데가 들떠 가공 중 위로 밀린다. 판 두께에 맞는 평행대를 받쳐 물리면 안정되고 치수도 맞는다."}}, {"@type": "Question", "name": "공구 길이 보정을 적용할 때 함께 지정해야 하는 것은?", "acceptedAnswer": {"@type": "Answer", "text": "G43과 보정 번호(H)\nG43은 공구 길이 보정을 켜고 H 번호로 보정값을 고른다. 공구마다 길이가 달라 보정 없이 가공하면 Z축이 그대로 어긋나 충돌하거나 깊이가 틀어진다. 공구 교환 후에는 항상 보정 번호가 맞는지 확인한다."}}, {"@type": "Question", "name": "G02와 G03의 회전 방향을 바르게 설명한 것은?", "acceptedAnswer": {"@type": "Answer", "text": "G02는 시계, G03은 반시계 원호\n일반적으로 Z축 정면에서 볼 때 G02가 시계방향, G03이 반시계방향 원호다. 보는 방향(평면)이 바뀌면 방향 감각도 달라지므로 G17/G18/G19 평면을 함께 확인한다. 원호 중심은 I·J·K 또는 R로 지정한다."}}, {"@type": "Question", "name": "G28 명령의 역할은?", "acceptedAnswer": {"@type": "Answer", "text": "축을 기계 원점으로 복귀\nG28은 중간점을 거쳐 기계 원점으로 돌아가라는 명령이다. 공구 교환이나 작업 종료 후 안전한 위치로 보낼 때 쓴다. 중간점을 잘못 잡으면 이동 중 소재나 지그와 충돌한다."}}, {"@type": "Question", "name": "G41과 G42의 차이로 맞는 것은?", "acceptedAnswer": {"@type": "Answer", "text": "G41은 왼쪽, G42는 오른쪽 보정\n공구 반경 보정은 공구 중심이 아니라 날 끝이 도면을 따라가게 한다. 진행 방향 기준으로 왼쪽이 G41, 오른쪽이 G42다. 보정을 켜고 끄는 구간은 소재 밖에서 잡는다."}}, {"@type": "Question", "name": "G81 고정 사이클이 하는 일은?", "acceptedAnswer": {"@type": "Answer", "text": "드릴링하고 후퇴한다\nG81은 드릴링 사이클로 R점까지 급속, 그 뒤 절삭 이송으로 구멍을 뚫고 빠져나온다. 같은 구멍이 여러 개면 좌표만 나열해 반복한다. 깊은 구멍은 칩 배출을 위해 G83 펙 드릴로 바꾼다."}}, {"@type": "Question", "name": "탭 가공에서 이송속도를 맞추는 기준은?", "acceptedAnswer": {"@type": "Answer", "text": "회전수 × 나사의 피치\n탭은 한 바퀴에 피치만큼 들어가므로 이송이 맞지 않으면 나사산이 찢어지거나 탭이 부러진다. M8 1.25피치를 500rpm으로 돌리면 분당 625mm로 이송한다. 실제 가공 전에 같은 조건으로 시험한다."}}, {"@type": "Question", "name": "고속 가공 전에 주축 예열 운전을 하는 이유는?", "acceptedAnswer": {"@type": "Answer", "text": "주축 열팽창을 미리 진행시킨다\n주축은 돌면서 열이 나 늘어나고 그만큼 Z축 기준이 움직인다. 충분히 예열한 뒤 원점과 공구 길이를 잡으면 하루 중 치수 변화가 줄어든다. 정밀 가공은 예열 시간과 조건을 정해 매일 같게 한다."}}, {"@type": "Question", "name": "공구 마모를 현장에서 가장 빨리 알아차리는 방법은?", "acceptedAnswer": {"@type": "Answer", "text": "주축 부하와 절삭음 변화\n마모가 진행되면 같은 이송에서도 절삭 저항이 커져 주축 부하가 올라가고 소리가 거칠어진다. 부하 그래프와 소리를 기준값과 비교하면 교체 시점을 놓치지 않는다. 치수와 표면 거칠기도 함께 확인한다."}}]}</script>
+</head>
+<body>
+<header class="top"><div class="top-in">
+<a class="brand" href="../">현장지식 퀴즈북<small>현장 실무 Q&amp;A 아카이브</small></a>
+<a class="btn cta" href="../?src=seo">10초 퀴즈로 실력 테스트하기 →</a>
+</div></header>
+<div class="wrap">
+<nav class="crumbs"><a href="./">분야 전체</a> › 기계가공·CNC</nav>
+<div class="hero"><div class="k">⚙️ 기계가공·CNC · 공개 Q&amp;A 44문항</div><h1>기계가공·CNC 현장 Q&amp;A</h1><p>도면 치수와 실제 치수 사이, 공구와 이송에서 갈리는 하루.</p><a class="btn" href="../?src=seo">10초 퀴즈로 실력 테스트하기 →</a></div>
+<section class="sec"><h2>기계가공·CNC 문항 44개</h2>
+<article class="qa" id="q-84">
+<h3>Q. G90과 G91의 차이로 맞는 것은?</h3>
+<div class="a">정답 · G90은 절대, G91은 증분 좌표</div>
+<p class="ex">G90은 프로그램 원점 기준 절대 위치로, G91은 현재 위치에서의 이동량으로 움직인다. 증분 모드에서 절대 좌표를 착각하고 입력하면 축이 크게 엉뚱한 곳으로 간다. 프로그램 첫머리에 모드를 명시한다.</p>
+<div class="by">출제 <b>CNC 14년차</b> · 유익함 9 · 정답 24명</div>
+</article>
+<article class="qa" id="q-700">
+<h3>Q. G76 나사 절삭 사이클을 쓰는 장점은?</h3>
+<div class="a">정답 · 나눠 절삭해 날 부담을 줄이고 정밀하게</div>
+<p class="ex">나사는 한 번에 깊게 파면 날이 부러지거나 면이 거칠다. G76은 절입량을 나누고 마지막에 다듬어 정밀한 산형과 치수를 만든다.</p>
+<div class="by">출제 <b>밀링 10년차</b> · 유익함 9 · 정답 40명</div>
+</article>
+<article class="qa" id="q-705">
+<h3>Q. 같은 기계에서 여러 공작물을 서로 다른 원점으로 쓸 때 맞는 방법은?</h3>
+<div class="a">정답 · G54, G55로 좌표계를 나눠 각각 잡는다</div>
+<p class="ex">공작물 좌표계를 여러 개 두면 바이스나 팔레트마다 원점을 따로 잡아 프로그램만 바꿔 쓸 수 있다. 원점이 어긋나면 첫 가공 전에 좌표를 확인한다.</p>
+<div class="by">출제 <b>밀링 10년차</b> · 유익함 9 · 정답 38명</div>
+</article>
+<article class="qa" id="q-710">
+<h3>Q. 칩 컨베이어가 멈춘 채 가공을 계속하면 생기는 문제는?</h3>
+<div class="a">정답 · 칩이 쌓여 배출과 절삭유 순환이 막힌다</div>
+<p class="ex">칩이 쌓이면 절삭유가 돌지 못하고 칩이 공작물에 끼어 면이 상한다. 컨베이어와 칩 브레이커 상태를 확인하고, 막히면 가공을 멈추고 치운다.</p>
+<div class="by">출제 <b>밀링 10년차</b> · 유익함 9 · 정답 36명</div>
+</article>
+<article class="qa" id="q-715">
+<h3>Q. 장시간 가공에서 열변형을 줄이는 방법으로 맞는 것은?</h3>
+<div class="a">정답 · 예열하고 절삭유 온도를 일정하게</div>
+<p class="ex">기계와 공작물이 데워지면 치수가 조금씩 움직인다. 예열 후 시작하고 절삭유와 실내 온도를 일정하게 유지하며, 기준 치수를 다시 재어 보정한다.</p>
+<div class="by">출제 <b>밀링 10년차</b> · 유익함 9 · 정답 34명</div>
+</article>
+<article class="qa" id="q-85">
+<h3>Q. 공작물 좌표계를 G54로 잡았다. 이 좌표계를 기준으로 프로그램이 움직일 때 원점은?</h3>
+<div class="a">정답 · G54 공작물 원점</div>
+<p class="ex">G54~G59는 공작물마다 따로 잡아 두는 좌표계다. 프로그램은 G54 원점을 기준으로 지시한 좌표를 해석한다. 작업 전에 G54 값이 실제 공작물과 맞는지, 다른 작업자가 바꾸지 않았는지 확인한다.</p>
+<div class="by">출제 <b>가공 11년차</b> · 유익함 8 · 정답 21명</div>
+</article>
+<article class="qa" id="q-89">
+<h3>Q. 알루미늄을 고속으로 가공할 때 칩이 날에 달라붙는 현상을 줄이는 방법은?</h3>
+<div class="a">정답 · 예리한 날과 충분한 절삭유</div>
+<p class="ex">알루미늄은 열이 나면 연성이 커져 날 끝에 붙는 용착이 생긴다. 예리한 날, 큰 날당 이송, 충분한 절삭유로 열을 빼앗는 것이 핵심이다. 회전수만 낮추면 오히려 날당 이송이 작아져 마찰이 늘어난다.</p>
+<div class="by">출제 <b>가공 13년차</b> · 유익함 8 · 정답 22명</div>
+</article>
+<article class="qa" id="q-320">
+<h3>Q. G00과 G01의 차이로 맞는 것은?</h3>
+<div class="a">정답 · G00은 급속, G01은 절삭 이송</div>
+<p class="ex">G00은 공구를 빨리 옮길 때 쓰고 절삭은 하지 않는다. G01은 F로 준 이송속도로 직선 절삭한다. G00으로 소재에 접근하다 충돌하는 사고가 많으니 안전 높이를 두고 G01로 전환한다.</p>
+<div class="by">출제 <b>CNC 13년차</b> · 유익함 8 · 정답 31명</div>
+</article>
+<article class="qa" id="q-698">
+<h3>Q. 선반에서 G96(일정 원주속도) 제어를 쓰는 이유는?</h3>
+<div class="a">정답 · 지름이 변해도 절삭 속도를 일정하게 유지</div>
+<p class="ex">G96은 지름이 작아질수록 회전수를 올려 날 끝의 절삭 속도를 일정하게 맞춘다. 단면 가공이나 테이퍼에서 면이 고르고 공구 마모도 일정해진다.</p>
+<div class="by">출제 <b>CNC 9년차</b> · 유익함 8 · 정답 26명</div>
+</article>
+<article class="qa" id="q-703">
+<h3>Q. 절삭 중 채터(진동)가 생길 때 가장 먼저 조정할 값은?</h3>
+<div class="a">정답 · 회전수와 절입 깊이를 바꿔 공진을 피한다</div>
+<p class="ex">채터는 공구와 공작물의 고유 진동수와 가공 조건이 맞을 때 커진다. 회전수와 절입을 조금씩 바꿔 공진에서 벗어나게 하고, 공구 돌출을 줄이는 것도 도움이 된다.</p>
+<div class="by">출제 <b>CNC 9년차</b> · 유익함 8 · 정답 24명</div>
+</article>
+<article class="qa" id="q-708">
+<h3>Q. 공구 홀더 HSK와 BT의 큰 차이로 맞는 것은?</h3>
+<div class="a">정답 · HSK는 테이퍼와 플랜지를 함께 접촉한다</div>
+<p class="ex">HSK는 테이퍼와 플랜지가 동시에 닿아 축 방향 위치가 일정하고 고속 회전에 유리하다. BT는 7/24 테이퍼와 풀스터드로 고정하는 전통 방식이다.</p>
+<div class="by">출제 <b>CNC 9년차</b> · 유익함 8 · 정답 22명</div>
+</article>
+<article class="qa" id="q-713">
+<h3>Q. 밀링 바이스에 얇은 판을 물릴 때 평행대를 쓰는 이유는?</h3>
+<div class="a">정답 · 판이 들떠 밀려 올라가는 것을 막기 위해</div>
+<p class="ex">얇은 판은 조이면 가운데가 들떠 가공 중 위로 밀린다. 판 두께에 맞는 평행대를 받쳐 물리면 안정되고 치수도 맞는다.</p>
+<div class="by">출제 <b>CNC 9년차</b> · 유익함 8 · 정답 20명</div>
+</article>
+<article class="qa" id="q-86">
+<h3>Q. 공구 길이 보정을 적용할 때 함께 지정해야 하는 것은?</h3>
+<div class="a">정답 · G43과 보정 번호(H)</div>
+<p class="ex">G43은 공구 길이 보정을 켜고 H 번호로 보정값을 고른다. 공구마다 길이가 달라 보정 없이 가공하면 Z축이 그대로 어긋나 충돌하거나 깊이가 틀어진다. 공구 교환 후에는 항상 보정 번호가 맞는지 확인한다.</p>
+<div class="by">출제 <b>CNC 9년차</b> · 유익함 7 · 정답 18명</div>
+</article>
+<article class="qa" id="q-93">
+<h3>Q. G02와 G03의 회전 방향을 바르게 설명한 것은?</h3>
+<div class="a">정답 · G02는 시계, G03은 반시계 원호</div>
+<p class="ex">일반적으로 Z축 정면에서 볼 때 G02가 시계방향, G03이 반시계방향 원호다. 보는 방향(평면)이 바뀌면 방향 감각도 달라지므로 G17/G18/G19 평면을 함께 확인한다. 원호 중심은 I·J·K 또는 R로 지정한다.</p>
+<div class="by">출제 <b>CNC 11년차</b> · 유익함 7 · 정답 19명</div>
+</article>
+<article class="qa" id="q-322">
+<h3>Q. G28 명령의 역할은?</h3>
+<div class="a">정답 · 축을 기계 원점으로 복귀</div>
+<p class="ex">G28은 중간점을 거쳐 기계 원점으로 돌아가라는 명령이다. 공구 교환이나 작업 종료 후 안전한 위치로 보낼 때 쓴다. 중간점을 잘못 잡으면 이동 중 소재나 지그와 충돌한다.</p>
+<div class="by">출제 <b>CNC 15년차</b> · 유익함 7 · 정답 22명</div>
+</article>
+<article class="qa" id="q-323">
+<h3>Q. G41과 G42의 차이로 맞는 것은?</h3>
+<div class="a">정답 · G41은 왼쪽, G42는 오른쪽 보정</div>
+<p class="ex">공구 반경 보정은 공구 중심이 아니라 날 끝이 도면을 따라가게 한다. 진행 방향 기준으로 왼쪽이 G41, 오른쪽이 G42다. 보정을 켜고 끄는 구간은 소재 밖에서 잡는다.</p>
+<div class="by">출제 <b>CNC 12년차</b> · 유익함 7 · 정답 24명</div>
+</article>
+<article class="qa" id="q-325">
+<h3>Q. G81 고정 사이클이 하는 일은?</h3>
+<div class="a">정답 · 드릴링하고 후퇴한다</div>
+<p class="ex">G81은 드릴링 사이클로 R점까지 급속, 그 뒤 절삭 이송으로 구멍을 뚫고 빠져나온다. 같은 구멍이 여러 개면 좌표만 나열해 반복한다. 깊은 구멍은 칩 배출을 위해 G83 펙 드릴로 바꾼다.</p>
+<div class="by">출제 <b>CNC 14년차</b> · 유익함 7 · 정답 21명</div>
+</article>
+<article class="qa" id="q-331">
+<h3>Q. 탭 가공에서 이송속도를 맞추는 기준은?</h3>
+<div class="a">정답 · 회전수 × 나사의 피치</div>
+<p class="ex">탭은 한 바퀴에 피치만큼 들어가므로 이송이 맞지 않으면 나사산이 찢어지거나 탭이 부러진다. M8 1.25피치를 500rpm으로 돌리면 분당 625mm로 이송한다. 실제 가공 전에 같은 조건으로 시험한다.</p>
+<div class="by">출제 <b>CNC 14년차</b> · 유익함 7 · 정답 20명</div>
+</article>
+<article class="qa" id="q-334">
+<h3>Q. 고속 가공 전에 주축 예열 운전을 하는 이유는?</h3>
+<div class="a">정답 · 주축 열팽창을 미리 진행시킨다</div>
+<p class="ex">주축은 돌면서 열이 나 늘어나고 그만큼 Z축 기준이 움직인다. 충분히 예열한 뒤 원점과 공구 길이를 잡으면 하루 중 치수 변화가 줄어든다. 정밀 가공은 예열 시간과 조건을 정해 매일 같게 한다.</p>
+<div class="by">출제 <b>CNC 15년차</b> · 유익함 7 · 정답 18명</div>
+</article>
+<article class="qa" id="q-335">
+<h3>Q. 공구 마모를 현장에서 가장 빨리 알아차리는 방법은?</h3>
+<div class="a">정답 · 주축 부하와 절삭음 변화</div>
+<p class="ex">마모가 진행되면 같은 이송에서도 절삭 저항이 커져 주축 부하가 올라가고 소리가 거칠어진다. 부하 그래프와 소리를 기준값과 비교하면 교체 시점을 놓치지 않는다. 치수와 표면 거칠기도 함께 확인한다.</p>
+<div class="by">출제 <b>CNC 12년차</b> · 유익함 7 · 정답 21명</div>
+</article>
+<article class="qa" id="q-701">
+<h3>Q. M19 주축 정위치 제어가 필요한 작업은?</h3>
+<div class="a">정답 · 공구 교환 때 키 홈 방향을 맞출 때</div>
+<p class="ex">M19는 주축을 정해진 각도에 멈추게 한다. 공구 교환의 키 정렬, 백 보링이나 특수 공구의 방향 고정처럼 회전 위치가 중요한 작업에 쓴다.</p>
+<div class="by">출제 <b>가공 7년차</b> · 유익함 7 · 정답 47명</div>
+</article>
+<article class="qa" id="q-706">
+<h3>Q. 볼스크루 백래시가 커졌을 때 나타나는 가공 현상은?</h3>
+<div class="a">정답 · 방향을 바꿀 때 모서리에 단차가 생긴다</div>
+<p class="ex">백래시는 축 방향을 바꿀 때 생기는 유격이다. 원호나 모서리에서 눈에 띄는 단차로 나타나므로 보정값을 확인하고, 크면 볼스크루와 너트를 점검한다.</p>
+<div class="by">출제 <b>가공 7년차</b> · 유익함 7 · 정답 45명</div>
+</article>
+<article class="qa" id="q-711">
+<h3>Q. 스루 스핀들(내부 냉각)을 쓰는 이유는?</h3>
+<div class="a">정답 · 깊은 구멍에서 칩 배출과 냉각을 확실히</div>
+<p class="ex">공구 중심으로 절삭유를 보내면 칩이 나갈 길을 만들어 주고 날 끝까지 냉각이 닿는다. 깊은 구멍과 긴 포켓 가공에서 막힘과 발열을 줄인다.</p>
+<div class="by">출제 <b>가공 7년차</b> · 유익함 7 · 정답 43명</div>
+</article>
+<article class="qa" id="q-87">
+<h3>Q. G94와 G95의 이송 단위 차이는?</h3>
+<div class="a">정답 · G94는 분당, G95는 회전당 이송</div>
+<p class="ex">밀링에서는 분당 이송, 선반에서는 회전당 이송을 주로 쓴다. 회전당 이송은 회전수와 곱해져 실제 분당 속도가 되므로 날당 이송을 계산하기 쉽다. 프로그램마다 어느 모드인지 확인하지 않으면 이송이 수십 배 달라진다.</p>
+<div class="by">출제 <b>선반 12년차</b> · 유익함 6 · 정답 16명</div>
+</article>
+<article class="qa" id="q-90">
+<h3>Q. 선반에서 외경 치수가 점점 커지는 경향이 나타날 때 가장 먼저 의심할 것은?</h3>
+<div class="a">정답 · 공구 마모</div>
+<p class="ex">공구 날이 마모되면 절삭 저항이 커져 공구가 밀리면서 외경이 커지는 방향으로 치수가 흐른다. 같은 조건에서 첫 제품과 20번째 제품의 치수를 비교하면 경향이 보인다. 보정으로 버티기보다 공구 교체 시점을 정하는 것이 안전하다.</p>
+<div class="by">출제 <b>선반 8년차</b> · 유익함 6 · 정답 15명</div>
+</article>
+<article class="qa" id="q-321">
+<h3>Q. G17, G18, G19가 지정하는 것은?</h3>
+<div class="a">정답 · 원호 보간을 하는 평면</div>
+<p class="ex">G17은 XY, G18은 ZX, G19는 YZ 평면에서 원호를 그린다. G02/G03을 쓸 때 평면이 틀리면 원호가 엉뚱한 방향으로 나간다. 프로그램 상단에서 평면을 먼저 지정하는 습관을 들인다.</p>
+<div class="by">출제 <b>CNC 11년차</b> · 유익함 6 · 정답 18명</div>
+</article>
+<article class="qa" id="q-324">
+<h3>Q. G43 명령과 함께 지정해야 하는 것은?</h3>
+<div class="a">정답 · 공구 길이 보정 번호</div>
+<p class="ex">G43은 공구 길이 보정을 적용해 Z축 기준을 날 끝으로 맞춘다. H로 보정 번호를 지정하지 않으면 엉뚱한 길이가 적용된다. 공구를 바꿀 때마다 길이를 측정하고 번호를 확인한다.</p>
+<div class="by">출제 <b>CNC 10년차</b> · 유익함 6 · 정답 17명</div>
+</article>
+<article class="qa" id="q-326">
+<h3>Q. G83 펙 드릴 사이클을 쓰는 주된 이유는?</h3>
+<div class="a">정답 · 깊은 구멍에서 칩을 빼기 위해</div>
+<p class="ex">G83은 일정 깊이마다 드릴을 완전히 빼내 칩을 배출한다. 깊은 구멍에서 칩이 막히면 드릴이 부러지고 구멍이 틀어진다. 펙 깊이와 후퇴량을 소재와 드릴 직경에 맞춘다.</p>
+<div class="by">출제 <b>CNC 13년차</b> · 유익함 6 · 정답 19명</div>
+</article>
+<article class="qa" id="q-328">
+<h3>Q. 절삭 속도 Vc를 구하는 식으로 맞는 것은?</h3>
+<div class="a">정답 · Vc = π × 지름 × 회전수</div>
+<p class="ex">절삭 속도는 공구 날이 1분에 지나가는 길이로 m/min 단위다. 지름과 회전수를 알면 위 식으로 구해 소재에 맞는 범위인지 본다. 속도가 너무 높으면 공구 마모와 발열이 빨라진다.</p>
+<div class="by">출제 <b>CNC 12년차</b> · 유익함 6 · 정답 16명</div>
+</article>
+<article class="qa" id="q-329">
+<h3>Q. 날당 이송으로 분당 이송을 구하는 식은?</h3>
+<div class="a">정답 · 분당 이송 = 날당 이송 × 날 수 × 회전수</div>
+<p class="ex">날당 이송은 날 하나가 한 바퀴에 깎는 두께다. 여기에 날 수와 회전수를 곱하면 분당 이송이 된다. 칩 두께가 너무 얇으면 마찰과 공구 마모가 늘고 너무 두꺼우면 공구가 부러진다.</p>
+<div class="by">출제 <b>CNC 11년차</b> · 유익함 6 · 정답 15명</div>
+</article>
+<article class="qa" id="q-332">
+<h3>Q. 알루미늄을 엔드밀로 가공할 때 날 수가 적은 공구를 쓰는 이유는?</h3>
+<div class="a">정답 · 칩 배출 공간이 커져서</div>
+<p class="ex">알루미늄은 칩이 무르고 달라붙기 쉬워 날 사이 홈이 좁으면 막힌다. 2날 엔드밀과 전용 코팅, 절삭유로 배출을 돕는다. 칩이 뭉치면 즉시 멈추고 날과 홈을 청소한다.</p>
+<div class="by">출제 <b>CNC 9년차</b> · 유익함 6 · 정답 17명</div>
+</article>
+<article class="qa" id="q-333">
+<h3>Q. 절삭유가 부패하거나 농도가 맞지 않을 때 나타나는 문제는?</h3>
+<div class="a">정답 · 냄새와 부식, 공구 수명 저하</div>
+<p class="ex">절삭유는 물과 원액을 비율에 맞춰 섞고 순환시켜 부패를 줄인다. 농도가 낮으면 윤활과 방청이 약해지고 높으면 거품과 피부 문제가 생긴다. 정기적으로 농도와 pH, 냄새를 확인한다.</p>
+<div class="by">출제 <b>설비 10년차</b> · 유익함 6 · 정답 13명</div>
+</article>
+<article class="qa" id="q-699">
+<h3>Q. 일정 원주속도 제어에서 G50으로 최고 회전수를 제한하는 이유는?</h3>
+<div class="a">정답 · 지름이 작아지면 회전수가 너무 올라서</div>
+<p class="ex">지름이 0에 가까워지면 회전수가 무한히 올라가려 한다. 소재와 척이 견딜 수 있는 최고 회전수를 G50으로 묶어 두지 않으면 진동과 이탈 위험이 커진다.</p>
+<div class="by">출제 <b>선반 15년차</b> · 유익함 6 · 정답 33명</div>
+</article>
+<article class="qa" id="q-704">
+<h3>Q. 엔드밀을 가능한 짧게 물려 쓰는 이유는?</h3>
+<div class="a">정답 · 돌출이 길면 처짐과 진동이 커진다</div>
+<p class="ex">엔드밀은 돌출 길이의 세제곱에 비례해 처짐이 커진다. 가능한 짧게 물리고, 깊은 곳은 긴 공구나 가공 순서를 나눠 대응한다.</p>
+<div class="by">출제 <b>선반 15년차</b> · 유익함 6 · 정답 31명</div>
+</article>
+<article class="qa" id="q-709">
+<h3>Q. 풀스터드 체결력이 부족할 때 생기는 문제는?</h3>
+<div class="a">정답 · 공구가 뽑히거나 Z축이 흔들려 치수가 흔들린다</div>
+<p class="ex">풀스터드는 공구를 주축에 당겨 붙이는 힘을 낸다. 체결력이 모자라면 가공 중 미세하게 밀리거나 심하면 공구가 빠져 위험하다. 규정 토크로 조이고 마모를 확인한다.</p>
+<div class="by">출제 <b>선반 15년차</b> · 유익함 6 · 정답 29명</div>
+</article>
+<article class="qa" id="q-714">
+<h3>Q. DNC로 프로그램을 전송할 때 주의할 점은?</h3>
+<div class="a">정답 · 전송 중 편집을 막고 버전을 확인한다</div>
+<p class="ex">전송 중 편집이나 실행이 겹치면 잘린 프로그램이 실행될 수 있다. 전송 완료와 버전을 확인하고, 첫 가공은 드라이런이나 단일 블록으로 확인한다.</p>
+<div class="by">출제 <b>선반 15년차</b> · 유익함 6 · 정답 27명</div>
+</article>
+<article class="qa" id="q-88">
+<h3>Q. 주축 정회전과 역회전을 지시하는 M코드는?</h3>
+<div class="a">정답 · M03 / M04</div>
+<p class="ex">M03은 정회전, M04는 역회전, M05는 정지다. 탭 가공처럼 나사 방향이 정해진 작업에서는 회전 방향이 틀리면 공구가 파손된다. M06은 공구 교환, M08/M09는 냉각수 켜기/끄기다.</p>
+<div class="by">출제 <b>CNC 10년차</b> · 유익함 5 · 정답 13명</div>
+</article>
+<article class="qa" id="q-91">
+<h3>Q. 얇은 원통형 부품을 척으로 물릴 때 변형을 줄이는 방법은?</h3>
+<div class="a">정답 · 압력을 낮추고 소프트 죠를 쓴다</div>
+<p class="ex">얇은 벽은 파지력에 눌려 가공 후 풀면 원래대로 돌아오며 진원도가 틀어진다. 소프트 죠로 접촉 면적을 넓히고 필요한 만큼만 조인다. 가공 후 치수는 실제 조립 상태에서 다시 확인한다.</p>
+<div class="by">출제 <b>CNC 15년차</b> · 유익함 5 · 정답 12명</div>
+</article>
+<article class="qa" id="q-327">
+<h3>Q. M98 명령의 역할은?</h3>
+<div class="a">정답 · 서브프로그램을 호출한다</div>
+<p class="ex">M98은 반복되는 가공 순서를 서브프로그램으로 불러 코드를 줄인다. 호출 횟수와 서브프로그램 번호를 함께 지정한다. 서브프로그램은 M99로 끝나 원래 위치로 돌아온다.</p>
+<div class="by">출제 <b>CNC 16년차</b> · 유익함 5 · 정답 14명</div>
+</article>
+<article class="qa" id="q-330">
+<h3>Q. 일반 드릴의 선단 각도로 가장 흔한 값은?</h3>
+<div class="a">정답 · 118도</div>
+<p class="ex">표준 드릴은 선단 각도가 118도 부근이라 구멍 바닥이 원뿔 모양으로 남는다. 소재와 용도에 따라 135도 드릴도 쓴다. 날을 갈면 각도와 중심이 맞았는지 시험 가공으로 확인한다.</p>
+<div class="by">출제 <b>CNC 10년차</b> · 유익함 5 · 정답 12명</div>
+</article>
+<article class="qa" id="q-702">
+<h3>Q. 공구 마모 보정과 형상 보정을 구분해 쓰는 이유는?</h3>
+<div class="a">정답 · 마모는 누적, 형상은 기준값이라 섞으면 곤란</div>
+<p class="ex">형상 보정은 공구 길이와 날 지름 같은 기준값이고, 마모 보정은 가공하며 생긴 차이를 쌓아 고치는 값이다. 섞어 쓰면 공구를 바꿀 때 기준이 흐려져 치수가 흔들린다.</p>
+<div class="by">출제 <b>가공 12년차</b> · 유익함 5 · 정답 17명</div>
+</article>
+<article class="qa" id="q-707">
+<h3>Q. 주축 온도가 비정상으로 올라갈 때 확인할 항목으로 맞는 것은?</h3>
+<div class="a">정답 · 냉각 순환과 베어링 예압</div>
+<p class="ex">주축은 예압과 냉각이 맞아야 온도가 안정된다. 냉각유 순환과 온도, 베어링 예압, 그리스 과부족을 확인하고, 계속 오르면 고속 운전을 멈춘다.</p>
+<div class="by">출제 <b>가공 12년차</b> · 유익함 5 · 정답 15명</div>
+</article>
+<article class="qa" id="q-712">
+<h3>Q. 리머 가공 전에 예비 드릴 지름을 정하는 기준은?</h3>
+<div class="a">정답 · 리머 여유만큼 작게 뚫어 마무리 절삭</div>
+<p class="ex">리머는 정밀 구멍을 다듬는 공구라 절삭 여유가 있어야 한다. 여유가 없으면 날이 마모되고 치수가 흔들리며, 너무 크면 절삭이 과해진다.</p>
+<div class="by">출제 <b>가공 12년차</b> · 유익함 5 · 정답 13명</div>
+</article>
+<article class="qa" id="q-92">
+<h3>Q. G04 명령의 역할은?</h3>
+<div class="a">정답 · 지정 시간만큼 기다린다</div>
+<p class="ex">G04는 드웰(dwell)로, P나 X로 준 시간만큼 다음 동작을 지연한다. 바닥면을 잠깐 유지하거나 칩 배출을 기다릴 때 쓴다. 시간을 너무 길게 주면 사이클 타임만 늘어나므로 필요 최소한으로 잡는다.</p>
+<div class="by">출제 <b>가공 7년차</b> · 유익함 4 · 정답 10명</div>
+</article>
+</section>
+<div class="cta-box"><b>이 문제, 10초 안에 맞힐 수 있나요?</b><p>같은 분야 문제를 앱에서 바로 풀고, 틀리면 해설로 확인하세요.</p><a class="btn block" href="../?src=seo">10초 퀴즈로 실력 테스트하기 →</a></div>
+<div class="others"><a href="./robot.html">🤖 자동화로봇·PLC</a><a href="./electric.html">⚡ 전기·설비</a><a href="./factory.html">🏭 제조현장·안전</a><a href="./pneumatic.html">🛠️ 유압·공압</a><a href="./welding.html">🔥 용접·배관</a><a href="./hvac.html">❄️ 냉동공조·HVAC</a><a href="./quality.html">📏 품질·측정</a><a href="./logistics.html">🚚 물류·지게차</a><a href="./">전체 분야</a></div>
+<footer class="foot">
+<p>이 페이지는 현장 실무자들이 직접 낸 문제 중 <b>이미 정답이 검증된 공개 문항</b>만 모아 자동 생성됩니다. 아직 아무도 못 푼 문제는 앱에서 도전하기 전까지 공개되지 않습니다.</p>
+<p><a href="../">앱 열기</a> · <a href="./">분야 전체 목록</a> · 문항·해설은 실제 현장 경험을 바탕으로 하지만 장비·브랜드마다 기준이 다를 수 있습니다.</p>
+</footer>
+</div>
+</body>
+</html>

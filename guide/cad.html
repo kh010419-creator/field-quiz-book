@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CAD·기구설계 현장 Q&amp;A 44문항 — 현장지식 퀴즈북</title>
+<meta name="description" content="CAD·기구설계 현장 Q&amp;A 44문항. CAD·기구설계 분야 실무자들이 직접 낸 문제와 해설을 검색으로 찾아보고, 10초 퀴즈로 내 실력을 확인하세요.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://kh010419-creator.github.io/field-quiz-book/guide/cad.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="현장지식 퀴즈북">
+<meta property="og:title" content="CAD·기구설계 현장 Q&amp;A 44문항 — 현장지식 퀴즈북">
+<meta property="og:description" content="CAD·기구설계 현장 Q&amp;A 44문항. CAD·기구설계 분야 실무자들이 직접 낸 문제와 해설을 검색으로 찾아보고, 10초 퀴즈로 내 실력을 확인하세요.">
+<meta property="og:url" content="https://kh010419-creator.github.io/field-quiz-book/guide/cad.html">
+<meta name="theme-color" content="#2b59ff">
+<style>
+:root{--ink:#15181d;--ink2:#3d434d;--muted:#737a86;--line:#e7e9ee;--brand:#2b59ff;--brand-ink:#1c3ec8;--tint:#eef2ff;--ok:#0b7a56}
+*{box-sizing:border-box}
+body{margin:0;background:#f2f4f7;color:var(--ink);font:15px/1.6 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;letter-spacing:-.01em;word-break:keep-all;overflow-wrap:anywhere}
+a{color:var(--brand-ink)}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px 64px}
+header.top{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.top-in{max-width:760px;margin:0 auto;padding:11px 16px;display:flex;align-items:center;gap:10px}
+.brand{font-weight:800;letter-spacing:-.03em;text-decoration:none;color:var(--ink);font-size:15px}
+.brand small{display:block;font-size:10.5px;font-weight:600;color:var(--muted);letter-spacing:0}
+.top .cta{margin-left:auto}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 14px;border-radius:12px;background:var(--brand);color:#fff;font-weight:800;font-size:12.5px;text-decoration:none;border:0}
+.btn.ghost{background:#fff;color:var(--brand-ink);border:1px solid #cfd9f7}
+.btn.block{display:flex;width:100%}
+.hero{margin:16px 0 10px;padding:18px 16px;border-radius:18px;background:linear-gradient(150deg,#eef3ff,#e3ebff);border:1px solid #d6e0fb}
+.hero .k{font-size:11px;font-weight:800;color:var(--brand-ink);letter-spacing:.03em}
+.hero h1{margin:6px 0 6px;font-size:22px;line-height:1.35;letter-spacing:-.035em}
+.hero p{margin:0;font-size:12.5px;color:#3f4b63}
+.hero .btn{margin-top:12px}
+nav.crumbs{font-size:11.5px;color:var(--muted);margin:14px 0 0}
+nav.crumbs a{color:var(--muted);text-decoration:none}
+.list{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+@media (max-width:560px){.list{grid-template-columns:1fr}}
+.room{display:flex;align-items:center;gap:10px;padding:12px 13px;border-radius:14px;background:#fff;border:1px solid var(--line);text-decoration:none;color:var(--ink)}
+.room .em{font-size:20px}
+.room b{display:block;font-size:13px;letter-spacing:-.02em}
+.room span{font-size:11px;color:var(--muted)}
+.room .ct{margin-left:auto;font-size:11px;font-weight:800;color:var(--brand-ink);white-space:nowrap}
+section.sec{margin-top:22px}
+section.sec > h2{font-size:15px;margin:0 0 10px;letter-spacing:-.02em}
+.qa{padding:15px 16px;border-radius:16px;background:#fff;border:1px solid var(--line);margin-bottom:10px}
+.qa h3{margin:0 0 8px;font-size:14.5px;line-height:1.55;letter-spacing:-.02em}
+.qa .a{display:inline-block;padding:4px 10px;border-radius:99px;background:#e8f7f1;color:#0b7a56;font-weight:800;font-size:12px}
+.qa .ex{margin:9px 0 0;font-size:12.5px;line-height:1.7;color:var(--ink2)}
+.qa figure{margin:10px 0 0}
+.qa img{display:block;width:100%;max-width:520px;height:auto;border-radius:12px;border:1px solid var(--line);background:#fff}
+.qa figcaption{margin-top:5px;font-size:11px;color:var(--muted)}
+.qa .by{margin-top:9px;font-size:11px;color:var(--muted)}
+.qa .by b{color:var(--ink2);font-weight:700}
+.cta-box{margin-top:18px;padding:16px;border-radius:16px;background:#fff;border:1px solid #d6e0fb;text-align:center}
+.cta-box b{display:block;font-size:14px;letter-spacing:-.02em}
+.cta-box p{margin:4px 0 12px;font-size:11.5px;color:var(--muted)}
+.others{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.others a{padding:5px 9px;border-radius:99px;background:#fff;border:1px solid var(--line);font-size:11px;text-decoration:none;color:var(--ink2)}
+footer.foot{margin-top:30px;padding-top:14px;border-top:1px solid var(--line);font-size:11px;line-height:1.7;color:var(--muted)}
+footer.foot a{color:var(--muted)}
+</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "도면에 위치공차(position tolerance)를 쓰는 주된 목적은?", "acceptedAnswer": {"@type": "Answer", "text": "허용되는 위치 편차를 정하려고\n위치공차는 기준이 되는 데이텀에서 구멍이나 축이 얼마나 벗어나도 되는지 원으로 규정한다. 조립에 필요한 여유를 수치로 정하는 도구다. 치수 공차만 쓰면 누적 오차를 판단하기 어렵다."}}, {"@type": "Question", "name": "GD&T에서 데이텀(datum)을 정하는 이유로 가장 맞는 것은?", "acceptedAnswer": {"@type": "Answer", "text": "측정과 조립의 기준면을 맞추려고\n데이텀은 치수와 공차가 출발하는 기준이다. 기준이 다르면 같은 부품도 측정값이 달라지고 조립 판정이 엇갈린다. 설계·가공·검사가 같은 기준을 쓰게 하는 약속이다."}}, {"@type": "Question", "name": "사출 성형 부품 도면에 구배(draft angle)를 넣는 이유는?", "acceptedAnswer": {"@type": "Answer", "text": "성형 후 빼내기 쉽게 하려고\n금형 벽에 수직으로 붙은 면은 수축하면서 금형을 조이듯 붙는다. 구배가 있으면 빠져나오기 쉽고 긁힘도 줄어든다. 보통 1도 안팎을 기본으로 두고 형상을 보고 조정한다."}}, {"@type": "Question", "name": "H7/h6 같은 끼워맞춤 기호가 나타내는 것은?", "acceptedAnswer": {"@type": "Answer", "text": "구멍과 축의 공차 조합\n대문자는 구멍, 소문자는 축의 공차를 뜻한다. H7/h6은 헐거운 축 끼워맞춤 계열로 손으로 조립할 수 있는 정도다. 숫자와 문자를 바꾸면 억지끼워맞춤이 되어 압입이 필요해진다."}}, {"@type": "Question", "name": "공차 누적(tolerance stack-up)을 계산하는 이유는?", "acceptedAnswer": {"@type": "Answer", "text": "공차가 쌓여 범위를 넘는지 보려고\n부품 하나하나는 합격이어도 조립하면 오차가 쌓인다. 최악 조건을 더하는 방식과 통계적으로 합치는 방식이 있다. 어느 쪽이든 최종 간극과 유격이 기능을 만족하는지 먼저 확인한다."}}, {"@type": "Question", "name": "평면도(flatness)와 평행도(parallelism)의 차이를 바르게 설명한 것은?", "acceptedAnswer": {"@type": "Answer", "text": "평면도는 평평함, 평행도는 나란함\n평면도는 그 면이 얼마나 평평한지만 본다. 평행도는 다른 기준면에 대해 얼마나 나란한지를 본다. 기준이 필요하냐 아니냐가 둘을 가르는 핵심이다."}}, {"@type": "Question", "name": "표면 거칠기 Ra 값이 작을수록 뜻하는 것은?", "acceptedAnswer": {"@type": "Answer", "text": "표면이 더 매끄럽다는 뜻\nRa는 중심선 평균 거칠기로, 값이 작을수록 표면이 고르고 매끄럽다. 값이 작을수록 공정 시간과 비용이 늘어난다. 기능에 필요한 만큼만 규정하는 것이 설계의 기본이다."}}, {"@type": "Question", "name": "판금 전개도에서 K-factor가 필요한 이유는?", "acceptedAnswer": {"@type": "Answer", "text": "늘고 주는 길이를 맞추려고\n판재를 구부리면 안쪽은 줄고 바깥쪽은 늘어난다. K-factor는 중립축 위치를 나타내어 전개 길이를 정확히 계산하게 한다. 재질과 두께, 굽힘 반경이 달라지면 값도 달라진다."}}, {"@type": "Question", "name": "모서리에 필렛(fillet)을 주면 좋은 점으로 가장 맞는 것은?", "acceptedAnswer": {"@type": "Answer", "text": "응력 집중을 줄이고 조립도 쉽다\n날카로운 모서리는 응력이 몰려 균열이 시작되는 자리가 된다. 필렛은 힘을 넓게 나눠 주고, 공구가 들어갈 자리와 손이 다치지 않는 형상도 만든다. 크기는 응력과 간섭을 함께 보고 정한다."}}, {"@type": "Question", "name": "굽힘선 가까이에 구멍을 두면 안 되는 이유는?", "acceptedAnswer": {"@type": "Answer", "text": "굽힐 때 구멍이 찌그러져서\n굽힘은 재료를 소성 변형시키므로 가까운 구멍도 함께 변형된다. 보통 두께와 반경을 고려해 일정 거리를 띄운다. 꼭 가까이 둬야 한다면 굽힘 후 가공하는 순서를 택한다."}}, {"@type": "Question", "name": "M8 x 1.25 표기에서 1.25가 뜻하는 것은?", "acceptedAnswer": {"@type": "Answer", "text": "피치(나사산 간격)\n앞 숫자는 호칭 지름, 뒤 숫자는 피치다. 같은 M8이라도 피치가 다르면 다른 나사다. 세밀한 피치는 진동에 유리하지만 조립 속도는 느리다."}}, {"@type": "Question", "name": "볼트 체결에서 나사산 물림 길이를 확보해야 하는 이유는?", "acceptedAnswer": {"@type": "Answer", "text": "하중 견디는 나사산을 확보하려고\n물림이 짧으면 나사산 몇 개에 힘이 몰려 먼저 늘어나거나 끊긴다. 보통 볼트 지름만큼의 물림을 기본으로 본다. 연한 재질이면 더 길게 잡는다."}}, {"@type": "Question", "name": "나사 체결 토크를 규정하는 이유로 가장 맞는 것은?", "acceptedAnswer": {"@type": "Answer", "text": "예압을 일정하게 주어 풀림 방지\n토크는 볼트를 잡아당기는 힘으로 바뀌어 체결부를 붙잡는다. 너무 약하면 풀리고, 너무 세면 볼트가 늘어나거나 나사산이 뭉개진다. 규정 토크와 토크 마크로 관리한다."}}, {"@type": "Question", "name": "회전축에 키(key)를 쓰는 목적은?", "acceptedAnswer": {"@type": "Answer", "text": "축과 보스를 함께 돌게 하려고\n키는 축과 보스의 홈에 끼워 회전 방향의 힘을 전달한다. 축 방향 이동은 막지 않으므로 따로 고정이 필요하다. 큰 충격이 걸리는 곳에는 키 대신 세레이션이나 압입을 쓰기도 한다."}}, {"@type": "Question", "name": "구름베어링을 축에 압입할 때 가장 주의할 점은?", "acceptedAnswer": {"@type": "Answer", "text": "힘을 베어링 내륜에만 가한다\n압입력은 끼워지는 쪽 링에만 전달해야 한다. 실드나 전동체로 힘을 주면 궤도가 찍혀 소음과 진동이 생긴다. 유압이나 히터로 균일하게 맞춰 넣는 방법이 안전하다."}}, {"@type": "Question", "name": "3-2-1 원칙으로 기준을 잡는다는 것은?", "acceptedAnswer": {"@type": "Answer", "text": "면 3점·직선 2점·점 1점 고정\n공간에서 물체는 6개의 자유도를 가진다. 3-2-1은 그 자유도를 차례로 잡아 자세를 완전히 고정하는 방법이다. 측정과 가공에서 같은 기준을 세우는 데 쓴다."}}, {"@type": "Question", "name": "구멍 위치를 검사할 때 실제 위치와 이론 위치의 차이를 2배로 보는 이유는?", "acceptedAnswer": {"@type": "Answer", "text": "위치공차가 지름 기준이라서\n위치공차는 구멍 중심이 들어갈 수 있는 원의 지름으로 정의된다. 그래서 중심 편차를 2배 해서 지름 값으로 비교한다. 이 기준을 모르면 합격품을 불합격으로 판정하기 쉽다."}}, {"@type": "Question", "name": "베어링 끼워맞춤에서 회전하는 쪽 링에 억지끼워맞춤을 주는 이유는?", "acceptedAnswer": {"@type": "Answer", "text": "미끄럼 마모를 막으려고\n회전하는 링이 축 위에서 미끄러지면 축과 링이 함께 마모된다. 그래서 회전륜은 죄어 끼워 미끄럼을 막는다. 정지한 쪽은 조립과 분해를 고려해 상대적으로 헐겁게 잡는다."}}, {"@type": "Question", "name": "도면에 같은 치수를 두 번 적는 것을 피하는 이유는?", "acceptedAnswer": {"@type": "Answer", "text": "수정할 때 값이 갈려서\n중복 치수는 설계 변경 시 한쪽만 고치는 실수를 부른다. 그러면 가공과 검사 기준이 갈린다. 기준 치수를 한 곳에 두고 나머지는 그 기준에서 파생시키는 것이 원칙이다."}}, {"@type": "Question", "name": "위치 결정에 다웰 핀을 함께 쓰는 이유는?", "acceptedAnswer": {"@type": "Answer", "text": "볼트만으로는 위치가 흔들려\n볼트는 구멍과 나사 사이 여유가 있어 조립할 때마다 위치가 조금씩 달라진다. 다웰 핀은 두 부품의 상대 위치를 정확히 고정한다. 그래서 정밀 조립에서는 핀으로 위치를 잡고 볼트로 조인다."}}]}</script>
+</head>
+<body>
+<header class="top"><div class="top-in">
+<a class="brand" href="../">현장지식 퀴즈북<small>현장 실무 Q&amp;A 아카이브</small></a>
+<a class="btn cta" href="../?src=seo">10초 퀴즈로 실력 테스트하기 →</a>
+</div></header>
+<div class="wrap">
+<nav class="crumbs"><a href="./">분야 전체</a> › CAD·기구설계</nav>
+<div class="hero"><div class="k">📐 CAD·기구설계 · 공개 Q&amp;A 44문항</div><h1>CAD·기구설계 현장 Q&amp;A</h1><p>도면 한 줄의 공차가 가공비와 조립 성패를 가른다.</p><a class="btn" href="../?src=seo">10초 퀴즈로 실력 테스트하기 →</a></div>
+<section class="sec"><h2>CAD·기구설계 문항 44개</h2>
+<article class="qa" id="q-240">
+<h3>Q. 도면에 위치공차(position tolerance)를 쓰는 주된 목적은?</h3>
+<div class="a">정답 · 허용되는 위치 편차를 정하려고</div>
+<p class="ex">위치공차는 기준이 되는 데이텀에서 구멍이나 축이 얼마나 벗어나도 되는지 원으로 규정한다. 조립에 필요한 여유를 수치로 정하는 도구다. 치수 공차만 쓰면 누적 오차를 판단하기 어렵다.</p>
+<div class="by">출제 <b>설계 12년차</b> · 유익함 9 · 정답 23명</div>
+</article>
+<article class="qa" id="q-241">
+<h3>Q. GD&amp;T에서 데이텀(datum)을 정하는 이유로 가장 맞는 것은?</h3>
+<div class="a">정답 · 측정과 조립의 기준면을 맞추려고</div>
+<p class="ex">데이텀은 치수와 공차가 출발하는 기준이다. 기준이 다르면 같은 부품도 측정값이 달라지고 조립 판정이 엇갈린다. 설계·가공·검사가 같은 기준을 쓰게 하는 약속이다.</p>
+<div class="by">출제 <b>기구 10년차</b> · 유익함 7 · 정답 20명</div>
+</article>
+<article class="qa" id="q-243">
+<h3>Q. 사출 성형 부품 도면에 구배(draft angle)를 넣는 이유는?</h3>
+<div class="a">정답 · 성형 후 빼내기 쉽게 하려고</div>
+<p class="ex">금형 벽에 수직으로 붙은 면은 수축하면서 금형을 조이듯 붙는다. 구배가 있으면 빠져나오기 쉽고 긁힘도 줄어든다. 보통 1도 안팎을 기본으로 두고 형상을 보고 조정한다.</p>
+<div class="by">출제 <b>금형 9년차</b> · 유익함 7 · 정답 18명</div>
+</article>
+<article class="qa" id="q-242">
+<h3>Q. H7/h6 같은 끼워맞춤 기호가 나타내는 것은?</h3>
+<div class="a">정답 · 구멍과 축의 공차 조합</div>
+<p class="ex">대문자는 구멍, 소문자는 축의 공차를 뜻한다. H7/h6은 헐거운 축 끼워맞춤 계열로 손으로 조립할 수 있는 정도다. 숫자와 문자를 바꾸면 억지끼워맞춤이 되어 압입이 필요해진다.</p>
+<div class="by">출제 <b>정밀 11년차</b> · 유익함 6 · 정답 17명</div>
+</article>
+<article class="qa" id="q-244">
+<h3>Q. 공차 누적(tolerance stack-up)을 계산하는 이유는?</h3>
+<div class="a">정답 · 공차가 쌓여 범위를 넘는지 보려고</div>
+<p class="ex">부품 하나하나는 합격이어도 조립하면 오차가 쌓인다. 최악 조건을 더하는 방식과 통계적으로 합치는 방식이 있다. 어느 쪽이든 최종 간극과 유격이 기능을 만족하는지 먼저 확인한다.</p>
+<div class="by">출제 <b>설계 9년차</b> · 유익함 6 · 정답 16명</div>
+</article>
+<article class="qa" id="q-245">
+<h3>Q. 평면도(flatness)와 평행도(parallelism)의 차이를 바르게 설명한 것은?</h3>
+<div class="a">정답 · 평면도는 평평함, 평행도는 나란함</div>
+<p class="ex">평면도는 그 면이 얼마나 평평한지만 본다. 평행도는 다른 기준면에 대해 얼마나 나란한지를 본다. 기준이 필요하냐 아니냐가 둘을 가르는 핵심이다.</p>
+<div class="by">출제 <b>가공 12년차</b> · 유익함 6 · 정답 15명</div>
+</article>
+<article class="qa" id="q-246">
+<h3>Q. 표면 거칠기 Ra 값이 작을수록 뜻하는 것은?</h3>
+<div class="a">정답 · 표면이 더 매끄럽다는 뜻</div>
+<p class="ex">Ra는 중심선 평균 거칠기로, 값이 작을수록 표면이 고르고 매끄럽다. 값이 작을수록 공정 시간과 비용이 늘어난다. 기능에 필요한 만큼만 규정하는 것이 설계의 기본이다.</p>
+<div class="by">출제 <b>측정 10년차</b> · 유익함 6 · 정답 15명</div>
+</article>
+<article class="qa" id="q-248">
+<h3>Q. 판금 전개도에서 K-factor가 필요한 이유는?</h3>
+<div class="a">정답 · 늘고 주는 길이를 맞추려고</div>
+<p class="ex">판재를 구부리면 안쪽은 줄고 바깥쪽은 늘어난다. K-factor는 중립축 위치를 나타내어 전개 길이를 정확히 계산하게 한다. 재질과 두께, 굽힘 반경이 달라지면 값도 달라진다.</p>
+<div class="by">출제 <b>판금 11년차</b> · 유익함 6 · 정답 16명</div>
+</article>
+<article class="qa" id="q-247">
+<h3>Q. 모서리에 필렛(fillet)을 주면 좋은 점으로 가장 맞는 것은?</h3>
+<div class="a">정답 · 응력 집중을 줄이고 조립도 쉽다</div>
+<p class="ex">날카로운 모서리는 응력이 몰려 균열이 시작되는 자리가 된다. 필렛은 힘을 넓게 나눠 주고, 공구가 들어갈 자리와 손이 다치지 않는 형상도 만든다. 크기는 응력과 간섭을 함께 보고 정한다.</p>
+<div class="by">출제 <b>기구 8년차</b> · 유익함 5 · 정답 14명</div>
+</article>
+<article class="qa" id="q-249">
+<h3>Q. 굽힘선 가까이에 구멍을 두면 안 되는 이유는?</h3>
+<div class="a">정답 · 굽힐 때 구멍이 찌그러져서</div>
+<p class="ex">굽힘은 재료를 소성 변형시키므로 가까운 구멍도 함께 변형된다. 보통 두께와 반경을 고려해 일정 거리를 띄운다. 꼭 가까이 둬야 한다면 굽힘 후 가공하는 순서를 택한다.</p>
+<div class="by">출제 <b>판금 9년차</b> · 유익함 5 · 정답 13명</div>
+</article>
+<article class="qa" id="q-574">
+<h3>Q. M8 x 1.25 표기에서 1.25가 뜻하는 것은?</h3>
+<div class="a">정답 · 피치(나사산 간격)</div>
+<p class="ex">앞 숫자는 호칭 지름, 뒤 숫자는 피치다. 같은 M8이라도 피치가 다르면 다른 나사다. 세밀한 피치는 진동에 유리하지만 조립 속도는 느리다.</p>
+<div class="by">출제 <b>기계 10년차</b> · 유익함 5 · 정답 13명</div>
+</article>
+<article class="qa" id="q-575">
+<h3>Q. 볼트 체결에서 나사산 물림 길이를 확보해야 하는 이유는?</h3>
+<div class="a">정답 · 하중 견디는 나사산을 확보하려고</div>
+<p class="ex">물림이 짧으면 나사산 몇 개에 힘이 몰려 먼저 늘어나거나 끊긴다. 보통 볼트 지름만큼의 물림을 기본으로 본다. 연한 재질이면 더 길게 잡는다.</p>
+<div class="by">출제 <b>조립 12년차</b> · 유익함 5 · 정답 12명</div>
+</article>
+<article class="qa" id="q-576">
+<h3>Q. 나사 체결 토크를 규정하는 이유로 가장 맞는 것은?</h3>
+<div class="a">정답 · 예압을 일정하게 주어 풀림 방지</div>
+<p class="ex">토크는 볼트를 잡아당기는 힘으로 바뀌어 체결부를 붙잡는다. 너무 약하면 풀리고, 너무 세면 볼트가 늘어나거나 나사산이 뭉개진다. 규정 토크와 토크 마크로 관리한다.</p>
+<div class="by">출제 <b>설계 11년차</b> · 유익함 5 · 정답 13명</div>
+</article>
+<article class="qa" id="q-578">
+<h3>Q. 회전축에 키(key)를 쓰는 목적은?</h3>
+<div class="a">정답 · 축과 보스를 함께 돌게 하려고</div>
+<p class="ex">키는 축과 보스의 홈에 끼워 회전 방향의 힘을 전달한다. 축 방향 이동은 막지 않으므로 따로 고정이 필요하다. 큰 충격이 걸리는 곳에는 키 대신 세레이션이나 압입을 쓰기도 한다.</p>
+<div class="by">출제 <b>정밀 9년차</b> · 유익함 5 · 정답 12명</div>
+</article>
+<article class="qa" id="q-579">
+<h3>Q. 구름베어링을 축에 압입할 때 가장 주의할 점은?</h3>
+<div class="a">정답 · 힘을 베어링 내륜에만 가한다</div>
+<p class="ex">압입력은 끼워지는 쪽 링에만 전달해야 한다. 실드나 전동체로 힘을 주면 궤도가 찍혀 소음과 진동이 생긴다. 유압이나 히터로 균일하게 맞춰 넣는 방법이 안전하다.</p>
+<div class="by">출제 <b>베어링 10년차</b> · 유익함 5 · 정답 12명</div>
+</article>
+<article class="qa" id="q-586">
+<h3>Q. 3-2-1 원칙으로 기준을 잡는다는 것은?</h3>
+<div class="a">정답 · 면 3점·직선 2점·점 1점 고정</div>
+<p class="ex">공간에서 물체는 6개의 자유도를 가진다. 3-2-1은 그 자유도를 차례로 잡아 자세를 완전히 고정하는 방법이다. 측정과 가공에서 같은 기준을 세우는 데 쓴다.</p>
+<div class="by">출제 <b>검사 9년차</b> · 유익함 5 · 정답 12명</div>
+</article>
+<article class="qa" id="q-587">
+<h3>Q. 구멍 위치를 검사할 때 실제 위치와 이론 위치의 차이를 2배로 보는 이유는?</h3>
+<div class="a">정답 · 위치공차가 지름 기준이라서</div>
+<p class="ex">위치공차는 구멍 중심이 들어갈 수 있는 원의 지름으로 정의된다. 그래서 중심 편차를 2배 해서 지름 값으로 비교한다. 이 기준을 모르면 합격품을 불합격으로 판정하기 쉽다.</p>
+<div class="by">출제 <b>정밀 12년차</b> · 유익함 5 · 정답 12명</div>
+</article>
+<article class="qa" id="q-1001">
+<h3>Q. 베어링 끼워맞춤에서 회전하는 쪽 링에 억지끼워맞춤을 주는 이유는?</h3>
+<div class="a">정답 · 미끄럼 마모를 막으려고</div>
+<p class="ex">회전하는 링이 축 위에서 미끄러지면 축과 링이 함께 마모된다. 그래서 회전륜은 죄어 끼워 미끄럼을 막는다. 정지한 쪽은 조립과 분해를 고려해 상대적으로 헐겁게 잡는다.</p>
+<div class="by">출제 <b>베어링 12년차</b> · 유익함 5 · 정답 12명</div>
+</article>
+<article class="qa" id="q-1002">
+<h3>Q. 도면에 같은 치수를 두 번 적는 것을 피하는 이유는?</h3>
+<div class="a">정답 · 수정할 때 값이 갈려서</div>
+<p class="ex">중복 치수는 설계 변경 시 한쪽만 고치는 실수를 부른다. 그러면 가공과 검사 기준이 갈린다. 기준 치수를 한 곳에 두고 나머지는 그 기준에서 파생시키는 것이 원칙이다.</p>
+<div class="by">출제 <b>도면 11년차</b> · 유익함 5 · 정답 12명</div>
+</article>
+<article class="qa" id="q-577">
+<h3>Q. 위치 결정에 다웰 핀을 함께 쓰는 이유는?</h3>
+<div class="a">정답 · 볼트만으로는 위치가 흔들려</div>
+<p class="ex">볼트는 구멍과 나사 사이 여유가 있어 조립할 때마다 위치가 조금씩 달라진다. 다웰 핀은 두 부품의 상대 위치를 정확히 고정한다. 그래서 정밀 조립에서는 핀으로 위치를 잡고 볼트로 조인다.</p>
+<div class="by">출제 <b>기구 12년차</b> · 유익함 4 · 정답 11명</div>
+</article>
+<article class="qa" id="q-580">
+<h3>Q. O링 홈 설계에서 압축률(squeeze)을 정하는 이유는?</h3>
+<div class="a">정답 · 밀봉에 필요한 눌림을 확보하려고</div>
+<p class="ex">O링은 눌려야 틈을 메우고 밀봉한다. 너무 적으면 새고, 너무 많으면 마찰과 열로 빨리 망가진다. 압력과 운동 방식에 따라 권장 압축률이 정해져 있다.</p>
+<div class="by">출제 <b>설계 8년차</b> · 유익함 4 · 정답 11명</div>
+</article>
+<article class="qa" id="q-581">
+<h3>Q. 3D 모델과 2D 도면의 리비전이 다를 때 가장 위험한 결과는?</h3>
+<div class="a">정답 · 다른 형상으로 가공돼 조립 불가</div>
+<p class="ex">설계 변경이 한쪽에만 반영되면 현장은 잘못된 형상을 만든다. 그래서 모델과 도면의 리비전과 변경 이력을 함께 관리한다. 변경 전후 차이를 확인하는 절차가 필요하다.</p>
+<div class="by">출제 <b>3D 9년차</b> · 유익함 4 · 정답 10명</div>
+</article>
+<article class="qa" id="q-582">
+<h3>Q. BOM에 담기는 정보로 가장 알맞은 것은?</h3>
+<div class="a">정답 · 부품 번호와 수량 구성 정보</div>
+<p class="ex">BOM은 제품을 이루는 부품 목록과 수량, 사양을 담는다. 구매와 생산, 재고, 정비가 모두 이 목록을 기준으로 움직인다. 구조를 단계별로 나눠 관리하면 변경 영향을 추적하기 쉽다.</p>
+<div class="by">출제 <b>BOM 10년차</b> · 유익함 4 · 정답 10명</div>
+</article>
+<article class="qa" id="q-583">
+<h3>Q. 파라메트릭 모델링의 장점으로 가장 맞는 것은?</h3>
+<div class="a">정답 · 치수를 바꾸면 형상도 바뀐다</div>
+<p class="ex">구속 조건과 치수 관계로 모델을 만들면 설계 변경이 빠르고 일관된다. 대신 제약을 잘못 걸면 예상과 다른 형상이 나온다. 변경 후 형상을 반드시 다시 확인한다.</p>
+<div class="by">출제 <b>모델링 11년차</b> · 유익함 4 · 정답 10명</div>
+</article>
+<article class="qa" id="q-584">
+<h3>Q. 조립 모델에서 간섭 검사를 하는 이유는?</h3>
+<div class="a">정답 · 부품이 겹쳐 조립이 안 되는지 본다</div>
+<p class="ex">3D에서는 부품이 겹쳐도 화면상으로 티가 나지 않는다. 간섭 검사는 겹친 부위와 양을 알려 준다. 움직이는 부품은 작동 범위까지 검사해야 실제 간섭을 잡는다.</p>
+<div class="by">출제 <b>설계 10년차</b> · 유익함 4 · 정답 10명</div>
+</article>
+<article class="qa" id="q-585">
+<h3>Q. 1각법과 3각법 도면의 가장 큰 차이는?</h3>
+<div class="a">정답 · 보는 방향을 놓는 위치</div>
+<p class="ex">1각법은 물체를 앞에서 보고 뒤쪽 면을 반대편에 그린다. 3각법은 보는 쪽 면을 그리는 쪽에 배치한다. 나라와 관행에 따라 다르므로 도면 표기를 먼저 확인한다.</p>
+<div class="by">출제 <b>도면 12년차</b> · 유익함 4 · 정답 10명</div>
+</article>
+<article class="qa" id="q-588">
+<h3>Q. CMM(3차원 측정기)으로 측정할 때 먼저 정해야 하는 것은?</h3>
+<div class="a">정답 · 데이텀 설정과 좌표계</div>
+<p class="ex">측정은 기준 좌표계가 있어야 값이 의미를 가진다. 도면의 데이텀과 같은 기준으로 정렬해야 판정이 맞는다. 정렬 오차는 모든 측정값에 그대로 반영된다.</p>
+<div class="by">출제 <b>측정 11년차</b> · 유익함 4 · 정답 10명</div>
+</article>
+<article class="qa" id="q-589">
+<h3>Q. 일반 공차(ISO 2768 등)를 도면에 적용하는 이유는?</h3>
+<div class="a">정답 · 모든 치수에 공차를 안 적어도 되게</div>
+<p class="ex">정밀도가 중요하지 않은 치수까지 공차를 다 적으면 도면이 복잡해진다. 일반 공차는 등급으로 한 번에 규정한다. 중요한 치수만 개별 공차로 따로 표시한다.</p>
+<div class="by">출제 <b>설계 13년차</b> · 유익함 4 · 정답 10명</div>
+</article>
+<article class="qa" id="q-986">
+<h3>Q. 카운터보어와 카운터싱크의 차이로 맞는 것은?</h3>
+<div class="a">정답 · 카운터보어는 원통, 싱크는 원뿔</div>
+<p class="ex">카운터보어는 육각볼트 머리가 들어갈 평평한 원통 자리다. 카운터싱크는 접시머리가 면과 일치하도록 깎는 원뿔 자리다. 어떤 볼트를 쓰느냐에 따라 가공이 달라진다.</p>
+<div class="by">출제 <b>가공 10년차</b> · 유익함 4 · 정답 9명</div>
+</article>
+<article class="qa" id="q-987">
+<h3>Q. 웰드 심볼에서 삼각형 표시가 뜻하는 것은?</h3>
+<div class="a">정답 · 필릿 용접</div>
+<p class="ex">삼각형은 두 부재가 만나는 모서리를 따라 붙이는 필릿 용접을 뜻한다. 심볼에는 다리 길이와 길이, 간격도 함께 적는다. 홈 용접은 다른 기호로 표시한다.</p>
+<div class="by">출제 <b>기구 11년차</b> · 유익함 4 · 정답 9명</div>
+</article>
+<article class="qa" id="q-988">
+<h3>Q. 설계 변경 관리(ECO)에서 가장 중요한 것은?</h3>
+<div class="a">정답 · 누가 왜 바꿨는지 남기는 것</div>
+<p class="ex">변경은 반드시 이력과 사유가 남아야 나중에 문제가 생겼을 때 원인을 찾을 수 있다. 관련 도면과 BOM, 재고까지 영향을 확인해야 한다. 추적 없는 변경은 현장 사고로 이어진다.</p>
+<div class="by">출제 <b>PLM 9년차</b> · 유익함 4 · 정답 9명</div>
+</article>
+<article class="qa" id="q-989">
+<h3>Q. 사출 부품에서 살 두께를 고르게 하는 이유는?</h3>
+<div class="a">정답 · 수축과 휨을 줄이려고</div>
+<p class="ex">두꺼운 부분은 늦게 굳으면서 수축이 크게 일어난다. 그러면 표면이 꺼지거나 휘어진다. 두께를 고르게 하고 필요한 곳은 리브로 보강하는 것이 기본이다.</p>
+<div class="by">출제 <b>금형 11년차</b> · 유익함 4 · 정답 9명</div>
+</article>
+<article class="qa" id="q-990">
+<h3>Q. 끼워맞춤에서 헐거운 끼워맞춤을 고르는 상황으로 가장 맞는 것은?</h3>
+<div class="a">정답 · 분해 조립이 잦고 미끄럼이 필요한 곳</div>
+<p class="ex">헐거운 끼워맞춤은 틈이 있어 손으로 조립할 수 있고 움직임을 허용한다. 대신 위치 정확도와 흔들림은 약하다. 정밀 위치가 필요하면 핀이나 억지끼워맞춤을 함께 쓴다.</p>
+<div class="by">출제 <b>정밀 10년차</b> · 유익함 4 · 정답 8명</div>
+</article>
+<article class="qa" id="q-991">
+<h3>Q. 도면에 스케일 1:2라고 적혀 있을 때 뜻하는 것은?</h3>
+<div class="a">정답 · 실제의 절반 크기로 그려졌다</div>
+<p class="ex">앞 숫자가 도면, 뒤 숫자가 실물이다. 1:2는 실물을 절반으로 줄여 그린 것이다. 치수는 스케일과 무관하게 적힌 값을 따른다.</p>
+<div class="by">출제 <b>설계 9년차</b> · 유익함 4 · 정답 8명</div>
+</article>
+<article class="qa" id="q-992">
+<h3>Q. 스프링 와셔를 쓰는 목적을 가장 바르게 설명한 것은?</h3>
+<div class="a">정답 · 체결부의 풀림을 늦춰 준다</div>
+<p class="ex">진동이 있는 곳에서 체결력이 조금씩 풀리는 것을 늦추는 역할이다. 다만 모든 조건에서 풀림을 막아 주지는 않는다. 중요한 체결은 토크 관리와 풀림 방지제, 와셔 조합으로 함께 잡는다.</p>
+<div class="by">출제 <b>조립 9년차</b> · 유익함 4 · 정답 8명</div>
+</article>
+<article class="qa" id="q-993">
+<h3>Q. 축에 어깨(숄더)를 두는 이유로 가장 맞는 것은?</h3>
+<div class="a">정답 · 베어링이나 기어의 위치를 잡아 준다</div>
+<p class="ex">어깨는 부품이 축 방향으로 밀리는 것을 막는 자리다. 축 방향 하중을 받는 곳에서는 어깨와 함께 멈춤링이나 너트를 쓴다. 어깨 모서리는 응력 집중을 줄이도록 라운드를 준다.</p>
+<div class="by">출제 <b>기계 13년차</b> · 유익함 4 · 정답 8명</div>
+</article>
+<article class="qa" id="q-994">
+<h3>Q. 3D 조립에서 메이트(mate)를 과도하게 걸면 생기는 문제는?</h3>
+<div class="a">정답 · 구속 충돌로 시험을 못 한다</div>
+<p class="ex">메이트가 서로 모순되면 조립이 풀리지 않거나 오류가 뜬다. 필요한 자유도만 남기고 나머지를 잡는 것이 원칙이다. 움직이는 부품은 실제 운동 범위를 시험해 봐야 한다.</p>
+<div class="by">출제 <b>모델링 10년차</b> · 유익함 4 · 정답 8명</div>
+</article>
+<article class="qa" id="q-995">
+<h3>Q. 질량 특성(mass properties)을 미리 확인하는 이유는?</h3>
+<div class="a">정답 · 무게와 무게중심을 알아보려고</div>
+<p class="ex">모터와 베어링, 리프트 용량은 실제 무게에 달려 있다. 무게중심이 치우치면 진동과 마모가 커진다. 설계 단계에서 계산해 두면 시제작 후 수정을 줄일 수 있다.</p>
+<div class="by">출제 <b>검사 10년차</b> · 유익함 4 · 정답 8명</div>
+</article>
+<article class="qa" id="q-996">
+<h3>Q. 단면도(section view)를 넣는 이유는?</h3>
+<div class="a">정답 · 내부 형상과 구멍을 보려고</div>
+<p class="ex">속이 빈 부품은 바깥 투상만으로는 내부 구조가 보이지 않는다. 단면도는 자른 면을 보여 주어 가공과 검사가 쉬워진다. 해칭 방향과 간격으로 같은 부품임을 구분한다.</p>
+<div class="by">출제 <b>도면 10년차</b> · 유익함 4 · 정답 8명</div>
+</article>
+<article class="qa" id="q-997">
+<h3>Q. 공차를 지나치게 빡빡하게 잡으면 생기는 일로 가장 맞는 것은?</h3>
+<div class="a">정답 · 가공비와 불량률이 올라간다</div>
+<p class="ex">필요 이상의 공차는 공정 시간과 검사 비용을 키우고 불량을 늘린다. 기능에 필요한 만큼만 규정하고 조립 조건을 계산해 정하는 것이 좋다. 제조 현장의 능력을 함께 고려해야 한다.</p>
+<div class="by">출제 <b>설계 12년차</b> · 유익함 4 · 정답 8명</div>
+</article>
+<article class="qa" id="q-998">
+<h3>Q. 베어링 하우징에 리테이닝 링을 쓰는 목적은?</h3>
+<div class="a">정답 · 축 방향 이동을 막으려고</div>
+<p class="ex">리테이닝 링은 홈에 끼워 부품이 빠지지 않게 막는다. 구조를 단순하게 만들 수 있어 분해 조립에 유리하다. 큰 충격 하중에는 링보다 너트나 커버가 안전하다.</p>
+<div class="by">출제 <b>기구 10년차</b> · 유익함 4 · 정답 8명</div>
+</article>
+<article class="qa" id="q-999">
+<h3>Q. 도면에 열처리 기호를 적는 이유는?</h3>
+<div class="a">정답 · 경도와 내마모성을 정하려고</div>
+<p class="ex">같은 재질이라도 열처리에 따라 경도와 인성이 달라진다. 마모되는 부품은 경도를, 충격을 받는 부품은 인성을 우선한다. 열처리 후 가공 순서도 함께 정해야 한다.</p>
+<div class="by">출제 <b>설계 11년차</b> · 유익함 4 · 정답 8명</div>
+</article>
+<article class="qa" id="q-1000">
+<h3>Q. 측정에서 반복 측정을 여러 번 하는 이유는?</h3>
+<div class="a">정답 · 측정값의 흩어짐을 보려고</div>
+<p class="ex">한 번의 값이 우연히 맞을 수도 있고 틀릴 수도 있다. 여러 번 재면 평균과 흩어짐을 알 수 있어 판정이 안정된다. 측정 시스템 자체의 오차도 함께 확인해야 한다.</p>
+<div class="by">출제 <b>정밀 11년차</b> · 유익함 4 · 정답 8명</div>
+</article>
+<article class="qa" id="q-1003">
+<h3>Q. 조립 도면에 품번(말풍선)을 표시하는 목적은?</h3>
+<div class="a">정답 · 부품 번호와 BOM 연결</div>
+<p class="ex">품번은 그림 속 부품과 부품표의 항목을 이어 준다. 조립 담당자는 품번으로 부품을 찾고 수량을 확인한다. 새로 만든 도면은 품번과 BOM이 서로 맞는지 반드시 대조한다.</p>
+<div class="by">출제 <b>조립 10년차</b> · 유익함 4 · 정답 10명</div>
+</article>
+</section>
+<div class="cta-box"><b>이 문제, 10초 안에 맞힐 수 있나요?</b><p>같은 분야 문제를 앱에서 바로 풀고, 틀리면 해설로 확인하세요.</p><a class="btn block" href="../?src=seo">10초 퀴즈로 실력 테스트하기 →</a></div>
+<div class="others"><a href="./robot.html">🤖 자동화로봇·PLC</a><a href="./electric.html">⚡ 전기·설비</a><a href="./factory.html">🏭 제조현장·안전</a><a href="./cnc.html">⚙️ 기계가공·CNC</a><a href="./pneumatic.html">🛠️ 유압·공압</a><a href="./welding.html">🔥 용접·배관</a><a href="./hvac.html">❄️ 냉동공조·HVAC</a><a href="./quality.html">📏 품질·측정</a><a href="./">전체 분야</a></div>
+<footer class="foot">
+<p>이 페이지는 현장 실무자들이 직접 낸 문제 중 <b>이미 정답이 검증된 공개 문항</b>만 모아 자동 생성됩니다. 아직 아무도 못 푼 문제는 앱에서 도전하기 전까지 공개되지 않습니다.</p>
+<p><a href="../">앱 열기</a> · <a href="./">분야 전체 목록</a> · 문항·해설은 실제 현장 경험을 바탕으로 하지만 장비·브랜드마다 기준이 다를 수 있습니다.</p>
+</footer>
+</div>
+</body>
+</html>

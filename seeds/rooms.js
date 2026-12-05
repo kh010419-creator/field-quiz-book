@@ -7,6 +7,9 @@
  *
  * 방 id는 저장값(state.problems[].roomId)과 Supabase rooms.id에 그대로 쓰이므로
  * 이미 배포된 id(robot·kitchen·electric·factory·fun)는 바꾸지 않는다.
+ * 2026-12-05: 한국 법·제도 전용이던 tax(회계·세무)·labor(노무·인사)·realestate(부동산·경매)를
+ *             전 세계 현장 공통 분야인 energy·cad·maintenance 로 교체했다.
+ *             (문항 id seed-N 은 그대로 두고 방 이름만 바꿨으므로 저장값이 깨지지 않는다)
  */
 (function (global) {
   'use strict';
@@ -67,6 +70,18 @@
       intro: '창고 한 칸의 동선이 하루 적재량과 사고를 가른다.',
       deep: '심화 · 창고 동선과 적재 설계'
     },
+    {
+      id: 'maintenance', emoji: '🔧', name: '설비보전·TPM', category: 'mfg',
+      desc: '예방·예지·신뢰성 관리', tint: '#eaf4ee',
+      intro: '멈춘 뒤에 고치는 사람과, 멈추기 전에 아는 사람의 차이.',
+      deep: '심화 · 예지보전과 고장 분석'
+    },
+    {
+      id: 'cad', emoji: '📐', name: 'CAD·기구설계', category: 'mfg',
+      desc: '도면·공차·조립 설계', tint: '#eef3f0',
+      intro: '도면 한 줄의 공차가 가공비와 조립 성패를 가른다.',
+      deep: '심화 · GD&T와 공차 설계'
+    },
 
     /* ---------- IT·기술 ---------- */
     {
@@ -93,6 +108,12 @@
       intro: '표 한 장에서 숫자가 거짓말하는 지점을 찾아내는 일.',
       deep: '심화 · 데이터 품질과 과적합'
     },
+    {
+      id: 'energy', emoji: '🔋', name: '배터리·신재생 ESS', category: 'tech',
+      desc: '셀·BMS·태양광·PCS', tint: '#eaf7ef',
+      intro: '직류와 화학이 만나는 현장. 전압 하나가 화재와 수명을 가른다.',
+      deep: '심화 · 열폭주 예방과 계통 연동'
+    },
 
     /* ---------- 생활·전문 ---------- */
     {
@@ -117,7 +138,7 @@
       id: 'fire', emoji: '🧯', name: '소방·방재', category: 'life',
       desc: '감지기·소화설비·대피', tint: '#fdeeee',
       intro: '평소엔 보이지 않다가, 필요할 때만 작동해야 하는 설비들.',
-      deep: '심화 · 소방 설비 점검과 법규'
+      deep: '심화 · 소방 설비 점검과 피난 설계'
     },
     {
       id: 'construction', emoji: '🏗️', name: '건축·시공', category: 'life',
@@ -126,27 +147,9 @@
       deep: '심화 · 공정 관리와 하자 대응'
     },
     {
-      id: 'tax', emoji: '🧾', name: '회계·세무', category: 'life',
-      desc: '증빙·부가세·원가', tint: '#eef3ee',
-      intro: '영수증 한 장, 계정 한 줄에서 세금이 달라진다.',
-      deep: '심화 · 결산과 세무 조정'
-    },
-    {
-      id: 'labor', emoji: '👥', name: '노무·인사', category: 'life',
-      desc: '근로계약·근태·평가', tint: '#f0eef7',
-      intro: '말로 정한 것과 서면으로 남긴 것 사이에서 생기는 분쟁.',
-      deep: '심화 · 근로시간과 징계 절차'
-    },
-    {
-      id: 'realestate', emoji: '🏠', name: '부동산·경매', category: 'life',
-      desc: '권리·시세·입찰', tint: '#f7f1ea',
-      intro: '등기부 한 줄이 집값과 보증금을 통째로 바꾼다.',
-      deep: '심화 · 권리분석과 배당'
-    },
-    {
       id: 'fun', emoji: '🧠', name: '상식·넌센스', category: 'life', free: true,
-      desc: '수도·사자성어·넌센스 워밍업', tint: '#f3edff',
-      intro: '수도·사자성어·넌센스로 몸풀기. 여기선 점수보다 웃음이 먼저입니다.',
+      desc: '세계 상식·논리·넌센스 워밍업', tint: '#f3edff',
+      intro: '세계 상식과 논리 퀴즈로 몸풀기. 여기선 점수보다 웃음이 먼저입니다.',
       deep: ''
     }
   ];

@@ -190,6 +190,46 @@
   var CATS = (window.FQB_CATS || [{ id: 'all', label: '전체' }]).slice();
   var ROOMS = (window.FQB_ROOMS || []).slice();
 
+  /* ---------- 언어 (KO / EN) ----------
+     브라우저 언어가 한국어가 아니면 영어로 열리고, URL ?lang=en|ko · localStorage ·
+     상단 KO/EN 버튼으로 바꾼다. 문항·분야 이름은 데이터(i18n/en)를, UI 문구는
+     i18n/en-ui.js 사전을 화면에 그린 뒤 입혀서 바꾼다(원문은 항상 한국어로 보관). */
+  var LANG_KEY = 'fqb.lang.v1';
+  var LANG = (function () {
+    try {
+      var m = /[?&]lang=(ko|en)(?:&|$)/.exec(location.search);
+      if (m) return m[1];
+    } catch (e) { /* 무시 */ }
+    try {
+      var saved = localStorage.getItem(LANG_KEY);
+      if (saved === 'ko' || saved === 'en') return saved;
+    } catch (e) { /* 무시 */ }
+    try {
+      var nav = String(navigator.language || navigator.userLanguage || 'ko').toLowerCase();
+      return nav.indexOf('ko') === 0 ? 'ko' : 'en';
+    } catch (e) { return 'ko'; }
+  })();
+  function isEN() { return LANG === 'en'; }
+  var ROOMS_KO = ROOMS.map(function (r) { var o = {}; for (var k in r) o[k] = r[k]; return o; });
+  var CATS_KO = CATS.map(function (c) { var o = {}; for (var k in c) o[k] = c[k]; return o; });
+  function localizeRooms() {
+    var en = isEN() && window.FQB_EN_ROOMS ? window.FQB_EN_ROOMS : null;
+    ROOMS.forEach(function (r, i) {
+      var ko = ROOMS_KO[i] || r;
+      var t = en && en[r.id];
+      r.name = t ? t.name : ko.name;
+      r.desc = t ? t.desc : ko.desc;
+      r.intro = t ? t.intro : ko.intro;
+      r.deep = t ? t.deep : ko.deep;
+    });
+    var enCats = isEN() && window.FQB_EN_CATS ? window.FQB_EN_CATS : null;
+    CATS.forEach(function (c, i) {
+      var ko = CATS_KO[i] || c;
+      var t = enCats && enCats.filter(function (x) { return x.id === c.id; })[0];
+      c.label = t ? t.label : ko.label;
+    });
+  }
+
   /* 문항 검증 — 형식이 깨진 항목 하나로 앱 전체가 멈추지 않게 거른다.
      id는 배열 위치(seed-N)로 매기므로 기본 16 → 4일 차 44 → 신규 순서를 지킨다. */
   function validSeed(s) {
@@ -201,6 +241,130 @@
   }
   var SEEDS = (window.FQB_CORE_SEEDS || []).filter(validSeed)
     .concat((window.FQB_SEEDS || []).filter(validSeed));
+  /* 원문(한국어) 보관 — 영어로 전환했다가 돌아올 때 되돓린다 */
+  var SEEDS_KO = SEEDS.map(function (s) {
+    return { q: s.q, opts: s.opts.slice(), ex: s.ex, author: s.author };
+  });
+  var EN_Q = null;          /* seed-N → { q, o:[4], e, a } (i18n/en/questions.json) */
+  var EN_LOADING = null;    /* 진행 중인 로딩 약속 */
+
+  function loadEnQuestions() {
+    if (EN_Q) return Promise.resolve(EN_Q);
+    if (EN_LOADING) return EN_LOADING;
+    EN_LOADING = fetch('i18n/en/questions.json', { cache: 'force-cache' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) { EN_Q = data || {}; EN_LOADING = null; return EN_Q; })
+      .catch(function () { EN_LOADING = null; return null; });
+    return EN_LOADING;
+  }
+
+  /* 시드·저장값의 문항 문장을 한국어/영어로 맞춘다. 문제·보기·해설·출제자만 바꾸고
+     포인트·기록 같은 저장값은 건드리지 않는다. */
+  function localizeSeeds() {
+    var on = isEN() && !!EN_Q;
+    SEEDS.forEach(function (s, i) {
+      var ko = SEEDS_KO[i];
+      if (!ko) return;
+      var en = on ? EN_Q['seed-' + i] : null;
+      s.q = en ? en.q : ko.q;
+      s.opts = en && en.o && en.o.length === 4 ? en.o : ko.opts;
+      s.ex = en ? en.e : ko.ex;
+      s.author = en && en.a ? en.a : ko.author;
+    });
+    if (typeof state !== 'undefined' && state && state.problems) {
+      state.problems.forEach(function (p) {
+        var m = /^seed-(\d+)$/.exec(p.id);
+        if (!m) return;
+        var s = SEEDS[+m[1]];
+        if (!s) return;
+        p.question = s.q; p.options = s.opts; p.explain = s.ex; p.author = s.author;
+      });
+    }
+  }
+
+  /* ---------- UI 문구 번역 (화면을 그린 뒤 입힌다) ----------
+     i18n/en-ui.js 의 사전(dict)과 규칙(rules)을 쓴다. 텍스트 노드와
+     aria-label·placeholder·title·alt 속성만 바꾸므로 마크업은 손대지 않는다. */
+  var UI_DICT = null, UI_RULES = null;
+  function initUiDict() {
+    if (UI_DICT !== null) return;
+    var src = window.FQB_EN_UI || {};
+    UI_DICT = src.dict || {};
+    UI_RULES = (src.rules || []).map(function (r) {
+      try { return [new RegExp(r[0]), r[1]]; } catch (e) { return null; }
+    }).filter(Boolean);
+  }
+  function trCore(core) {
+    if (!core) return null;
+    initUiDict();
+    if (Object.prototype.hasOwnProperty.call(UI_DICT, core)) return UI_DICT[core];
+    for (var i = 0; i < UI_RULES.length; i++) {
+      if (UI_RULES[i][0].test(core)) return core.replace(UI_RULES[i][0], UI_RULES[i][1]);
+    }
+    return null;
+  }
+  var TR_ATTRS = ['aria-label', 'placeholder', 'title', 'alt'];
+  function translateDom(root) {
+    if (!isEN() || !window.FQB_EN_UI) return;
+    var host = root || document.body;
+    if (!host) return;
+    var walker = document.createTreeWalker(host, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, null);
+    var n = walker.currentNode, guard = 0;
+    while (n && guard++ < 20000) {
+      if (n.nodeType === 3) {
+        var raw = n.nodeValue;
+        if (raw && /[가-힣]/.test(raw)) {
+          var lead = /^\s*/.exec(raw)[0];
+          var tail = /\s*$/.exec(raw)[0];
+          var core = raw.slice(lead.length, raw.length - tail.length);
+          var out = trCore(core);
+          if (out != null && out !== core) n.nodeValue = lead + out + tail;
+        }
+      } else if (n.nodeType === 1 && n !== host && n.tagName !== 'SCRIPT' && n.tagName !== 'STYLE') {
+        for (var i = 0; i < TR_ATTRS.length; i++) {
+          var v = n.getAttribute(TR_ATTRS[i]);
+          if (v && /[가-힣]/.test(v)) {
+            var o = trCore(v.trim());
+            if (o != null) n.setAttribute(TR_ATTRS[i], o);
+          }
+        }
+      }
+      n = walker.nextNode();
+    }
+  }
+
+  /* 영어 데이터를 받은 뒤 화면 전체를 다시 그린다 */
+  function applyLang() {
+    document.documentElement.lang = LANG;
+    localizeRooms();
+    localizeSeeds();
+    if (typeof render === 'function' && state) {
+      try { render(); } catch (e) { /* 아직 초기화 전이면 무시 */ }
+      translateDom(document.body);
+    }
+    document.documentElement.classList.remove('i18n-wait');
+    try {
+      if (isEN()) document.title = 'Field Quiz Book · 10-second field quiz';
+    } catch (e) { /* 무시 */ }
+  }
+  localizeRooms();
+  if (isEN()) document.documentElement.classList.add('i18n-wait');
+
+  function setLang(next, opts) {
+    var want = next === 'en' ? 'en' : 'ko';
+    try { localStorage.setItem(LANG_KEY, want); } catch (e) { /* 무시 */ }
+    LANG = want;
+    try {
+      var url = new URL(location.href);
+      url.searchParams.set('lang', want);
+      history.replaceState(null, '', url.toString());
+    } catch (e) { /* 무시 */ }
+    if (want === 'en' && !EN_Q) {
+      loadEnQuestions().then(function () { applyLang(); if (opts && opts.toast) toast('English mode'); });
+      return;
+    }
+    applyLang();
+  }
 
 
   /* 신고 사유 — reports 테이블(schema.sql)의 reason 코드와 같다 */
@@ -1354,7 +1518,8 @@
     }
 
     var chip = showChip
-      ? '<button class="guide-btn" data-act="tut-open" aria-label="이용 안내 다시 보기">?</button>' +
+      ? '<button class="lang-btn" data-act="lang" aria-label="' + (isEN() ? '한국어로 보기' : 'View in English') + '">' + (isEN() ? 'KO' : 'EN') + '</button>' +
+        '<button class="guide-btn" data-act="tut-open" aria-label="이용 안내 다시 보기">?</button>' +
         '<div class="point-chip" data-act="go-points">' + fmtNum(state.points) + '<span class="p">P</span></div>'
       : '';
 
@@ -2512,6 +2677,7 @@
     renderAppbar();
     renderTabbar();
     renderOverlay();
+    if (isEN()) { translateDom($('#appbar')); translateDom($('#tabbar')); translateDom(screen); translateDom($('#overlays')); }
   }
 
   /* ---------- 퀴즈 오버레이 ---------- */
@@ -5072,6 +5238,9 @@
     if ((act === 'sheet-close' || act === 'zoom-close') && !t.closest('[data-stop]') && ev.target.closest('[data-stop]')) return;
 
     switch (act) {
+      case 'lang':
+        setLang(isEN() ? 'ko' : 'en', { toast: true });
+        break;
       case 'tab':
         ui.tab = t.getAttribute('data-tab');
         ui.roomId = null;
@@ -6018,6 +6187,9 @@
   var streakNow = ensureAttendance();
   if (sweep()) save();
   render();
+  if (isEN()) {
+    loadEnQuestions().then(function () { if (isEN()) applyLang(); });
+  }
   if (ownerJustOn) toast('🔓 제작자 전체 열람 모드가 켜졌어요. 이 기기에서만 모든 잠금이 풀립니다.');
   if (streakNow) {
     toast('7일 연속 출석 달성! 유료 챕터 24시간 열람권 1장이 지급됐어요.');

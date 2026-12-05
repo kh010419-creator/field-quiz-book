@@ -7,8 +7,8 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#2563eb">
 <title>현장지식 퀴즈북 · 10초 현장 퀴즈 챌린지</title>
-<meta name="description" content="현장에서 부딪혀 아는 지식만 문제가 됩니다. 자동화로봇·PLC부터 전기·설비, 제조현장·안전, 반도체·클린룸, 회계·세무까지 22개 분야 1,040문항을 10초 안에 풀고, 검증된 문제는 실시간 전자책으로 엮입니다.">
-<meta name="keywords" content="현장지식, 퀴즈, 자동화로봇, PLC, 전기설비, 제조현장, 안전, 시운전, 티칭, 반도체, 클린룸, CNC, 용접, 냉동공조, 품질, 물류, 세무, 노무, 부동산">
+<meta name="description" content="현장에서 부딪혀 아는 지식만 문제가 됩니다. 자동화로봇·PLC부터 전기·설비, 제조현장·안전, 반도체·클린룸, 배터리·ESS, CAD·기구설계, 설비보전까지 22개 분야 1,040문항을 10초 안에 풀고, 검증된 문제는 실시간 전자책으로 엮입니다. English supported (?lang=en).">
+<meta name="keywords" content="현장지식, 퀴즈, 자동화로봇, PLC, 전기설비, 제조현장, 안전, 시운전, 티칭, 반도체, 클린룸, CNC, 용접, 냉동공조, 품질, 물류, 배터리, ESS, 태양광, CAD, 기구설계, 설비보전, TPM, field quiz, engineering quiz">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://kh010419-creator.github.io/field-quiz-book/">
 
@@ -33,6 +33,7 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="현장지식 퀴즈북 — 아는 사람만 아는 것, 10초 안에 꺼내 보세요">
 <meta property="og:locale" content="ko_KR">
+<meta property="og:locale:alternate" content="en_US">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="현장지식 퀴즈북 · 10초 현장 퀴즈 챌린지">
 <meta name="twitter:description" content="로봇·PLC·전기·제조현장부터 반도체·세무까지 22개 분야 1,040문항. 10초 안에 풀고, 맞히면 한 권의 책이 됩니다.">
@@ -71,9 +72,9 @@
 <script src="seeds/auto.js"></script>
 <script src="seeds/fire.js"></script>
 <script src="seeds/construction.js"></script>
-<script src="seeds/tax.js"></script>
-<script src="seeds/labor.js"></script>
-<script src="seeds/realestate.js"></script>
+<script src="seeds/energy.js"></script>
+<script src="seeds/cad.js"></script>
+<script src="seeds/maintenance.js"></script>
 <!-- 2차 대량 확충: 기존 문항 뒤에 붙는 362문항 (id는 seed-260부터) -->
 <script src="seeds/b2-mfg.js"></script>
 <script src="seeds/b2-tech.js"></script>
@@ -95,6 +96,9 @@
 <script src="supabase-config.js"></script>
 <!-- 운영자 숨김 목록(테스트·신고 문항) — app.js보다 먼저 읽어야 병합 때 거를 수 있다 -->
 <script src="moderation.js"></script>
+<!-- 영어 모드: 분야 이름·UI 문구 사전 (문항은 i18n/en/questions.json 을 필요할 때 받는다) -->
+<script src="i18n/en-rooms.js"></script>
+<script src="i18n/en-ui.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

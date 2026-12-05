@@ -3122,3 +3122,9 @@ button.wslot:active { transform: scale(.94); }
   background: var(--surface-2); border-radius: 12px; padding: 10px 12px; }
 .wk-acts { display: flex; gap: 8px; margin-top: 12px; }
 .wk-acts .btn { flex: 1 1 0; }
+
+/* ---------- 언어 토글 · 영어 모드 준비 상태 ---------- */
+.lang-btn{border:1px solid var(--line,#e2e8f0);background:#fff;color:var(--ink,#0f172a);font-size:11.5px;font-weight:800;letter-spacing:.02em;padding:6px 8px;border-radius:10px;margin-right:6px;cursor:pointer}
+.lang-btn:active{transform:scale(.97)}
+html.i18n-wait #phone{opacity:0}
+#phone{transition:opacity .18s ease}

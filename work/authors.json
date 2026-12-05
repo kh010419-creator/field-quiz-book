@@ -1,0 +1,6242 @@
+[
+{
+"id": "seed-0",
+"room": "robot",
+"author": "로봇 9년차",
+"a": "Robotics · 9 yrs"
+},
+{
+"id": "seed-1",
+"room": "robot",
+"author": "로봇 12년차",
+"a": "Robotics · 12 yrs"
+},
+{
+"id": "seed-2",
+"room": "robot",
+"author": "로봇 7년차",
+"a": "Robotics · 7 yrs"
+},
+{
+"id": "seed-3",
+"room": "robot",
+"author": "로봇 5년차",
+"a": "Robotics · 5 yrs"
+},
+{
+"id": "seed-4",
+"room": "kitchen",
+"author": "중식 12년차",
+"a": "Chinese kitchen · 12 yrs"
+},
+{
+"id": "seed-5",
+"room": "kitchen",
+"author": "한식 10년차",
+"a": "Korean kitchen · 10 yrs"
+},
+{
+"id": "seed-6",
+"room": "kitchen",
+"author": "양식 8년차",
+"a": "Western kitchen · 8 yrs"
+},
+{
+"id": "seed-7",
+"room": "kitchen",
+"author": "외식 15년차",
+"a": "Food service · 15 yrs"
+},
+{
+"id": "seed-8",
+"room": "electric",
+"author": "전기 15년차",
+"a": "Electrical · 15 yrs"
+},
+{
+"id": "seed-9",
+"room": "electric",
+"author": "설비 10년차",
+"a": "Facilities · 10 yrs"
+},
+{
+"id": "seed-10",
+"room": "electric",
+"author": "전기 9년차",
+"a": "Electrical · 9 yrs"
+},
+{
+"id": "seed-11",
+"room": "electric",
+"author": "설비 6년차",
+"a": "Facilities · 6 yrs"
+},
+{
+"id": "seed-12",
+"room": "robot",
+"author": "크로옹",
+"a": "Kroong"
+},
+{
+"id": "seed-13",
+"room": "fun",
+"author": "퀴즈 수집가",
+"a": "Quiz collector"
+},
+{
+"id": "seed-14",
+"room": "fun",
+"author": "상식방 운영자",
+"a": "Trivia host"
+},
+{
+"id": "seed-15",
+"room": "fun",
+"author": "넌센스 담당",
+"a": "Brain teaser host"
+},
+{
+"id": "seed-16",
+"room": "robot",
+"author": "로봇 11년차",
+"a": "Robotics · 11 yrs"
+},
+{
+"id": "seed-17",
+"room": "robot",
+"author": "로봇 8년차",
+"a": "Robotics · 8 yrs"
+},
+{
+"id": "seed-18",
+"room": "robot",
+"author": "로봇 6년차",
+"a": "Robotics · 6 yrs"
+},
+{
+"id": "seed-19",
+"room": "robot",
+"author": "시운전 9년차",
+"a": "Commissioning · 9 yrs"
+},
+{
+"id": "seed-20",
+"room": "robot",
+"author": "로봇 12년차",
+"a": "Robotics · 12 yrs"
+},
+{
+"id": "seed-21",
+"room": "robot",
+"author": "로봇 7년차",
+"a": "Robotics · 7 yrs"
+},
+{
+"id": "seed-22",
+"room": "robot",
+"author": "시운전 9년차",
+"a": "Commissioning · 9 yrs"
+},
+{
+"id": "seed-23",
+"room": "robot",
+"author": "로봇 10년차",
+"a": "Robotics · 10 yrs"
+},
+{
+"id": "seed-24",
+"room": "robot",
+"author": "PLC 14년차",
+"a": "PLC · 14 yrs"
+},
+{
+"id": "seed-25",
+"room": "robot",
+"author": "PLC 14년차",
+"a": "PLC · 14 yrs"
+},
+{
+"id": "seed-26",
+"room": "robot",
+"author": "PLC 14년차",
+"a": "PLC · 14 yrs"
+},
+{
+"id": "seed-27",
+"room": "robot",
+"author": "제어 8년차",
+"a": "Controls · 8 yrs"
+},
+{
+"id": "seed-28",
+"room": "robot",
+"author": "로봇 9년차",
+"a": "Robotics · 9 yrs"
+},
+{
+"id": "seed-29",
+"room": "robot",
+"author": "제어 8년차",
+"a": "Controls · 8 yrs"
+},
+{
+"id": "seed-30",
+"room": "robot",
+"author": "전기 12년차",
+"a": "Electrical · 12 yrs"
+},
+{
+"id": "seed-31",
+"room": "electric",
+"author": "전기 12년차",
+"a": "Electrical · 12 yrs"
+},
+{
+"id": "seed-32",
+"room": "electric",
+"author": "설비 10년차",
+"a": "Facilities · 10 yrs"
+},
+{
+"id": "seed-33",
+"room": "electric",
+"author": "전기 15년차",
+"a": "Electrical · 15 yrs"
+},
+{
+"id": "seed-34",
+"room": "electric",
+"author": "설비 10년차",
+"a": "Facilities · 10 yrs"
+},
+{
+"id": "seed-35",
+"room": "electric",
+"author": "안전 11년차",
+"a": "Safety · 11 yrs"
+},
+{
+"id": "seed-36",
+"room": "electric",
+"author": "안전 11년차",
+"a": "Safety · 11 yrs"
+},
+{
+"id": "seed-37",
+"room": "electric",
+"author": "설비 13년차",
+"a": "Facilities · 13 yrs"
+},
+{
+"id": "seed-38",
+"room": "electric",
+"author": "전기 9년차",
+"a": "Electrical · 9 yrs"
+},
+{
+"id": "seed-39",
+"room": "factory",
+"author": "안전 12년차",
+"a": "Safety · 12 yrs"
+},
+{
+"id": "seed-40",
+"room": "factory",
+"author": "품질 10년차",
+"a": "Quality · 10 yrs"
+},
+{
+"id": "seed-41",
+"room": "factory",
+"author": "생산 8년차",
+"a": "Production · 8 yrs"
+},
+{
+"id": "seed-42",
+"room": "factory",
+"author": "품질 10년차",
+"a": "Quality · 10 yrs"
+},
+{
+"id": "seed-43",
+"room": "factory",
+"author": "생산기술 9년차",
+"a": "Mfg engineering · 9 yrs"
+},
+{
+"id": "seed-44",
+"room": "factory",
+"author": "설비 13년차",
+"a": "Facilities · 13 yrs"
+},
+{
+"id": "seed-45",
+"room": "factory",
+"author": "품질 10년차",
+"a": "Quality · 10 yrs"
+},
+{
+"id": "seed-46",
+"room": "factory",
+"author": "안전 12년차",
+"a": "Safety · 12 yrs"
+},
+{
+"id": "seed-47",
+"room": "factory",
+"author": "생산 8년차",
+"a": "Production · 8 yrs"
+},
+{
+"id": "seed-48",
+"room": "factory",
+"author": "안전 11년차",
+"a": "Safety · 11 yrs"
+},
+{
+"id": "seed-49",
+"room": "factory",
+"author": "로봇 9년차",
+"a": "Robotics · 9 yrs"
+},
+{
+"id": "seed-50",
+"room": "factory",
+"author": "안전 12년차",
+"a": "Safety · 12 yrs"
+},
+{
+"id": "seed-51",
+"room": "kitchen",
+"author": "중식 11년차",
+"a": "Chinese kitchen · 11 yrs"
+},
+{
+"id": "seed-52",
+"room": "kitchen",
+"author": "한식 9년차",
+"a": "Korean kitchen · 9 yrs"
+},
+{
+"id": "seed-53",
+"room": "kitchen",
+"author": "양식 8년차",
+"a": "Western kitchen · 8 yrs"
+},
+{
+"id": "seed-54",
+"room": "kitchen",
+"author": "중식 11년차",
+"a": "Chinese kitchen · 11 yrs"
+},
+{
+"id": "seed-55",
+"room": "kitchen",
+"author": "외식 15년차",
+"a": "Food service · 15 yrs"
+},
+{
+"id": "seed-56",
+"room": "fun",
+"author": "상식 수집가",
+"a": "Trivia collector"
+},
+{
+"id": "seed-57",
+"room": "fun",
+"author": "넌센스 담당",
+"a": "Brain teaser host"
+},
+{
+"id": "seed-58",
+"room": "fun",
+"author": "퀴즈 수집가",
+"a": "Quiz collector"
+},
+{
+"id": "seed-59",
+"room": "fun",
+"author": "넌센스 담당",
+"a": "Brain teaser host"
+},
+{
+"id": "seed-60",
+"room": "robot",
+"author": "로봇 13년차",
+"a": "Robotics · 13 yrs"
+},
+{
+"id": "seed-61",
+"room": "robot",
+"author": "시운전 7년차",
+"a": "Commissioning · 7 yrs"
+},
+{
+"id": "seed-62",
+"room": "robot",
+"author": "안전 11년차",
+"a": "Safety · 11 yrs"
+},
+{
+"id": "seed-63",
+"room": "robot",
+"author": "PLC 14년차",
+"a": "PLC · 14 yrs"
+},
+{
+"id": "seed-64",
+"room": "robot",
+"author": "로봇 9년차",
+"a": "Robotics · 9 yrs"
+},
+{
+"id": "seed-65",
+"room": "robot",
+"author": "설비 8년차",
+"a": "Facilities · 8 yrs"
+},
+{
+"id": "seed-66",
+"room": "electric",
+"author": "전기 18년차",
+"a": "Electrical · 18 yrs"
+},
+{
+"id": "seed-67",
+"room": "electric",
+"author": "설비 12년차",
+"a": "Facilities · 12 yrs"
+},
+{
+"id": "seed-68",
+"room": "electric",
+"author": "전기 10년차",
+"a": "Electrical · 10 yrs"
+},
+{
+"id": "seed-69",
+"room": "electric",
+"author": "인버터 9년차",
+"a": "Inverters · 9 yrs"
+},
+{
+"id": "seed-70",
+"room": "electric",
+"author": "전기 14년차",
+"a": "Electrical · 14 yrs"
+},
+{
+"id": "seed-71",
+"room": "electric",
+"author": "설비 7년차",
+"a": "Facilities · 7 yrs"
+},
+{
+"id": "seed-72",
+"room": "electric",
+"author": "전기 11년차",
+"a": "Electrical · 11 yrs"
+},
+{
+"id": "seed-73",
+"room": "electric",
+"author": "전기 16년차",
+"a": "Electrical · 16 yrs"
+},
+{
+"id": "seed-74",
+"room": "electric",
+"author": "전기 8년차",
+"a": "Electrical · 8 yrs"
+},
+{
+"id": "seed-75",
+"room": "electric",
+"author": "전동기 12년차",
+"a": "Motors · 12 yrs"
+},
+{
+"id": "seed-76",
+"room": "factory",
+"author": "안전 14년차",
+"a": "Safety · 14 yrs"
+},
+{
+"id": "seed-77",
+"room": "factory",
+"author": "생산 11년차",
+"a": "Production · 11 yrs"
+},
+{
+"id": "seed-78",
+"room": "factory",
+"author": "안전 9년차",
+"a": "Safety · 9 yrs"
+},
+{
+"id": "seed-79",
+"room": "factory",
+"author": "설비 13년차",
+"a": "Facilities · 13 yrs"
+},
+{
+"id": "seed-80",
+"room": "factory",
+"author": "지게차 10년차",
+"a": "Forklift · 10 yrs"
+},
+{
+"id": "seed-81",
+"room": "factory",
+"author": "품질 12년차",
+"a": "Quality · 12 yrs"
+},
+{
+"id": "seed-82",
+"room": "factory",
+"author": "생산 15년차",
+"a": "Production · 15 yrs"
+},
+{
+"id": "seed-83",
+"room": "factory",
+"author": "안전 12년차",
+"a": "Safety · 12 yrs"
+},
+{
+"id": "seed-84",
+"room": "cnc",
+"author": "CNC 14년차",
+"a": "CNC · 14 yrs"
+},
+{
+"id": "seed-85",
+"room": "cnc",
+"author": "가공 11년차",
+"a": "Machining · 11 yrs"
+},
+{
+"id": "seed-86",
+"room": "cnc",
+"author": "CNC 9년차",
+"a": "CNC · 9 yrs"
+},
+{
+"id": "seed-87",
+"room": "cnc",
+"author": "선반 12년차",
+"a": "Lathe · 12 yrs"
+},
+{
+"id": "seed-88",
+"room": "cnc",
+"author": "CNC 10년차",
+"a": "CNC · 10 yrs"
+},
+{
+"id": "seed-89",
+"room": "cnc",
+"author": "가공 13년차",
+"a": "Machining · 13 yrs"
+},
+{
+"id": "seed-90",
+"room": "cnc",
+"author": "선반 8년차",
+"a": "Lathe · 8 yrs"
+},
+{
+"id": "seed-91",
+"room": "cnc",
+"author": "CNC 15년차",
+"a": "CNC · 15 yrs"
+},
+{
+"id": "seed-92",
+"room": "cnc",
+"author": "가공 7년차",
+"a": "Machining · 7 yrs"
+},
+{
+"id": "seed-93",
+"room": "cnc",
+"author": "CNC 11년차",
+"a": "CNC · 11 yrs"
+},
+{
+"id": "seed-94",
+"room": "pneumatic",
+"author": "공압 12년차",
+"a": "Pneumatics · 12 yrs"
+},
+{
+"id": "seed-95",
+"room": "pneumatic",
+"author": "설비 10년차",
+"a": "Facilities · 10 yrs"
+},
+{
+"id": "seed-96",
+"room": "pneumatic",
+"author": "공압 8년차",
+"a": "Pneumatics · 8 yrs"
+},
+{
+"id": "seed-97",
+"room": "pneumatic",
+"author": "자동화 11년차",
+"a": "Automation · 11 yrs"
+},
+{
+"id": "seed-98",
+"room": "pneumatic",
+"author": "배관 9년차",
+"a": "Piping · 9 yrs"
+},
+{
+"id": "seed-99",
+"room": "pneumatic",
+"author": "유압 13년차",
+"a": "Hydraulics · 13 yrs"
+},
+{
+"id": "seed-100",
+"room": "pneumatic",
+"author": "유압 10년차",
+"a": "Hydraulics · 10 yrs"
+},
+{
+"id": "seed-101",
+"room": "pneumatic",
+"author": "설비 12년차",
+"a": "Facilities · 12 yrs"
+},
+{
+"id": "seed-102",
+"room": "pneumatic",
+"author": "공압 9년차",
+"a": "Pneumatics · 9 yrs"
+},
+{
+"id": "seed-103",
+"room": "pneumatic",
+"author": "공압 15년차",
+"a": "Pneumatics · 15 yrs"
+},
+{
+"id": "seed-104",
+"room": "welding",
+"author": "용접 15년차",
+"a": "Welding · 15 yrs"
+},
+{
+"id": "seed-105",
+"room": "welding",
+"author": "배관 12년차",
+"a": "Piping · 12 yrs"
+},
+{
+"id": "seed-106",
+"room": "welding",
+"author": "TIG 10년차",
+"a": "TIG · 10 yrs"
+},
+{
+"id": "seed-107",
+"room": "welding",
+"author": "용접 9년차",
+"a": "Welding · 9 yrs"
+},
+{
+"id": "seed-108",
+"room": "welding",
+"author": "배관 14년차",
+"a": "Piping · 14 yrs"
+},
+{
+"id": "seed-109",
+"room": "welding",
+"author": "용접 17년차",
+"a": "Welding · 17 yrs"
+},
+{
+"id": "seed-110",
+"room": "welding",
+"author": "용접 11년차",
+"a": "Welding · 11 yrs"
+},
+{
+"id": "seed-111",
+"room": "welding",
+"author": "배관 10년차",
+"a": "Piping · 10 yrs"
+},
+{
+"id": "seed-112",
+"room": "welding",
+"author": "용접 13년차",
+"a": "Welding · 13 yrs"
+},
+{
+"id": "seed-113",
+"room": "welding",
+"author": "검사 8년차",
+"a": "Inspection · 8 yrs"
+},
+{
+"id": "seed-114",
+"room": "hvac",
+"author": "냉동 15년차",
+"a": "Refrigeration · 15 yrs"
+},
+{
+"id": "seed-115",
+"room": "hvac",
+"author": "공조 11년차",
+"a": "HVAC · 11 yrs"
+},
+{
+"id": "seed-116",
+"room": "hvac",
+"author": "냉동 9년차",
+"a": "Refrigeration · 9 yrs"
+},
+{
+"id": "seed-117",
+"room": "hvac",
+"author": "설비 12년차",
+"a": "Facilities · 12 yrs"
+},
+{
+"id": "seed-118",
+"room": "hvac",
+"author": "공조 13년차",
+"a": "HVAC · 13 yrs"
+},
+{
+"id": "seed-119",
+"room": "hvac",
+"author": "냉동 17년차",
+"a": "Refrigeration · 17 yrs"
+},
+{
+"id": "seed-120",
+"room": "hvac",
+"author": "공조 10년차",
+"a": "HVAC · 10 yrs"
+},
+{
+"id": "seed-121",
+"room": "hvac",
+"author": "히트펌프 9년차",
+"a": "Heat pump · 9 yrs"
+},
+{
+"id": "seed-122",
+"room": "hvac",
+"author": "설비 8년차",
+"a": "Facilities · 8 yrs"
+},
+{
+"id": "seed-123",
+"room": "hvac",
+"author": "냉동 12년차",
+"a": "Refrigeration · 12 yrs"
+},
+{
+"id": "seed-124",
+"room": "quality",
+"author": "품질 14년차",
+"a": "Quality · 14 yrs"
+},
+{
+"id": "seed-125",
+"room": "quality",
+"author": "측정 11년차",
+"a": "Metrology · 11 yrs"
+},
+{
+"id": "seed-126",
+"room": "quality",
+"author": "계측 9년차",
+"a": "Instrumentation · 9 yrs"
+},
+{
+"id": "seed-127",
+"room": "quality",
+"author": "품질 12년차",
+"a": "Quality · 12 yrs"
+},
+{
+"id": "seed-128",
+"room": "quality",
+"author": "검사 10년차",
+"a": "Inspection · 10 yrs"
+},
+{
+"id": "seed-129",
+"room": "quality",
+"author": "품질 15년차",
+"a": "Quality · 15 yrs"
+},
+{
+"id": "seed-130",
+"room": "quality",
+"author": "계측 12년차",
+"a": "Instrumentation · 12 yrs"
+},
+{
+"id": "seed-131",
+"room": "quality",
+"author": "품질 9년차",
+"a": "Quality · 9 yrs"
+},
+{
+"id": "seed-132",
+"room": "quality",
+"author": "측정 8년차",
+"a": "Metrology · 8 yrs"
+},
+{
+"id": "seed-133",
+"room": "quality",
+"author": "품질 13년차",
+"a": "Quality · 13 yrs"
+},
+{
+"id": "seed-134",
+"room": "logistics",
+"author": "물류 13년차",
+"a": "Logistics · 13 yrs"
+},
+{
+"id": "seed-135",
+"room": "logistics",
+"author": "창고 10년차",
+"a": "Warehouse · 10 yrs"
+},
+{
+"id": "seed-136",
+"room": "logistics",
+"author": "재고 9년차",
+"a": "Inventory · 9 yrs"
+},
+{
+"id": "seed-137",
+"room": "logistics",
+"author": "물류 12년차",
+"a": "Logistics · 12 yrs"
+},
+{
+"id": "seed-138",
+"room": "logistics",
+"author": "안전 11년차",
+"a": "Safety · 11 yrs"
+},
+{
+"id": "seed-139",
+"room": "logistics",
+"author": "창고 12년차",
+"a": "Warehouse · 12 yrs"
+},
+{
+"id": "seed-140",
+"room": "logistics",
+"author": "피킹 8년차",
+"a": "Picking · 8 yrs"
+},
+{
+"id": "seed-141",
+"room": "logistics",
+"author": "물류 15년차",
+"a": "Logistics · 15 yrs"
+},
+{
+"id": "seed-142",
+"room": "logistics",
+"author": "입고 10년차",
+"a": "Receiving · 10 yrs"
+},
+{
+"id": "seed-143",
+"room": "logistics",
+"author": "냉장물류 9년차",
+"a": "Cold chain · 9 yrs"
+},
+{
+"id": "seed-144",
+"room": "semiconductor",
+"author": "클린룸 12년차",
+"a": "Cleanroom · 12 yrs"
+},
+{
+"id": "seed-145",
+"room": "semiconductor",
+"author": "공정 10년차",
+"a": "Process · 10 yrs"
+},
+{
+"id": "seed-146",
+"room": "semiconductor",
+"author": "노광 9년차",
+"a": "Lithography · 9 yrs"
+},
+{
+"id": "seed-147",
+"room": "semiconductor",
+"author": "장비 11년차",
+"a": "Equipment · 11 yrs"
+},
+{
+"id": "seed-148",
+"room": "semiconductor",
+"author": "세정 8년차",
+"a": "Cleaning · 8 yrs"
+},
+{
+"id": "seed-149",
+"room": "semiconductor",
+"author": "식각 10년차",
+"a": "Etching · 10 yrs"
+},
+{
+"id": "seed-150",
+"room": "semiconductor",
+"author": "CMP 9년차",
+"a": "CMP · 9 yrs"
+},
+{
+"id": "seed-151",
+"room": "semiconductor",
+"author": "공정 12년차",
+"a": "Process · 12 yrs"
+},
+{
+"id": "seed-152",
+"room": "semiconductor",
+"author": "안전 9년차",
+"a": "Safety · 9 yrs"
+},
+{
+"id": "seed-153",
+"room": "semiconductor",
+"author": "장비 13년차",
+"a": "Equipment · 13 yrs"
+},
+{
+"id": "seed-154",
+"room": "sensor",
+"author": "계측 15년차",
+"a": "Instrumentation · 15 yrs"
+},
+{
+"id": "seed-155",
+"room": "sensor",
+"author": "자동화 11년차",
+"a": "Automation · 11 yrs"
+},
+{
+"id": "seed-156",
+"room": "sensor",
+"author": "계측 9년차",
+"a": "Instrumentation · 9 yrs"
+},
+{
+"id": "seed-157",
+"room": "sensor",
+"author": "계측 12년차",
+"a": "Instrumentation · 12 yrs"
+},
+{
+"id": "seed-158",
+"room": "sensor",
+"author": "설비 10년차",
+"a": "Facilities · 10 yrs"
+},
+{
+"id": "seed-159",
+"room": "sensor",
+"author": "계측 10년차",
+"a": "Instrumentation · 10 yrs"
+},
+{
+"id": "seed-160",
+"room": "sensor",
+"author": "계측 13년차",
+"a": "Instrumentation · 13 yrs"
+},
+{
+"id": "seed-161",
+"room": "sensor",
+"author": "교정 8년차",
+"a": "Calibration · 8 yrs"
+},
+{
+"id": "seed-162",
+"room": "sensor",
+"author": "노이즈 11년차",
+"a": "Noise · 11 yrs"
+},
+{
+"id": "seed-163",
+"room": "sensor",
+"author": "유량 9년차",
+"a": "Flow · 9 yrs"
+},
+{
+"id": "seed-164",
+"room": "it",
+"author": "네트워크 12년차",
+"a": "Networks · 12 yrs"
+},
+{
+"id": "seed-165",
+"room": "it",
+"author": "인프라 10년차",
+"a": "Infrastructure · 10 yrs"
+},
+{
+"id": "seed-166",
+"room": "it",
+"author": "네트워크 9년차",
+"a": "Networks · 9 yrs"
+},
+{
+"id": "seed-167",
+"room": "it",
+"author": "인프라 11년차",
+"a": "Infrastructure · 11 yrs"
+},
+{
+"id": "seed-168",
+"room": "it",
+"author": "네트워크 13년차",
+"a": "Networks · 13 yrs"
+},
+{
+"id": "seed-169",
+"room": "it",
+"author": "장애 8년차",
+"a": "Incidents · 8 yrs"
+},
+{
+"id": "seed-170",
+"room": "it",
+"author": "네트워크 10년차",
+"a": "Networks · 10 yrs"
+},
+{
+"id": "seed-171",
+"room": "it",
+"author": "케이블 9년차",
+"a": "Cabling · 9 yrs"
+},
+{
+"id": "seed-172",
+"room": "it",
+"author": "보안 11년차",
+"a": "Security · 11 yrs"
+},
+{
+"id": "seed-173",
+"room": "it",
+"author": "자동화 12년차",
+"a": "Automation · 12 yrs"
+},
+{
+"id": "seed-174",
+"room": "data",
+"author": "데이터 10년차",
+"a": "Data · 10 yrs"
+},
+{
+"id": "seed-175",
+"room": "data",
+"author": "분석 9년차",
+"a": "Analysis · 9 yrs"
+},
+{
+"id": "seed-176",
+"room": "data",
+"author": "통계 11년차",
+"a": "Statistics · 11 yrs"
+},
+{
+"id": "seed-177",
+"room": "data",
+"author": "분석 12년차",
+"a": "Analysis · 12 yrs"
+},
+{
+"id": "seed-178",
+"room": "data",
+"author": "ML 8년차",
+"a": "ML · 8 yrs"
+},
+{
+"id": "seed-179",
+"room": "data",
+"author": "데이터 11년차",
+"a": "Data · 11 yrs"
+},
+{
+"id": "seed-180",
+"room": "data",
+"author": "AI 9년차",
+"a": "AI · 9 yrs"
+},
+{
+"id": "seed-181",
+"room": "data",
+"author": "AI 12년차",
+"a": "AI · 12 yrs"
+},
+{
+"id": "seed-182",
+"room": "data",
+"author": "엑셀 13년차",
+"a": "Excel · 13 yrs"
+},
+{
+"id": "seed-183",
+"room": "data",
+"author": "지표 10년차",
+"a": "Metrics · 10 yrs"
+},
+{
+"id": "seed-184",
+"room": "kitchen",
+"author": "위생 9년차",
+"a": "Hygiene · 9 yrs"
+},
+{
+"id": "seed-185",
+"room": "kitchen",
+"author": "중식 14년차",
+"a": "Chinese kitchen · 14 yrs"
+},
+{
+"id": "seed-186",
+"room": "kitchen",
+"author": "한식 11년차",
+"a": "Korean kitchen · 11 yrs"
+},
+{
+"id": "seed-187",
+"room": "fun",
+"author": "퀴즈 수집가",
+"a": "Quiz collector"
+},
+{
+"id": "seed-188",
+"room": "fun",
+"author": "퀴즈 수집가",
+"a": "Quiz collector"
+},
+{
+"id": "seed-189",
+"room": "fun",
+"author": "넌센스 담당",
+"a": "Brain teaser host"
+},
+{
+"id": "seed-190",
+"room": "coffee",
+"author": "바리스타 12년차",
+"a": "Barista · 12 yrs"
+},
+{
+"id": "seed-191",
+"room": "coffee",
+"author": "로스터 10년차",
+"a": "Roasting · 10 yrs"
+},
+{
+"id": "seed-192",
+"room": "coffee",
+"author": "바리스타 8년차",
+"a": "Barista · 8 yrs"
+},
+{
+"id": "seed-193",
+"room": "coffee",
+"author": "로스터 13년차",
+"a": "Roasting · 13 yrs"
+},
+{
+"id": "seed-194",
+"room": "coffee",
+"author": "그라인더 9년차",
+"a": "Grinding · 9 yrs"
+},
+{
+"id": "seed-195",
+"room": "coffee",
+"author": "핸드드립 10년차",
+"a": "Pour-over · 10 yrs"
+},
+{
+"id": "seed-196",
+"room": "coffee",
+"author": "에스프레소 11년차",
+"a": "Espresso · 11 yrs"
+},
+{
+"id": "seed-197",
+"room": "coffee",
+"author": "베이커 14년차",
+"a": "Baker · 14 yrs"
+},
+{
+"id": "seed-198",
+"room": "coffee",
+"author": "베이커 9년차",
+"a": "Baker · 9 yrs"
+},
+{
+"id": "seed-199",
+"room": "coffee",
+"author": "베이커 12년차",
+"a": "Baker · 12 yrs"
+},
+{
+"id": "seed-200",
+"room": "auto",
+"author": "정비 15년차",
+"a": "Maintenance · 15 yrs"
+},
+{
+"id": "seed-201",
+"room": "auto",
+"author": "정비 11년차",
+"a": "Maintenance · 11 yrs"
+},
+{
+"id": "seed-202",
+"room": "auto",
+"author": "전장 9년차",
+"a": "Auto electrics · 9 yrs"
+},
+{
+"id": "seed-203",
+"room": "auto",
+"author": "타이어 10년차",
+"a": "Tyres · 10 yrs"
+},
+{
+"id": "seed-204",
+"room": "auto",
+"author": "진단 12년차",
+"a": "Diagnostics · 12 yrs"
+},
+{
+"id": "seed-205",
+"room": "auto",
+"author": "정비 8년차",
+"a": "Maintenance · 8 yrs"
+},
+{
+"id": "seed-206",
+"room": "auto",
+"author": "정비 13년차",
+"a": "Maintenance · 13 yrs"
+},
+{
+"id": "seed-207",
+"room": "auto",
+"author": "얼라인먼트 9년차",
+"a": "Alignment · 9 yrs"
+},
+{
+"id": "seed-208",
+"room": "auto",
+"author": "디젤 11년차",
+"a": "Diesel · 11 yrs"
+},
+{
+"id": "seed-209",
+"room": "auto",
+"author": "하이브리드 10년차",
+"a": "Hybrid · 10 yrs"
+},
+{
+"id": "seed-210",
+"room": "fire",
+"author": "소방 14년차",
+"a": "Fire · 14 yrs"
+},
+{
+"id": "seed-211",
+"room": "fire",
+"author": "방재 11년차",
+"a": "Fire prevention · 11 yrs"
+},
+{
+"id": "seed-212",
+"room": "fire",
+"author": "소방 9년차",
+"a": "Fire · 9 yrs"
+},
+{
+"id": "seed-213",
+"room": "fire",
+"author": "설비 12년차",
+"a": "Facilities · 12 yrs"
+},
+{
+"id": "seed-214",
+"room": "fire",
+"author": "안전 10년차",
+"a": "Safety · 10 yrs"
+},
+{
+"id": "seed-215",
+"room": "fire",
+"author": "방재 9년차",
+"a": "Fire prevention · 9 yrs"
+},
+{
+"id": "seed-216",
+"room": "fire",
+"author": "소방 12년차",
+"a": "Fire · 12 yrs"
+},
+{
+"id": "seed-217",
+"room": "fire",
+"author": "제연 9년차",
+"a": "Smoke control · 9 yrs"
+},
+{
+"id": "seed-218",
+"room": "fire",
+"author": "피난 11년차",
+"a": "Evacuation · 11 yrs"
+},
+{
+"id": "seed-219",
+"room": "fire",
+"author": "훈련 13년차",
+"a": "Training · 13 yrs"
+},
+{
+"id": "seed-220",
+"room": "construction",
+"author": "시공 15년차",
+"a": "Site work · 15 yrs"
+},
+{
+"id": "seed-221",
+"room": "construction",
+"author": "품질 11년차",
+"a": "Quality · 11 yrs"
+},
+{
+"id": "seed-222",
+"room": "construction",
+"author": "철근 12년차",
+"a": "Rebar · 12 yrs"
+},
+{
+"id": "seed-223",
+"room": "construction",
+"author": "방수 10년차",
+"a": "Waterproofing · 10 yrs"
+},
+{
+"id": "seed-224",
+"room": "construction",
+"author": "타일 9년차",
+"a": "Tiling · 9 yrs"
+},
+{
+"id": "seed-225",
+"room": "construction",
+"author": "형틀 11년차",
+"a": "Formwork · 11 yrs"
+},
+{
+"id": "seed-226",
+"room": "construction",
+"author": "토목 10년차",
+"a": "Civil · 10 yrs"
+},
+{
+"id": "seed-227",
+"room": "construction",
+"author": "도장 12년차",
+"a": "Painting · 12 yrs"
+},
+{
+"id": "seed-228",
+"room": "construction",
+"author": "단열 9년차",
+"a": "Insulation · 9 yrs"
+},
+{
+"id": "seed-229",
+"room": "construction",
+"author": "감리 13년차",
+"a": "Site supervision · 13 yrs"
+},
+{
+"id": "seed-230",
+"room": "energy",
+"author": "ESS 9년차",
+"a": "ESS · 9 yrs"
+},
+{
+"id": "seed-231",
+"room": "energy",
+"author": "배터리 7년차",
+"a": "Battery · 7 yrs"
+},
+{
+"id": "seed-232",
+"room": "energy",
+"author": "전력 12년차",
+"a": "Power · 12 yrs"
+},
+{
+"id": "seed-233",
+"room": "energy",
+"author": "안전 11년차",
+"a": "Safety · 11 yrs"
+},
+{
+"id": "seed-234",
+"room": "energy",
+"author": "ESS 8년차",
+"a": "ESS · 8 yrs"
+},
+{
+"id": "seed-235",
+"room": "energy",
+"author": "배터리 6년차",
+"a": "Battery · 6 yrs"
+},
+{
+"id": "seed-236",
+"room": "energy",
+"author": "시공 10년차",
+"a": "Site work · 10 yrs"
+},
+{
+"id": "seed-237",
+"room": "energy",
+"author": "태양광 9년차",
+"a": "Solar · 9 yrs"
+},
+{
+"id": "seed-238",
+"room": "energy",
+"author": "계통 13년차",
+"a": "Grid · 13 yrs"
+},
+{
+"id": "seed-239",
+"room": "energy",
+"author": "시공 8년차",
+"a": "Site work · 8 yrs"
+},
+{
+"id": "seed-240",
+"room": "cad",
+"author": "설계 12년차",
+"a": "Design · 12 yrs"
+},
+{
+"id": "seed-241",
+"room": "cad",
+"author": "기구 10년차",
+"a": "Mechanical design · 10 yrs"
+},
+{
+"id": "seed-242",
+"room": "cad",
+"author": "정밀 11년차",
+"a": "Precision · 11 yrs"
+},
+{
+"id": "seed-243",
+"room": "cad",
+"author": "금형 9년차",
+"a": "Tool & die · 9 yrs"
+},
+{
+"id": "seed-244",
+"room": "cad",
+"author": "설계 9년차",
+"a": "Design · 9 yrs"
+},
+{
+"id": "seed-245",
+"room": "cad",
+"author": "가공 12년차",
+"a": "Machining · 12 yrs"
+},
+{
+"id": "seed-246",
+"room": "cad",
+"author": "측정 10년차",
+"a": "Metrology · 10 yrs"
+},
+{
+"id": "seed-247",
+"room": "cad",
+"author": "기구 8년차",
+"a": "Mechanical design · 8 yrs"
+},
+{
+"id": "seed-248",
+"room": "cad",
+"author": "판금 11년차",
+"a": "Sheet metal · 11 yrs"
+},
+{
+"id": "seed-249",
+"room": "cad",
+"author": "판금 9년차",
+"a": "Sheet metal · 9 yrs"
+},
+{
+"id": "seed-250",
+"room": "maintenance",
+"author": "보전 14년차",
+"a": "Maintenance · 14 yrs"
+},
+{
+"id": "seed-251",
+"room": "maintenance",
+"author": "설비 10년차",
+"a": "Facilities · 10 yrs"
+},
+{
+"id": "seed-252",
+"room": "maintenance",
+"author": "신뢰성 12년차",
+"a": "Reliability · 12 yrs"
+},
+{
+"id": "seed-253",
+"room": "maintenance",
+"author": "보전 11년차",
+"a": "Maintenance · 11 yrs"
+},
+{
+"id": "seed-254",
+"room": "maintenance",
+"author": "진동 13년차",
+"a": "Vibration · 13 yrs"
+},
+{
+"id": "seed-255",
+"room": "maintenance",
+"author": "진동 10년차",
+"a": "Vibration · 10 yrs"
+},
+{
+"id": "seed-256",
+"room": "maintenance",
+"author": "윤활 12년차",
+"a": "Lubrication · 12 yrs"
+},
+{
+"id": "seed-257",
+"room": "maintenance",
+"author": "정렬 11년차",
+"a": "Alignment · 11 yrs"
+},
+{
+"id": "seed-258",
+"room": "maintenance",
+"author": "분석 12년차",
+"a": "Analysis · 12 yrs"
+},
+{
+"id": "seed-259",
+"room": "maintenance",
+"author": "신뢰성 10년차",
+"a": "Reliability · 10 yrs"
+},
+{
+"id": "seed-260",
+"room": "robot",
+"author": "로봇 11년차",
+"a": "Robotics · 11 yrs"
+},
+{
+"id": "seed-261",
+"room": "robot",
+"author": "로봇 14년차",
+"a": "Robotics · 14 yrs"
+},
+{
+"id": "seed-262",
+"room": "robot",
+"author": "시운전 9년차",
+"a": "Commissioning · 9 yrs"
+},
+{
+"id": "seed-263",
+"room": "robot",
+"author": "안전 12년차",
+"a": "Safety · 12 yrs"
+},
+{
+"id": "seed-264",
+"room": "robot",
+"author": "안전 10년차",
+"a": "Safety · 10 yrs"
+},
+{
+"id": "seed-265",
+"room": "robot",
+"author": "로봇 17년차",
+"a": "Robotics · 17 yrs"
+},
+{
+"id": "seed-266",
+"room": "robot",
+"author": "설비 10년차",
+"a": "Facilities · 10 yrs"
+},
+{
+"id": "seed-267",
+"room": "robot",
+"author": "시운전 8년차",
+"a": "Commissioning · 8 yrs"
+},
+{
+"id": "seed-268",
+"room": "robot",
+"author": "로봇 13년차",
+"a": "Robotics · 13 yrs"
+},
+{
+"id": "seed-269",
+"room": "robot",
+"author": "안전 11년차",
+"a": "Safety · 11 yrs"
+},
+{
+"id": "seed-270",
+"room": "robot",
+"author": "PLC 13년차",
+"a": "PLC · 13 yrs"
+},
+{
+"id": "seed-271",
+"room": "robot",
+"author": "PLC 15년차",
+"a": "PLC · 15 yrs"
+},
+{
+"id": "seed-272",
+"room": "robot",
+"author": "계측 10년차",
+"a": "Instrumentation · 10 yrs"
+},
+{
+"id": "seed-273",
+"room": "robot",
+"author": "PLC 12년차",
+"a": "PLC · 12 yrs"
+},
+{
+"id": "seed-274",
+"room": "robot",
+"author": "설비 9년차",
+"a": "Facilities · 9 yrs"
+},
+{
+"id": "seed-275",
+"room": "robot",
+"author": "시운전 12년차",
+"a": "Commissioning · 12 yrs"
+},
+{
+"id": "seed-276",
+"room": "robot",
+"author": "로봇 10년차",
+"a": "Robotics · 10 yrs"
+},
+{
+"id": "seed-277",
+"room": "robot",
+"author": "로봇 15년차",
+"a": "Robotics · 15 yrs"
+},
+{
+"id": "seed-278",
+"room": "electric",
+"author": "전기 14년차",
+"a": "Electrical · 14 yrs"
+},
+{
+"id": "seed-279",
+"room": "electric",
+"author": "전기 11년차",
+"a": "Electrical · 11 yrs"
+},
+{
+"id": "seed-280",
+"room": "electric",
+"author": "전기 16년차",
+"a": "Electrical · 16 yrs"
+},
+{
+"id": "seed-281",
+"room": "electric",
+"author": "전기 13년차",
+"a": "Electrical · 13 yrs"
+},
+{
+"id": "seed-282",
+"room": "electric",
+"author": "전기 9년차",
+"a": "Electrical · 9 yrs"
+},
+{
+"id": "seed-283",
+"room": "electric",
+"author": "전기 12년차",
+"a": "Electrical · 12 yrs"
+},
+{
+"id": "seed-284",
+"room": "electric",
+"author": "전기 10년차",
+"a": "Electrical · 10 yrs"
+},
+{
+"id": "seed-285",
+"room": "electric",
+"author": "전기 15년차",
+"a": "Electrical · 15 yrs"
+},
+{
+"id": "seed-286",
+"room": "electric",
+"author": "전기 12년차",
+"a": "Electrical · 12 yrs"
+},
+{
+"id": "seed-287",
+"room": "electric",
+"author": "전기 11년차",
+"a": "Electrical · 11 yrs"
+},
+{
+"id": "seed-288",
+"room": "electric",
+"author": "설비 8년차",
+"a": "Facilities · 8 yrs"
+},
+{
+"id": "seed-289",
+"room": "electric",
+"author": "설비 11년차",
+"a": "Facilities · 11 yrs"
+},
+{
+"id": "seed-290",
+"room": "electric",
+"author": "안전 9년차",
+"a": "Safety · 9 yrs"
+},
+{
+"id": "seed-291",
+"room": "electric",
+"author": "전기 17년차",
+"a": "Electrical · 17 yrs"
+},
+{
+"id": "seed-292",
+"room": "electric",
+"author": "전기 14년차",
+"a": "Electrical · 14 yrs"
+},
+{
+"id": "seed-293",
+"room": "electric",
+"author": "전기 13년차",
+"a": "Electrical · 13 yrs"
+},
+{
+"id": "seed-294",
+"room": "electric",
+"author": "설비 12년차",
+"a": "Facilities · 12 yrs"
+},
+{
+"id": "seed-295",
+"room": "electric",
+"author": "안전 10년차",
+"a": "Safety · 10 yrs"
+},
+{
+"id": "seed-296",
+"room": "electric",
+"author": "전기 8년차",
+"a": "Electrical · 8 yrs"
+},
+{
+"id": "seed-297",
+"room": "electric",
+"author": "전기 18년차",
+"a": "Electrical · 18 yrs"
+},
+{
+"id": "seed-298",
+"room": "factory",
+"author": "안전 15년차",
+"a": "Safety · 15 yrs"
+},
+{
+"id": "seed-299",
+"room": "factory",
+"author": "안전 12년차",
+"a": "Safety · 12 yrs"
+},
+{
+"id": "seed-300",
+"room": "factory",
+"author": "용접 13년차",
+"a": "Welding · 13 yrs"
+},
+{
+"id": "seed-301",
+"room": "factory",
+"author": "안전 11년차",
+"a": "Safety · 11 yrs"
+},
+{
+"id": "seed-302",
+"room": "factory",
+"author": "물류 12년차",
+"a": "Logistics · 12 yrs"
+},
+{
+"id": "seed-303",
+"room": "factory",
+"author": "안전 16년차",
+"a": "Safety · 16 yrs"
+},
+{
+"id": "seed-304",
+"room": "factory",
+"author": "안전 9년차",
+"a": "Safety · 9 yrs"
+},
+{
+"id": "seed-305",
+"room": "factory",
+"author": "안전 10년차",
+"a": "Safety · 10 yrs"
+},
+{
+"id": "seed-306",
+"room": "factory",
+"author": "시설 8년차",
+"a": "Facilities · 8 yrs"
+},
+{
+"id": "seed-307",
+"room": "factory",
+"author": "안전 13년차",
+"a": "Safety · 13 yrs"
+},
+{
+"id": "seed-308",
+"room": "factory",
+"author": "안전 14년차",
+"a": "Safety · 14 yrs"
+},
+{
+"id": "seed-309",
+"room": "factory",
+"author": "안전 8년차",
+"a": "Safety · 8 yrs"
+},
+{
+"id": "seed-310",
+"room": "factory",
+"author": "안전 11년차",
+"a": "Safety · 11 yrs"
+},
+{
+"id": "seed-311",
+"room": "factory",
+"author": "안전 9년차",
+"a": "Safety · 9 yrs"
+},
+{
+"id": "seed-312",
+"room": "factory",
+"author": "설비 13년차",
+"a": "Facilities · 13 yrs"
+},
+{
+"id": "seed-313",
+"room": "factory",
+"author": "제조 12년차",
+"a": "Manufacturing · 12 yrs"
+},
+{
+"id": "seed-314",
+"room": "factory",
+"author": "제조 14년차",
+"a": "Manufacturing · 14 yrs"
+},
+{
+"id": "seed-315",
+"room": "factory",
+"author": "물류 11년차",
+"a": "Logistics · 11 yrs"
+},
+{
+"id": "seed-316",
+"room": "factory",
+"author": "제조 10년차",
+"a": "Manufacturing · 10 yrs"
+},
+{
+"id": "seed-317",
+"room": "factory",
+"author": "제조 13년차",
+"a": "Manufacturing · 13 yrs"
+},
+{
+"id": "seed-318",
+"room": "factory",
+"author": "품질 12년차",
+"a": "Quality · 12 yrs"
+},
+{
+"id": "seed-319",
+"room": "factory",
+"author": "안전 12년차",
+"a": "Safety · 12 yrs"
+},
+{
+"id": "seed-320",
+"room": "cnc",
+"author": "CNC 13년차",
+"a": "CNC · 13 yrs"
+},
+{
+"id": "seed-321",
+"room": "cnc",
+"author": "CNC 11년차",
+"a": "CNC · 11 yrs"
+},
+{
+"id": "seed-322",
+"room": "cnc",
+"author": "CNC 15년차",
+"a": "CNC · 15 yrs"
+},
+{
+"id": "seed-323",
+"room": "cnc",
+"author": "CNC 12년차",
+"a": "CNC · 12 yrs"
+},
+{
+"id": "seed-324",
+"room": "cnc",
+"author": "CNC 10년차",
+"a": "CNC · 10 yrs"
+},
+{
+"id": "seed-325",
+"room": "cnc",
+"author": "CNC 14년차",
+"a": "CNC · 14 yrs"
+},
+{
+"id": "seed-326",
+"room": "cnc",
+"author": "CNC 13년차",
+"a": "CNC · 13 yrs"
+},
+{
+"id": "seed-327",
+"room": "cnc",
+"author": "CNC 16년차",
+"a": "CNC · 16 yrs"
+},
+{
+"id": "seed-328",
+"room": "cnc",
+"author": "CNC 12년차",
+"a": "CNC · 12 yrs"
+},
+{
+"id": "seed-329",
+"room": "cnc",
+"author": "CNC 11년차",
+"a": "CNC · 11 yrs"
+},
+{
+"id": "seed-330",
+"room": "cnc",
+"author": "CNC 10년차",
+"a": "CNC · 10 yrs"
+},
+{
+"id": "seed-331",
+"room": "cnc",
+"author": "CNC 14년차",
+"a": "CNC · 14 yrs"
+},
+{
+"id": "seed-332",
+"room": "cnc",
+"author": "CNC 9년차",
+"a": "CNC · 9 yrs"
+},
+{
+"id": "seed-333",
+"room": "cnc",
+"author": "설비 10년차",
+"a": "Facilities · 10 yrs"
+},
+{
+"id": "seed-334",
+"room": "cnc",
+"author": "CNC 15년차",
+"a": "CNC · 15 yrs"
+},
+{
+"id": "seed-335",
+"room": "cnc",
+"author": "CNC 12년차",
+"a": "CNC · 12 yrs"
+},
+{
+"id": "seed-336",
+"room": "pneumatic",
+"author": "공압 12년차",
+"a": "Pneumatics · 12 yrs"
+},
+{
+"id": "seed-337",
+"room": "pneumatic",
+"author": "공압 10년차",
+"a": "Pneumatics · 10 yrs"
+},
+{
+"id": "seed-338",
+"room": "pneumatic",
+"author": "설비 9년차",
+"a": "Facilities · 9 yrs"
+},
+{
+"id": "seed-339",
+"room": "pneumatic",
+"author": "공압 13년차",
+"a": "Pneumatics · 13 yrs"
+},
+{
+"id": "seed-340",
+"room": "pneumatic",
+"author": "공압 11년차",
+"a": "Pneumatics · 11 yrs"
+},
+{
+"id": "seed-341",
+"room": "pneumatic",
+"author": "공압 14년차",
+"a": "Pneumatics · 14 yrs"
+},
+{
+"id": "seed-342",
+"room": "pneumatic",
+"author": "공압 12년차",
+"a": "Pneumatics · 12 yrs"
+},
+{
+"id": "seed-343",
+"room": "pneumatic",
+"author": "설비 10년차",
+"a": "Facilities · 10 yrs"
+},
+{
+"id": "seed-344",
+"room": "pneumatic",
+"author": "유압 13년차",
+"a": "Hydraulics · 13 yrs"
+},
+{
+"id": "seed-345",
+"room": "pneumatic",
+"author": "유압 11년차",
+"a": "Hydraulics · 11 yrs"
+},
+{
+"id": "seed-346",
+"room": "pneumatic",
+"author": "유압 12년차",
+"a": "Hydraulics · 12 yrs"
+},
+{
+"id": "seed-347",
+"room": "pneumatic",
+"author": "유압 15년차",
+"a": "Hydraulics · 15 yrs"
+},
+{
+"id": "seed-348",
+"room": "pneumatic",
+"author": "설비 14년차",
+"a": "Facilities · 14 yrs"
+},
+{
+"id": "seed-349",
+"room": "pneumatic",
+"author": "설비 11년차",
+"a": "Facilities · 11 yrs"
+},
+{
+"id": "seed-350",
+"room": "pneumatic",
+"author": "공압 9년차",
+"a": "Pneumatics · 9 yrs"
+},
+{
+"id": "seed-351",
+"room": "pneumatic",
+"author": "공압 12년차",
+"a": "Pneumatics · 12 yrs"
+},
+{
+"id": "seed-352",
+"room": "welding",
+"author": "용접 15년차",
+"a": "Welding · 15 yrs"
+},
+{
+"id": "seed-353",
+"room": "welding",
+"author": "용접 13년차",
+"a": "Welding · 13 yrs"
+},
+{
+"id": "seed-354",
+"room": "welding",
+"author": "용접 14년차",
+"a": "Welding · 14 yrs"
+},
+{
+"id": "seed-355",
+"room": "welding",
+"author": "배관 16년차",
+"a": "Piping · 16 yrs"
+},
+{
+"id": "seed-356",
+"room": "welding",
+"author": "용접 12년차",
+"a": "Welding · 12 yrs"
+},
+{
+"id": "seed-357",
+"room": "welding",
+"author": "용접 17년차",
+"a": "Welding · 17 yrs"
+},
+{
+"id": "seed-358",
+"room": "welding",
+"author": "용접 11년차",
+"a": "Welding · 11 yrs"
+},
+{
+"id": "seed-359",
+"room": "welding",
+"author": "용접 12년차",
+"a": "Welding · 12 yrs"
+},
+{
+"id": "seed-360",
+"room": "welding",
+"author": "용접 10년차",
+"a": "Welding · 10 yrs"
+},
+{
+"id": "seed-361",
+"room": "welding",
+"author": "용접 13년차",
+"a": "Welding · 13 yrs"
+},
+{
+"id": "seed-362",
+"room": "welding",
+"author": "용접 16년차",
+"a": "Welding · 16 yrs"
+},
+{
+"id": "seed-363",
+"room": "welding",
+"author": "용접 14년차",
+"a": "Welding · 14 yrs"
+},
+{
+"id": "seed-364",
+"room": "welding",
+"author": "품질 11년차",
+"a": "Quality · 11 yrs"
+},
+{
+"id": "seed-365",
+"room": "welding",
+"author": "용접 18년차",
+"a": "Welding · 18 yrs"
+},
+{
+"id": "seed-366",
+"room": "welding",
+"author": "용접 12년차",
+"a": "Welding · 12 yrs"
+},
+{
+"id": "seed-367",
+"room": "welding",
+"author": "용접 15년차",
+"a": "Welding · 15 yrs"
+},
+{
+"id": "seed-368",
+"room": "hvac",
+"author": "냉동 13년차",
+"a": "Refrigeration · 13 yrs"
+},
+{
+"id": "seed-369",
+"room": "hvac",
+"author": "냉동 11년차",
+"a": "Refrigeration · 11 yrs"
+},
+{
+"id": "seed-370",
+"room": "hvac",
+"author": "냉동 14년차",
+"a": "Refrigeration · 14 yrs"
+},
+{
+"id": "seed-371",
+"room": "hvac",
+"author": "냉동 12년차",
+"a": "Refrigeration · 12 yrs"
+},
+{
+"id": "seed-372",
+"room": "hvac",
+"author": "냉동 10년차",
+"a": "Refrigeration · 10 yrs"
+},
+{
+"id": "seed-373",
+"room": "hvac",
+"author": "냉동 15년차",
+"a": "Refrigeration · 15 yrs"
+},
+{
+"id": "seed-374",
+"room": "hvac",
+"author": "냉동 13년차",
+"a": "Refrigeration · 13 yrs"
+},
+{
+"id": "seed-375",
+"room": "hvac",
+"author": "냉동 16년차",
+"a": "Refrigeration · 16 yrs"
+},
+{
+"id": "seed-376",
+"room": "hvac",
+"author": "냉동 12년차",
+"a": "Refrigeration · 12 yrs"
+},
+{
+"id": "seed-377",
+"room": "hvac",
+"author": "설비 12년차",
+"a": "Facilities · 12 yrs"
+},
+{
+"id": "seed-378",
+"room": "hvac",
+"author": "냉동 11년차",
+"a": "Refrigeration · 11 yrs"
+},
+{
+"id": "seed-379",
+"room": "hvac",
+"author": "설비 13년차",
+"a": "Facilities · 13 yrs"
+},
+{
+"id": "seed-380",
+"room": "hvac",
+"author": "냉동 14년차",
+"a": "Refrigeration · 14 yrs"
+},
+{
+"id": "seed-381",
+"room": "hvac",
+"author": "냉동 15년차",
+"a": "Refrigeration · 15 yrs"
+},
+{
+"id": "seed-382",
+"room": "hvac",
+"author": "냉동 17년차",
+"a": "Refrigeration · 17 yrs"
+},
+{
+"id": "seed-383",
+"room": "hvac",
+"author": "냉동 13년차",
+"a": "Refrigeration · 13 yrs"
+},
+{
+"id": "seed-384",
+"room": "quality",
+"author": "품질 14년차",
+"a": "Quality · 14 yrs"
+},
+{
+"id": "seed-385",
+"room": "quality",
+"author": "품질 11년차",
+"a": "Quality · 11 yrs"
+},
+{
+"id": "seed-386",
+"room": "quality",
+"author": "품질 12년차",
+"a": "Quality · 12 yrs"
+},
+{
+"id": "seed-387",
+"room": "quality",
+"author": "품질 15년차",
+"a": "Quality · 15 yrs"
+},
+{
+"id": "seed-388",
+"room": "quality",
+"author": "품질 13년차",
+"a": "Quality · 13 yrs"
+},
+{
+"id": "seed-389",
+"room": "quality",
+"author": "품질 16년차",
+"a": "Quality · 16 yrs"
+},
+{
+"id": "seed-390",
+"room": "quality",
+"author": "품질 10년차",
+"a": "Quality · 10 yrs"
+},
+{
+"id": "seed-391",
+"room": "quality",
+"author": "품질 12년차",
+"a": "Quality · 12 yrs"
+},
+{
+"id": "seed-392",
+"room": "quality",
+"author": "품질 14년차",
+"a": "Quality · 14 yrs"
+},
+{
+"id": "seed-393",
+"room": "quality",
+"author": "품질 11년차",
+"a": "Quality · 11 yrs"
+},
+{
+"id": "seed-394",
+"room": "quality",
+"author": "품질 9년차",
+"a": "Quality · 9 yrs"
+},
+{
+"id": "seed-395",
+"room": "quality",
+"author": "품질 13년차",
+"a": "Quality · 13 yrs"
+},
+{
+"id": "seed-396",
+"room": "quality",
+"author": "품질 12년차",
+"a": "Quality · 12 yrs"
+},
+{
+"id": "seed-397",
+"room": "quality",
+"author": "품질 10년차",
+"a": "Quality · 10 yrs"
+},
+{
+"id": "seed-398",
+"room": "quality",
+"author": "품질 13년차",
+"a": "Quality · 13 yrs"
+},
+{
+"id": "seed-399",
+"room": "quality",
+"author": "품질 15년차",
+"a": "Quality · 15 yrs"
+},
+{
+"id": "seed-400",
+"room": "logistics",
+"author": "물류 13년차",
+"a": "Logistics · 13 yrs"
+},
+{
+"id": "seed-401",
+"room": "logistics",
+"author": "물류 11년차",
+"a": "Logistics · 11 yrs"
+},
+{
+"id": "seed-402",
+"room": "logistics",
+"author": "물류 12년차",
+"a": "Logistics · 12 yrs"
+},
+{
+"id": "seed-403",
+"room": "logistics",
+"author": "물류 14년차",
+"a": "Logistics · 14 yrs"
+},
+{
+"id": "seed-404",
+"room": "logistics",
+"author": "물류 15년차",
+"a": "Logistics · 15 yrs"
+},
+{
+"id": "seed-405",
+"room": "logistics",
+"author": "물류 12년차",
+"a": "Logistics · 12 yrs"
+},
+{
+"id": "seed-406",
+"room": "logistics",
+"author": "물류 10년차",
+"a": "Logistics · 10 yrs"
+},
+{
+"id": "seed-407",
+"room": "logistics",
+"author": "물류 13년차",
+"a": "Logistics · 13 yrs"
+},
+{
+"id": "seed-408",
+"room": "logistics",
+"author": "물류 11년차",
+"a": "Logistics · 11 yrs"
+},
+{
+"id": "seed-409",
+"room": "logistics",
+"author": "물류 14년차",
+"a": "Logistics · 14 yrs"
+},
+{
+"id": "seed-410",
+"room": "logistics",
+"author": "물류 16년차",
+"a": "Logistics · 16 yrs"
+},
+{
+"id": "seed-411",
+"room": "logistics",
+"author": "물류 12년차",
+"a": "Logistics · 12 yrs"
+},
+{
+"id": "seed-412",
+"room": "logistics",
+"author": "물류 10년차",
+"a": "Logistics · 10 yrs"
+},
+{
+"id": "seed-413",
+"room": "logistics",
+"author": "물류 15년차",
+"a": "Logistics · 15 yrs"
+},
+{
+"id": "seed-414",
+"room": "logistics",
+"author": "물류 13년차",
+"a": "Logistics · 13 yrs"
+},
+{
+"id": "seed-415",
+"room": "logistics",
+"author": "물류 17년차",
+"a": "Logistics · 17 yrs"
+},
+{
+"id": "seed-416",
+"room": "semiconductor",
+"author": "반도체 14년차",
+"a": "Semiconductor · 14 yrs"
+},
+{
+"id": "seed-417",
+"room": "semiconductor",
+"author": "반도체 16년차",
+"a": "Semiconductor · 16 yrs"
+},
+{
+"id": "seed-418",
+"room": "semiconductor",
+"author": "반도체 12년차",
+"a": "Semiconductor · 12 yrs"
+},
+{
+"id": "seed-419",
+"room": "semiconductor",
+"author": "반도체 11년차",
+"a": "Semiconductor · 11 yrs"
+},
+{
+"id": "seed-420",
+"room": "semiconductor",
+"author": "반도체 13년차",
+"a": "Semiconductor · 13 yrs"
+},
+{
+"id": "seed-421",
+"room": "semiconductor",
+"author": "반도체 15년차",
+"a": "Semiconductor · 15 yrs"
+},
+{
+"id": "seed-422",
+"room": "semiconductor",
+"author": "반도체 12년차",
+"a": "Semiconductor · 12 yrs"
+},
+{
+"id": "seed-423",
+"room": "semiconductor",
+"author": "반도체 13년차",
+"a": "Semiconductor · 13 yrs"
+},
+{
+"id": "seed-424",
+"room": "semiconductor",
+"author": "반도체 11년차",
+"a": "Semiconductor · 11 yrs"
+},
+{
+"id": "seed-425",
+"room": "semiconductor",
+"author": "반도체 14년차",
+"a": "Semiconductor · 14 yrs"
+},
+{
+"id": "seed-426",
+"room": "semiconductor",
+"author": "반도체 10년차",
+"a": "Semiconductor · 10 yrs"
+},
+{
+"id": "seed-427",
+"room": "semiconductor",
+"author": "설비 12년차",
+"a": "Facilities · 12 yrs"
+},
+{
+"id": "seed-428",
+"room": "semiconductor",
+"author": "반도체 12년차",
+"a": "Semiconductor · 12 yrs"
+},
+{
+"id": "seed-429",
+"room": "semiconductor",
+"author": "반도체 15년차",
+"a": "Semiconductor · 15 yrs"
+},
+{
+"id": "seed-430",
+"room": "semiconductor",
+"author": "반도체 13년차",
+"a": "Semiconductor · 13 yrs"
+},
+{
+"id": "seed-431",
+"room": "semiconductor",
+"author": "반도체 12년차",
+"a": "Semiconductor · 12 yrs"
+},
+{
+"id": "seed-432",
+"room": "sensor",
+"author": "계측 12년차",
+"a": "Instrumentation · 12 yrs"
+},
+{
+"id": "seed-433",
+"room": "sensor",
+"author": "계측 9년차",
+"a": "Instrumentation · 9 yrs"
+},
+{
+"id": "seed-434",
+"room": "sensor",
+"author": "계측 13년차",
+"a": "Instrumentation · 13 yrs"
+},
+{
+"id": "seed-435",
+"room": "sensor",
+"author": "계측 11년차",
+"a": "Instrumentation · 11 yrs"
+},
+{
+"id": "seed-436",
+"room": "sensor",
+"author": "계측 14년차",
+"a": "Instrumentation · 14 yrs"
+},
+{
+"id": "seed-437",
+"room": "sensor",
+"author": "계측 10년차",
+"a": "Instrumentation · 10 yrs"
+},
+{
+"id": "seed-438",
+"room": "sensor",
+"author": "계측 12년차",
+"a": "Instrumentation · 12 yrs"
+},
+{
+"id": "seed-439",
+"room": "sensor",
+"author": "계측 11년차",
+"a": "Instrumentation · 11 yrs"
+},
+{
+"id": "seed-440",
+"room": "sensor",
+"author": "설비 13년차",
+"a": "Facilities · 13 yrs"
+},
+{
+"id": "seed-441",
+"room": "sensor",
+"author": "설비 12년차",
+"a": "Facilities · 12 yrs"
+},
+{
+"id": "seed-442",
+"room": "sensor",
+"author": "계측 15년차",
+"a": "Instrumentation · 15 yrs"
+},
+{
+"id": "seed-443",
+"room": "sensor",
+"author": "계측 13년차",
+"a": "Instrumentation · 13 yrs"
+},
+{
+"id": "seed-444",
+"room": "sensor",
+"author": "계측 10년차",
+"a": "Instrumentation · 10 yrs"
+},
+{
+"id": "seed-445",
+"room": "sensor",
+"author": "설비 14년차",
+"a": "Facilities · 14 yrs"
+},
+{
+"id": "seed-446",
+"room": "sensor",
+"author": "계측 12년차",
+"a": "Instrumentation · 12 yrs"
+},
+{
+"id": "seed-447",
+"room": "sensor",
+"author": "계측 16년차",
+"a": "Instrumentation · 16 yrs"
+},
+{
+"id": "seed-448",
+"room": "it",
+"author": "네트워크 13년차",
+"a": "Networks · 13 yrs"
+},
+{
+"id": "seed-449",
+"room": "it",
+"author": "네트워크 11년차",
+"a": "Networks · 11 yrs"
+},
+{
+"id": "seed-450",
+"room": "it",
+"author": "PLC 12년차",
+"a": "PLC · 12 yrs"
+},
+{
+"id": "seed-451",
+"room": "it",
+"author": "네트워크 14년차",
+"a": "Networks · 14 yrs"
+},
+{
+"id": "seed-452",
+"room": "it",
+"author": "네트워크 12년차",
+"a": "Networks · 12 yrs"
+},
+{
+"id": "seed-453",
+"room": "it",
+"author": "네트워크 10년차",
+"a": "Networks · 10 yrs"
+},
+{
+"id": "seed-454",
+"room": "it",
+"author": "네트워크 11년차",
+"a": "Networks · 11 yrs"
+},
+{
+"id": "seed-455",
+"room": "it",
+"author": "IT 13년차",
+"a": "IT · 13 yrs"
+},
+{
+"id": "seed-456",
+"room": "it",
+"author": "IT 14년차",
+"a": "IT · 14 yrs"
+},
+{
+"id": "seed-457",
+"room": "it",
+"author": "설비 11년차",
+"a": "Facilities · 11 yrs"
+},
+{
+"id": "seed-458",
+"room": "it",
+"author": "PLC 14년차",
+"a": "PLC · 14 yrs"
+},
+{
+"id": "seed-459",
+"room": "it",
+"author": "계측 13년차",
+"a": "Instrumentation · 13 yrs"
+},
+{
+"id": "seed-460",
+"room": "it",
+"author": "네트워크 9년차",
+"a": "Networks · 9 yrs"
+},
+{
+"id": "seed-461",
+"room": "it",
+"author": "네트워크 10년차",
+"a": "Networks · 10 yrs"
+},
+{
+"id": "seed-462",
+"room": "it",
+"author": "IT 12년차",
+"a": "IT · 12 yrs"
+},
+{
+"id": "seed-463",
+"room": "it",
+"author": "IT 15년차",
+"a": "IT · 15 yrs"
+},
+{
+"id": "seed-464",
+"room": "data",
+"author": "데이터 12년차",
+"a": "Data · 12 yrs"
+},
+{
+"id": "seed-465",
+"room": "data",
+"author": "데이터 11년차",
+"a": "Data · 11 yrs"
+},
+{
+"id": "seed-466",
+"room": "data",
+"author": "데이터 13년차",
+"a": "Data · 13 yrs"
+},
+{
+"id": "seed-467",
+"room": "data",
+"author": "데이터 10년차",
+"a": "Data · 10 yrs"
+},
+{
+"id": "seed-468",
+"room": "data",
+"author": "데이터 12년차",
+"a": "Data · 12 yrs"
+},
+{
+"id": "seed-469",
+"room": "data",
+"author": "데이터 11년차",
+"a": "Data · 11 yrs"
+},
+{
+"id": "seed-470",
+"room": "data",
+"author": "데이터 13년차",
+"a": "Data · 13 yrs"
+},
+{
+"id": "seed-471",
+"room": "data",
+"author": "데이터 10년차",
+"a": "Data · 10 yrs"
+},
+{
+"id": "seed-472",
+"room": "data",
+"author": "데이터 14년차",
+"a": "Data · 14 yrs"
+},
+{
+"id": "seed-473",
+"room": "data",
+"author": "데이터 11년차",
+"a": "Data · 11 yrs"
+},
+{
+"id": "seed-474",
+"room": "data",
+"author": "데이터 15년차",
+"a": "Data · 15 yrs"
+},
+{
+"id": "seed-475",
+"room": "data",
+"author": "데이터 12년차",
+"a": "Data · 12 yrs"
+},
+{
+"id": "seed-476",
+"room": "data",
+"author": "데이터 9년차",
+"a": "Data · 9 yrs"
+},
+{
+"id": "seed-477",
+"room": "data",
+"author": "데이터 12년차",
+"a": "Data · 12 yrs"
+},
+{
+"id": "seed-478",
+"room": "data",
+"author": "데이터 13년차",
+"a": "Data · 13 yrs"
+},
+{
+"id": "seed-479",
+"room": "data",
+"author": "데이터 14년차",
+"a": "Data · 14 yrs"
+},
+{
+"id": "seed-480",
+"room": "kitchen",
+"author": "주방 12년차",
+"a": "Kitchen · 12 yrs"
+},
+{
+"id": "seed-481",
+"room": "kitchen",
+"author": "주방 10년차",
+"a": "Kitchen · 10 yrs"
+},
+{
+"id": "seed-482",
+"room": "kitchen",
+"author": "주방 13년차",
+"a": "Kitchen · 13 yrs"
+},
+{
+"id": "seed-483",
+"room": "kitchen",
+"author": "주방 11년차",
+"a": "Kitchen · 11 yrs"
+},
+{
+"id": "seed-484",
+"room": "kitchen",
+"author": "주방 14년차",
+"a": "Kitchen · 14 yrs"
+},
+{
+"id": "seed-485",
+"room": "kitchen",
+"author": "주방 12년차",
+"a": "Kitchen · 12 yrs"
+},
+{
+"id": "seed-486",
+"room": "kitchen",
+"author": "주방 9년차",
+"a": "Kitchen · 9 yrs"
+},
+{
+"id": "seed-487",
+"room": "kitchen",
+"author": "주방 15년차",
+"a": "Kitchen · 15 yrs"
+},
+{
+"id": "seed-488",
+"room": "kitchen",
+"author": "주방 11년차",
+"a": "Kitchen · 11 yrs"
+},
+{
+"id": "seed-489",
+"room": "kitchen",
+"author": "주방 13년차",
+"a": "Kitchen · 13 yrs"
+},
+{
+"id": "seed-490",
+"room": "kitchen",
+"author": "주방 10년차",
+"a": "Kitchen · 10 yrs"
+},
+{
+"id": "seed-491",
+"room": "kitchen",
+"author": "위생 9년차",
+"a": "Hygiene · 9 yrs"
+},
+{
+"id": "seed-492",
+"room": "kitchen",
+"author": "주방 12년차",
+"a": "Kitchen · 12 yrs"
+},
+{
+"id": "seed-493",
+"room": "kitchen",
+"author": "주방 14년차",
+"a": "Kitchen · 14 yrs"
+},
+{
+"id": "seed-494",
+"room": "coffee",
+"author": "바리스타 10년차",
+"a": "Barista · 10 yrs"
+},
+{
+"id": "seed-495",
+"room": "coffee",
+"author": "바리스타 8년차",
+"a": "Barista · 8 yrs"
+},
+{
+"id": "seed-496",
+"room": "coffee",
+"author": "바리스타 12년차",
+"a": "Barista · 12 yrs"
+},
+{
+"id": "seed-497",
+"room": "coffee",
+"author": "바리스타 11년차",
+"a": "Barista · 11 yrs"
+},
+{
+"id": "seed-498",
+"room": "coffee",
+"author": "바리스타 13년차",
+"a": "Barista · 13 yrs"
+},
+{
+"id": "seed-499",
+"room": "coffee",
+"author": "바리스타 9년차",
+"a": "Barista · 9 yrs"
+},
+{
+"id": "seed-500",
+"room": "coffee",
+"author": "바리스타 12년차",
+"a": "Barista · 12 yrs"
+},
+{
+"id": "seed-501",
+"room": "coffee",
+"author": "바리스타 10년차",
+"a": "Barista · 10 yrs"
+},
+{
+"id": "seed-502",
+"room": "coffee",
+"author": "바리스타 11년차",
+"a": "Barista · 11 yrs"
+},
+{
+"id": "seed-503",
+"room": "coffee",
+"author": "바리스타 9년차",
+"a": "Barista · 9 yrs"
+},
+{
+"id": "seed-504",
+"room": "coffee",
+"author": "바리스타 13년차",
+"a": "Barista · 13 yrs"
+},
+{
+"id": "seed-505",
+"room": "coffee",
+"author": "바리스타 14년차",
+"a": "Barista · 14 yrs"
+},
+{
+"id": "seed-506",
+"room": "coffee",
+"author": "베이커리 12년차",
+"a": "Bakery · 12 yrs"
+},
+{
+"id": "seed-507",
+"room": "coffee",
+"author": "베이커리 13년차",
+"a": "Bakery · 13 yrs"
+},
+{
+"id": "seed-508",
+"room": "coffee",
+"author": "베이커리 11년차",
+"a": "Bakery · 11 yrs"
+},
+{
+"id": "seed-509",
+"room": "coffee",
+"author": "바리스타 10년차",
+"a": "Barista · 10 yrs"
+},
+{
+"id": "seed-510",
+"room": "auto",
+"author": "정비 13년차",
+"a": "Maintenance · 13 yrs"
+},
+{
+"id": "seed-511",
+"room": "auto",
+"author": "정비 11년차",
+"a": "Maintenance · 11 yrs"
+},
+{
+"id": "seed-512",
+"room": "auto",
+"author": "정비 12년차",
+"a": "Maintenance · 12 yrs"
+},
+{
+"id": "seed-513",
+"room": "auto",
+"author": "정비 14년차",
+"a": "Maintenance · 14 yrs"
+},
+{
+"id": "seed-514",
+"room": "auto",
+"author": "정비 10년차",
+"a": "Maintenance · 10 yrs"
+},
+{
+"id": "seed-515",
+"room": "auto",
+"author": "정비 15년차",
+"a": "Maintenance · 15 yrs"
+},
+{
+"id": "seed-516",
+"room": "auto",
+"author": "정비 9년차",
+"a": "Maintenance · 9 yrs"
+},
+{
+"id": "seed-517",
+"room": "auto",
+"author": "정비 12년차",
+"a": "Maintenance · 12 yrs"
+},
+{
+"id": "seed-518",
+"room": "auto",
+"author": "정비 10년차",
+"a": "Maintenance · 10 yrs"
+},
+{
+"id": "seed-519",
+"room": "auto",
+"author": "정비 13년차",
+"a": "Maintenance · 13 yrs"
+},
+{
+"id": "seed-520",
+"room": "auto",
+"author": "정비 11년차",
+"a": "Maintenance · 11 yrs"
+},
+{
+"id": "seed-521",
+"room": "auto",
+"author": "정비 12년차",
+"a": "Maintenance · 12 yrs"
+},
+{
+"id": "seed-522",
+"room": "auto",
+"author": "정비 14년차",
+"a": "Maintenance · 14 yrs"
+},
+{
+"id": "seed-523",
+"room": "auto",
+"author": "정비 13년차",
+"a": "Maintenance · 13 yrs"
+},
+{
+"id": "seed-524",
+"room": "auto",
+"author": "정비 9년차",
+"a": "Maintenance · 9 yrs"
+},
+{
+"id": "seed-525",
+"room": "auto",
+"author": "정비 11년차",
+"a": "Maintenance · 11 yrs"
+},
+{
+"id": "seed-526",
+"room": "fire",
+"author": "소방 14년차",
+"a": "Fire · 14 yrs"
+},
+{
+"id": "seed-527",
+"room": "fire",
+"author": "소방 11년차",
+"a": "Fire · 11 yrs"
+},
+{
+"id": "seed-528",
+"room": "fire",
+"author": "소방 12년차",
+"a": "Fire · 12 yrs"
+},
+{
+"id": "seed-529",
+"room": "fire",
+"author": "소방 10년차",
+"a": "Fire · 10 yrs"
+},
+{
+"id": "seed-530",
+"room": "fire",
+"author": "소방 13년차",
+"a": "Fire · 13 yrs"
+},
+{
+"id": "seed-531",
+"room": "fire",
+"author": "소방 11년차",
+"a": "Fire · 11 yrs"
+},
+{
+"id": "seed-532",
+"room": "fire",
+"author": "소방 15년차",
+"a": "Fire · 15 yrs"
+},
+{
+"id": "seed-533",
+"room": "fire",
+"author": "소방 12년차",
+"a": "Fire · 12 yrs"
+},
+{
+"id": "seed-534",
+"room": "fire",
+"author": "소방 9년차",
+"a": "Fire · 9 yrs"
+},
+{
+"id": "seed-535",
+"room": "fire",
+"author": "소방 14년차",
+"a": "Fire · 14 yrs"
+},
+{
+"id": "seed-536",
+"room": "fire",
+"author": "대응 10년차",
+"a": "Response · 10 yrs"
+},
+{
+"id": "seed-537",
+"room": "fire",
+"author": "소방 13년차",
+"a": "Fire · 13 yrs"
+},
+{
+"id": "seed-538",
+"room": "fire",
+"author": "소방 10년차",
+"a": "Fire · 10 yrs"
+},
+{
+"id": "seed-539",
+"room": "fire",
+"author": "소방 12년차",
+"a": "Fire · 12 yrs"
+},
+{
+"id": "seed-540",
+"room": "fire",
+"author": "점검 11년차",
+"a": "Inspection · 11 yrs"
+},
+{
+"id": "seed-541",
+"room": "fire",
+"author": "소방 13년차",
+"a": "Fire · 13 yrs"
+},
+{
+"id": "seed-542",
+"room": "construction",
+"author": "건축 13년차",
+"a": "Construction · 13 yrs"
+},
+{
+"id": "seed-543",
+"room": "construction",
+"author": "건축 11년차",
+"a": "Construction · 11 yrs"
+},
+{
+"id": "seed-544",
+"room": "construction",
+"author": "건축 14년차",
+"a": "Construction · 14 yrs"
+},
+{
+"id": "seed-545",
+"room": "construction",
+"author": "건축 12년차",
+"a": "Construction · 12 yrs"
+},
+{
+"id": "seed-546",
+"room": "construction",
+"author": "건축 15년차",
+"a": "Construction · 15 yrs"
+},
+{
+"id": "seed-547",
+"room": "construction",
+"author": "건축 10년차",
+"a": "Construction · 10 yrs"
+},
+{
+"id": "seed-548",
+"room": "construction",
+"author": "안전 12년차",
+"a": "Safety · 12 yrs"
+},
+{
+"id": "seed-549",
+"room": "construction",
+"author": "건축 13년차",
+"a": "Construction · 13 yrs"
+},
+{
+"id": "seed-550",
+"room": "construction",
+"author": "건축 9년차",
+"a": "Construction · 9 yrs"
+},
+{
+"id": "seed-551",
+"room": "construction",
+"author": "건축 14년차",
+"a": "Construction · 14 yrs"
+},
+{
+"id": "seed-552",
+"room": "construction",
+"author": "건축 11년차",
+"a": "Construction · 11 yrs"
+},
+{
+"id": "seed-553",
+"room": "construction",
+"author": "건축 10년차",
+"a": "Construction · 10 yrs"
+},
+{
+"id": "seed-554",
+"room": "construction",
+"author": "건축 12년차",
+"a": "Construction · 12 yrs"
+},
+{
+"id": "seed-555",
+"room": "construction",
+"author": "건축 13년차",
+"a": "Construction · 13 yrs"
+},
+{
+"id": "seed-556",
+"room": "construction",
+"author": "건축 15년차",
+"a": "Construction · 15 yrs"
+},
+{
+"id": "seed-557",
+"room": "construction",
+"author": "품질 12년차",
+"a": "Quality · 12 yrs"
+},
+{
+"id": "seed-558",
+"room": "energy",
+"author": "배터리 8년차",
+"a": "Battery · 8 yrs"
+},
+{
+"id": "seed-559",
+"room": "energy",
+"author": "전기 10년차",
+"a": "Electrical · 10 yrs"
+},
+{
+"id": "seed-560",
+"room": "energy",
+"author": "소방 12년차",
+"a": "Fire · 12 yrs"
+},
+{
+"id": "seed-561",
+"room": "energy",
+"author": "배터리 9년차",
+"a": "Battery · 9 yrs"
+},
+{
+"id": "seed-562",
+"room": "energy",
+"author": "전력 9년차",
+"a": "Power · 9 yrs"
+},
+{
+"id": "seed-563",
+"room": "energy",
+"author": "시운전 11년차",
+"a": "Commissioning · 11 yrs"
+},
+{
+"id": "seed-564",
+"room": "energy",
+"author": "전기 11년차",
+"a": "Electrical · 11 yrs"
+},
+{
+"id": "seed-565",
+"room": "energy",
+"author": "냉각 8년차",
+"a": "Cooling · 8 yrs"
+},
+{
+"id": "seed-566",
+"room": "energy",
+"author": "배터리 10년차",
+"a": "Battery · 10 yrs"
+},
+{
+"id": "seed-567",
+"room": "energy",
+"author": "태양광 8년차",
+"a": "Solar · 8 yrs"
+},
+{
+"id": "seed-568",
+"room": "energy",
+"author": "시공 9년차",
+"a": "Site work · 9 yrs"
+},
+{
+"id": "seed-569",
+"room": "energy",
+"author": "계통 11년차",
+"a": "Grid · 11 yrs"
+},
+{
+"id": "seed-570",
+"room": "energy",
+"author": "EMS 10년차",
+"a": "EMS · 10 yrs"
+},
+{
+"id": "seed-571",
+"room": "energy",
+"author": "운전 9년차",
+"a": "Operations · 9 yrs"
+},
+{
+"id": "seed-572",
+"room": "energy",
+"author": "전기 12년차",
+"a": "Electrical · 12 yrs"
+},
+{
+"id": "seed-573",
+"room": "energy",
+"author": "진단 9년차",
+"a": "Diagnostics · 9 yrs"
+},
+{
+"id": "seed-574",
+"room": "cad",
+"author": "기계 10년차",
+"a": "Mechanical · 10 yrs"
+},
+{
+"id": "seed-575",
+"room": "cad",
+"author": "조립 12년차",
+"a": "Assembly · 12 yrs"
+},
+{
+"id": "seed-576",
+"room": "cad",
+"author": "설계 11년차",
+"a": "Design · 11 yrs"
+},
+{
+"id": "seed-577",
+"room": "cad",
+"author": "기구 12년차",
+"a": "Mechanical design · 12 yrs"
+},
+{
+"id": "seed-578",
+"room": "cad",
+"author": "정밀 9년차",
+"a": "Precision · 9 yrs"
+},
+{
+"id": "seed-579",
+"room": "cad",
+"author": "베어링 10년차",
+"a": "Bearings · 10 yrs"
+},
+{
+"id": "seed-580",
+"room": "cad",
+"author": "설계 8년차",
+"a": "Design · 8 yrs"
+},
+{
+"id": "seed-581",
+"room": "cad",
+"author": "3D 9년차",
+"a": "3D · 9 yrs"
+},
+{
+"id": "seed-582",
+"room": "cad",
+"author": "BOM 10년차",
+"a": "BOM · 10 yrs"
+},
+{
+"id": "seed-583",
+"room": "cad",
+"author": "모델링 11년차",
+"a": "Modelling · 11 yrs"
+},
+{
+"id": "seed-584",
+"room": "cad",
+"author": "설계 10년차",
+"a": "Design · 10 yrs"
+},
+{
+"id": "seed-585",
+"room": "cad",
+"author": "도면 12년차",
+"a": "Drafting · 12 yrs"
+},
+{
+"id": "seed-586",
+"room": "cad",
+"author": "검사 9년차",
+"a": "Inspection · 9 yrs"
+},
+{
+"id": "seed-587",
+"room": "cad",
+"author": "정밀 12년차",
+"a": "Precision · 12 yrs"
+},
+{
+"id": "seed-588",
+"room": "cad",
+"author": "측정 11년차",
+"a": "Metrology · 11 yrs"
+},
+{
+"id": "seed-589",
+"room": "cad",
+"author": "설계 13년차",
+"a": "Design · 13 yrs"
+},
+{
+"id": "seed-590",
+"room": "maintenance",
+"author": "보전 9년차",
+"a": "Maintenance · 9 yrs"
+},
+{
+"id": "seed-591",
+"room": "maintenance",
+"author": "자재 8년차",
+"a": "Materials · 8 yrs"
+},
+{
+"id": "seed-592",
+"room": "maintenance",
+"author": "CMMS 10년차",
+"a": "CMMS · 10 yrs"
+},
+{
+"id": "seed-593",
+"room": "maintenance",
+"author": "TPM 12년차",
+"a": "TPM · 12 yrs"
+},
+{
+"id": "seed-594",
+"room": "maintenance",
+"author": "설비 13년차",
+"a": "Facilities · 13 yrs"
+},
+{
+"id": "seed-595",
+"room": "maintenance",
+"author": "진단 11년차",
+"a": "Diagnostics · 11 yrs"
+},
+{
+"id": "seed-596",
+"room": "maintenance",
+"author": "진단 9년차",
+"a": "Diagnostics · 9 yrs"
+},
+{
+"id": "seed-597",
+"room": "maintenance",
+"author": "윤활 9년차",
+"a": "Lubrication · 9 yrs"
+},
+{
+"id": "seed-598",
+"room": "maintenance",
+"author": "보전 10년차",
+"a": "Maintenance · 10 yrs"
+},
+{
+"id": "seed-599",
+"room": "maintenance",
+"author": "루트코즈 12년차",
+"a": "Root cause · 12 yrs"
+},
+{
+"id": "seed-600",
+"room": "maintenance",
+"author": "계획 11년차",
+"a": "Planning · 11 yrs"
+},
+{
+"id": "seed-601",
+"room": "maintenance",
+"author": "신뢰성 13년차",
+"a": "Reliability · 13 yrs"
+},
+{
+"id": "seed-602",
+"room": "maintenance",
+"author": "윤활 11년차",
+"a": "Lubrication · 11 yrs"
+},
+{
+"id": "seed-603",
+"room": "maintenance",
+"author": "설비 9년차",
+"a": "Facilities · 9 yrs"
+},
+{
+"id": "seed-604",
+"room": "maintenance",
+"author": "기계 10년차",
+"a": "Mechanical · 10 yrs"
+},
+{
+"id": "seed-605",
+"room": "maintenance",
+"author": "진단 10년차",
+"a": "Diagnostics · 10 yrs"
+},
+{
+"id": "seed-606",
+"room": "fun",
+"author": "상식방 운영자",
+"a": "Trivia host"
+},
+{
+"id": "seed-607",
+"room": "fun",
+"author": "퀴즈 수집가",
+"a": "Quiz collector"
+},
+{
+"id": "seed-608",
+"room": "fun",
+"author": "넌센스 담당",
+"a": "Brain teaser host"
+},
+{
+"id": "seed-609",
+"room": "fun",
+"author": "상식 수집가",
+"a": "Trivia collector"
+},
+{
+"id": "seed-610",
+"room": "fun",
+"author": "퀴즈 수집가",
+"a": "Quiz collector"
+},
+{
+"id": "seed-611",
+"room": "fun",
+"author": "넌센스 담당",
+"a": "Brain teaser host"
+},
+{
+"id": "seed-612",
+"room": "fun",
+"author": "상식방 운영자",
+"a": "Trivia host"
+},
+{
+"id": "seed-613",
+"room": "fun",
+"author": "퀴즈 수집가",
+"a": "Quiz collector"
+},
+{
+"id": "seed-614",
+"room": "fun",
+"author": "넌센스 담당",
+"a": "Brain teaser host"
+},
+{
+"id": "seed-615",
+"room": "fun",
+"author": "상식 수집가",
+"a": "Trivia collector"
+},
+{
+"id": "seed-616",
+"room": "fun",
+"author": "퀴즈 수집가",
+"a": "Quiz collector"
+},
+{
+"id": "seed-617",
+"room": "fun",
+"author": "넌센스 담당",
+"a": "Brain teaser host"
+},
+{
+"id": "seed-618",
+"room": "fun",
+"author": "상식 10년차",
+"a": "Trivia · 10 yrs"
+},
+{
+"id": "seed-619",
+"room": "fun",
+"author": "상식 8년차",
+"a": "Trivia · 8 yrs"
+},
+{
+"id": "seed-620",
+"room": "fun",
+"author": "상식 9년차",
+"a": "Trivia · 9 yrs"
+},
+{
+"id": "seed-621",
+"room": "fun",
+"author": "상식 7년차",
+"a": "Trivia · 7 yrs"
+},
+{
+"id": "seed-622",
+"room": "robot",
+"author": "로봇 11년차",
+"a": "Robotics · 11 yrs"
+},
+{
+"id": "seed-623",
+"room": "robot",
+"author": "시운전 9년차",
+"a": "Commissioning · 9 yrs"
+},
+{
+"id": "seed-624",
+"room": "robot",
+"author": "안전 12년차",
+"a": "Safety · 12 yrs"
+},
+{
+"id": "seed-625",
+"room": "robot",
+"author": "로봇 15년차",
+"a": "Robotics · 15 yrs"
+},
+{
+"id": "seed-626",
+"room": "robot",
+"author": "PLC 8년차",
+"a": "PLC · 8 yrs"
+},
+{
+"id": "seed-627",
+"room": "robot",
+"author": "티칭 7년차",
+"a": "Teaching · 7 yrs"
+},
+{
+"id": "seed-628",
+"room": "robot",
+"author": "로봇 18년차",
+"a": "Robotics · 18 yrs"
+},
+{
+"id": "seed-629",
+"room": "robot",
+"author": "설비 10년차",
+"a": "Facilities · 10 yrs"
+},
+{
+"id": "seed-630",
+"room": "robot",
+"author": "로봇 11년차",
+"a": "Robotics · 11 yrs"
+},
+{
+"id": "seed-631",
+"room": "robot",
+"author": "시운전 9년차",
+"a": "Commissioning · 9 yrs"
+},
+{
+"id": "seed-632",
+"room": "robot",
+"author": "안전 12년차",
+"a": "Safety · 12 yrs"
+},
+{
+"id": "seed-633",
+"room": "robot",
+"author": "로봇 15년차",
+"a": "Robotics · 15 yrs"
+},
+{
+"id": "seed-634",
+"room": "robot",
+"author": "PLC 8년차",
+"a": "PLC · 8 yrs"
+},
+{
+"id": "seed-635",
+"room": "robot",
+"author": "티칭 7년차",
+"a": "Teaching · 7 yrs"
+},
+{
+"id": "seed-636",
+"room": "robot",
+"author": "로봇 18년차",
+"a": "Robotics · 18 yrs"
+},
+{
+"id": "seed-637",
+"room": "robot",
+"author": "설비 10년차",
+"a": "Facilities · 10 yrs"
+},
+{
+"id": "seed-638",
+"room": "robot",
+"author": "로봇 11년차",
+"a": "Robotics · 11 yrs"
+},
+{
+"id": "seed-639",
+"room": "robot",
+"author": "시운전 9년차",
+"a": "Commissioning · 9 yrs"
+},
+{
+"id": "seed-640",
+"room": "robot",
+"author": "안전 12년차",
+"a": "Safety · 12 yrs"
+},
+{
+"id": "seed-641",
+"room": "robot",
+"author": "로봇 15년차",
+"a": "Robotics · 15 yrs"
+},
+{
+"id": "seed-642",
+"room": "robot",
+"author": "PLC 8년차",
+"a": "PLC · 8 yrs"
+},
+{
+"id": "seed-643",
+"room": "robot",
+"author": "티칭 7년차",
+"a": "Teaching · 7 yrs"
+},
+{
+"id": "seed-644",
+"room": "robot",
+"author": "로봇 18년차",
+"a": "Robotics · 18 yrs"
+},
+{
+"id": "seed-645",
+"room": "robot",
+"author": "설비 10년차",
+"a": "Facilities · 10 yrs"
+},
+{
+"id": "seed-646",
+"room": "electric",
+"author": "전기 12년차",
+"a": "Electrical · 12 yrs"
+},
+{
+"id": "seed-647",
+"room": "electric",
+"author": "설비 9년차",
+"a": "Facilities · 9 yrs"
+},
+{
+"id": "seed-648",
+"room": "electric",
+"author": "전기 17년차",
+"a": "Electrical · 17 yrs"
+},
+{
+"id": "seed-649",
+"room": "electric",
+"author": "계전 11년차",
+"a": "Protection relays · 11 yrs"
+},
+{
+"id": "seed-650",
+"room": "electric",
+"author": "전기 8년차",
+"a": "Electrical · 8 yrs"
+},
+{
+"id": "seed-651",
+"room": "electric",
+"author": "안전 14년차",
+"a": "Safety · 14 yrs"
+},
+{
+"id": "seed-652",
+"room": "electric",
+"author": "전기 12년차",
+"a": "Electrical · 12 yrs"
+},
+{
+"id": "seed-653",
+"room": "electric",
+"author": "설비 9년차",
+"a": "Facilities · 9 yrs"
+},
+{
+"id": "seed-654",
+"room": "electric",
+"author": "전기 17년차",
+"a": "Electrical · 17 yrs"
+},
+{
+"id": "seed-655",
+"room": "electric",
+"author": "계전 11년차",
+"a": "Protection relays · 11 yrs"
+},
+{
+"id": "seed-656",
+"room": "electric",
+"author": "전기 8년차",
+"a": "Electrical · 8 yrs"
+},
+{
+"id": "seed-657",
+"room": "electric",
+"author": "안전 14년차",
+"a": "Safety · 14 yrs"
+},
+{
+"id": "seed-658",
+"room": "electric",
+"author": "전기 12년차",
+"a": "Electrical · 12 yrs"
+},
+{
+"id": "seed-659",
+"room": "electric",
+"author": "설비 9년차",
+"a": "Facilities · 9 yrs"
+},
+{
+"id": "seed-660",
+"room": "electric",
+"author": "전기 17년차",
+"a": "Electrical · 17 yrs"
+},
+{
+"id": "seed-661",
+"room": "electric",
+"author": "계전 11년차",
+"a": "Protection relays · 11 yrs"
+},
+{
+"id": "seed-662",
+"room": "electric",
+"author": "전기 8년차",
+"a": "Electrical · 8 yrs"
+},
+{
+"id": "seed-663",
+"room": "electric",
+"author": "안전 14년차",
+"a": "Safety · 14 yrs"
+},
+{
+"id": "seed-664",
+"room": "electric",
+"author": "전기 12년차",
+"a": "Electrical · 12 yrs"
+},
+{
+"id": "seed-665",
+"room": "electric",
+"author": "설비 9년차",
+"a": "Facilities · 9 yrs"
+},
+{
+"id": "seed-666",
+"room": "electric",
+"author": "전기 17년차",
+"a": "Electrical · 17 yrs"
+},
+{
+"id": "seed-667",
+"room": "electric",
+"author": "계전 11년차",
+"a": "Protection relays · 11 yrs"
+},
+{
+"id": "seed-668",
+"room": "electric",
+"author": "전기 8년차",
+"a": "Electrical · 8 yrs"
+},
+{
+"id": "seed-669",
+"room": "electric",
+"author": "안전 14년차",
+"a": "Safety · 14 yrs"
+},
+{
+"id": "seed-670",
+"room": "electric",
+"author": "전기 12년차",
+"a": "Electrical · 12 yrs"
+},
+{
+"id": "seed-671",
+"room": "electric",
+"author": "설비 9년차",
+"a": "Facilities · 9 yrs"
+},
+{
+"id": "seed-672",
+"room": "factory",
+"author": "품질 9년차",
+"a": "Quality · 9 yrs"
+},
+{
+"id": "seed-673",
+"room": "factory",
+"author": "현장 15년차",
+"a": "Field · 15 yrs"
+},
+{
+"id": "seed-674",
+"room": "factory",
+"author": "공정 8년차",
+"a": "Process · 8 yrs"
+},
+{
+"id": "seed-675",
+"room": "factory",
+"author": "안전 18년차",
+"a": "Safety · 18 yrs"
+},
+{
+"id": "seed-676",
+"room": "factory",
+"author": "안전 12년차",
+"a": "Safety · 12 yrs"
+},
+{
+"id": "seed-677",
+"room": "factory",
+"author": "생산 10년차",
+"a": "Production · 10 yrs"
+},
+{
+"id": "seed-678",
+"room": "factory",
+"author": "품질 9년차",
+"a": "Quality · 9 yrs"
+},
+{
+"id": "seed-679",
+"room": "factory",
+"author": "현장 15년차",
+"a": "Field · 15 yrs"
+},
+{
+"id": "seed-680",
+"room": "factory",
+"author": "공정 8년차",
+"a": "Process · 8 yrs"
+},
+{
+"id": "seed-681",
+"room": "factory",
+"author": "안전 18년차",
+"a": "Safety · 18 yrs"
+},
+{
+"id": "seed-682",
+"room": "factory",
+"author": "안전 12년차",
+"a": "Safety · 12 yrs"
+},
+{
+"id": "seed-683",
+"room": "factory",
+"author": "생산 10년차",
+"a": "Production · 10 yrs"
+},
+{
+"id": "seed-684",
+"room": "factory",
+"author": "품질 9년차",
+"a": "Quality · 9 yrs"
+},
+{
+"id": "seed-685",
+"room": "factory",
+"author": "현장 15년차",
+"a": "Field · 15 yrs"
+},
+{
+"id": "seed-686",
+"room": "factory",
+"author": "공정 8년차",
+"a": "Process · 8 yrs"
+},
+{
+"id": "seed-687",
+"room": "factory",
+"author": "안전 18년차",
+"a": "Safety · 18 yrs"
+},
+{
+"id": "seed-688",
+"room": "factory",
+"author": "안전 12년차",
+"a": "Safety · 12 yrs"
+},
+{
+"id": "seed-689",
+"room": "factory",
+"author": "생산 10년차",
+"a": "Production · 10 yrs"
+},
+{
+"id": "seed-690",
+"room": "factory",
+"author": "품질 9년차",
+"a": "Quality · 9 yrs"
+},
+{
+"id": "seed-691",
+"room": "factory",
+"author": "현장 15년차",
+"a": "Field · 15 yrs"
+},
+{
+"id": "seed-692",
+"room": "factory",
+"author": "공정 8년차",
+"a": "Process · 8 yrs"
+},
+{
+"id": "seed-693",
+"room": "factory",
+"author": "안전 18년차",
+"a": "Safety · 18 yrs"
+},
+{
+"id": "seed-694",
+"room": "factory",
+"author": "안전 12년차",
+"a": "Safety · 12 yrs"
+},
+{
+"id": "seed-695",
+"room": "factory",
+"author": "생산 10년차",
+"a": "Production · 10 yrs"
+},
+{
+"id": "seed-696",
+"room": "factory",
+"author": "품질 9년차",
+"a": "Quality · 9 yrs"
+},
+{
+"id": "seed-697",
+"room": "factory",
+"author": "현장 15년차",
+"a": "Field · 15 yrs"
+},
+{
+"id": "seed-698",
+"room": "cnc",
+"author": "CNC 9년차",
+"a": "CNC · 9 yrs"
+},
+{
+"id": "seed-699",
+"room": "cnc",
+"author": "선반 15년차",
+"a": "Lathe · 15 yrs"
+},
+{
+"id": "seed-700",
+"room": "cnc",
+"author": "밀링 10년차",
+"a": "Milling · 10 yrs"
+},
+{
+"id": "seed-701",
+"room": "cnc",
+"author": "가공 7년차",
+"a": "Machining · 7 yrs"
+},
+{
+"id": "seed-702",
+"room": "cnc",
+"author": "가공 12년차",
+"a": "Machining · 12 yrs"
+},
+{
+"id": "seed-703",
+"room": "cnc",
+"author": "CNC 9년차",
+"a": "CNC · 9 yrs"
+},
+{
+"id": "seed-704",
+"room": "cnc",
+"author": "선반 15년차",
+"a": "Lathe · 15 yrs"
+},
+{
+"id": "seed-705",
+"room": "cnc",
+"author": "밀링 10년차",
+"a": "Milling · 10 yrs"
+},
+{
+"id": "seed-706",
+"room": "cnc",
+"author": "가공 7년차",
+"a": "Machining · 7 yrs"
+},
+{
+"id": "seed-707",
+"room": "cnc",
+"author": "가공 12년차",
+"a": "Machining · 12 yrs"
+},
+{
+"id": "seed-708",
+"room": "cnc",
+"author": "CNC 9년차",
+"a": "CNC · 9 yrs"
+},
+{
+"id": "seed-709",
+"room": "cnc",
+"author": "선반 15년차",
+"a": "Lathe · 15 yrs"
+},
+{
+"id": "seed-710",
+"room": "cnc",
+"author": "밀링 10년차",
+"a": "Milling · 10 yrs"
+},
+{
+"id": "seed-711",
+"room": "cnc",
+"author": "가공 7년차",
+"a": "Machining · 7 yrs"
+},
+{
+"id": "seed-712",
+"room": "cnc",
+"author": "가공 12년차",
+"a": "Machining · 12 yrs"
+},
+{
+"id": "seed-713",
+"room": "cnc",
+"author": "CNC 9년차",
+"a": "CNC · 9 yrs"
+},
+{
+"id": "seed-714",
+"room": "cnc",
+"author": "선반 15년차",
+"a": "Lathe · 15 yrs"
+},
+{
+"id": "seed-715",
+"room": "cnc",
+"author": "밀링 10년차",
+"a": "Milling · 10 yrs"
+},
+{
+"id": "seed-716",
+"room": "pneumatic",
+"author": "설비 8년차",
+"a": "Facilities · 8 yrs"
+},
+{
+"id": "seed-717",
+"room": "pneumatic",
+"author": "정비 14년차",
+"a": "Maintenance · 14 yrs"
+},
+{
+"id": "seed-718",
+"room": "pneumatic",
+"author": "공압 10년차",
+"a": "Pneumatics · 10 yrs"
+},
+{
+"id": "seed-719",
+"room": "pneumatic",
+"author": "유압 12년차",
+"a": "Hydraulics · 12 yrs"
+},
+{
+"id": "seed-720",
+"room": "pneumatic",
+"author": "설비 8년차",
+"a": "Facilities · 8 yrs"
+},
+{
+"id": "seed-721",
+"room": "pneumatic",
+"author": "정비 14년차",
+"a": "Maintenance · 14 yrs"
+},
+{
+"id": "seed-722",
+"room": "pneumatic",
+"author": "공압 10년차",
+"a": "Pneumatics · 10 yrs"
+},
+{
+"id": "seed-723",
+"room": "pneumatic",
+"author": "유압 12년차",
+"a": "Hydraulics · 12 yrs"
+},
+{
+"id": "seed-724",
+"room": "pneumatic",
+"author": "설비 8년차",
+"a": "Facilities · 8 yrs"
+},
+{
+"id": "seed-725",
+"room": "pneumatic",
+"author": "정비 14년차",
+"a": "Maintenance · 14 yrs"
+},
+{
+"id": "seed-726",
+"room": "pneumatic",
+"author": "공압 10년차",
+"a": "Pneumatics · 10 yrs"
+},
+{
+"id": "seed-727",
+"room": "pneumatic",
+"author": "유압 12년차",
+"a": "Hydraulics · 12 yrs"
+},
+{
+"id": "seed-728",
+"room": "pneumatic",
+"author": "설비 8년차",
+"a": "Facilities · 8 yrs"
+},
+{
+"id": "seed-729",
+"room": "pneumatic",
+"author": "정비 14년차",
+"a": "Maintenance · 14 yrs"
+},
+{
+"id": "seed-730",
+"room": "pneumatic",
+"author": "공압 10년차",
+"a": "Pneumatics · 10 yrs"
+},
+{
+"id": "seed-731",
+"room": "pneumatic",
+"author": "유압 12년차",
+"a": "Hydraulics · 12 yrs"
+},
+{
+"id": "seed-732",
+"room": "pneumatic",
+"author": "설비 8년차",
+"a": "Facilities · 8 yrs"
+},
+{
+"id": "seed-733",
+"room": "pneumatic",
+"author": "정비 14년차",
+"a": "Maintenance · 14 yrs"
+},
+{
+"id": "seed-734",
+"room": "welding",
+"author": "용접 13년차",
+"a": "Welding · 13 yrs"
+},
+{
+"id": "seed-735",
+"room": "welding",
+"author": "배관 11년차",
+"a": "Piping · 11 yrs"
+},
+{
+"id": "seed-736",
+"room": "welding",
+"author": "용접 18년차",
+"a": "Welding · 18 yrs"
+},
+{
+"id": "seed-737",
+"room": "welding",
+"author": "비파괴 9년차",
+"a": "NDT · 9 yrs"
+},
+{
+"id": "seed-738",
+"room": "welding",
+"author": "용접 13년차",
+"a": "Welding · 13 yrs"
+},
+{
+"id": "seed-739",
+"room": "welding",
+"author": "배관 11년차",
+"a": "Piping · 11 yrs"
+},
+{
+"id": "seed-740",
+"room": "welding",
+"author": "용접 18년차",
+"a": "Welding · 18 yrs"
+},
+{
+"id": "seed-741",
+"room": "welding",
+"author": "비파괴 9년차",
+"a": "NDT · 9 yrs"
+},
+{
+"id": "seed-742",
+"room": "welding",
+"author": "용접 13년차",
+"a": "Welding · 13 yrs"
+},
+{
+"id": "seed-743",
+"room": "welding",
+"author": "배관 11년차",
+"a": "Piping · 11 yrs"
+},
+{
+"id": "seed-744",
+"room": "welding",
+"author": "용접 18년차",
+"a": "Welding · 18 yrs"
+},
+{
+"id": "seed-745",
+"room": "welding",
+"author": "비파괴 9년차",
+"a": "NDT · 9 yrs"
+},
+{
+"id": "seed-746",
+"room": "welding",
+"author": "용접 13년차",
+"a": "Welding · 13 yrs"
+},
+{
+"id": "seed-747",
+"room": "welding",
+"author": "배관 11년차",
+"a": "Piping · 11 yrs"
+},
+{
+"id": "seed-748",
+"room": "welding",
+"author": "용접 18년차",
+"a": "Welding · 18 yrs"
+},
+{
+"id": "seed-749",
+"room": "welding",
+"author": "비파괴 9년차",
+"a": "NDT · 9 yrs"
+},
+{
+"id": "seed-750",
+"room": "welding",
+"author": "용접 13년차",
+"a": "Welding · 13 yrs"
+},
+{
+"id": "seed-751",
+"room": "welding",
+"author": "배관 11년차",
+"a": "Piping · 11 yrs"
+},
+{
+"id": "seed-752",
+"room": "hvac",
+"author": "설비 9년차",
+"a": "Facilities · 9 yrs"
+},
+{
+"id": "seed-753",
+"room": "hvac",
+"author": "공조 8년차",
+"a": "HVAC · 8 yrs"
+},
+{
+"id": "seed-754",
+"room": "hvac",
+"author": "공조 12년차",
+"a": "HVAC · 12 yrs"
+},
+{
+"id": "seed-755",
+"room": "hvac",
+"author": "냉동 15년차",
+"a": "Refrigeration · 15 yrs"
+},
+{
+"id": "seed-756",
+"room": "hvac",
+"author": "설비 9년차",
+"a": "Facilities · 9 yrs"
+},
+{
+"id": "seed-757",
+"room": "hvac",
+"author": "공조 8년차",
+"a": "HVAC · 8 yrs"
+},
+{
+"id": "seed-758",
+"room": "hvac",
+"author": "공조 12년차",
+"a": "HVAC · 12 yrs"
+},
+{
+"id": "seed-759",
+"room": "hvac",
+"author": "냉동 15년차",
+"a": "Refrigeration · 15 yrs"
+},
+{
+"id": "seed-760",
+"room": "hvac",
+"author": "설비 9년차",
+"a": "Facilities · 9 yrs"
+},
+{
+"id": "seed-761",
+"room": "hvac",
+"author": "공조 8년차",
+"a": "HVAC · 8 yrs"
+},
+{
+"id": "seed-762",
+"room": "hvac",
+"author": "공조 12년차",
+"a": "HVAC · 12 yrs"
+},
+{
+"id": "seed-763",
+"room": "hvac",
+"author": "냉동 15년차",
+"a": "Refrigeration · 15 yrs"
+},
+{
+"id": "seed-764",
+"room": "hvac",
+"author": "설비 9년차",
+"a": "Facilities · 9 yrs"
+},
+{
+"id": "seed-765",
+"room": "hvac",
+"author": "공조 8년차",
+"a": "HVAC · 8 yrs"
+},
+{
+"id": "seed-766",
+"room": "hvac",
+"author": "공조 12년차",
+"a": "HVAC · 12 yrs"
+},
+{
+"id": "seed-767",
+"room": "hvac",
+"author": "냉동 15년차",
+"a": "Refrigeration · 15 yrs"
+},
+{
+"id": "seed-768",
+"room": "hvac",
+"author": "설비 9년차",
+"a": "Facilities · 9 yrs"
+},
+{
+"id": "seed-769",
+"room": "hvac",
+"author": "공조 8년차",
+"a": "HVAC · 8 yrs"
+},
+{
+"id": "seed-770",
+"room": "quality",
+"author": "품질 12년차",
+"a": "Quality · 12 yrs"
+},
+{
+"id": "seed-771",
+"room": "quality",
+"author": "측정 9년차",
+"a": "Metrology · 9 yrs"
+},
+{
+"id": "seed-772",
+"room": "quality",
+"author": "품질 16년차",
+"a": "Quality · 16 yrs"
+},
+{
+"id": "seed-773",
+"room": "quality",
+"author": "검사 8년차",
+"a": "Inspection · 8 yrs"
+},
+{
+"id": "seed-774",
+"room": "quality",
+"author": "품질 12년차",
+"a": "Quality · 12 yrs"
+},
+{
+"id": "seed-775",
+"room": "quality",
+"author": "측정 9년차",
+"a": "Metrology · 9 yrs"
+},
+{
+"id": "seed-776",
+"room": "quality",
+"author": "품질 16년차",
+"a": "Quality · 16 yrs"
+},
+{
+"id": "seed-777",
+"room": "quality",
+"author": "검사 8년차",
+"a": "Inspection · 8 yrs"
+},
+{
+"id": "seed-778",
+"room": "quality",
+"author": "품질 12년차",
+"a": "Quality · 12 yrs"
+},
+{
+"id": "seed-779",
+"room": "quality",
+"author": "측정 9년차",
+"a": "Metrology · 9 yrs"
+},
+{
+"id": "seed-780",
+"room": "quality",
+"author": "품질 16년차",
+"a": "Quality · 16 yrs"
+},
+{
+"id": "seed-781",
+"room": "quality",
+"author": "검사 8년차",
+"a": "Inspection · 8 yrs"
+},
+{
+"id": "seed-782",
+"room": "quality",
+"author": "품질 12년차",
+"a": "Quality · 12 yrs"
+},
+{
+"id": "seed-783",
+"room": "quality",
+"author": "측정 9년차",
+"a": "Metrology · 9 yrs"
+},
+{
+"id": "seed-784",
+"room": "quality",
+"author": "품질 16년차",
+"a": "Quality · 16 yrs"
+},
+{
+"id": "seed-785",
+"room": "quality",
+"author": "검사 8년차",
+"a": "Inspection · 8 yrs"
+},
+{
+"id": "seed-786",
+"room": "quality",
+"author": "품질 12년차",
+"a": "Quality · 12 yrs"
+},
+{
+"id": "seed-787",
+"room": "quality",
+"author": "측정 9년차",
+"a": "Metrology · 9 yrs"
+},
+{
+"id": "seed-788",
+"room": "logistics",
+"author": "지게차 14년차",
+"a": "Forklift · 14 yrs"
+},
+{
+"id": "seed-789",
+"room": "logistics",
+"author": "물류 7년차",
+"a": "Logistics · 7 yrs"
+},
+{
+"id": "seed-790",
+"room": "logistics",
+"author": "물류 11년차",
+"a": "Logistics · 11 yrs"
+},
+{
+"id": "seed-791",
+"room": "logistics",
+"author": "창고 9년차",
+"a": "Warehouse · 9 yrs"
+},
+{
+"id": "seed-792",
+"room": "logistics",
+"author": "지게차 14년차",
+"a": "Forklift · 14 yrs"
+},
+{
+"id": "seed-793",
+"room": "logistics",
+"author": "물류 7년차",
+"a": "Logistics · 7 yrs"
+},
+{
+"id": "seed-794",
+"room": "logistics",
+"author": "물류 11년차",
+"a": "Logistics · 11 yrs"
+},
+{
+"id": "seed-795",
+"room": "logistics",
+"author": "창고 9년차",
+"a": "Warehouse · 9 yrs"
+},
+{
+"id": "seed-796",
+"room": "logistics",
+"author": "지게차 14년차",
+"a": "Forklift · 14 yrs"
+},
+{
+"id": "seed-797",
+"room": "logistics",
+"author": "물류 7년차",
+"a": "Logistics · 7 yrs"
+},
+{
+"id": "seed-798",
+"room": "logistics",
+"author": "물류 11년차",
+"a": "Logistics · 11 yrs"
+},
+{
+"id": "seed-799",
+"room": "logistics",
+"author": "창고 9년차",
+"a": "Warehouse · 9 yrs"
+},
+{
+"id": "seed-800",
+"room": "logistics",
+"author": "지게차 14년차",
+"a": "Forklift · 14 yrs"
+},
+{
+"id": "seed-801",
+"room": "logistics",
+"author": "물류 7년차",
+"a": "Logistics · 7 yrs"
+},
+{
+"id": "seed-802",
+"room": "logistics",
+"author": "물류 11년차",
+"a": "Logistics · 11 yrs"
+},
+{
+"id": "seed-803",
+"room": "logistics",
+"author": "창고 9년차",
+"a": "Warehouse · 9 yrs"
+},
+{
+"id": "seed-804",
+"room": "logistics",
+"author": "지게차 14년차",
+"a": "Forklift · 14 yrs"
+},
+{
+"id": "seed-805",
+"room": "logistics",
+"author": "물류 7년차",
+"a": "Logistics · 7 yrs"
+},
+{
+"id": "seed-806",
+"room": "semiconductor",
+"author": "공정 9년차",
+"a": "Process · 9 yrs"
+},
+{
+"id": "seed-807",
+"room": "semiconductor",
+"author": "장비 12년차",
+"a": "Equipment · 12 yrs"
+},
+{
+"id": "seed-808",
+"room": "semiconductor",
+"author": "클린룸 8년차",
+"a": "Cleanroom · 8 yrs"
+},
+{
+"id": "seed-809",
+"room": "semiconductor",
+"author": "공정 14년차",
+"a": "Process · 14 yrs"
+},
+{
+"id": "seed-810",
+"room": "semiconductor",
+"author": "공정 9년차",
+"a": "Process · 9 yrs"
+},
+{
+"id": "seed-811",
+"room": "semiconductor",
+"author": "장비 12년차",
+"a": "Equipment · 12 yrs"
+},
+{
+"id": "seed-812",
+"room": "semiconductor",
+"author": "클린룸 8년차",
+"a": "Cleanroom · 8 yrs"
+},
+{
+"id": "seed-813",
+"room": "semiconductor",
+"author": "공정 14년차",
+"a": "Process · 14 yrs"
+},
+{
+"id": "seed-814",
+"room": "semiconductor",
+"author": "공정 9년차",
+"a": "Process · 9 yrs"
+},
+{
+"id": "seed-815",
+"room": "semiconductor",
+"author": "장비 12년차",
+"a": "Equipment · 12 yrs"
+},
+{
+"id": "seed-816",
+"room": "semiconductor",
+"author": "클린룸 8년차",
+"a": "Cleanroom · 8 yrs"
+},
+{
+"id": "seed-817",
+"room": "semiconductor",
+"author": "공정 14년차",
+"a": "Process · 14 yrs"
+},
+{
+"id": "seed-818",
+"room": "semiconductor",
+"author": "공정 9년차",
+"a": "Process · 9 yrs"
+},
+{
+"id": "seed-819",
+"room": "semiconductor",
+"author": "장비 12년차",
+"a": "Equipment · 12 yrs"
+},
+{
+"id": "seed-820",
+"room": "semiconductor",
+"author": "클린룸 8년차",
+"a": "Cleanroom · 8 yrs"
+},
+{
+"id": "seed-821",
+"room": "semiconductor",
+"author": "공정 14년차",
+"a": "Process · 14 yrs"
+},
+{
+"id": "seed-822",
+"room": "semiconductor",
+"author": "공정 9년차",
+"a": "Process · 9 yrs"
+},
+{
+"id": "seed-823",
+"room": "semiconductor",
+"author": "장비 12년차",
+"a": "Equipment · 12 yrs"
+},
+{
+"id": "seed-824",
+"room": "sensor",
+"author": "자동화 13년차",
+"a": "Automation · 13 yrs"
+},
+{
+"id": "seed-825",
+"room": "sensor",
+"author": "계측 7년차",
+"a": "Instrumentation · 7 yrs"
+},
+{
+"id": "seed-826",
+"room": "sensor",
+"author": "계측 11년차",
+"a": "Instrumentation · 11 yrs"
+},
+{
+"id": "seed-827",
+"room": "sensor",
+"author": "계기 9년차",
+"a": "Instruments · 9 yrs"
+},
+{
+"id": "seed-828",
+"room": "sensor",
+"author": "자동화 13년차",
+"a": "Automation · 13 yrs"
+},
+{
+"id": "seed-829",
+"room": "sensor",
+"author": "계측 7년차",
+"a": "Instrumentation · 7 yrs"
+},
+{
+"id": "seed-830",
+"room": "sensor",
+"author": "계측 11년차",
+"a": "Instrumentation · 11 yrs"
+},
+{
+"id": "seed-831",
+"room": "sensor",
+"author": "계기 9년차",
+"a": "Instruments · 9 yrs"
+},
+{
+"id": "seed-832",
+"room": "sensor",
+"author": "자동화 13년차",
+"a": "Automation · 13 yrs"
+},
+{
+"id": "seed-833",
+"room": "sensor",
+"author": "계측 7년차",
+"a": "Instrumentation · 7 yrs"
+},
+{
+"id": "seed-834",
+"room": "sensor",
+"author": "계측 11년차",
+"a": "Instrumentation · 11 yrs"
+},
+{
+"id": "seed-835",
+"room": "sensor",
+"author": "계기 9년차",
+"a": "Instruments · 9 yrs"
+},
+{
+"id": "seed-836",
+"room": "sensor",
+"author": "자동화 13년차",
+"a": "Automation · 13 yrs"
+},
+{
+"id": "seed-837",
+"room": "sensor",
+"author": "계측 7년차",
+"a": "Instrumentation · 7 yrs"
+},
+{
+"id": "seed-838",
+"room": "sensor",
+"author": "계측 11년차",
+"a": "Instrumentation · 11 yrs"
+},
+{
+"id": "seed-839",
+"room": "sensor",
+"author": "계기 9년차",
+"a": "Instruments · 9 yrs"
+},
+{
+"id": "seed-840",
+"room": "sensor",
+"author": "자동화 13년차",
+"a": "Automation · 13 yrs"
+},
+{
+"id": "seed-841",
+"room": "sensor",
+"author": "계측 7년차",
+"a": "Instrumentation · 7 yrs"
+},
+{
+"id": "seed-842",
+"room": "it",
+"author": "네트워크 10년차",
+"a": "Networks · 10 yrs"
+},
+{
+"id": "seed-843",
+"room": "it",
+"author": "제어 8년차",
+"a": "Controls · 8 yrs"
+},
+{
+"id": "seed-844",
+"room": "it",
+"author": "IT 12년차",
+"a": "IT · 12 yrs"
+},
+{
+"id": "seed-845",
+"room": "it",
+"author": "설비 9년차",
+"a": "Facilities · 9 yrs"
+},
+{
+"id": "seed-846",
+"room": "it",
+"author": "네트워크 10년차",
+"a": "Networks · 10 yrs"
+},
+{
+"id": "seed-847",
+"room": "it",
+"author": "제어 8년차",
+"a": "Controls · 8 yrs"
+},
+{
+"id": "seed-848",
+"room": "it",
+"author": "IT 12년차",
+"a": "IT · 12 yrs"
+},
+{
+"id": "seed-849",
+"room": "it",
+"author": "설비 9년차",
+"a": "Facilities · 9 yrs"
+},
+{
+"id": "seed-850",
+"room": "it",
+"author": "네트워크 10년차",
+"a": "Networks · 10 yrs"
+},
+{
+"id": "seed-851",
+"room": "it",
+"author": "제어 8년차",
+"a": "Controls · 8 yrs"
+},
+{
+"id": "seed-852",
+"room": "it",
+"author": "IT 12년차",
+"a": "IT · 12 yrs"
+},
+{
+"id": "seed-853",
+"room": "it",
+"author": "설비 9년차",
+"a": "Facilities · 9 yrs"
+},
+{
+"id": "seed-854",
+"room": "it",
+"author": "네트워크 10년차",
+"a": "Networks · 10 yrs"
+},
+{
+"id": "seed-855",
+"room": "it",
+"author": "제어 8년차",
+"a": "Controls · 8 yrs"
+},
+{
+"id": "seed-856",
+"room": "it",
+"author": "IT 12년차",
+"a": "IT · 12 yrs"
+},
+{
+"id": "seed-857",
+"room": "it",
+"author": "설비 9년차",
+"a": "Facilities · 9 yrs"
+},
+{
+"id": "seed-858",
+"room": "it",
+"author": "네트워크 10년차",
+"a": "Networks · 10 yrs"
+},
+{
+"id": "seed-859",
+"room": "it",
+"author": "제어 8년차",
+"a": "Controls · 8 yrs"
+},
+{
+"id": "seed-860",
+"room": "data",
+"author": "AI 6년차",
+"a": "AI · 6 yrs"
+},
+{
+"id": "seed-861",
+"room": "data",
+"author": "품질 9년차",
+"a": "Quality · 9 yrs"
+},
+{
+"id": "seed-862",
+"room": "data",
+"author": "데이터 8년차",
+"a": "Data · 8 yrs"
+},
+{
+"id": "seed-863",
+"room": "data",
+"author": "분석 10년차",
+"a": "Analysis · 10 yrs"
+},
+{
+"id": "seed-864",
+"room": "data",
+"author": "AI 6년차",
+"a": "AI · 6 yrs"
+},
+{
+"id": "seed-865",
+"room": "data",
+"author": "품질 9년차",
+"a": "Quality · 9 yrs"
+},
+{
+"id": "seed-866",
+"room": "data",
+"author": "데이터 8년차",
+"a": "Data · 8 yrs"
+},
+{
+"id": "seed-867",
+"room": "data",
+"author": "분석 10년차",
+"a": "Analysis · 10 yrs"
+},
+{
+"id": "seed-868",
+"room": "data",
+"author": "AI 6년차",
+"a": "AI · 6 yrs"
+},
+{
+"id": "seed-869",
+"room": "data",
+"author": "품질 9년차",
+"a": "Quality · 9 yrs"
+},
+{
+"id": "seed-870",
+"room": "data",
+"author": "데이터 8년차",
+"a": "Data · 8 yrs"
+},
+{
+"id": "seed-871",
+"room": "data",
+"author": "분석 10년차",
+"a": "Analysis · 10 yrs"
+},
+{
+"id": "seed-872",
+"room": "data",
+"author": "AI 6년차",
+"a": "AI · 6 yrs"
+},
+{
+"id": "seed-873",
+"room": "data",
+"author": "품질 9년차",
+"a": "Quality · 9 yrs"
+},
+{
+"id": "seed-874",
+"room": "data",
+"author": "데이터 8년차",
+"a": "Data · 8 yrs"
+},
+{
+"id": "seed-875",
+"room": "data",
+"author": "분석 10년차",
+"a": "Analysis · 10 yrs"
+},
+{
+"id": "seed-876",
+"room": "data",
+"author": "AI 6년차",
+"a": "AI · 6 yrs"
+},
+{
+"id": "seed-877",
+"room": "data",
+"author": "품질 9년차",
+"a": "Quality · 9 yrs"
+},
+{
+"id": "seed-878",
+"room": "kitchen",
+"author": "주방 12년차",
+"a": "Kitchen · 12 yrs"
+},
+{
+"id": "seed-879",
+"room": "kitchen",
+"author": "조리 9년차",
+"a": "Kitchen · 9 yrs"
+},
+{
+"id": "seed-880",
+"room": "kitchen",
+"author": "셰프 16년차",
+"a": "Chef · 16 yrs"
+},
+{
+"id": "seed-881",
+"room": "kitchen",
+"author": "외식 10년차",
+"a": "Food service · 10 yrs"
+},
+{
+"id": "seed-882",
+"room": "kitchen",
+"author": "주방 12년차",
+"a": "Kitchen · 12 yrs"
+},
+{
+"id": "seed-883",
+"room": "kitchen",
+"author": "조리 9년차",
+"a": "Kitchen · 9 yrs"
+},
+{
+"id": "seed-884",
+"room": "kitchen",
+"author": "셰프 16년차",
+"a": "Chef · 16 yrs"
+},
+{
+"id": "seed-885",
+"room": "kitchen",
+"author": "외식 10년차",
+"a": "Food service · 10 yrs"
+},
+{
+"id": "seed-886",
+"room": "kitchen",
+"author": "주방 12년차",
+"a": "Kitchen · 12 yrs"
+},
+{
+"id": "seed-887",
+"room": "kitchen",
+"author": "조리 9년차",
+"a": "Kitchen · 9 yrs"
+},
+{
+"id": "seed-888",
+"room": "kitchen",
+"author": "셰프 16년차",
+"a": "Chef · 16 yrs"
+},
+{
+"id": "seed-889",
+"room": "kitchen",
+"author": "외식 10년차",
+"a": "Food service · 10 yrs"
+},
+{
+"id": "seed-890",
+"room": "kitchen",
+"author": "주방 12년차",
+"a": "Kitchen · 12 yrs"
+},
+{
+"id": "seed-891",
+"room": "kitchen",
+"author": "조리 9년차",
+"a": "Kitchen · 9 yrs"
+},
+{
+"id": "seed-892",
+"room": "kitchen",
+"author": "셰프 16년차",
+"a": "Chef · 16 yrs"
+},
+{
+"id": "seed-893",
+"room": "kitchen",
+"author": "외식 10년차",
+"a": "Food service · 10 yrs"
+},
+{
+"id": "seed-894",
+"room": "kitchen",
+"author": "주방 12년차",
+"a": "Kitchen · 12 yrs"
+},
+{
+"id": "seed-895",
+"room": "kitchen",
+"author": "조리 9년차",
+"a": "Kitchen · 9 yrs"
+},
+{
+"id": "seed-896",
+"room": "coffee",
+"author": "제과 8년차",
+"a": "Pastry · 8 yrs"
+},
+{
+"id": "seed-897",
+"room": "coffee",
+"author": "바리스타 6년차",
+"a": "Barista · 6 yrs"
+},
+{
+"id": "seed-898",
+"room": "coffee",
+"author": "바리스타 9년차",
+"a": "Barista · 9 yrs"
+},
+{
+"id": "seed-899",
+"room": "coffee",
+"author": "로스터 11년차",
+"a": "Roasting · 11 yrs"
+},
+{
+"id": "seed-900",
+"room": "coffee",
+"author": "제과 8년차",
+"a": "Pastry · 8 yrs"
+},
+{
+"id": "seed-901",
+"room": "coffee",
+"author": "바리스타 6년차",
+"a": "Barista · 6 yrs"
+},
+{
+"id": "seed-902",
+"room": "coffee",
+"author": "바리스타 9년차",
+"a": "Barista · 9 yrs"
+},
+{
+"id": "seed-903",
+"room": "coffee",
+"author": "로스터 11년차",
+"a": "Roasting · 11 yrs"
+},
+{
+"id": "seed-904",
+"room": "coffee",
+"author": "제과 8년차",
+"a": "Pastry · 8 yrs"
+},
+{
+"id": "seed-905",
+"room": "coffee",
+"author": "바리스타 6년차",
+"a": "Barista · 6 yrs"
+},
+{
+"id": "seed-906",
+"room": "coffee",
+"author": "바리스타 9년차",
+"a": "Barista · 9 yrs"
+},
+{
+"id": "seed-907",
+"room": "coffee",
+"author": "로스터 11년차",
+"a": "Roasting · 11 yrs"
+},
+{
+"id": "seed-908",
+"room": "coffee",
+"author": "제과 8년차",
+"a": "Pastry · 8 yrs"
+},
+{
+"id": "seed-909",
+"room": "coffee",
+"author": "바리스타 6년차",
+"a": "Barista · 6 yrs"
+},
+{
+"id": "seed-910",
+"room": "coffee",
+"author": "바리스타 9년차",
+"a": "Barista · 9 yrs"
+},
+{
+"id": "seed-911",
+"room": "coffee",
+"author": "로스터 11년차",
+"a": "Roasting · 11 yrs"
+},
+{
+"id": "seed-912",
+"room": "coffee",
+"author": "제과 8년차",
+"a": "Pastry · 8 yrs"
+},
+{
+"id": "seed-913",
+"room": "coffee",
+"author": "바리스타 6년차",
+"a": "Barista · 6 yrs"
+},
+{
+"id": "seed-914",
+"room": "auto",
+"author": "정비 15년차",
+"a": "Maintenance · 15 yrs"
+},
+{
+"id": "seed-915",
+"room": "auto",
+"author": "정비 9년차",
+"a": "Maintenance · 9 yrs"
+},
+{
+"id": "seed-916",
+"room": "auto",
+"author": "전장 12년차",
+"a": "Auto electrics · 12 yrs"
+},
+{
+"id": "seed-917",
+"room": "auto",
+"author": "튜닝 8년차",
+"a": "Tuning · 8 yrs"
+},
+{
+"id": "seed-918",
+"room": "auto",
+"author": "정비 15년차",
+"a": "Maintenance · 15 yrs"
+},
+{
+"id": "seed-919",
+"room": "auto",
+"author": "정비 9년차",
+"a": "Maintenance · 9 yrs"
+},
+{
+"id": "seed-920",
+"room": "auto",
+"author": "전장 12년차",
+"a": "Auto electrics · 12 yrs"
+},
+{
+"id": "seed-921",
+"room": "auto",
+"author": "튜닝 8년차",
+"a": "Tuning · 8 yrs"
+},
+{
+"id": "seed-922",
+"room": "auto",
+"author": "정비 15년차",
+"a": "Maintenance · 15 yrs"
+},
+{
+"id": "seed-923",
+"room": "auto",
+"author": "정비 9년차",
+"a": "Maintenance · 9 yrs"
+},
+{
+"id": "seed-924",
+"room": "auto",
+"author": "전장 12년차",
+"a": "Auto electrics · 12 yrs"
+},
+{
+"id": "seed-925",
+"room": "auto",
+"author": "튜닝 8년차",
+"a": "Tuning · 8 yrs"
+},
+{
+"id": "seed-926",
+"room": "auto",
+"author": "정비 15년차",
+"a": "Maintenance · 15 yrs"
+},
+{
+"id": "seed-927",
+"room": "auto",
+"author": "정비 9년차",
+"a": "Maintenance · 9 yrs"
+},
+{
+"id": "seed-928",
+"room": "auto",
+"author": "전장 12년차",
+"a": "Auto electrics · 12 yrs"
+},
+{
+"id": "seed-929",
+"room": "auto",
+"author": "튜닝 8년차",
+"a": "Tuning · 8 yrs"
+},
+{
+"id": "seed-930",
+"room": "auto",
+"author": "정비 15년차",
+"a": "Maintenance · 15 yrs"
+},
+{
+"id": "seed-931",
+"room": "auto",
+"author": "정비 9년차",
+"a": "Maintenance · 9 yrs"
+},
+{
+"id": "seed-932",
+"room": "fire",
+"author": "방재 9년차",
+"a": "Fire prevention · 9 yrs"
+},
+{
+"id": "seed-933",
+"room": "fire",
+"author": "안전 14년차",
+"a": "Safety · 14 yrs"
+},
+{
+"id": "seed-934",
+"room": "fire",
+"author": "소방 18년차",
+"a": "Fire · 18 yrs"
+},
+{
+"id": "seed-935",
+"room": "fire",
+"author": "소방설비 12년차",
+"a": "Fire systems · 12 yrs"
+},
+{
+"id": "seed-936",
+"room": "fire",
+"author": "방재 9년차",
+"a": "Fire prevention · 9 yrs"
+},
+{
+"id": "seed-937",
+"room": "fire",
+"author": "안전 14년차",
+"a": "Safety · 14 yrs"
+},
+{
+"id": "seed-938",
+"room": "fire",
+"author": "소방 18년차",
+"a": "Fire · 18 yrs"
+},
+{
+"id": "seed-939",
+"room": "fire",
+"author": "소방설비 12년차",
+"a": "Fire systems · 12 yrs"
+},
+{
+"id": "seed-940",
+"room": "fire",
+"author": "방재 9년차",
+"a": "Fire prevention · 9 yrs"
+},
+{
+"id": "seed-941",
+"room": "fire",
+"author": "안전 14년차",
+"a": "Safety · 14 yrs"
+},
+{
+"id": "seed-942",
+"room": "fire",
+"author": "소방 18년차",
+"a": "Fire · 18 yrs"
+},
+{
+"id": "seed-943",
+"room": "fire",
+"author": "소방설비 12년차",
+"a": "Fire systems · 12 yrs"
+},
+{
+"id": "seed-944",
+"room": "fire",
+"author": "방재 9년차",
+"a": "Fire prevention · 9 yrs"
+},
+{
+"id": "seed-945",
+"room": "fire",
+"author": "안전 14년차",
+"a": "Safety · 14 yrs"
+},
+{
+"id": "seed-946",
+"room": "fire",
+"author": "대응 12년차",
+"a": "Response · 12 yrs"
+},
+{
+"id": "seed-947",
+"room": "fire",
+"author": "점검 13년차",
+"a": "Inspection · 13 yrs"
+},
+{
+"id": "seed-948",
+"room": "fire",
+"author": "방재 9년차",
+"a": "Fire prevention · 9 yrs"
+},
+{
+"id": "seed-949",
+"room": "fire",
+"author": "안전 14년차",
+"a": "Safety · 14 yrs"
+},
+{
+"id": "seed-950",
+"room": "construction",
+"author": "현장소장 20년차",
+"a": "Site manager · 20 yrs"
+},
+{
+"id": "seed-951",
+"room": "construction",
+"author": "시공 12년차",
+"a": "Site work · 12 yrs"
+},
+{
+"id": "seed-952",
+"room": "construction",
+"author": "설비 9년차",
+"a": "Facilities · 9 yrs"
+},
+{
+"id": "seed-953",
+"room": "construction",
+"author": "마감 11년차",
+"a": "Finishing · 11 yrs"
+},
+{
+"id": "seed-954",
+"room": "construction",
+"author": "현장소장 20년차",
+"a": "Site manager · 20 yrs"
+},
+{
+"id": "seed-955",
+"room": "construction",
+"author": "시공 12년차",
+"a": "Site work · 12 yrs"
+},
+{
+"id": "seed-956",
+"room": "construction",
+"author": "설비 9년차",
+"a": "Facilities · 9 yrs"
+},
+{
+"id": "seed-957",
+"room": "construction",
+"author": "마감 11년차",
+"a": "Finishing · 11 yrs"
+},
+{
+"id": "seed-958",
+"room": "construction",
+"author": "현장소장 20년차",
+"a": "Site manager · 20 yrs"
+},
+{
+"id": "seed-959",
+"room": "construction",
+"author": "시공 12년차",
+"a": "Site work · 12 yrs"
+},
+{
+"id": "seed-960",
+"room": "construction",
+"author": "설비 9년차",
+"a": "Facilities · 9 yrs"
+},
+{
+"id": "seed-961",
+"room": "construction",
+"author": "마감 11년차",
+"a": "Finishing · 11 yrs"
+},
+{
+"id": "seed-962",
+"room": "construction",
+"author": "현장소장 20년차",
+"a": "Site manager · 20 yrs"
+},
+{
+"id": "seed-963",
+"room": "construction",
+"author": "시공 12년차",
+"a": "Site work · 12 yrs"
+},
+{
+"id": "seed-964",
+"room": "construction",
+"author": "설비 9년차",
+"a": "Facilities · 9 yrs"
+},
+{
+"id": "seed-965",
+"room": "construction",
+"author": "마감 11년차",
+"a": "Finishing · 11 yrs"
+},
+{
+"id": "seed-966",
+"room": "construction",
+"author": "현장소장 20년차",
+"a": "Site manager · 20 yrs"
+},
+{
+"id": "seed-967",
+"room": "construction",
+"author": "시공 12년차",
+"a": "Site work · 12 yrs"
+},
+{
+"id": "seed-968",
+"room": "energy",
+"author": "배터리 11년차",
+"a": "Battery · 11 yrs"
+},
+{
+"id": "seed-969",
+"room": "energy",
+"author": "운영 8년차",
+"a": "Operations · 8 yrs"
+},
+{
+"id": "seed-970",
+"room": "energy",
+"author": "시공 12년차",
+"a": "Site work · 12 yrs"
+},
+{
+"id": "seed-971",
+"room": "energy",
+"author": "계통 9년차",
+"a": "Grid · 9 yrs"
+},
+{
+"id": "seed-972",
+"room": "energy",
+"author": "배터리 8년차",
+"a": "Battery · 8 yrs"
+},
+{
+"id": "seed-973",
+"room": "energy",
+"author": "시운전 9년차",
+"a": "Commissioning · 9 yrs"
+},
+{
+"id": "seed-974",
+"room": "energy",
+"author": "전력 10년차",
+"a": "Power · 10 yrs"
+},
+{
+"id": "seed-975",
+"room": "energy",
+"author": "안전 9년차",
+"a": "Safety · 9 yrs"
+},
+{
+"id": "seed-976",
+"room": "energy",
+"author": "태양광 10년차",
+"a": "Solar · 10 yrs"
+},
+{
+"id": "seed-977",
+"room": "energy",
+"author": "운영 11년차",
+"a": "Operations · 11 yrs"
+},
+{
+"id": "seed-978",
+"room": "energy",
+"author": "냉각 9년차",
+"a": "Cooling · 9 yrs"
+},
+{
+"id": "seed-979",
+"room": "energy",
+"author": "시공 11년차",
+"a": "Site work · 11 yrs"
+},
+{
+"id": "seed-980",
+"room": "energy",
+"author": "EMS 9년차",
+"a": "EMS · 9 yrs"
+},
+{
+"id": "seed-981",
+"room": "energy",
+"author": "전기 13년차",
+"a": "Electrical · 13 yrs"
+},
+{
+"id": "seed-982",
+"room": "energy",
+"author": "진단 10년차",
+"a": "Diagnostics · 10 yrs"
+},
+{
+"id": "seed-983",
+"room": "energy",
+"author": "시운전 12년차",
+"a": "Commissioning · 12 yrs"
+},
+{
+"id": "seed-984",
+"room": "energy",
+"author": "배터리 12년차",
+"a": "Battery · 12 yrs"
+},
+{
+"id": "seed-985",
+"room": "energy",
+"author": "계통 12년차",
+"a": "Grid · 12 yrs"
+},
+{
+"id": "seed-986",
+"room": "cad",
+"author": "가공 10년차",
+"a": "Machining · 10 yrs"
+},
+{
+"id": "seed-987",
+"room": "cad",
+"author": "기구 11년차",
+"a": "Mechanical design · 11 yrs"
+},
+{
+"id": "seed-988",
+"room": "cad",
+"author": "PLM 9년차",
+"a": "PLM · 9 yrs"
+},
+{
+"id": "seed-989",
+"room": "cad",
+"author": "금형 11년차",
+"a": "Tool & die · 11 yrs"
+},
+{
+"id": "seed-990",
+"room": "cad",
+"author": "정밀 10년차",
+"a": "Precision · 10 yrs"
+},
+{
+"id": "seed-991",
+"room": "cad",
+"author": "설계 9년차",
+"a": "Design · 9 yrs"
+},
+{
+"id": "seed-992",
+"room": "cad",
+"author": "조립 9년차",
+"a": "Assembly · 9 yrs"
+},
+{
+"id": "seed-993",
+"room": "cad",
+"author": "기계 13년차",
+"a": "Mechanical · 13 yrs"
+},
+{
+"id": "seed-994",
+"room": "cad",
+"author": "모델링 10년차",
+"a": "Modelling · 10 yrs"
+},
+{
+"id": "seed-995",
+"room": "cad",
+"author": "검사 10년차",
+"a": "Inspection · 10 yrs"
+},
+{
+"id": "seed-996",
+"room": "cad",
+"author": "도면 10년차",
+"a": "Drafting · 10 yrs"
+},
+{
+"id": "seed-997",
+"room": "cad",
+"author": "설계 12년차",
+"a": "Design · 12 yrs"
+},
+{
+"id": "seed-998",
+"room": "cad",
+"author": "기구 10년차",
+"a": "Mechanical design · 10 yrs"
+},
+{
+"id": "seed-999",
+"room": "cad",
+"author": "설계 11년차",
+"a": "Design · 11 yrs"
+},
+{
+"id": "seed-1000",
+"room": "cad",
+"author": "정밀 11년차",
+"a": "Precision · 11 yrs"
+},
+{
+"id": "seed-1001",
+"room": "cad",
+"author": "베어링 12년차",
+"a": "Bearings · 12 yrs"
+},
+{
+"id": "seed-1002",
+"room": "cad",
+"author": "도면 11년차",
+"a": "Drafting · 11 yrs"
+},
+{
+"id": "seed-1003",
+"room": "cad",
+"author": "조립 10년차",
+"a": "Assembly · 10 yrs"
+},
+{
+"id": "seed-1004",
+"room": "maintenance",
+"author": "회전기 11년차",
+"a": "Rotating equipment · 11 yrs"
+},
+{
+"id": "seed-1005",
+"room": "maintenance",
+"author": "정비 9년차",
+"a": "Maintenance · 9 yrs"
+},
+{
+"id": "seed-1006",
+"room": "maintenance",
+"author": "안전 12년차",
+"a": "Safety · 12 yrs"
+},
+{
+"id": "seed-1007",
+"room": "maintenance",
+"author": "안전 10년차",
+"a": "Safety · 10 yrs"
+},
+{
+"id": "seed-1008",
+"room": "maintenance",
+"author": "보전 12년차",
+"a": "Maintenance · 12 yrs"
+},
+{
+"id": "seed-1009",
+"room": "maintenance",
+"author": "신뢰성 11년차",
+"a": "Reliability · 11 yrs"
+},
+{
+"id": "seed-1010",
+"room": "maintenance",
+"author": "진단 12년차",
+"a": "Diagnostics · 12 yrs"
+},
+{
+"id": "seed-1011",
+"room": "maintenance",
+"author": "TPM 10년차",
+"a": "TPM · 10 yrs"
+},
+{
+"id": "seed-1012",
+"room": "maintenance",
+"author": "보전 13년차",
+"a": "Maintenance · 13 yrs"
+},
+{
+"id": "seed-1013",
+"room": "maintenance",
+"author": "계획 12년차",
+"a": "Planning · 12 yrs"
+},
+{
+"id": "seed-1014",
+"room": "maintenance",
+"author": "신뢰성 9년차",
+"a": "Reliability · 9 yrs"
+},
+{
+"id": "seed-1015",
+"room": "maintenance",
+"author": "안전 11년차",
+"a": "Safety · 11 yrs"
+},
+{
+"id": "seed-1016",
+"room": "maintenance",
+"author": "진단 9년차",
+"a": "Diagnostics · 9 yrs"
+},
+{
+"id": "seed-1017",
+"room": "maintenance",
+"author": "보전 11년차",
+"a": "Maintenance · 11 yrs"
+},
+{
+"id": "seed-1018",
+"room": "maintenance",
+"author": "신뢰성 12년차",
+"a": "Reliability · 12 yrs"
+},
+{
+"id": "seed-1019",
+"room": "maintenance",
+"author": "계획 10년차",
+"a": "Planning · 10 yrs"
+},
+{
+"id": "seed-1020",
+"room": "maintenance",
+"author": "보전 10년차",
+"a": "Maintenance · 10 yrs"
+},
+{
+"id": "seed-1021",
+"room": "maintenance",
+"author": "생산 11년차",
+"a": "Production · 11 yrs"
+},
+{
+"id": "seed-1022",
+"room": "fun",
+"author": "상식 모음",
+"a": "Trivia"
+},
+{
+"id": "seed-1023",
+"room": "fun",
+"author": "넌센스",
+"a": "Brain teaser"
+},
+{
+"id": "seed-1024",
+"room": "fun",
+"author": "상식 수집가",
+"a": "Trivia collector"
+},
+{
+"id": "seed-1025",
+"room": "fun",
+"author": "상식 모음",
+"a": "Trivia"
+},
+{
+"id": "seed-1026",
+"room": "fun",
+"author": "상식 모음",
+"a": "Trivia"
+},
+{
+"id": "seed-1027",
+"room": "fun",
+"author": "상식방 운영자",
+"a": "Trivia host"
+},
+{
+"id": "seed-1028",
+"room": "fun",
+"author": "퀴즈방",
+"a": "Quiz room"
+},
+{
+"id": "seed-1029",
+"room": "fun",
+"author": "상식 모음",
+"a": "Trivia"
+},
+{
+"id": "seed-1030",
+"room": "fun",
+"author": "상식 모음",
+"a": "Trivia"
+},
+{
+"id": "seed-1031",
+"room": "fun",
+"author": "넌센스",
+"a": "Brain teaser"
+},
+{
+"id": "seed-1032",
+"room": "fun",
+"author": "상식방 운영자",
+"a": "Trivia host"
+},
+{
+"id": "seed-1033",
+"room": "fun",
+"author": "상식 모음",
+"a": "Trivia"
+},
+{
+"id": "seed-1034",
+"room": "fun",
+"author": "상식 모음",
+"a": "Trivia"
+},
+{
+"id": "seed-1035",
+"room": "fun",
+"author": "넌센스",
+"a": "Brain teaser"
+},
+{
+"id": "seed-1036",
+"room": "fun",
+"author": "퀴즈방",
+"a": "Quiz room"
+},
+{
+"id": "seed-1037",
+"room": "fun",
+"author": "상식 모음",
+"a": "Trivia"
+},
+{
+"id": "seed-1038",
+"room": "fun",
+"author": "상식 모음",
+"a": "Trivia"
+},
+{
+"id": "seed-1039",
+"room": "fun",
+"author": "넌센스",
+"a": "Brain teaser"
+}
+]

@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>현장 실무 Q&amp;A 아카이브 — 현장지식 퀴즈북</title>
+<meta name="description" content="자동화로봇·PLC, 전기·설비, 제조현장·안전부터 회계·세무까지 21개 분야 992문항의 현장 실무 Q&amp;A. 정답과 해설을 검색으로 찾고 10초 퀴즈로 실력을 확인하세요.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://kh010419-creator.github.io/field-quiz-book/guide/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="현장지식 퀴즈북">
+<meta property="og:title" content="현장 실무 Q&amp;A 아카이브 — 현장지식 퀴즈북">
+<meta property="og:description" content="자동화로봇·PLC, 전기·설비, 제조현장·안전부터 회계·세무까지 21개 분야 992문항의 현장 실무 Q&amp;A. 정답과 해설을 검색으로 찾고 10초 퀴즈로 실력을 확인하세요.">
+<meta property="og:url" content="https://kh010419-creator.github.io/field-quiz-book/guide/">
+<meta name="theme-color" content="#2b59ff">
+<style>
+:root{--ink:#15181d;--ink2:#3d434d;--muted:#737a86;--line:#e7e9ee;--brand:#2b59ff;--brand-ink:#1c3ec8;--tint:#eef2ff;--ok:#0b7a56}
+*{box-sizing:border-box}
+body{margin:0;background:#f2f4f7;color:var(--ink);font:15px/1.6 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;letter-spacing:-.01em;word-break:keep-all;overflow-wrap:anywhere}
+a{color:var(--brand-ink)}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px 64px}
+header.top{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.top-in{max-width:760px;margin:0 auto;padding:11px 16px;display:flex;align-items:center;gap:10px}
+.brand{font-weight:800;letter-spacing:-.03em;text-decoration:none;color:var(--ink);font-size:15px}
+.brand small{display:block;font-size:10.5px;font-weight:600;color:var(--muted);letter-spacing:0}
+.top .cta{margin-left:auto}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 14px;border-radius:12px;background:var(--brand);color:#fff;font-weight:800;font-size:12.5px;text-decoration:none;border:0}
+.btn.ghost{background:#fff;color:var(--brand-ink);border:1px solid #cfd9f7}
+.btn.block{display:flex;width:100%}
+.hero{margin:16px 0 10px;padding:18px 16px;border-radius:18px;background:linear-gradient(150deg,#eef3ff,#e3ebff);border:1px solid #d6e0fb}
+.hero .k{font-size:11px;font-weight:800;color:var(--brand-ink);letter-spacing:.03em}
+.hero h1{margin:6px 0 6px;font-size:22px;line-height:1.35;letter-spacing:-.035em}
+.hero p{margin:0;font-size:12.5px;color:#3f4b63}
+.hero .btn{margin-top:12px}
+nav.crumbs{font-size:11.5px;color:var(--muted);margin:14px 0 0}
+nav.crumbs a{color:var(--muted);text-decoration:none}
+.list{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+@media (max-width:560px){.list{grid-template-columns:1fr}}
+.room{display:flex;align-items:center;gap:10px;padding:12px 13px;border-radius:14px;background:#fff;border:1px solid var(--line);text-decoration:none;color:var(--ink)}
+.room .em{font-size:20px}
+.room b{display:block;font-size:13px;letter-spacing:-.02em}
+.room span{font-size:11px;color:var(--muted)}
+.room .ct{margin-left:auto;font-size:11px;font-weight:800;color:var(--brand-ink);white-space:nowrap}
+section.sec{margin-top:22px}
+section.sec > h2{font-size:15px;margin:0 0 10px;letter-spacing:-.02em}
+.qa{padding:15px 16px;border-radius:16px;background:#fff;border:1px solid var(--line);margin-bottom:10px}
+.qa h3{margin:0 0 8px;font-size:14.5px;line-height:1.55;letter-spacing:-.02em}
+.qa .a{display:inline-block;padding:4px 10px;border-radius:99px;background:#e8f7f1;color:#0b7a56;font-weight:800;font-size:12px}
+.qa .ex{margin:9px 0 0;font-size:12.5px;line-height:1.7;color:var(--ink2)}
+.qa figure{margin:10px 0 0}
+.qa img{display:block;width:100%;max-width:520px;height:auto;border-radius:12px;border:1px solid var(--line);background:#fff}
+.qa figcaption{margin-top:5px;font-size:11px;color:var(--muted)}
+.qa .by{margin-top:9px;font-size:11px;color:var(--muted)}
+.qa .by b{color:var(--ink2);font-weight:700}
+.cta-box{margin-top:18px;padding:16px;border-radius:16px;background:#fff;border:1px solid #d6e0fb;text-align:center}
+.cta-box b{display:block;font-size:14px;letter-spacing:-.02em}
+.cta-box p{margin:4px 0 12px;font-size:11.5px;color:var(--muted)}
+.others{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.others a{padding:5px 9px;border-radius:99px;background:#fff;border:1px solid var(--line);font-size:11px;text-decoration:none;color:var(--ink2)}
+footer.foot{margin-top:30px;padding-top:14px;border-top:1px solid var(--line);font-size:11px;line-height:1.7;color:var(--muted)}
+footer.foot a{color:var(--muted)}
+</style>
+
+</head>
+<body>
+<header class="top"><div class="top-in">
+<a class="brand" href="../">현장지식 퀴즈북<small>현장 실무 Q&amp;A 아카이브</small></a>
+<a class="btn cta" href="../?src=seo">10초 퀴즈로 실력 테스트하기 →</a>
+</div></header>
+<div class="wrap">
+<div class="hero"><div class="k">공개 Q&amp;A 아카이브 · 분야 21개 · 992문항</div><h1>검색으로 찾는 현장 실무 Q&amp;A</h1><p>현장에서 부딪혀 아는 지식만 문제가 됩니다. 이미 정답이 검증된 공개 문항을 분야별로 모았습니다. 찾는 증상이 있으면 아래 분야에서 골라 보세요.</p><a class="btn" href="../?src=seo">10초 퀴즈로 실력 테스트하기 →</a></div>
+<section class="sec"><h2>분야 21개</h2><div class="list">
+<a class="room" href="./robot.html"><span class="em">🤖</span><span><b>자동화로봇·PLC</b><span>설치·시운전·티칭 현장 감각</span></span><span class="ct">67문항 →</span></a>
+<a class="room" href="./electric.html"><span class="em">⚡</span><span><b>전기·설비</b><span>차단기·결선·측정 기본기</span></span><span class="ct">67문항 →</span></a>
+<a class="room" href="./factory.html"><span class="em">🏭</span><span><b>제조현장·안전</b><span>양산 대응·품질·위험작업</span></span><span class="ct">67문항 →</span></a>
+<a class="room" href="./cnc.html"><span class="em">⚙️</span><span><b>기계가공·CNC</b><span>공구·이송·치수 관리</span></span><span class="ct">44문항 →</span></a>
+<a class="room" href="./pneumatic.html"><span class="em">🛠️</span><span><b>유압·공압</b><span>실린더·밸브·압력 세팅</span></span><span class="ct">44문항 →</span></a>
+<a class="room" href="./welding.html"><span class="em">🔥</span><span><b>용접·배관</b><span>전류·각도·이음매</span></span><span class="ct">44문항 →</span></a>
+<a class="room" href="./hvac.html"><span class="em">❄️</span><span><b>냉동공조·HVAC</b><span>냉매·과열도·압축기</span></span><span class="ct">44문항 →</span></a>
+<a class="room" href="./quality.html"><span class="em">📏</span><span><b>품질·측정</b><span>공차·게이지·검사</span></span><span class="ct">44문항 →</span></a>
+<a class="room" href="./logistics.html"><span class="em">🚚</span><span><b>물류·지게차</b><span>적재·동선·안전</span></span><span class="ct">44문항 →</span></a>
+<a class="room" href="./semiconductor.html"><span class="em">💧</span><span><b>반도체·클린룸</b><span>파티클·진공·공정</span></span><span class="ct">44문항 →</span></a>
+<a class="room" href="./sensor.html"><span class="em">📡</span><span><b>계측·센서</b><span>4~20mA·캘리브레이션</span></span><span class="ct">44문항 →</span></a>
+<a class="room" href="./it.html"><span class="em">🖥️</span><span><b>IT·네트워크</b><span>IP·스위치·장애 대응</span></span><span class="ct">44문항 →</span></a>
+<a class="room" href="./data.html"><span class="em">🧮</span><span><b>데이터·AI</b><span>표·지표·모델 검증</span></span><span class="ct">44문항 →</span></a>
+<a class="room" href="./kitchen.html"><span class="em">🍳</span><span><b>요리·외식업</b><span>육수·불 조절·염도 실전</span></span><span class="ct">43문항 →</span></a>
+<a class="room" href="./coffee.html"><span class="em">☕</span><span><b>커피·베이커리</b><span>추출·발효·온도</span></span><span class="ct">44문항 →</span></a>
+<a class="room" href="./auto.html"><span class="em">🚗</span><span><b>자동차정비</b><span>진단·소모품·전장</span></span><span class="ct">44문항 →</span></a>
+<a class="room" href="./fire.html"><span class="em">🧯</span><span><b>소방·방재</b><span>감지기·소화설비·대피</span></span><span class="ct">44문항 →</span></a>
+<a class="room" href="./construction.html"><span class="em">🏗️</span><span><b>건축·시공</b><span>콘크리트·방수·마감</span></span><span class="ct">44문항 →</span></a>
+<a class="room" href="./tax.html"><span class="em">🧾</span><span><b>회계·세무</b><span>증빙·부가세·원가</span></span><span class="ct">44문항 →</span></a>
+<a class="room" href="./labor.html"><span class="em">👥</span><span><b>노무·인사</b><span>근로계약·근태·평가</span></span><span class="ct">44문항 →</span></a>
+<a class="room" href="./realestate.html"><span class="em">🏠</span><span><b>부동산·경매</b><span>권리·시세·입찰</span></span><span class="ct">44문항 →</span></a>
+</div></section>
+<div class="cta-box"><b>내 실력은 어느 정도일까?</b><p>5문제 배치고사로 티어를 확인하고, 같은 분야 문제를 10초씩 풀어 보세요.</p><a class="btn block" href="../?src=seo">10초 퀴즈로 실력 테스트하기 →</a></div>
+<footer class="foot">
+<p>이 페이지는 현장 실무자들이 직접 낸 문제 중 <b>이미 정답이 검증된 공개 문항</b>만 모아 자동 생성됩니다. 아직 아무도 못 푼 문제는 앱에서 도전하기 전까지 공개되지 않습니다.</p>
+<p><a href="../">앱 열기</a> · <a href="./">분야 전체 목록</a> · 문항·해설은 실제 현장 경험을 바탕으로 하지만 장비·브랜드마다 기준이 다를 수 있습니다.</p>
+</footer>
+</div>
+</body>
+</html>

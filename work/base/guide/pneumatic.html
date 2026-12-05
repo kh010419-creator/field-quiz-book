@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>유압·공압 현장 Q&amp;A 44문항 — 현장지식 퀴즈북</title>
+<meta name="description" content="유압·공압 현장 Q&amp;A 44문항. 유압·공압 분야 실무자들이 직접 낸 문제와 해설을 검색으로 찾아보고, 10초 퀴즈로 내 실력을 확인하세요.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://kh010419-creator.github.io/field-quiz-book/guide/pneumatic.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="현장지식 퀴즈북">
+<meta property="og:title" content="유압·공압 현장 Q&amp;A 44문항 — 현장지식 퀴즈북">
+<meta property="og:description" content="유압·공압 현장 Q&amp;A 44문항. 유압·공압 분야 실무자들이 직접 낸 문제와 해설을 검색으로 찾아보고, 10초 퀴즈로 내 실력을 확인하세요.">
+<meta property="og:url" content="https://kh010419-creator.github.io/field-quiz-book/guide/pneumatic.html">
+<meta name="theme-color" content="#2b59ff">
+<style>
+:root{--ink:#15181d;--ink2:#3d434d;--muted:#737a86;--line:#e7e9ee;--brand:#2b59ff;--brand-ink:#1c3ec8;--tint:#eef2ff;--ok:#0b7a56}
+*{box-sizing:border-box}
+body{margin:0;background:#f2f4f7;color:var(--ink);font:15px/1.6 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;letter-spacing:-.01em;word-break:keep-all;overflow-wrap:anywhere}
+a{color:var(--brand-ink)}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px 64px}
+header.top{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.top-in{max-width:760px;margin:0 auto;padding:11px 16px;display:flex;align-items:center;gap:10px}
+.brand{font-weight:800;letter-spacing:-.03em;text-decoration:none;color:var(--ink);font-size:15px}
+.brand small{display:block;font-size:10.5px;font-weight:600;color:var(--muted);letter-spacing:0}
+.top .cta{margin-left:auto}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 14px;border-radius:12px;background:var(--brand);color:#fff;font-weight:800;font-size:12.5px;text-decoration:none;border:0}
+.btn.ghost{background:#fff;color:var(--brand-ink);border:1px solid #cfd9f7}
+.btn.block{display:flex;width:100%}
+.hero{margin:16px 0 10px;padding:18px 16px;border-radius:18px;background:linear-gradient(150deg,#eef3ff,#e3ebff);border:1px solid #d6e0fb}
+.hero .k{font-size:11px;font-weight:800;color:var(--brand-ink);letter-spacing:.03em}
+.hero h1{margin:6px 0 6px;font-size:22px;line-height:1.35;letter-spacing:-.035em}
+.hero p{margin:0;font-size:12.5px;color:#3f4b63}
+.hero .btn{margin-top:12px}
+nav.crumbs{font-size:11.5px;color:var(--muted);margin:14px 0 0}
+nav.crumbs a{color:var(--muted);text-decoration:none}
+.list{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+@media (max-width:560px){.list{grid-template-columns:1fr}}
+.room{display:flex;align-items:center;gap:10px;padding:12px 13px;border-radius:14px;background:#fff;border:1px solid var(--line);text-decoration:none;color:var(--ink)}
+.room .em{font-size:20px}
+.room b{display:block;font-size:13px;letter-spacing:-.02em}
+.room span{font-size:11px;color:var(--muted)}
+.room .ct{margin-left:auto;font-size:11px;font-weight:800;color:var(--brand-ink);white-space:nowrap}
+section.sec{margin-top:22px}
+section.sec > h2{font-size:15px;margin:0 0 10px;letter-spacing:-.02em}
+.qa{padding:15px 16px;border-radius:16px;background:#fff;border:1px solid var(--line);margin-bottom:10px}
+.qa h3{margin:0 0 8px;font-size:14.5px;line-height:1.55;letter-spacing:-.02em}
+.qa .a{display:inline-block;padding:4px 10px;border-radius:99px;background:#e8f7f1;color:#0b7a56;font-weight:800;font-size:12px}
+.qa .ex{margin:9px 0 0;font-size:12.5px;line-height:1.7;color:var(--ink2)}
+.qa figure{margin:10px 0 0}
+.qa img{display:block;width:100%;max-width:520px;height:auto;border-radius:12px;border:1px solid var(--line);background:#fff}
+.qa figcaption{margin-top:5px;font-size:11px;color:var(--muted)}
+.qa .by{margin-top:9px;font-size:11px;color:var(--muted)}
+.qa .by b{color:var(--ink2);font-weight:700}
+.cta-box{margin-top:18px;padding:16px;border-radius:16px;background:#fff;border:1px solid #d6e0fb;text-align:center}
+.cta-box b{display:block;font-size:14px;letter-spacing:-.02em}
+.cta-box p{margin:4px 0 12px;font-size:11.5px;color:var(--muted)}
+.others{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.others a{padding:5px 9px;border-radius:99px;background:#fff;border:1px solid var(--line);font-size:11px;text-decoration:none;color:var(--ink2)}
+footer.foot{margin-top:30px;padding-top:14px;border-top:1px solid var(--line);font-size:11px;line-height:1.7;color:var(--muted)}
+footer.foot a{color:var(--muted)}
+</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "5포트 2위치(5/2) 방향제어밸브에 대한 설명으로 맞는 것은?", "acceptedAnswer": {"@type": "Answer", "text": "포트 다섯, 위치 둘로 전진·후진\n5/2 밸브는 압력(P)·탱크(R)·두 출력(A·B)과 배기 두 곳, 모두 다섯 포트를 쓴다. 위치가 바뀌면 A와 B로 가는 공기 방향이 바뀌어 복동 실린더가 전진·후진한다. 솔레노이드 양쪽(양코일)인지 스프링 리턴인지에 따라 정전 시 동작이 달라진다."}}, {"@type": "Question", "name": "실린더 쿠션을 너무 세게 조이면 생기는 현상은?", "acceptedAnswer": {"@type": "Answer", "text": "행정 끝에서 충격과 바운스가 생긴다\n쿠션은 행정 끝에서 배기를 좁혀 충격을 줄이는 장치다. 과도하게 조이면 정지가 급해져 진동하거나 끝까지 가지 못하므로, 부드럽게 멈출 만큼만 조절한다."}}, {"@type": "Question", "name": "퀵 커플러를 쓸 때 주의할 점으로 맞는 것은?", "acceptedAnswer": {"@type": "Answer", "text": "분리 전 잔압을 빼고 마개를 막는다\n퀵 커플러는 편리하지만 분리할 때 잔압이 남아 있으면 호스가 튀고 먼지가 들어간다. 잔압을 빼고 커버를 씌워 보관한다."}}, {"@type": "Question", "name": "유압 어큐뮬레이터의 질소 충전압을 정하는 기준은?", "acceptedAnswer": {"@type": "Answer", "text": "최저 작동압보다 낮게 잡는다\n충전압이 최저 작동압보다 높으면 유압이 어큐뮬레이터로 가지 못하고 압력 맥동을 흡수하지 못한다. 규정값을 지키고 질소 외의 가스는 쓰지 않는다."}}, {"@type": "Question", "name": "복동 실린더의 속도제어 밸브를 배기 쪽(미터아웃)에 다는 이유는?", "acceptedAnswer": {"@type": "Answer", "text": "부하가 걸려도 튀지 않게 하려고\n미터아웃은 배기 흐름을 조절해 실린더 내부에 압력을 유지하면서 속도를 잡는다. 미터인(입구 제어)은 부하가 걸리면 실린더가 떨리거나 튈 수 있다. 다만 낙하·전도 위험이 큰 수직 축은 별도 안전 장치가 필요하다."}}, {"@type": "Question", "name": "유압 실린더가 부하를 받은 채 천천히 내려가는 크리핑의 흔한 원인은?", "acceptedAnswer": {"@type": "Answer", "text": "실린더나 밸브의 내부 누설\n압유가 피스톤 패킹이나 밸브 틈으로 새면 부하를 지지하지 못해 서서히 밀린다. 실린더를 분리해 내부 누설을 확인하고 패킹과 밸브를 점검한다. 수직 부하에는 파일럿 작동 체크밸브로 보강한다."}}, {"@type": "Question", "name": "유압 어큐뮬레이터에 질소를 넣는 이유는?", "acceptedAnswer": {"@type": "Answer", "text": "압력 맥동과 충격을 흡수하려고\n어큐뮬레이터는 가스실의 질소를 압축해 유압 맥동을 흡수하고 순간 유량을 보충한다. 산소나 공기를 넣으면 오일과 섞여 폭발 위험이 있다. 충전 압력은 회로의 사용 압력에 맞춰 질소로만 넣는다."}}, {"@type": "Question", "name": "유압 호스가 파열되기 전에 흔히 나타나는 징후는?", "acceptedAnswer": {"@type": "Answer", "text": "표면 균열과 부풀음, 마찰 자국\n고압 호스는 고무층이 갈라지거나 철선이 부풀면 곧 터질 수 있다. 마찰과 꺾임이 있는 위치를 정기적으로 보고 교체한다. 교체 시에는 같은 압력 등급과 길이, 피팅을 쓴다."}}, {"@type": "Question", "name": "공압 회로에 잔압 배기 밸브를 두는 이유는?", "acceptedAnswer": {"@type": "Answer", "text": "정비 전에 잔압을 빼 안전하게\n전원과 공기 공급을 끊어도 배관 안에는 압력이 남는다. 잔압 배기 밸브로 빼고 압력계가 0인지 확인한 뒤 실린더나 밸브를 분해한다."}}, {"@type": "Question", "name": "진공 이젝터와 진공펌프의 차이로 맞는 것은?", "acceptedAnswer": {"@type": "Answer", "text": "이젝터는 압축공기, 펌프는 대유량 연속\n이젝터는 압축공기를 좁은 노즐로 보내 진공을 만든다. 구조가 단순하고 응답이 빨라 흡착 반송에 맞고, 큰 진공 용량이 계속 필요하면 진공펌프가 낫다."}}, {"@type": "Question", "name": "유압 회로에 파일럿 작동 체크 밸브를 쓰는 이유는?", "acceptedAnswer": {"@type": "Answer", "text": "역류를 막아 부하가 내려가지 않게\n파일럿 체크 밸브는 평소 역류를 막아 부하를 붙잡고, 반대 방향으로 압력을 주면 열려 내려가게 한다. 크레인이나 프레스의 낙하 방지에 쓴다."}}, {"@type": "Question", "name": "실린더의 정지 위치를 정확히 맞추려면?", "acceptedAnswer": {"@type": "Answer", "text": "스토퍼로 위치를 정하고 센서로 확인\n공압은 압축성 때문에 부하와 속도에 따라 위치가 흔들린다. 정확한 위치가 필요하면 스토퍼로 기계적으로 막고 센서로 도달을 확인한다."}}, {"@type": "Question", "name": "복동 실린더와 단동 실린더의 차이는?", "acceptedAnswer": {"@type": "Answer", "text": "복동은 양쪽, 단동은 한쪽\n복동 실린더는 양쪽에 공기실이 있어 전진과 후진을 모두 압력으로 제어한다. 단동은 한쪽은 스프링 힘으로 돌아오므로 방향이 정해진 단순 동작에 쓴다. 단동은 스프링이 차지하는 공간 때문에 같은 크기에서 행정과 힘이 제한된다."}}, {"@type": "Question", "name": "유압유 온도가 지나치게 높아졌을 때 나타나는 문제로 맞는 것은?", "acceptedAnswer": {"@type": "Answer", "text": "점도가 낮아져 누유와 마모가 늘어난다\n유압유는 온도가 오르면 점도가 떨어져 틈새로 새는 양이 늘고 윤활막이 얇아진다. 60℃를 넘기면 산화가 빨라져 슬러지가 생긴다. 오일쿨러와 탱크 온도, 필터 막힘을 함께 점검한다."}}, {"@type": "Question", "name": "공압 실린더의 이론 추력 계산식으로 맞는 것은?", "acceptedAnswer": {"@type": "Answer", "text": "F = 압력 × 피스톤 단면적\n힘은 압력(MPa)과 단면적(mm²)의 곱으로 계산한다. 후진 시에는 로드가 차지하는 면적을 뺀 유효 단면적으로 계산한다. 실제 힘은 마찰과 배관 손실로 이론값보다 작으므로 여유를 둔다."}}, {"@type": "Question", "name": "5포트 3위치 밸브에서 중앙 위치에 모든 포트가 닫히는 형식을 쓰는 이유는?", "acceptedAnswer": {"@type": "Answer", "text": "실린더를 그 자리에 붙잡아 둔다\n중앙 차단형은 전원이 끊겨도 실린더 양쪽 공기를 잠가 위치를 유지한다. 중력 부하가 걸린 수직 축에서는 갑자기 떨어지지 않게 도움이 된다. 다만 잔압이 남으므로 정비 전에는 반드시 압력을 빼야 한다."}}, {"@type": "Question", "name": "여름철 습기가 많은 공압 라인에서 응축수를 줄이는 장비는?", "acceptedAnswer": {"@type": "Answer", "text": "에어드라이어\n압축공기는 압축되면서 수분이 응축되어 배관과 밸브에 쌓인다. 냉동식 드라이어로 공기를 냉각해 물을 먼저 떨어뜨린다. 드레인 트랩과 필터 배수도 함께 점검해야 효과가 유지된다."}}, {"@type": "Question", "name": "진공 패드로 판재를 들 때 자주 미끄러지면 확인할 것?", "acceptedAnswer": {"@type": "Answer", "text": "패드 밀착과 흡착 면적, 표면\n패드가 휘거나 표면이 기름·분진으로 오염되면 진공이 새어 미끄러진다. 판재 무게와 중심에 맞는 패드 수와 크기인지 확인한다. 진공 스위치로 흡착 완료를 확인한 뒤 이동하게 한다."}}, {"@type": "Question", "name": "유압 필터가 막혔을 때 나타나는 증상은?", "acceptedAnswer": {"@type": "Answer", "text": "압력은 올라가고 유량이 준다\n필터가 막히면 펌프 토출 압력은 올라가지만 실제로 흐르는 유량은 줄어든다. 실린더 속도가 느려지고 펌프 소음과 발열이 늘어난다. 차압 표시와 오일 오염도를 확인해 카트리지를 교체한다."}}, {"@type": "Question", "name": "실린더 로드에 옆 방향 하중이 계속 걸릴 때 생기는 문제는?", "acceptedAnswer": {"@type": "Answer", "text": "로드가 휘고 패킹이 마모된다\n로드는 축 방향 힘만 받도록 설계되어 옆 하중이 걸리면 휘고 패킹과 베어링이 빨리 닳는다. 가이드나 리니어 레일로 옆 하중을 받아 준다. 설치 후 로드가 자유롭게 움직이는지 손으로 확인한다."}}]}</script>
+</head>
+<body>
+<header class="top"><div class="top-in">
+<a class="brand" href="../">현장지식 퀴즈북<small>현장 실무 Q&amp;A 아카이브</small></a>
+<a class="btn cta" href="../?src=seo">10초 퀴즈로 실력 테스트하기 →</a>
+</div></header>
+<div class="wrap">
+<nav class="crumbs"><a href="./">분야 전체</a> › 유압·공압</nav>
+<div class="hero"><div class="k">🛠️ 유압·공압 · 공개 Q&amp;A 44문항</div><h1>유압·공압 현장 Q&amp;A</h1><p>공기 한 줄, 오일 한 방울로 움직임이 달라지는 설비들.</p><a class="btn" href="../?src=seo">10초 퀴즈로 실력 테스트하기 →</a></div>
+<section class="sec"><h2>유압·공압 문항 44개</h2>
+<article class="qa" id="q-94">
+<h3>Q. 5포트 2위치(5/2) 방향제어밸브에 대한 설명으로 맞는 것은?</h3>
+<div class="a">정답 · 포트 다섯, 위치 둘로 전진·후진</div>
+<p class="ex">5/2 밸브는 압력(P)·탱크(R)·두 출력(A·B)과 배기 두 곳, 모두 다섯 포트를 쓴다. 위치가 바뀌면 A와 B로 가는 공기 방향이 바뀌어 복동 실린더가 전진·후진한다. 솔레노이드 양쪽(양코일)인지 스프링 리턴인지에 따라 정전 시 동작이 달라진다.</p>
+<figure><img src="../assets/pneumatic-5port-valve.png" alt="5/2 밸브는 P(공급)·R(배기)·A·B 출력으로 복동 실린더의 방향을 바꿉니다. 정전 시 어느 쪽으로 갈지 스프링/코일 구성으로 정해집니다." loading="lazy" decoding="async"></figure>
+<div class="by">출제 <b>공압 12년차</b> · 유익함 9 · 정답 25명</div>
+</article>
+<article class="qa" id="q-720">
+<h3>Q. 실린더 쿠션을 너무 세게 조이면 생기는 현상은?</h3>
+<div class="a">정답 · 행정 끝에서 충격과 바운스가 생긴다</div>
+<p class="ex">쿠션은 행정 끝에서 배기를 좁혀 충격을 줄이는 장치다. 과도하게 조이면 정지가 급해져 진동하거나 끝까지 가지 못하므로, 부드럽게 멈출 만큼만 조절한다.</p>
+<div class="by">출제 <b>설비 8년차</b> · 유익함 9 · 정답 32명</div>
+</article>
+<article class="qa" id="q-725">
+<h3>Q. 퀵 커플러를 쓸 때 주의할 점으로 맞는 것은?</h3>
+<div class="a">정답 · 분리 전 잔압을 빼고 마개를 막는다</div>
+<p class="ex">퀵 커플러는 편리하지만 분리할 때 잔압이 남아 있으면 호스가 튀고 먼지가 들어간다. 잔압을 빼고 커버를 씌워 보관한다.</p>
+<div class="by">출제 <b>정비 14년차</b> · 유익함 9 · 정답 30명</div>
+</article>
+<article class="qa" id="q-730">
+<h3>Q. 유압 어큐뮬레이터의 질소 충전압을 정하는 기준은?</h3>
+<div class="a">정답 · 최저 작동압보다 낮게 잡는다</div>
+<p class="ex">충전압이 최저 작동압보다 높으면 유압이 어큐뮬레이터로 가지 못하고 압력 맥동을 흡수하지 못한다. 규정값을 지키고 질소 외의 가스는 쓰지 않는다.</p>
+<div class="by">출제 <b>공압 10년차</b> · 유익함 9 · 정답 28명</div>
+</article>
+<article class="qa" id="q-97">
+<h3>Q. 복동 실린더의 속도제어 밸브를 배기 쪽(미터아웃)에 다는 이유는?</h3>
+<div class="a">정답 · 부하가 걸려도 튀지 않게 하려고</div>
+<p class="ex">미터아웃은 배기 흐름을 조절해 실린더 내부에 압력을 유지하면서 속도를 잡는다. 미터인(입구 제어)은 부하가 걸리면 실린더가 떨리거나 튈 수 있다. 다만 낙하·전도 위험이 큰 수직 축은 별도 안전 장치가 필요하다.</p>
+<figure><img src="../assets/pneumatic-meter-out.png" alt="배기 쪽을 조이면 부하가 변해도 속도가 비교적 일정하다. 공급 쪽 조임(미터인)은 흔들리기 쉽다." loading="lazy" decoding="async"></figure>
+<div class="by">출제 <b>자동화 11년차</b> · 유익함 8 · 정답 23명</div>
+</article>
+<article class="qa" id="q-344">
+<h3>Q. 유압 실린더가 부하를 받은 채 천천히 내려가는 크리핑의 흔한 원인은?</h3>
+<div class="a">정답 · 실린더나 밸브의 내부 누설</div>
+<p class="ex">압유가 피스톤 패킹이나 밸브 틈으로 새면 부하를 지지하지 못해 서서히 밀린다. 실린더를 분리해 내부 누설을 확인하고 패킹과 밸브를 점검한다. 수직 부하에는 파일럿 작동 체크밸브로 보강한다.</p>
+<div class="by">출제 <b>유압 13년차</b> · 유익함 8 · 정답 24명</div>
+</article>
+<article class="qa" id="q-347">
+<h3>Q. 유압 어큐뮬레이터에 질소를 넣는 이유는?</h3>
+<div class="a">정답 · 압력 맥동과 충격을 흡수하려고</div>
+<p class="ex">어큐뮬레이터는 가스실의 질소를 압축해 유압 맥동을 흡수하고 순간 유량을 보충한다. 산소나 공기를 넣으면 오일과 섞여 폭발 위험이 있다. 충전 압력은 회로의 사용 압력에 맞춰 질소로만 넣는다.</p>
+<div class="by">출제 <b>유압 15년차</b> · 유익함 8 · 정답 27명</div>
+</article>
+<article class="qa" id="q-348">
+<h3>Q. 유압 호스가 파열되기 전에 흔히 나타나는 징후는?</h3>
+<div class="a">정답 · 표면 균열과 부풀음, 마찰 자국</div>
+<p class="ex">고압 호스는 고무층이 갈라지거나 철선이 부풀면 곧 터질 수 있다. 마찰과 꺾임이 있는 위치를 정기적으로 보고 교체한다. 교체 시에는 같은 압력 등급과 길이, 피팅을 쓴다.</p>
+<div class="by">출제 <b>설비 14년차</b> · 유익함 8 · 정답 25명</div>
+</article>
+<article class="qa" id="q-718">
+<h3>Q. 공압 회로에 잔압 배기 밸브를 두는 이유는?</h3>
+<div class="a">정답 · 정비 전에 잔압을 빼 안전하게</div>
+<p class="ex">전원과 공기 공급을 끊어도 배관 안에는 압력이 남는다. 잔압 배기 밸브로 빼고 압력계가 0인지 확인한 뒤 실린더나 밸브를 분해한다.</p>
+<div class="by">출제 <b>공압 10년차</b> · 유익함 8 · 정답 18명</div>
+</article>
+<article class="qa" id="q-723">
+<h3>Q. 진공 이젝터와 진공펌프의 차이로 맞는 것은?</h3>
+<div class="a">정답 · 이젝터는 압축공기, 펌프는 대유량 연속</div>
+<p class="ex">이젝터는 압축공기를 좁은 노즐로 보내 진공을 만든다. 구조가 단순하고 응답이 빨라 흡착 반송에 맞고, 큰 진공 용량이 계속 필요하면 진공펌프가 낫다.</p>
+<div class="by">출제 <b>유압 12년차</b> · 유익함 8 · 정답 16명</div>
+</article>
+<article class="qa" id="q-728">
+<h3>Q. 유압 회로에 파일럿 작동 체크 밸브를 쓰는 이유는?</h3>
+<div class="a">정답 · 역류를 막아 부하가 내려가지 않게</div>
+<p class="ex">파일럿 체크 밸브는 평소 역류를 막아 부하를 붙잡고, 반대 방향으로 압력을 주면 열려 내려가게 한다. 크레인이나 프레스의 낙하 방지에 쓴다.</p>
+<div class="by">출제 <b>설비 8년차</b> · 유익함 8 · 정답 14명</div>
+</article>
+<article class="qa" id="q-733">
+<h3>Q. 실린더의 정지 위치를 정확히 맞추려면?</h3>
+<div class="a">정답 · 스토퍼로 위치를 정하고 센서로 확인</div>
+<p class="ex">공압은 압축성 때문에 부하와 속도에 따라 위치가 흔들린다. 정확한 위치가 필요하면 스토퍼로 기계적으로 막고 센서로 도달을 확인한다.</p>
+<div class="by">출제 <b>정비 14년차</b> · 유익함 8 · 정답 12명</div>
+</article>
+<article class="qa" id="q-95">
+<h3>Q. 복동 실린더와 단동 실린더의 차이는?</h3>
+<div class="a">정답 · 복동은 양쪽, 단동은 한쪽</div>
+<p class="ex">복동 실린더는 양쪽에 공기실이 있어 전진과 후진을 모두 압력으로 제어한다. 단동은 한쪽은 스프링 힘으로 돌아오므로 방향이 정해진 단순 동작에 쓴다. 단동은 스프링이 차지하는 공간 때문에 같은 크기에서 행정과 힘이 제한된다.</p>
+<div class="by">출제 <b>설비 10년차</b> · 유익함 7 · 정답 20명</div>
+</article>
+<article class="qa" id="q-99">
+<h3>Q. 유압유 온도가 지나치게 높아졌을 때 나타나는 문제로 맞는 것은?</h3>
+<div class="a">정답 · 점도가 낮아져 누유와 마모가 늘어난다</div>
+<p class="ex">유압유는 온도가 오르면 점도가 떨어져 틈새로 새는 양이 늘고 윤활막이 얇아진다. 60℃를 넘기면 산화가 빨라져 슬러지가 생긴다. 오일쿨러와 탱크 온도, 필터 막힘을 함께 점검한다.</p>
+<div class="by">출제 <b>유압 13년차</b> · 유익함 7 · 정답 19명</div>
+</article>
+<article class="qa" id="q-103">
+<h3>Q. 공압 실린더의 이론 추력 계산식으로 맞는 것은?</h3>
+<div class="a">정답 · F = 압력 × 피스톤 단면적</div>
+<p class="ex">힘은 압력(MPa)과 단면적(mm²)의 곱으로 계산한다. 후진 시에는 로드가 차지하는 면적을 뺀 유효 단면적으로 계산한다. 실제 힘은 마찰과 배관 손실로 이론값보다 작으므로 여유를 둔다.</p>
+<div class="by">출제 <b>공압 15년차</b> · 유익함 7 · 정답 18명</div>
+</article>
+<article class="qa" id="q-336">
+<h3>Q. 5포트 3위치 밸브에서 중앙 위치에 모든 포트가 닫히는 형식을 쓰는 이유는?</h3>
+<div class="a">정답 · 실린더를 그 자리에 붙잡아 둔다</div>
+<p class="ex">중앙 차단형은 전원이 끊겨도 실린더 양쪽 공기를 잠가 위치를 유지한다. 중력 부하가 걸린 수직 축에서는 갑자기 떨어지지 않게 도움이 된다. 다만 잔압이 남으므로 정비 전에는 반드시 압력을 빼야 한다.</p>
+<div class="by">출제 <b>공압 12년차</b> · 유익함 7 · 정답 22명</div>
+</article>
+<article class="qa" id="q-339">
+<h3>Q. 여름철 습기가 많은 공압 라인에서 응축수를 줄이는 장비는?</h3>
+<div class="a">정답 · 에어드라이어</div>
+<p class="ex">압축공기는 압축되면서 수분이 응축되어 배관과 밸브에 쌓인다. 냉동식 드라이어로 공기를 냉각해 물을 먼저 떨어뜨린다. 드레인 트랩과 필터 배수도 함께 점검해야 효과가 유지된다.</p>
+<div class="by">출제 <b>공압 13년차</b> · 유익함 7 · 정답 20명</div>
+</article>
+<article class="qa" id="q-343">
+<h3>Q. 진공 패드로 판재를 들 때 자주 미끄러지면 확인할 것?</h3>
+<div class="a">정답 · 패드 밀착과 흡착 면적, 표면</div>
+<p class="ex">패드가 휘거나 표면이 기름·분진으로 오염되면 진공이 새어 미끄러진다. 판재 무게와 중심에 맞는 패드 수와 크기인지 확인한다. 진공 스위치로 흡착 완료를 확인한 뒤 이동하게 한다.</p>
+<div class="by">출제 <b>설비 10년차</b> · 유익함 7 · 정답 19명</div>
+</article>
+<article class="qa" id="q-346">
+<h3>Q. 유압 필터가 막혔을 때 나타나는 증상은?</h3>
+<div class="a">정답 · 압력은 올라가고 유량이 준다</div>
+<p class="ex">필터가 막히면 펌프 토출 압력은 올라가지만 실제로 흐르는 유량은 줄어든다. 실린더 속도가 느려지고 펌프 소음과 발열이 늘어난다. 차압 표시와 오일 오염도를 확인해 카트리지를 교체한다.</p>
+<div class="by">출제 <b>유압 12년차</b> · 유익함 7 · 정답 21명</div>
+</article>
+<article class="qa" id="q-349">
+<h3>Q. 실린더 로드에 옆 방향 하중이 계속 걸릴 때 생기는 문제는?</h3>
+<div class="a">정답 · 로드가 휘고 패킹이 마모된다</div>
+<p class="ex">로드는 축 방향 힘만 받도록 설계되어 옆 하중이 걸리면 휘고 패킹과 베어링이 빨리 닳는다. 가이드나 리니어 레일로 옆 하중을 받아 준다. 설치 후 로드가 자유롭게 움직이는지 손으로 확인한다.</p>
+<div class="by">출제 <b>설비 11년차</b> · 유익함 7 · 정답 18명</div>
+</article>
+<article class="qa" id="q-716">
+<h3>Q. 원터치 피팅에서 튜브가 빠지는 흔한 원인은?</h3>
+<div class="a">정답 · 과도한 당김과 비스듬한 튜브 끝</div>
+<p class="ex">피팅은 튜브를 일정 깊이까지 밀어 넣어야 물린다. 끝이 비스듬하거나 긁혀 있으면 잡히지 않고, 당김과 진공이 걸리면 빠질 수 있어 삽입 깊이와 튜브 상태를 확인한다.</p>
+<div class="by">출제 <b>설비 8년차</b> · 유익함 7 · 정답 41명</div>
+</article>
+<article class="qa" id="q-721">
+<h3>Q. 냉동식 에어드라이어와 흡착식의 차이로 맞는 것은?</h3>
+<div class="a">정답 · 냉동식은 영상, 흡착식은 영하까지</div>
+<p class="ex">냉동식은 냉매로 공기를 식혀 응축수를 빼는 방식이라 보통 이슬점 2~10도 수준이다. 더 건조한 공기가 필요하면 흡착식이나 막식 드라이어를 쓰며, 퍼지 손실이 생긴다.</p>
+<div class="by">출제 <b>정비 14년차</b> · 유익함 7 · 정답 39명</div>
+</article>
+<article class="qa" id="q-726">
+<h3>Q. 유압유 점도가 지나치게 높을 때 생기는 문제는?</h3>
+<div class="a">정답 · 흡입 저항이 커져 응답이 늦고 소음이 난다</div>
+<p class="ex">점도가 높으면 배관 저항이 커지고 펌프 흡입이 어려워진다. 특히 저온 기동에서 응답 지연과 소음이 나타나므로 규정 점도 유지와 예열이 필요하다.</p>
+<div class="by">출제 <b>공압 10년차</b> · 유익함 7 · 정답 37명</div>
+</article>
+<article class="qa" id="q-731">
+<h3>Q. 실린더 로드가 휘었을 때 나타나는 증상은?</h3>
+<div class="a">정답 · 행정 중 걸리고 실이 마모돼 누설이 난다</div>
+<p class="ex">로드가 휘면 로드 커버의 실과 간섭해 마모와 누설이 생긴다. 로드 정렬과 옆 방향 하중을 확인하고, 휜 로드는 교체하며 원인인 편하중을 없앤다.</p>
+<div class="by">출제 <b>유압 12년차</b> · 유익함 7 · 정답 35명</div>
+</article>
+<article class="qa" id="q-96">
+<h3>Q. FRL 유닛에서 레귤레이터의 역할은?</h3>
+<div class="a">정답 · 공급 압력을 일정하게 조절한다</div>
+<p class="ex">FRL은 필터(수분·이물 제거), 레귤레이터(압력 조절), 루브리케이터(윤활) 순이다. 레귤레이터는 2차 측 압력을 설정값으로 유지해 실린더 힘과 속도를 안정시킨다. 필터와 레귤레이터를 혼동하면 압력이 계속 흔들린다.</p>
+<div class="by">출제 <b>공압 8년차</b> · 유익함 6 · 정답 17명</div>
+</article>
+<article class="qa" id="q-98">
+<h3>Q. 공압 배관에 응축수가 쌓이지 않게 하는 방법으로 맞는 것은?</h3>
+<div class="a">정답 · 배관을 기울이고 드레인을 낮게 둔다</div>
+<p class="ex">압축공기는 냉각되며 수분이 응축된다. 배관을 흐름 방향으로 살짝 기울이고 가장 낮은 곳에 드레인을 두어 모아 배출한다. 응축수가 실린더로 들어가면 밸브가 걸리고 윤활유가 씻겨 나간다.</p>
+<div class="by">출제 <b>배관 9년차</b> · 유익함 6 · 정답 16명</div>
+</article>
+<article class="qa" id="q-100">
+<h3>Q. 유압 회로의 릴리프 밸브 역할은?</h3>
+<div class="a">정답 · 넘는 압력을 탱크로 뺀다</div>
+<p class="ex">릴리프 밸브는 과부하·막힘으로 압력이 치솟을 때 열려 시스템을 보호한다. 설정을 너무 높이면 호스·실이 터지고, 너무 낮으면 힘이 부족하다. 펌프 쪽 압력계로 실제 설정값을 확인한다.</p>
+<div class="by">출제 <b>유압 10년차</b> · 유익함 6 · 정답 15명</div>
+</article>
+<article class="qa" id="q-337">
+<h3>Q. 공압 실린더 행정 끝의 쿠션 기구 역할은?</h3>
+<div class="a">정답 · 배기 공기를 좁혀 충격을 줄인다</div>
+<p class="ex">피스톤이 행정 끝에 닿을 때 속도가 그대로면 소리와 진동, 기구 파손이 생긴다. 쿠션 밸브로 배기 흐름을 줄여 마지막 구간을 감속한다. 쿠션 조절은 실제 부하를 걸고 끝 충돌 소리가 사라질 때까지 맞춘다.</p>
+<div class="by">출제 <b>공압 10년차</b> · 유익함 6 · 정답 17명</div>
+</article>
+<article class="qa" id="q-340">
+<h3>Q. 공압 필터의 차압이 커졌을 때 뜻하는 것은?</h3>
+<div class="a">정답 · 필터가 막혀 교체</div>
+<p class="ex">필터를 통과하는 공기의 앞뒤 압력 차가 커지면 여과재가 막힌 것이다. 그대로 두면 하류 압력이 떨어져 실린더 힘이 약해진다. 차압계 기준에 따라 카트리지를 교체하고 배수한다.</p>
+<div class="by">출제 <b>공압 11년차</b> · 유익함 6 · 정답 16명</div>
+</article>
+<article class="qa" id="q-341">
+<h3>Q. 복동 실린더의 1회 왕복 공기 소비량을 구하는 데 필요한 값은?</h3>
+<div class="a">정답 · 피스톤 면적과 행정, 사용 압력</div>
+<p class="ex">소비량은 피스톤 면적 × 행정 × 절대압력으로 계산해 압축공기 부피를 구한다. 로드 쪽 면적은 피스톤 면적에서 로드를 빼야 정확하다. 계산값으로 컴프레서 용량과 배관 크기를 검토한다.</p>
+<div class="by">출제 <b>공압 14년차</b> · 유익함 6 · 정답 15명</div>
+</article>
+<article class="qa" id="q-342">
+<h3>Q. 진공 이젝터의 동작 원리는?</h3>
+<div class="a">정답 · 압축공기를 분사해 공기를 빨아들인다</div>
+<p class="ex">이젝터는 노즐에서 압축공기를 분사해 생기는 부압으로 흡입구의 공기를 끌어낸다. 구조가 단순하고 응답이 빨라 픽앤플레이스에 많이 쓴다. 진공 압력과 흡입 유량을 패드 크기에 맞춘다.</p>
+<div class="by">출제 <b>공압 12년차</b> · 유익함 6 · 정답 18명</div>
+</article>
+<article class="qa" id="q-345">
+<h3>Q. 유압유 ISO VG 46에서 46이 뜻하는 것은?</h3>
+<div class="a">정답 · 40도에서의 점도 범위</div>
+<p class="ex">ISO VG 등급은 40도에서의 동점도로 정해지며 VG46은 그 범위가 46cSt 부근이다. 여름과 겨울, 장비 사양에 맞는 점도를 써야 펌프 마모와 발열을 줄인다. 다른 점도의 오일을 섞으면 점도가 달라진다.</p>
+<div class="by">출제 <b>유압 11년차</b> · 유익함 6 · 정답 16명</div>
+</article>
+<article class="qa" id="q-350">
+<h3>Q. 공압 배관 관경이 너무 작을 때 생기는 문제는?</h3>
+<div class="a">정답 · 압력 손실이 커져 힘이 떨어진다</div>
+<p class="ex">관경이 작으면 유량이 몰릴 때 마찰로 압력이 크게 떨어진다. 특히 여러 실린더가 동시에 움직이면 뒤쪽이 느려진다. 소비량과 배관 길이로 관경을 다시 계산하고 구부러진 곳을 줄인다.</p>
+<div class="by">출제 <b>공압 9년차</b> · 유익함 6 · 정답 14명</div>
+</article>
+<article class="qa" id="q-351">
+<h3>Q. FRL 유닛의 레귤레이터 2차압을 필요 이상으로 높게 잡으면?</h3>
+<div class="a">정답 · 공기 소비와 충격이 커진다</div>
+<p class="ex">압력을 높이면 힘은 늘지만 공기 소비와 누설량, 충격 소음도 같이 커진다. 필요한 힘을 내는 최소 압력으로 맞추는 것이 경제적이다. 압력계로 실제 2차압을 확인하고 잠금 너트를 조인다.</p>
+<div class="by">출제 <b>공압 12년차</b> · 유익함 6 · 정답 17명</div>
+</article>
+<article class="qa" id="q-719">
+<h3>Q. 솔레노이드 밸브 코일이 뜨거워지면서 동작하지 않을 때 흔한 원인은?</h3>
+<div class="a">정답 · 코일 단선이나 전압 부족, 과열</div>
+<p class="ex">코일이 뜨거운데 힘이 없으면 단선이나 전압 이상을 의심한다. 코일 저항과 공급전압을 재고, 수동 오버라이드로 밸브 자체가 움직이는지 분리해 확인한다.</p>
+<div class="by">출제 <b>유압 12년차</b> · 유익함 6 · 정답 25명</div>
+</article>
+<article class="qa" id="q-724">
+<h3>Q. 진공 스위치의 흡착 완료 설정값을 여유 있게 잡는 이유는?</h3>
+<div class="a">정답 · 흡착 전에 신호가 가 로봇이 앞서지 않게</div>
+<p class="ex">설정값이 낮으면 패드가 완전히 붙기 전에 완료 신호가 나와 물건을 떨어뜨린다. 실제 흡착 압력과 여유를 보고 설정하고, 흡착 시간 지연도 함께 확인한다.</p>
+<div class="by">출제 <b>설비 8년차</b> · 유익함 6 · 정답 23명</div>
+</article>
+<article class="qa" id="q-729">
+<h3>Q. 유압유 오염도를 관리하는 이유는?</h3>
+<div class="a">정답 · 이물이 밸브와 펌프를 마모시켜서</div>
+<p class="ex">작은 이물도 높은 압력에서 틈새를 파고들어 마모를 키운다. 필터 차압과 오일 청정도를 주기적으로 확인하고, 보충할 때도 여과해 넣는다.</p>
+<div class="by">출제 <b>정비 14년차</b> · 유익함 6 · 정답 21명</div>
+</article>
+<article class="qa" id="q-101">
+<h3>Q. 유압 어큐뮬레이터의 용도로 맞는 것은?</h3>
+<div class="a">정답 · 압력을 저장해 맥동을 흡수한다</div>
+<p class="ex">어큐뮬레이터는 가스 압력으로 유압을 저장해 펌프가 감당하기 어려운 순간 유량을 보충한다. 펌프 맥동과 충격압을 흡수해 소음과 진동도 줄인다. 가스 충전 압력과 유지보수 주기를 지키지 않으면 효과가 사라진다.</p>
+<div class="by">출제 <b>설비 12년차</b> · 유익함 5 · 정답 12명</div>
+</article>
+<article class="qa" id="q-338">
+<h3>Q. 솔레노이드 밸브의 수동 오버라이드 버튼은 언제 쓰는가?</h3>
+<div class="a">정답 · 전원 없이 밸브 동작을 확인할 때</div>
+<p class="ex">배선 전이나 통신 문제로 전기 신호를 줄 수 없을 때 수동 버튼으로 밸브를 직접 바꾼다. 실린더가 움직이므로 주변 안전과 손 위치를 확인한 뒤 누른다. 확인 후에는 버튼이 원위치로 돌아왔는지 본다.</p>
+<div class="by">출제 <b>설비 9년차</b> · 유익함 5 · 정답 13명</div>
+</article>
+<article class="qa" id="q-717">
+<h3>Q. 복동 실린더에서 후진 추력이 전진보다 작은 이유는?</h3>
+<div class="a">정답 · 로드 쪽 유효 단면적이 작아서</div>
+<p class="ex">추력은 압력 곱하기 유효 면적이다. 후진은 로드 단면적만큼 면적이 줄어 같은 압력에서도 힘이 작다. 큰 힘이 필요한 방향은 로드 반대쪽에 압력을 넣는다.</p>
+<figure><img src="../assets/pneumatic-cylinder-force.png" alt="추력 = 압력 × 면적. 후진은 로드 단면적만큼 면적이 작다." loading="lazy" decoding="async"></figure>
+<div class="by">출제 <b>정비 14년차</b> · 유익함 5 · 정답 48명</div>
+</article>
+<article class="qa" id="q-722">
+<h3>Q. 에어 리시버 탱크를 두는 이유는?</h3>
+<div class="a">정답 · 맥동을 흡수하고 순간 수요를 감당하려고</div>
+<p class="ex">탱크는 압축공기를 저장해 순간 소비가 몰릴 때 압력 강하를 줄이고 맥동을 완화한다. 아래쪽 드레인으로 응축수를 빼 주는 것도 함께 해야 한다.</p>
+<div class="by">출제 <b>공압 10년차</b> · 유익함 5 · 정답 46명</div>
+</article>
+<article class="qa" id="q-727">
+<h3>Q. 유압 실린더 실(seal)이 마모됐을 때 나타나는 증상은?</h3>
+<div class="a">정답 · 부하를 걸면 처지고 속도가 불안정</div>
+<p class="ex">내부 누설이 생기면 압력이 실린더 안에서 새어 부하를 유지하지 못한다. 부하 유지 시험으로 처짐을 확인하고 실과 로드 표면을 점검한다.</p>
+<div class="by">출제 <b>유압 12년차</b> · 유익함 5 · 정답 44명</div>
+</article>
+<article class="qa" id="q-732">
+<h3>Q. 압축기 흡입 필터를 막힌 채 계속 운전하면?</h3>
+<div class="a">정답 · 토출량이 줄고 온도가 올라 고장이 는다</div>
+<p class="ex">흡입 저항이 커지면 같은 동력으로 토출량이 줄고 압축비가 올라 온도가 상승한다. 차압계와 필터 상태를 주기적으로 확인해 교체한다.</p>
+<div class="by">출제 <b>설비 8년차</b> · 유익함 5 · 정답 42명</div>
+</article>
+<article class="qa" id="q-102">
+<h3>Q. 실린더가 행정 끝에서 부딪히며 소리가 크게 날 때 확인할 것은?</h3>
+<div class="a">정답 · 쿠션과 흡수기 상태</div>
+<p class="ex">행정 끝 충격은 쿠션 밸브가 너무 열려 있거나 흡수기가 망가졌을 때 커진다. 쿠션을 조금 닫고 흡수기·범퍼 상태를 본다. 충격을 계속 방치하면 로드와 가이드가 휘고 센서 위치가 흔들린다.</p>
+<div class="by">출제 <b>공압 9년차</b> · 유익함 4 · 정답 11명</div>
+</article>
+</section>
+<div class="cta-box"><b>이 문제, 10초 안에 맞힐 수 있나요?</b><p>같은 분야 문제를 앱에서 바로 풀고, 틀리면 해설로 확인하세요.</p><a class="btn block" href="../?src=seo">10초 퀴즈로 실력 테스트하기 →</a></div>
+<div class="others"><a href="./robot.html">🤖 자동화로봇·PLC</a><a href="./electric.html">⚡ 전기·설비</a><a href="./factory.html">🏭 제조현장·안전</a><a href="./cnc.html">⚙️ 기계가공·CNC</a><a href="./welding.html">🔥 용접·배관</a><a href="./hvac.html">❄️ 냉동공조·HVAC</a><a href="./quality.html">📏 품질·측정</a><a href="./logistics.html">🚚 물류·지게차</a><a href="./">전체 분야</a></div>
+<footer class="foot">
+<p>이 페이지는 현장 실무자들이 직접 낸 문제 중 <b>이미 정답이 검증된 공개 문항</b>만 모아 자동 생성됩니다. 아직 아무도 못 푼 문제는 앱에서 도전하기 전까지 공개되지 않습니다.</p>
+<p><a href="../">앱 열기</a> · <a href="./">분야 전체 목록</a> · 문항·해설은 실제 현장 경험을 바탕으로 하지만 장비·브랜드마다 기준이 다를 수 있습니다.</p>
+</footer>
+</div>
+</body>
+</html>
