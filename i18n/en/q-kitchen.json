@@ -1,0 +1,442 @@
+{
+ "seed-4": {
+  "q": "Why is the saltiness of a soup adjusted at the end?",
+  "o": [
+   "Salinity rises while it boils down",
+   "Salt tastes stronger when added late",
+   "Early salt disappears during cooking",
+   "Adding it last keeps the broth clear"
+  ],
+  "e": "As water evaporates the same amount of salt tastes stronger. Start at about 0.7–0.8% and finish near 1%. Seasoning to 1% at the start turns too salty as it reduces."
+ },
+ "seed-5": {
+  "q": "What is the first step to cut off-flavours when making a clear stock?",
+  "o": [
+   "Drop the bones into boiling water and boil hard",
+   "Start in cold water and skim the foam as it boils",
+   "Add salt from the start and boil",
+   "Fry the ingredients then add water"
+  ],
+  "e": "Starting cold lets protein extract slowly and makes the foam easy to skim. Boiling hard from the start breaks up the foam, clouds the stock and leaves off-flavours."
+ },
+ "seed-6": {
+  "q": "Why save a cup of pasta water when draining the noodles?",
+  "o": [
+   "To cool the pasta",
+   "To add water so the sauce does not burn",
+   "To emulsify the sauce",
+   "To store the leftovers"
+  ],
+  "e": "Pasta water holds dissolved starch, which emulsifies with the sauce to thicken it and help it cling. Frying in oil alone leaves the sauce sliding off the pasta."
+ },
+ "seed-7": {
+  "q": "To bring 1 L of stock to 1% salinity, about how much salt is needed?",
+  "o": [
+   "About 3 g",
+   "About 10 g",
+   "About 30 g",
+   "About 100 g"
+  ],
+  "e": "1% is one part in a hundred. A litre of water weighs about 1 kg, so 10 g of salt is 1%. If salty seasonings such as soy or miso went in first, allow for their salt."
+ },
+ "seed-51": {
+  "q": "What should you do when frying oil starts to smoke?",
+  "o": [
+   "Turn up the heat to drive off moisture",
+   "Replace the oil or lower the temperature",
+   "Add a little cold water",
+   "Add salt to kill the off-taste"
+  ],
+  "e": "Past its smoke point the oil breaks down into acrid smells and harmful compounds. Hold around 180 °C, and shorten the oil change interval since the smoke point drops with repeated use."
+ },
+ "seed-52": {
+  "q": "Which core temperature standard is right for cooking meat to prevent food poisoning?",
+  "o": [
+   "50 °C for one minute at the centre",
+   "Browned on the surface is enough",
+   "60 °C for ten seconds",
+   "75 °C for at least one minute at the centre"
+  ],
+  "e": "Most food-poisoning bacteria are killed at 75 °C at the centre for a minute or more. Thick cuts can burn outside and stay undercooked inside, so use a thermometer. Afterwards hold below 5 °C and follow the two-hour rule."
+ },
+ "seed-53": {
+  "q": "What is the usual edge angle per side when sharpening a knife on a whetstone?",
+  "o": [
+   "About 45°",
+   "15–20°",
+   "60°",
+   "90°"
+  ],
+  "e": "15–20° per side is thin and sharp but fragile; over 30° is durable but blunt. Western knives usually sit at 15–20° by purpose — realign daily with a steel and set the angle weekly on a stone."
+ },
+ "seed-54": {
+  "q": "What do long yellow gas flames suggest?",
+  "o": [
+   "It is at maximum heat",
+   "There is leftover gas",
+   "Insufficient air mixing",
+   "The pot is too large"
+  ],
+  "e": "Proper combustion gives a blue flame. Yellow flames and soot mean poor air mixing and can produce carbon monoxide. Clean the burner cap, reset the air shutter and check the flame colour."
+ },
+ "seed-55": {
+  "q": "Why is measuring salt by volume, like one tablespoon, risky?",
+  "o": [
+   "It depends on grain size and how it is packed",
+   "Volume cannot be measured",
+   "Volume is more accurate than weight",
+   "A tablespoon is not a standard unit"
+  ],
+  "e": "One tablespoon of coarse salt can weigh more than 1.5 times one of fine salt. Weigh salt in grams for anything where salinity matters; volume only transfers between the same product and the same scooping method."
+ },
+ "seed-184": {
+  "q": "What core temperature and time should be verified when cooking meat to prevent food poisoning?",
+  "o": [
+   "60 °C at the surface is enough",
+   "50 °C at the centre for 10 minutes",
+   "A colour change means it is done",
+   "75 °C at the centre for one minute or more"
+  ],
+  "e": "Meat must reach 75 °C or above at the centre for a minute or more to reduce pathogens. The inside can be cool even when the outside is done, so measure the centre. For roasts check the thickest part and for mince the whole mass."
+ },
+ "seed-185": {
+  "q": "Why preheat the pan well before stir-frying on gas?",
+  "o": [
+   "So the temperature does not drop sharply",
+   "To use less gas",
+   "To protect the coating",
+   "To stop the food burning"
+  ],
+  "e": "A hot pan evaporates surface moisture fast and browns the food. A cold pan makes it release water, so it steams and sticks. Heat the pan, add oil, and add the food just before it smokes."
+ },
+ "seed-186": {
+  "q": "Why does measuring the same amount of salt by volume give large errors?",
+  "o": [
+   "Weight changes with temperature",
+   "Grain size and compaction differ",
+   "Measuring spoons vary",
+   "It loses weight in air"
+  ],
+  "e": "Coarse and fine salt take very different volumes for the same weight, and pressing into the spoon adds more. Weigh in grams when salinity matters. If you must use volume, keep the same product and the same scooping method."
+ },
+ "seed-480": {
+  "q": "What refrigerator temperature prevents food poisoning?",
+  "o": [
+   "0–5 °C",
+   "Below −18 °C",
+   "10–15 °C",
+   "Above 20 °C"
+  ],
+  "e": "The fridge should stay at 5 °C or below, where bacteria multiply slowly. Opening the door often raises the inner temperature, so check with a thermometer. Cool hot food properly before storing."
+ },
+ "seed-481": {
+  "q": "What is the usual temperature for frozen storage?",
+  "o": [
+   "0–5 °C",
+   "−5 °C",
+   "10 °C",
+   "Below −18 °C"
+  ],
+  "e": "At −18 °C and below the water is frozen and microbial activity essentially stops. Fluctuating temperature grows larger ice crystals and spoils texture. Do not overfill the freezer; let air circulate."
+ },
+ "seed-482": {
+  "q": "How should meat be thawed safely?",
+  "o": [
+   "Leave it out at room temperature for a day",
+   "Thaw slowly in the refrigerator",
+   "Soak it in hot water",
+   "Dry it in the sun"
+  ],
+  "e": "Thawing at room temperature leaves the outside warm for hours while the inside is still frozen, so bacteria multiply. Thaw in the fridge over time, or microwave and cook at once. Never refreeze thawed meat."
+ },
+ "seed-483": {
+  "q": "How do you prevent cross-contamination between raw meat and vegetables?",
+  "o": [
+   "Rinse the same board with water",
+   "Wipe it once with a cloth",
+   "Use one board for everything",
+   "Use separate boards and knives"
+  ],
+  "e": "Bacteria from raw meat transferred to vegetables survive cooking and cause illness. Colour-code meat and vegetable boards and wash and dry after use. Boil or replace cloths often."
+ },
+ "seed-484": {
+  "q": "What oil temperature is usual for deep frying?",
+  "o": [
+   "100–120 °C",
+   "140–150 °C",
+   "170–180 °C",
+   "Above 220 °C"
+  ],
+  "e": "At 170–180 °C the batter sets quickly, which limits oil absorption and gives crunch. Too cool and it soaks up oil; too hot and the outside burns before the inside cooks. Without a thermometer, drop in batter and see if it rises at once."
+ },
+ "seed-485": {
+  "q": "What is the purpose of the first fry when double frying?",
+  "o": [
+   "To colour it only",
+   "To cook through and drive off moisture",
+   "To make it absorb oil",
+   "To remove the batter"
+  ],
+  "e": "The first fry at a lower temperature cooks the inside and drives off some moisture; the second at higher heat briefly crisps the outside. Cool thoroughly between the two so less oil soaks in."
+ },
+ "seed-486": {
+  "q": "What is the usual rice to water ratio when cooking rice?",
+  "o": [
+   "About 1:0.5",
+   "About 1:3",
+   "1:1.1 to 1.2",
+   "About 1:5"
+  ],
+  "e": "Water at 1.1–1.2 times the rice by volume gives fluffy grains. Adjust for how dry the rice is and for preference. If it soaked long, use a little less water."
+ },
+ "seed-487": {
+  "q": "What matters most when ageing meat?",
+  "o": [
+   "Leave it at room temperature for a long time",
+   "Soak it in water",
+   "Leave it with no salt",
+   "Low temperature and good hygiene"
+  ],
+  "e": "Ageing tenderises through enzymes and microbes, but warmth spoils it. Hold refrigerator temperature and keep the surface dry. Discard at once if it smells or feels slimy."
+ },
+ "seed-488": {
+  "q": "How do you keep the colour when blanching vegetables?",
+  "o": [
+   "Start in cold water and heat very slowly",
+   "Boil long until soft",
+   "Blanch briefly in boiling water then cool in cold water",
+   "Deep fry them in oil"
+  ],
+  "e": "Blanching in boiling water quickly deactivates the oxidising enzymes so colour holds. A little salt helps colour and seasoning, and cold water stops residual heat. Drain well so they do not go limp."
+ },
+ "seed-489": {
+  "q": "How do you get a clear stock?",
+  "o": [
+   "Simmer gently over low heat",
+   "Boil hard for a long time",
+   "Cool it with the lid off",
+   "Add plenty of salt from the start"
+  ],
+  "e": "Hard boiling makes protein and fat clump and clouds the stock. Simmering gently while skimming gives a clear stock with good savour. Season at the end."
+ },
+ "seed-490": {
+  "q": "What matters when reducing a sauce?",
+  "o": [
+   "Leave it on high heat",
+   "Stir so it does not catch and watch the consistency",
+   "Keep adding water",
+   "Never salt at the end"
+  ],
+  "e": "As it reduces, salt and sweetness concentrate, so taste often. A catching pan base turns bitter. When it coats the spoon, lower the heat and finish off the heat."
+ },
+ "seed-491": {
+  "q": "Why wash your hands even when wearing disposable gloves?",
+  "o": [
+   "Bacteria stay on hands under the gloves",
+   "Gloves absorb water",
+   "Gloves are expensive",
+   "Gloves melt"
+  ],
+  "e": "Gloves do not clean your hands — bacteria on them transfer to the glove surface and then to food. Wash hands between glove changes and never put them on wet hands."
+ },
+ "seed-492": {
+  "q": "How should knives be stored so the edge is not damaged?",
+  "o": [
+   "In a drawer with other tools",
+   "Soaked in water for a long time",
+   "In a sheath or on a magnetic strip",
+   "Left in detergent"
+  ],
+  "e": "Knocking against other metal chips the edge and long soaking rusts it. Wash straight after use, dry, and store in a sheath or on a rack. Dry between handle and blade too."
+ },
+ "seed-493": {
+  "q": "What is the most important step when a guest mentions an allergy?",
+  "o": [
+   "Check cross-contact and tell them clearly",
+   "Just leave that ingredient out",
+   "Say you do not know",
+   "Swap in another dish"
+  ],
+  "e": "Even a trace can cause a severe reaction, so check ingredients and shared utensils for cross-contact. State clearly whether you can serve it and do not make it if unsure. Have guidance ready for an emergency."
+ },
+ "seed-878": {
+  "q": "How do you get a proper Maillard crust on meat?",
+  "o": [
+   "Cook it long over low heat",
+   "Put it in a cold pan",
+   "Pat it dry and sear in a hot pan",
+   "Add water and steam it"
+  ],
+  "e": "Surface moisture uses the heat to evaporate so browning is delayed. Dry the surface, sear at high heat for flavour and colour, then finish the inside."
+ },
+ "seed-879": {
+  "q": "Why rest meat after cooking?",
+  "o": [
+   "To cool it down",
+   "To crisp the surface",
+   "So juices spread and less is lost",
+   "To season it again"
+  ],
+  "e": "Juices pool at the centre right off the heat. A few minutes lets them spread through the fibres so less runs out when carved and it feels more tender."
+ },
+ "seed-880": {
+  "q": "Why brine meat?",
+  "o": [
+   "To make it spoil faster",
+   "To harden the surface",
+   "So osmosis carries water and salt in",
+   "To draw the fat out"
+  ],
+  "e": "At the right salt concentration proteins hold water so the meat stays juicy. Too long or too strong makes it salty and tough, so brine by thickness."
+ },
+ "seed-881": {
+  "q": "What matters when thickening a sauce with starch?",
+  "o": [
+   "Sprinkle it straight onto hot sauce",
+   "Slurry in cold water, stir in and boil properly",
+   "Add it after the heat is off",
+   "Burn it with sugar"
+  ],
+  "e": "Starch straight in clumps, and without enough heat it keeps a raw starch taste. Mix with water, stir in and simmer until it turns glossy."
+ },
+ "seed-882": {
+  "q": "How do you rescue a split emulsion such as mayonnaise?",
+  "o": [
+   "Add plenty of water to thin it",
+   "Add all the oil at once",
+   "Add sugar and boil it",
+   "Whisk into a fresh yolk a little at a time"
+  ],
+  "e": "A split sauce is oil and water separated. Start a fresh yolk and add the broken mixture very slowly to rebuild the emulsion, and check the temperature is not too cold."
+ },
+ "seed-883": {
+  "q": "Why does a starch-thickened sauce set when it cools?",
+  "o": [
+   "All the water evaporates",
+   "Gelatinised starch retrogrades and sets",
+   "Salt forms crystals",
+   "The fat sets"
+  ],
+  "e": "As gelatinised starch cools its chains realign and release water, so it sets. Reheating loosens it, and after refrigeration water can leak out and thin it."
+ },
+ "seed-884": {
+  "q": "What does CCP mean in HACCP?",
+  "o": [
+   "A cooking sequence chart for the kitchen",
+   "A cost sheet per menu item",
+   "A critical control point that must be managed",
+   "A hygiene training log form"
+  ],
+  "e": "A CCP is the decisive step that eliminates a hazard or reduces it to an acceptable level. Set the limit and the monitoring method, such as heating temperature or cooling rate, and record it."
+ },
+ "seed-885": {
+  "q": "Why must food not be left long in the danger zone?",
+  "o": [
+   "It tastes much better",
+   "It turns brown",
+   "Moisture increases a lot",
+   "That is where bacteria multiply fastest"
+  ],
+  "e": "The danger zone is roughly 5–60 °C, where bacteria multiply fastest. Cool cooked food quickly, hold hot food above 60 °C and cold food below 5 °C."
+ },
+ "seed-886": {
+  "q": "Why cool cooked food rapidly?",
+  "o": [
+   "To make it tastier",
+   "To save containers",
+   "To pass through the danger zone quickly",
+   "To save electricity"
+  ],
+  "e": "Cooling in a deep container leaves the centre warm for hours. Divide into shallow pans or stand in ice water to bring the temperature down fast and record the time."
+ },
+ "seed-887": {
+  "q": "Where should raw meat and cooked food sit in the fridge?",
+  "o": [
+   "Raw meat low, cooked food higher up",
+   "Raw meat on the top shelf",
+   "Mixed on the same shelf",
+   "Cooked food on the bottom"
+  ],
+  "e": "Juices running down from raw meat contaminate cooked food. Seal raw meat and put it at the bottom, with cooked food and vegetables above."
+ },
+ "seed-888": {
+  "q": "How is a restaurant's food cost ratio calculated?",
+  "o": [
+   "Wages divided by sales",
+   "Food cost divided by sales",
+   "Stock value added to sales",
+   "Menu count divided by sales"
+  ],
+  "e": "The food cost ratio is food cost over sales. Per item it shows which dishes earn, and gives the basis to adjust price, portion and waste."
+ },
+ "seed-889": {
+  "q": "Why keep standard recipes?",
+  "o": [
+   "To reduce the number of cooks",
+   "So taste and cost are the same whoever cooks",
+   "To save on ingredients",
+   "To cut menu items"
+  ],
+  "e": "Fixed quantities, preparation and steps give consistent taste and calculable cost. The same document trains new staff and hands over the station."
+ },
+ "seed-890": {
+  "q": "Why does fried batter soak up oil?",
+  "o": [
+   "The oil is fresh",
+   "The oil is too cool and the batter too loose",
+   "The batter is too cold",
+   "The ingredients are sliced thin"
+  ],
+  "e": "Cool oil soaks into the batter and excess moisture lets oil in before the surface dries. Hold the temperature and make the batter thicker."
+ },
+ "seed-891": {
+  "q": "Why skim the foam from a simmering stock?",
+  "o": [
+   "Coagulated protein makes it cloudy and off-tasting",
+   "To reduce the volume",
+   "To season it more",
+   "To add more oil"
+  ],
+  "e": "The foam that rises as it starts to boil holds blood and protein. Skimming gives a clear, clean stock; after that, keep it at a gentle simmer."
+ },
+ "seed-892": {
+  "q": "What happens when miso or soy sauce is boiled for a long time?",
+  "o": [
+   "Sweetness becomes much stronger",
+   "It turns clear",
+   "The aroma is lost and only salt remains",
+   "It becomes less salty"
+  ],
+  "e": "The aroma compounds in fermented pastes and sauces are heat-sensitive. Boiling them off leaves salt and seasoning, tasting flat and harsh, so add them at the end."
+ },
+ "seed-893": {
+  "q": "Why should frozen meat not be thawed at room temperature for long?",
+  "o": [
+   "It freezes again",
+   "The outside warms while the inside is frozen, so bacteria grow",
+   "The colour turns white",
+   "Oil runs out"
+  ],
+  "e": "A large piece has a big temperature difference, so the outside sits in the danger zone for hours. Thaw in the fridge, or sealed under cool running water, to keep temperatures low."
+ },
+ "seed-894": {
+  "q": "Why clean the grease from the kitchen hood and duct regularly?",
+  "o": [
+   "To reduce hood noise",
+   "To cut fire risk and keep extraction working",
+   "To send out more smells",
+   "To save electricity"
+  ],
+  "e": "Grease built up in the hood and duct spreads fire quickly. Extraction also weakens, so heat and smoke build up. Clean on a schedule and check the filter condition."
+ },
+ "seed-895": {
+  "q": "What do you measure stock salinity with?",
+  "o": [
+   "Judge by the colour",
+   "Judge by the smell",
+   "Weigh a spoonful",
+   "A salinity meter reading density or conductivity"
+  ],
+  "e": "A salinity meter gives a number so the seasoning is the same every time. Readings change with temperature, so measure after cooling or apply the correction."
+ }
+}
