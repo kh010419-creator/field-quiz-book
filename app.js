@@ -3589,6 +3589,54 @@
     return Math.max(0, PRICE - Math.min(num(state.passSpend, 0, 0, PRICE), PRICE));
   }
 
+  /* 무료 맛보기 1문항 — 잠금 상태에서도 이 분야 심화의 대표 문항 하나는 결제 없이 보여 준다.
+     대상은 전자책에 실린 검증 문항(isBookProblem)뿐이라 guide/ 공개 아카이브와 같은 내용이고,
+     추가로 새는 문항은 없다. 풀이·적립과 무관한 읽기 전용 카드이며, 어떤 문항이 나오는지는
+     새로고침마다 달라지지 않도록 '유익함 많은 순 → id 순' 고정 규칙으로 고른다. */
+  function deepPreviewPick(list) {
+    var pick = null;
+    (list || []).forEach(function (p) {
+      if (!pick) { pick = p; return; }
+      var a = p.useful || 0, b = pick.useful || 0;
+      if (a > b || (a === b && String(p.id) < String(pick.id))) pick = p;
+    });
+    return pick;
+  }
+  var CIRCLED = ['①', '②', '③', '④', '⑤'];
+  function deepPreviewHtml(list) {
+    var p = deepPreviewPick(list);
+    if (!p) return '';
+    var opts = (p.options || []).map(function (o, i) {
+      var right = i === p.answer;
+      return '<li' + (right ? ' class="on"' : '') + '>' +
+        '<span class="pv-n">' + (CIRCLED[i] || (i + 1)) + '</span>' +
+        '<span class="pv-o">' + esc(o) + '</span>' +
+        (right ? '<span class="pv-ok">정답</span>' : '') + '</li>';
+    }).join('');
+    return '<div class="pv" data-pv="1" data-pid="' + esc(p.id) + '">' +
+      '<div class="pv-head"><span class="pv-k">무료 맛보기</span>' +
+      '<span class="pv-t">이 분야 심화 ' + list.length + '문항 중 1문항</span></div>' +
+      '<div class="pv-q">' + esc(p.question) + '</div>' +
+      '<ul class="pv-opts">' + opts + '</ul>' +
+      '<p class="pv-ex"><b>해설</b> ' + esc(p.explain) + '</p>' +
+      '</div>';
+  }
+
+  /* 열람권(3회 2,700원)과 소장(19,000원)을 같은 화면에서 비교한다.
+     19,000 ÷ 2,700 = 7.04 → 묶음 7번(21회·18,900원)을 넘기면 소장이 이득이라는 사실을 숫자로 보여 준다. */
+  function passCompareHtml() {
+    var bundle7 = PASS_PRICE * 7;
+    return '<div class="pv-cmp">' +
+      '<div class="pv-cmp-row">' +
+      '<div class="pv-cmp-o"><span class="k">열람권</span><b>' + fmtNum(PASS_PRICE) + '원</b><span>3회 · 회당 900원</span></div>' +
+      '<span class="vs">vs</span>' +
+      '<div class="pv-cmp-o best"><span class="k">소장 (추천)</span><b>' + fmtNum(PRICE) + '원</b><span>모든 분야 심화 계속</span></div>' +
+      '</div>' +
+      '<div class="pv-cmp-tip"><b>묶음 7번 이상이면 소장이 이득</b>' +
+      '<span>2,700원 × 7 = ' + fmtNum(bundle7) + '원(21회)이 소장값과 맞먹고, 그보다 더 보면 소장이 더 쌉니다.</span></div>' +
+      '</div>';
+  }
+
   function lockedBlock(room, deepItems) {
     var open = chapterOpen(room.id);
     var uses = state.shortUses || 0;
@@ -3620,14 +3668,14 @@
         ' 후 다시 잠깁니다.</div></div>';
     }
     return '<div id="rdeep-' + esc(room.id) + '" class="locked">' +
-      '<div class="blur" aria-hidden="true">' +
-      (list.length
-        ? list.map(function (p) { return esc(p.question); }).join('<br>')
+      deepPreviewHtml(list) +
+      '<div class="veil plain"><div class="lockic">🔒</div>' +
+      '<div class="lt">' + esc(String(room.deep || '').replace(/^심화\s*·\s*/, '')) + '</div>' +
+      '<div class="ls">' + (list.length
+        ? '이 분야 심화 ' + list.length + '문항 중 1문항만 무료 · 나머지 ' + (list.length - 1) + '문항은 열람권 필요'
         : '심화 문항을 준비 중입니다.') +
-      '</div>' +
-      '<div class="veil"><div class="lockic">🔒</div>' +
-      '<div class="lt">' + esc(room.deep) + '</div>' +
-      '<div class="ls">이 분야 심화 ' + list.length + '문항 · 유료 챕터<br>긴급 열람 1회=1시간 · 3회 2,700원</div>' +
+      '<br>긴급 열람 1회=1시간 · 3회 ' + fmtNum(PASS_PRICE) + '원</div>' +
+      passCompareHtml() +
       '<div class="buy-opts">' +
       (uses > 0
         ? '<button class="buy" data-act="use-1h" data-room="' + room.id + '">긴급 열람 1회 사용 · 남은 ' + uses + '회</button>'
