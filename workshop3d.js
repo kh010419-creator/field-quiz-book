@@ -1360,9 +1360,9 @@
   /* ======================= 컨트롤러 ======================= */
   var VIEWS = {
     full: { az: 0.68, polar: 1.10, dist: 28.5, t: [0.3, 1.75, 0] },
-    body: { az: 0.66, polar: 1.14, dist: 14, t: [-8.2, 1.0, 0] },
-    paint: { az: 0.74, polar: 1.10, dist: 10.5, t: [-0.5, 1.1, 0] },
-    asm: { az: 0.60, polar: 1.12, dist: 13.5, t: [6.6, 1.0, 0] }
+    body: { az: 0.70, polar: 1.06, dist: 18.5, t: [-8.0, 1.4, 0] },
+    paint: { az: 0.74, polar: 1.04, dist: 14.5, t: [-0.6, 1.5, 0] },
+    asm: { az: 0.64, polar: 1.05, dist: 17, t: [6.6, 1.4, 0] }
   };
 
   function mount(canvas, cfg) {
