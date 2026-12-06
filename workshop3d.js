@@ -1981,8 +1981,8 @@
   function zoneViews(d1, d2, d3) {
     return {
       full: { az: 0.68, polar: 1.10, dist: 28.5, t: [0.3, 1.75, 0] },
-      z1: { az: 0.60, polar: 1.00, dist: d1, t: [ZONE_X[0] + 0.2, 1.5, 0.2] },
-      z2: { az: 0.68, polar: 0.96, dist: d2, t: [ZONE_X[1], 1.4, -0.4] },
+      z1: { az: 0.66, polar: 1.02, dist: d1, t: [ZONE_X[0] + 0.2, 2.0, 0.6] },
+      z2: { az: 0.68, polar: 1.00, dist: d2, t: [ZONE_X[1], 2.0, 0.6] },
       z3: { az: 0.60, polar: 1.02, dist: d3, t: [ZONE_X[2], 1.4, -0.5] }
     };
   }
@@ -2075,7 +2075,7 @@
       signColors: ['#e8b420', '#2f6fb5', '#1f9d55'],
       hemi: [0xdfeaff, 0x1d232b, 0.6], key: [0xfff6ea, 1.6], fill: [0xa9c8ff, 0.45],
       lamps: [[0xffcf9a, 0.55], [0xbfe3ff, 0.45]],
-      views: zoneViews(14.0, 13.5, 14.5),
+      views: zoneViews(12.5, 12.0, 13.0),
       build: carLine
     },
     fab: {
