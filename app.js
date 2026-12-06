@@ -2289,7 +2289,7 @@
   function ws3Hud() {
     var stage = document.querySelector('.ws3-stage');
     if (!stage) return;
-    var i, bs = stage.querySelectorAll('.ws3-mode');
+    var i, bs = document.querySelectorAll('.ws3-mode');
     for (i = 0; i < bs.length; i++) bs[i].classList.toggle('on', bs[i].getAttribute('data-mode') === WS3.mode);
     var vs = document.querySelectorAll('.ws3-viewbtn');
     for (i = 0; i < vs.length; i++) vs[i].classList.toggle('on', vs[i].getAttribute('data-view') === WS3.view);
