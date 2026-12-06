@@ -2289,9 +2289,15 @@
   function ws3Hud() {
     var stage = document.querySelector('.ws3-stage');
     if (!stage) return;
-    var i, bs = document.querySelectorAll('.ws3-mode');
-    for (i = 0; i < bs.length; i++) bs[i].classList.toggle('on', bs[i].getAttribute('data-mode') === WS3.mode);
-    var vs = document.querySelectorAll('.ws3-viewbtn');
+    /* 모드 줄은 다시 그려 상태가 확실히 남게 한다 */
+    var modesEl = document.querySelector('.ws3-modes');
+    if (modesEl) {
+      modesEl.innerHTML = WS_MODES.map(function (m) {
+        return '<button class="ws3-mode' + (WS3.mode === m.id ? ' on' : '') + ' m-' + m.id + '" data-act="ws-mode" data-mode="' + m.id + '">' +
+          '<b>' + m.en + '</b><i>' + esc(i18nTpl(m.ko, {})) + '</i></button>';
+      }).join('');
+    }
+    var i, vs = document.querySelectorAll('.ws3-viewbtn');
     for (i = 0; i < vs.length; i++) vs[i].classList.toggle('on', vs[i].getAttribute('data-view') === WS3.view);
     stage.classList.toggle('is-alarm', WS3.mode === 'alarm');
     stage.classList.toggle('is-teach', WS3.mode === 'teach');
