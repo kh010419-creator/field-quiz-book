@@ -2772,6 +2772,25 @@ textarea.field { min-height: 84px; }
 .ws3-head .ws3-k { font-size: 13px; font-weight: 800; letter-spacing: -.02em; }
 .ws3-head .ws3-c { font-size: 10.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
 
+/* 산업 라인 전환 — 같은 자리·설비를 4개 산업 흐름으로 바꿔 본다 */
+.ws3-lines {
+  display: flex; gap: 5px; margin-bottom: 9px;
+  overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none;
+}
+.ws3-lines::-webkit-scrollbar { display: none; }
+.ws3-line {
+  flex: 1 1 0; min-width: 0;
+  display: flex; align-items: center; justify-content: center; gap: 4px;
+  padding: 7px 3px; border-radius: 10px;
+  border: 1px solid var(--line); background: var(--surface-2, #f5f7fb);
+  color: var(--muted); font-size: 10.8px; font-weight: 800; letter-spacing: -.02em;
+  white-space: nowrap;
+}
+.ws3-line .wl-em { font-size: 13px; line-height: 1; }
+.ws3-line b { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.ws3-line.on { background: #12203a; border-color: #12203a; color: #fff; }
+.ws3-line:active { transform: translateY(1px); }
+
 /* 무대 — 3D 캔버스가 들어가는 검은 유리 상자 */
 .ws3-stage {
   position: relative;

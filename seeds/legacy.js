@@ -198,7 +198,7 @@
     },
     {
       room: 'factory', author: '설비 13년차', useful: 6, solves: 9, ago: 46, deep: true,
-      q: 'MTBF와 MTTR을 바르게 설명한 것은?',
+      q: '공장 설비 고장 기록에서 MTBF와 MTTR이 뜻하는 것은?',
       opts: ['둘 다 고장 횟수를 뜻한다', 'MTBF는 수리 시간, MTTR은 고장 간격', 'MTBF 고장 간격, MTTR 수리 시간', '둘 다 설비 구입 가격이다'], ans: 2,
       ex: 'MTBF가 길고 MTTR이 짧을수록 가동이 좋다. MTBF를 늘리는 예방보전과 MTTR을 줄이는 정비 표준화는 대책이 다르므로 두 지표를 나눠 관리한다.'
     },
