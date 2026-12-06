@@ -2293,6 +2293,8 @@
     for (i = 0; i < bs.length; i++) bs[i].classList.toggle('on', bs[i].getAttribute('data-mode') === WS3.mode);
     var vs = document.querySelectorAll('.ws3-viewbtn');
     for (i = 0; i < vs.length; i++) vs[i].classList.toggle('on', vs[i].getAttribute('data-view') === WS3.view);
+    stage.classList.toggle('is-alarm', WS3.mode === 'alarm');
+    stage.classList.toggle('is-teach', WS3.mode === 'teach');
     var st = document.getElementById('ws3-status');
     if (st) {
       st.className = 'ws3-status ' + WS3.mode;

@@ -801,6 +801,32 @@
     return g;
   }
 
+  /* 라인 고정 경광등 — 어떤 배치에서도 알람이 눈에 보이게 (공정마다 1기) */
+  function makeLineTowers(mats) {
+    var g = new T.Group(), towers = [];
+    [[-11.6, -2.95], [-3.6, -2.95], [3.2, -2.95]].forEach(function (p) {
+      var m = new MB('metal');
+      m.cyl(0.14, 0.17, 0.05, 12, '#3a414c', p[0], 0.03, p[1]);
+      m.cyl(0.04, 0.04, 1.5, 8, '#8f98a4', p[0], 0.8, p[1]);
+      m.box(0.1, 0.08, 0.1, '#2b313a', p[0], 1.6, p[1]);
+      addMesh(g, m, mats);
+      var lamps = [], cols = ['#e0453a', '#f0b429', '#3ddc84'];
+      for (var i = 0; i < 3; i++) {
+        var mat = new T.MeshStandardMaterial({ color: cols[i], emissive: new T.Color(cols[i]), emissiveIntensity: 0.1, roughness: 0.35, metalness: 0.2 });
+        var lamp = new T.Mesh(new T.CylinderGeometry(0.1, 0.1, 0.13, 12), mat);
+        lamp.position.set(p[0], 1.7 + i * 0.14, p[1]);
+        g.add(lamp); lamps.push(lamp);
+      }
+      var glow = new T.Sprite(mats.nozzle.clone());
+      glow.material.color = new T.Color('#5ef2a0');
+      glow.scale.setScalar(2.3);
+      glow.position.set(p[0], 1.8, p[1]);
+      g.add(glow);
+      towers.push({ lamps: lamps, glow: glow });
+    });
+    return { group: g, towers: towers };
+  }
+
   /* 공정 표지 — 숫자만 쓴다(언어에 상관없이 읽힌다) */
   function makeSigns(mats) {
     var g = new T.Group();
@@ -1106,6 +1132,7 @@
     var d2 = new T.DirectionalLight(0xa9c8ff, 0.45); d2.position.set(-18, 12, -14); scene.add(d2);
     var p1 = new T.PointLight(0xffcf9a, 0.55, 26, 2); p1.position.set(-14.5, 2.4, -4.0); scene.add(p1);
     var p2 = new T.PointLight(0xbfe3ff, 0.45, 30, 2); p2.position.set(-0.8, 3.2, 0); scene.add(p2);
+    var alarmLight = new T.PointLight(0xff4433, 0, 34, 2); alarmLight.position.set(-2.0, 3.4, 1.0); scene.add(alarmLight);
 
     scene.add(makeGround(mats));
     scene.add(makeWalls(mats));
@@ -1116,6 +1143,8 @@
     scene.add(makeOffice(mats));
     scene.add(makeRacks(mats));
     scene.add(makeSigns(mats));
+    var lineTowers = makeLineTowers(mats);
+    scene.add(lineTowers.group);
 
     /* 지나가는 자동차들 */
     var cars = [];
@@ -1141,6 +1170,7 @@
     scene.add(fogPts);
 
     var dyn = { robots: [], screens: [], towers: [], curtains: [], items: {}, markers: {} };
+    lineTowers.towers.forEach(function (tw) { dyn.towers.push(tw); });
     var pickRoots = [];
 
     function markPickable(g, data) {
@@ -1283,13 +1313,14 @@
       for (var w = 0; w < dyn.towers.length; w++) {
         var tw = dyn.towers[w];
         var base = mode === 'alarm' ? 0 : (mode === 'teach' ? 1 : 2);
-        var blink = mode === 'alarm' ? (Math.sin(t * 12) > 0.2 ? 1 : 0.06)
-          : (mode === 'teach' ? (Math.sin(t * 5) > 0 ? 1 : 0.1) : 1);
+        /* 알람은 '꺼졌다 켜졌다'보다 '크게 맥동'이 눈에 잘 띈다 */
+        var blink = mode === 'alarm' ? (0.5 + 0.5 * Math.sin(t * 7))
+          : (mode === 'teach' ? (0.55 + 0.45 * Math.sin(t * 3.2)) : 1);
         tw.lamps.forEach(function (lamp, idx) {
           lamp.material.emissiveIntensity = idx === base ? 2.0 * blink + 0.1 : 0.04;
         });
         tw.glow.material.color.set(mode === 'alarm' ? '#ff5a48' : (mode === 'teach' ? '#ffc24d' : '#5ef2a0'));
-        tw.glow.material.opacity = (mode === 'alarm' ? 0.55 * blink : 0.3);
+        tw.glow.material.opacity = (mode === 'alarm' ? 0.35 + 0.55 * blink : 0.28);
       }
       /* 안전 라이트 커튼 */
       for (var ci = 0; ci < dyn.curtains.length; ci++) {
@@ -1300,6 +1331,7 @@
           beams[b].material.opacity = mode === 'alarm' ? (Math.sin(t * 10 + b) > 0 ? 0.85 : 0.2) : 0.5;
         }
       }
+      alarmLight.intensity = mode === 'alarm' ? 1.7 : 0;
       /* 빈 자리 · 방금 놓은 장비 */
       for (var ms in dyn.markers) {
         var mg = dyn.markers[ms];
@@ -1585,7 +1617,6 @@
         for (var ms in factory.dyn.markers) put('slot', ms, factory.dyn.markers[ms], 0.8);
         return out;
       },
-      dbg: function () { return { p: camera.position.toArray().map(function(v){return Math.round(v*10)/10;}), dist: Math.round(cam.dist), fov: camera.fov, aspect: Math.round(camera.aspect*100)/100, size: [canvas.clientWidth, canvas.clientHeight], dpr: dpr }; },
       dispose: function () {
         pause();
         canvas.removeEventListener('pointerdown', onDown);
