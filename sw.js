@@ -10,7 +10,7 @@
  */
 'use strict';
 
-var VERSION = 'fqb-v3.51-2026-12-05';
+var VERSION = 'fqb-v3.52-2026-12-06';
 var CACHE = VERSION;
 var ASSETS = [
   './',
@@ -21,6 +21,8 @@ var ASSETS = [
   './supabase-config.js',
   './moderation.js',
   './app.js',
+  './workshop3d.js',
+  './vendor/three.min.js',
   './i18n/en/ui.json',
   './i18n/en/rooms.json',
   './manifest.json',
@@ -59,10 +61,6 @@ var ASSETS = [
   './assets/icon-512.png',
   './assets/icon-512-maskable.png',
   './assets/home-hero.jpg',
-  './assets/workshop/bg-robot.webp',
-  './assets/workshop/bg-electric.webp',
-  './assets/workshop/bg-semi.webp',
-  './assets/workshop/bg-garage.webp',
   './assets/robot-anchor-types.png',
   './assets/robot-cnt-corner.png',
   './assets/robot-tcp-4point.png',
