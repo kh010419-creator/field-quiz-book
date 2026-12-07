@@ -2910,6 +2910,82 @@ textarea.field { min-height: 84px; }
 .ws3-mode.m-alarm.on { background: #3a1410; color: #ff9c8f; }
 .ws3-mode.m-teach.on { background: #33260b; color: #ffd58a; }
 
+/* ---------- 자동차 공장 3개 챕터 탭 ---------- */
+.ws3-chaps { display: flex; gap: 6px; margin: 2px 0 8px; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+.ws3-chaps::-webkit-scrollbar { display: none; }
+.ws3-chap {
+  flex: 0 0 auto; display: flex; align-items: center; gap: 6px; padding: 7px 10px;
+  border-radius: 12px; border: 1px solid var(--line); background: var(--surface, #fff);
+  color: var(--ink-2); font: inherit; text-align: left;
+}
+.ws3-chap .wc-em { font-size: 15px; line-height: 1; }
+.ws3-chap .wc-t { display: flex; flex-direction: column; min-width: 0; }
+.ws3-chap .wc-t b { font-size: 11.4px; font-weight: 800; letter-spacing: -.02em; white-space: nowrap; }
+.ws3-chap .wc-t i { font-style: normal; font-size: 9.2px; color: var(--muted); white-space: nowrap; }
+.ws3-chap.on { background: #12203a; border-color: #12203a; color: #fff; }
+.ws3-chap.on .wc-t i { color: rgba(233, 240, 250, .74); }
+.ws3-chap.locked { opacity: .6; }
+.ws3-chap:active { transform: translateY(1px); }
+
+/* ---------- 실시간 현황 HUD ---------- */
+.ws3-hud { position: absolute; left: 8px; top: 8px; z-index: 2; display: flex; flex-wrap: wrap; gap: 4px 6px; max-width: 72%; pointer-events: none; }
+.ws3-hud[hidden] { display: none; }
+.ws3-hud .wh {
+  display: inline-flex; align-items: baseline; gap: 2px; padding: 3px 7px; border-radius: 8px;
+  background: rgba(9, 16, 26, .62); color: #dbe7f5; font-size: 9.2px; font-weight: 700;
+  letter-spacing: .01em; font-variant-numeric: tabular-nums;
+}
+.ws3-hud .wh b { font-size: 11.2px; font-weight: 900; color: #fff; }
+.ws3-hud .wh i { font-style: normal; font-size: 8.8px; opacity: .68; }
+.ws3-hud .wh-al { pointer-events: auto; color: #ffb3a8; }
+
+/* ---------- 도색·조명 테마 ---------- */
+.ws3-look { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; padding: 8px 10px; border-radius: 12px; background: var(--surface-2, #f6f8fb); }
+.ws3-look .wl-k { font-size: 9.6px; font-weight: 800; color: var(--muted); letter-spacing: .02em; }
+.ws3-look .wl-row { display: flex; gap: 5px; align-items: center; }
+.wl-sw { width: 25px; height: 25px; border-radius: 8px; border: 2px solid transparent; background: #fff; padding: 2px; display: grid; place-items: center; }
+.wl-sw i { display: block; width: 100%; height: 100%; border-radius: 5px; background: var(--sw); box-shadow: inset 0 -6px 10px rgba(0, 0, 0, .2); }
+.wl-sw.on { border-color: #12203a; box-shadow: 0 0 0 2px rgba(18, 32, 58, .1); }
+.wl-sw.lock { opacity: .38; }
+.wl-env {
+  display: inline-flex; align-items: center; gap: 4px; padding: 5px 8px; border-radius: 9px;
+  border: 1px solid var(--line); background: #fff; font: inherit; font-size: 9.6px; font-weight: 800; color: var(--ink-2);
+}
+.wl-env.on { background: #12203a; border-color: #12203a; color: #fff; }
+.wl-env.lock { opacity: .55; }
+
+/* ---------- 보전 긴급 호출 시트 ---------- */
+.qb-al { border-color: #f3c4bd !important; color: #b3342a; background: #fff6f4 !important; }
+.ws-tr { max-height: 86vh; overflow: auto; }
+.tr-top { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+.tr-beacon { font-size: 21px; line-height: 1; animation: wsBlink .9s steps(2, start) infinite; }
+.tr-t { display: flex; flex-direction: column; }
+.tr-t b { font-size: 14px; font-weight: 900; letter-spacing: -.02em; }
+.tr-t span { font-size: 10.6px; color: var(--muted); }
+.tr-msg { margin: 8px 0 10px; font-size: 11.6px; line-height: 1.55; color: var(--ink-2); }
+.tr-q { padding: 12px; border-radius: 12px; background: #f2f5fa; font-size: 12.6px; font-weight: 800; line-height: 1.55; margin-bottom: 10px; }
+.tr-opt {
+  display: flex; gap: 8px; width: 100%; text-align: left; padding: 11px 12px; margin-bottom: 7px;
+  border-radius: 12px; border: 1px solid var(--line); background: #fff; font: inherit;
+  font-size: 11.8px; line-height: 1.45; color: var(--ink);
+}
+.tr-opt .tr-i {
+  flex: 0 0 auto; width: 18px; height: 18px; border-radius: 6px; background: #eef2f7; color: #5b6878;
+  font-size: 9.6px; font-weight: 900; display: grid; place-items: center; margin-top: 1px;
+}
+.tr-opt .tr-o { min-width: 0; }
+.tr-opt.right { border-color: #19a866; background: #eefbf3; }
+.tr-opt.wrong { border-color: #e0453a; background: #fdeeec; }
+.tr-opt.dim { opacity: .55; }
+.tr-ok, .tr-ng { display: flex; flex-direction: column; gap: 3px; padding: 12px; border-radius: 12px; margin: 8px 0 10px; }
+.tr-ok { background: #eefbf3; border: 1px solid #b7ebcd; }
+.tr-ok b { font-size: 12.4px; color: #12824f; }
+.tr-ok span { font-size: 10.8px; color: #2f6a4e; }
+.tr-ok em, .tr-ng em { font-style: normal; font-size: 10.4px; line-height: 1.55; color: #3f6b56; margin-top: 4px; }
+.tr-ng { background: #fdeeec; border: 1px solid #f5c3bd; }
+.tr-ng b { font-size: 11.8px; color: #a83228; }
+.tr-ng em { color: #7d4a45; }
+
 .ws-hint { margin-top: 8px; font-size: 10.4px; color: var(--muted); line-height: 1.5; }
 /* 장면 아래 빠른 손질 — 한 번에 채우기 / 전부 비우기 */
 .ws-quick { display: flex; gap: 6px; margin-top: 9px; }

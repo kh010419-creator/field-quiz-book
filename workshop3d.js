@@ -574,7 +574,16 @@
     s.lineTo(2.15, 0.2); s.lineTo(-2.15, 0.2); s.closePath();
     return s;
   }
-  function makeCar(mats, colorHex) {
+  function makeCar(mats, colorHex, thr) {
+    thr = thr || {};
+    var TH = {
+      dash: thr.dash == null ? -9.5 : thr.dash,
+      sides: thr.sides == null ? -7.7 : thr.sides,
+      roof: thr.roof == null ? -5.7 : thr.roof,
+      glass: thr.glass == null ? 4.9 : thr.glass,
+      wheel: thr.wheel == null ? 7.2 : thr.wheel,
+      light: thr.light == null ? 9.4 : thr.light
+    };
     var g = new T.Group();
     var panelMat = new T.MeshStandardMaterial({ color: new T.Color('#b9bfc8'), metalness: 0.62, roughness: 0.26, envMap: mats.metal.envMap, envMapIntensity: 1.0 });
 
@@ -736,14 +745,14 @@
         cur.lerp(target, color);
         panelMat.color.copy(cur);
         /* 차체(BIW) 조립 순서 — 플로워 → 대쉬 → 사이드 → 루프 */
-        dash.visible = x > -9.5;
-        sides.visible = x > -7.7;
-        roof.visible = x > -5.7;
+        dash.visible = x > TH.dash;
+        sides.visible = x > TH.sides;
+        roof.visible = x > TH.roof;
         /* 의장 순서 — 유리·내장 → 바퀴 → 등화 점등 */
-        glassG.visible = x > 4.9;
-        wheelG.visible = x > 7.2;
-        lightG.visible = x > 9.4;
-        var lit = x > 9.9 ? 1 : 0;
+        glassG.visible = x > TH.glass;
+        wheelG.visible = x > TH.wheel;
+        lightG.visible = x > TH.light;
+        var lit = x > TH.light + 0.5 ? 1 : 0;
         hlMat.emissiveIntensity = lit * 1.7;
         tlMat.emissiveIntensity = lit * 1.1;
       }
@@ -757,98 +766,107 @@
     return m;
   }
 
+  /* ---------- 바닥 · 벽 (홀 크기를 라인마다 받는다) ---------- */
+  function hallOf(th) {
+    var H = th.hall || { x0: -14.3, x1: 14.3, z: 5.3 };
+    return { x0: H.x0, x1: H.x1, z: H.z, w: H.x1 - H.x0, d: H.z * 2, cx: (H.x0 + H.x1) / 2 };
+  }
+
   function makeGround(mats, th) {
     var g = new T.Group();
+    var H = hallOf(th);
     var pm = new MB('matte');
-    pm.box(28.6, 0.62, 11.0, th.pit, 0, -0.31, 0);
-    pm.box(28.8, 0.06, 11.2, th.deck, 0, -0.02, 0);
+    pm.box(H.w + 0.4, 0.62, H.d + 0.4, th.pit, H.cx, -0.31, 0);
+    pm.box(H.w + 0.6, 0.06, H.d + 0.6, th.deck, H.cx, -0.02, 0);
     addMesh(g, pm, mats);
 
     /* 바닥 색은 라인마다 다르다 — 재질을 복제해 현장 전체 재질을 건드리지 않는다 */
     var floorMat = mats.floor.clone();
     floorMat.color = new T.Color(th.floorTint);
-    var floor = new T.Mesh(new T.PlaneGeometry(28.2, 10.6), floorMat);
+    try {
+      var t2 = mats.floor.map.clone();
+      t2.needsUpdate = true;
+      t2.wrapS = t2.wrapT = T.RepeatWrapping;
+      t2.repeat.set(Math.max(2, H.w / 2.6), Math.max(2, H.d / 2.6));
+      floorMat.map = t2;
+    } catch (e) { }
+    var floor = new T.Mesh(new T.PlaneGeometry(H.w, H.d - 0.2), floorMat);
     floor.rotation.x = -Math.PI / 2;
-    floor.position.set(0, 0.022, 0);
+    floor.position.set(H.cx, 0.022, 0);
     g.add(floor);
 
     /* 라인 아래 어두운 통로 */
-    var aisle = new T.Mesh(new T.PlaneGeometry(24.6, 3.5), new T.MeshStandardMaterial({ color: th.aisle, roughness: 0.92, metalness: 0.05, transparent: true, opacity: 0.55, depthWrite: false }));
-    aisle.rotation.x = -Math.PI / 2; aisle.position.set(0, 0.032, 0); g.add(aisle);
+    var aisle = new T.Mesh(new T.PlaneGeometry(Math.max(4, H.w - 6), 3.5), new T.MeshStandardMaterial({ color: th.aisle, roughness: 0.92, metalness: 0.05, transparent: true, opacity: 0.42, depthWrite: false }));
+    aisle.rotation.x = -Math.PI / 2; aisle.position.set(H.cx, 0.032, 0); g.add(aisle);
 
     /* 스튜디오 느낌의 바닥 빛 웅덩이 */
     var lc = cv(128, 128), lx = lc.getContext('2d');
     var lg2 = lx.createRadialGradient(64, 64, 2, 64, 64, 62);
     lg2.addColorStop(0, 'rgba(255,255,255,.5)'); lg2.addColorStop(0.55, 'rgba(220,235,255,.16)'); lg2.addColorStop(1, 'rgba(255,255,255,0)');
     lx.fillStyle = lg2; lx.fillRect(0, 0, 128, 128);
-    var pool = new T.Mesh(new T.PlaneGeometry(26, 9.4), new T.MeshBasicMaterial({ map: new T.CanvasTexture(lc), transparent: true, opacity: 0.32, depthWrite: false, blending: T.AdditiveBlending }));
-    pool.rotation.x = -Math.PI / 2; pool.position.set(0, 0.04, 0); g.add(pool);
+    var pool = new T.Mesh(new T.PlaneGeometry(H.w - 2, H.d - 1.6), new T.MeshBasicMaterial({ map: new T.CanvasTexture(lc), transparent: true, opacity: 0.3, depthWrite: false, blending: T.AdditiveBlending }));
+    pool.rotation.x = -Math.PI / 2; pool.position.set(H.cx, 0.04, 0); g.add(pool);
 
     /* 공정 구분 바닥 띠 · 위험 표시 */
     var zl = new MB('matte');
-    var zones = th.zones;
+    var zones = th.zones || [];
     zones.forEach(function (z) {
       var w = z[1] - z[0], cx = (z[0] + z[1]) / 2;
-      zl.box(w, 0.02, 0.1, z[2], cx, 0.045, 3.5);
-      zl.box(w, 0.02, 0.1, z[2], cx, 0.045, -3.5);
+      zl.box(w, 0.02, 0.1, z[2], cx, 0.045, H.z - 0.45);
+      zl.box(w, 0.02, 0.1, z[2], cx, 0.045, -H.z + 0.45);
     });
-    zl.box(27.6, 0.02, 0.08, '#7d848f', 0, 0.043, 4.9);
     addMesh(g, zl, mats);
 
-    var hz = new T.Mesh(new T.PlaneGeometry(24.0, 0.18), mats.hazard);
-    hz.rotation.x = -Math.PI / 2; hz.position.set(0, 0.05, 1.12); g.add(hz);
-    var hz2 = hz.clone(); hz2.position.z = -1.12; g.add(hz2);
+    if (!th.props || th.props.hazard !== false) {
+      var hz = new T.Mesh(new T.PlaneGeometry(H.w - 2, 0.18), mats.hazard);
+      hz.rotation.x = -Math.PI / 2; hz.position.set(H.cx, 0.05, 1.12); g.add(hz);
+      var hz2 = hz.clone(); hz2.position.z = -1.12; g.add(hz2);
+    }
     return g;
   }
 
   function makeWalls(mats, th) {
     var g = new T.Group();
+    var H = hallOf(th);
+    var wallH = th.wallH || 3.5;
     var w = new MB('matte');
-    var wall = th.wall;
-    w.box(28.6, 3.5, 0.3, wall, 0, 1.75, -5.34);
-    w.box(28.6, 0.34, 0.34, th.wallBase, 0, 0.17, -5.33);
-    w.box(28.6, 0.12, 0.05, th.wallTrim, 0, 1.35, -5.19);
-    w.box(0.3, 3.5, 10.9, wall, -14.2, 1.75, 0);
-    w.box(0.05, 0.34, 10.9, th.wallBase, -14.03, 0.17, 0);
-    w.box(0.3, 3.5, 3.4, wall, 14.2, 1.75, -3.6);
-    for (var i = -14; i <= 14; i += 3.5) w.box(0.04, 3.3, 0.02, th.wallTrim, i, 1.75, -5.19);
+    w.box(H.w, wallH, 0.3, th.wall, H.cx, wallH / 2, -H.z - 0.06);
+    w.box(H.w, 0.34, 0.34, th.wallBase, H.cx, 0.17, -H.z - 0.05);
+    w.box(H.w, 0.12, 0.05, th.wallTrim, H.cx, 1.35, -H.z + 0.1);
+    w.box(0.3, wallH, H.d, th.wall, H.x0 - 0.06, wallH / 2, 0);
+    w.box(0.05, 0.34, H.d, th.wallBase, H.x0 + 0.1, 0.17, 0);
+    w.box(0.3, wallH, H.d, th.wall, H.x1 + 0.06, wallH / 2, 0);
+    for (var i = H.x0 + 2; i <= H.x1 - 2; i += 3.5) w.box(0.04, wallH - 0.2, 0.02, th.wallTrim, i, wallH / 2, -H.z + 0.1);
     addMesh(g, w, mats);
 
     /* 사무 코너 창문 */
     var win = new MB('plastic');
-    win.box(2.2, 1.1, 0.06, th.glassTint, -12.9, 2.35, -5.18);
-    win.box(2.2, 0.06, 0.08, '#7f8894', -12.9, 1.78, -5.16);
-    win.box(2.2, 0.06, 0.08, '#7f8894', -12.9, 2.92, -5.16);
+    var wx = H.x0 + 3.2;
+    win.box(2.2, 1.1, 0.06, th.glassTint, wx, 2.35, -H.z + 0.11);
+    win.box(2.2, 0.06, 0.08, '#7f8894', wx, 1.78, -H.z + 0.13);
+    win.box(2.2, 0.06, 0.08, '#7f8894', wx, 2.92, -H.z + 0.13);
     addMesh(g, win, mats);
 
     /* 배관 · 케이블 트레이 */
     var p = new MB('plastic');
     var pipes = th.pipes;
-    p.cyl(0.07, 0.07, 25.5, 10, pipes[0], -0.5, 3.0, -5.0, 0, 0, Math.PI / 2);
-    p.cyl(0.055, 0.055, 25.5, 10, pipes[1], -0.5, 2.82, -4.93, 0, 0, Math.PI / 2);
-    p.cyl(0.05, 0.05, 25.5, 10, pipes[2], -0.5, 2.66, -5.02, 0, 0, Math.PI / 2);
-    p.box(25.5, 0.05, 0.4, '#6d7683', -0.5, 3.2, -4.84);
-    for (var k = -12; k <= 12; k += 4) p.box(0.05, 0.24, 0.05, '#6d7683', k, 3.07, -4.84);
+    p.cyl(0.07, 0.07, H.w - 3, 10, pipes[0], H.cx, wallH - 0.5, -H.z + 0.34, 0, 0, Math.PI / 2);
+    p.cyl(0.055, 0.055, H.w - 3, 10, pipes[1], H.cx, wallH - 0.68, -H.z + 0.4, 0, 0, Math.PI / 2);
+    p.cyl(0.05, 0.05, H.w - 3, 10, pipes[2], H.cx, wallH - 0.84, -H.z + 0.32, 0, 0, Math.PI / 2);
+    p.box(H.w - 3, 0.05, 0.4, '#6d7683', H.cx, wallH - 0.28, -H.z + 0.48);
+    for (var k = H.x0 + 3; k <= H.x1 - 3; k += 4) p.box(0.05, 0.24, 0.05, '#6d7683', k, wallH - 0.4, -H.z + 0.48);
     addMesh(g, p, mats);
 
-    /* 구조 트러스 2개 + 매다는 조명 바 */
+    /* 구조 트러스 + 매다는 조명 바 */
     var tr = new MB('metal');
-    [-13.0, 12.0].forEach(function (x) {
-      tr.box(0.14, 0.14, 10.8, '#5c6673', x, 4.15, 0);
-    });
-    tr.box(25.0, 0.1, 0.1, '#5c6673', -0.5, 4.15, -5.1);
-    /* 조명 바 행거 */
-    for (var lx = -10; lx <= 10; lx += 5) {
-      tr.box(0.035, 0.7, 0.035, '#5c6673', lx - 0.7, 3.75, 0);
-      tr.box(0.035, 0.7, 0.035, '#5c6673', lx + 0.7, 3.75, 0);
-    }
+    tr.box(H.w - 1, 0.1, 0.1, '#5c6673', H.cx, wallH - 0.1, -H.z + 0.3);
     addMesh(g, tr, mats);
 
     var lp = new T.MeshStandardMaterial({ color: '#ffffff', emissive: new T.Color('#eaf3ff'), emissiveIntensity: 1.35, roughness: 1 });
     var lg = new MB('matte');
-    for (var lx2 = -10; lx2 <= 10; lx2 += 5) {
-      lg.box(2.0, 0.07, 0.3, '#ffffff', lx2, 3.4, 0);
-      lg.box(2.0, 0.07, 0.3, '#ffffff', lx2, 3.4, -2.6);
+    for (var lx = H.x0 + 4; lx <= H.x1 - 4; lx += 6) {
+      lg.box(2.4, 0.07, 0.3, '#ffffff', lx, wallH - 0.35, -H.z + 0.9);
+      lg.box(2.4, 0.07, 0.3, '#ffffff', lx, wallH - 0.35, 0);
     }
     var lm = lg.build(mats);
     if (lm) { lm.material = lp; g.add(lm); }
@@ -1987,82 +2005,1728 @@
     };
   }
 
-  /* --- 🚗 자동차: 차체 → 도장 → 의장 --- */
-  function carLine(scene, mats, dyn) {
-    scene.add(makeBooth(mats));
-    scene.add(makeOven(mats));
-    scene.add(makeInspection(mats));
+  /* ======================================================================
+     🚗 자동차 공장 — 3개 챕터
+       챕터 1  차체(BIW) : 날 판넬 투입 → 언더바디·플로워 → 메인벅 → 리스폿 → 완성 화이트 바디
+                            로봇 약 264대(InstancedMesh) + 생산·보전 인력
+       챕터 2  도장      : 전착 → 프라이머 → 베이스 → 클리어 → 건조 오븐 → 검사
+       챕터 3  의장      : 트림 → 글라스 → 휠 → 범퍼·등화 → 최종 검사 → 출고
 
-    /* 차체 조립 스테이션 4곳 — 플로워 → 대쉬 → 사이드 → 루프.
-       파란 클램프 픽스처가 '지금 무엇을 붙이는 자리'인지 보이게 한다. */
-    var fx = new T.Group();
-    var fm = new MB('metal'), fp = new MB('plastic');
-    [-10.9, -9.2, -7.4, -5.6].forEach(function (sx, si) {
-      [-1.15, 1.15].forEach(function (sz) {
-        fm.box(0.12, 0.5, 0.12, '#3a414c', sx, 0.25, sz);
-        fm.box(0.3, 0.06, 0.3, '#2b313a', sx, 0.02, sz);
-      });
-      fm.box(0.18, 0.08, 2.5, '#39414c', sx, 0.52, 0);
-      fp.box(0.26, 0.1, 0.1, '#2563eb', sx, 0.6, 1.12);
-      fp.box(0.26, 0.1, 0.1, '#2563eb', sx, 0.6, -1.12);
-      /* 스테이션 번호 띠 */
-      fp.box(0.05, 0.16, 0.5, ['#e8b420', '#2f6fb5', '#1f9d55', '#8b5cf6'][si], sx, 0.72, 1.42);
+     264대를 로봇마다 Group으로 만들면 그리기 호출이 1,500을 넘는다.
+     그래서 관절(링크) 하나에 InstancedMesh 하나를 두고, 로봇별 자세 행렬만 갱신한다.
+     지오메트리는 함대 전체가 한 벌을 나눠 쓰므로, 도색을 바꾸면 그 한 벌만 다시 굽는다.
+     ====================================================================== */
+
+  function shade(hex, k) {
+    var c = new T.Color(hex);
+    if (k >= 1) c.lerp(new T.Color('#ffffff'), Math.min(1, k - 1));
+    else c.multiplyScalar(k);
+    return '#' + c.getHexString();
+  }
+  function geoOf(mb) { return mb.g.length ? mergeGeoms(mb.g) : null; }
+
+  /* ---------- 6축 로봇 키트 (링크별 지오메트리) ----------
+     좌표는 모두 '관절 원점' 기준이다. 셸 색은 도색 테마에 따라 다시 굽는다. */
+  var RK = { base: 0.36, shoulder: 0.40, elbow: 0.82, wrist: 0.62, flange: 0.15 };
+
+  function buildRobotKit(color) {
+    var shell = color, acc = shade(color, 0.78), hi = shade(color, 1.18);
+    var dark = '#2b313a', iron = '#4a525e', steel = '#8f98a4', copper = '#c58a45';
+
+    /* ---- 베이스: 앵커 플레이트 · 볼트 · 페데스탈 ---- */
+    var b = new MB('metal');
+    b.box(0.94, 0.05, 0.94, '#20252d', 0, 0.025, 0);
+    b.box(0.8, 0.04, 0.8, '#39414c', 0, 0.065, 0);
+    [[-0.36, -0.36], [0.36, -0.36], [-0.36, 0.36], [0.36, 0.36]].forEach(function (q) {
+      b.cyl(0.05, 0.05, 0.06, 8, steel, q[0], 0.08, q[1]);
     });
-    var fx1 = fm.build(mats), fx2 = fp.build(mats);
-    if (fx1) fx.add(fx1); if (fx2) fx.add(fx2);
-    scene.add(fx);
-    var cars = [];
-    for (var i = 0; i < CAR_N; i++) {
-      var car = makeCar(mats, CAR_COLORS[i % CAR_COLORS.length]);
-      car.group.position.set(CAR_START + i * (CAR_SPAN / CAR_N), 0.76, 0);
-      scene.add(car.group);
-      cars.push({ o: car, x: CAR_START + i * (CAR_SPAN / CAR_N) });
+    b.cyl(0.3, 0.4, 0.2, 22, iron, 0, 0.19, 0);
+    b.cyl(0.32, 0.32, 0.03, 22, steel, 0, 0.3, 0);
+    b.cyl(0.27, 0.29, 0.05, 22, acc, 0, 0.335, 0);
+    /* 페데스탈 리브 */
+    for (var i = 0; i < 4; i++) {
+      var a = i * Math.PI / 2 + 0.78;
+      b.box(0.05, 0.16, 0.2, iron, Math.cos(a) * 0.3, 0.19, Math.sin(a) * 0.3, 0, -a, 0);
     }
-    /* 도장 부스 안 안개 */
-    var fogGeo = new T.BufferGeometry();
-    var n = 70, pos = new Float32Array(n * 3);
-    for (var f = 0; f < n; f++) {
-      pos[f * 3] = -2.8 + Math.random() * 2.0;
-      pos[f * 3 + 1] = 0.9 + Math.random() * 1.3;
-      pos[f * 3 + 2] = -1.6 + Math.random() * 3.2;
+
+    /* ---- J1 터릿 ---- */
+    var t = new MB('metal');
+    t.cyl(0.24, 0.28, 0.3, 22, shell, 0, 0.15, 0);
+    t.cyl(0.245, 0.245, 0.04, 22, acc, 0, 0.31, 0);
+    t.box(0.3, 0.24, 0.28, shell, 0, 0.4, 0.02);
+    t.box(0.32, 0.06, 0.3, hi, 0, 0.52, 0.02);
+    /* 어깨 요크 */
+    t.cyl(0.13, 0.13, 0.34, 16, dark, 0, 0.4, 0, 0, 0, Math.PI / 2);
+    t.cyl(0.075, 0.075, 0.36, 12, steel, 0, 0.4, 0, 0, 0, Math.PI / 2);
+    /* 뒤쪽 서보·감속기 하우징 */
+    t.box(0.2, 0.22, 0.16, iron, 0, 0.28, -0.24);
+    t.cyl(0.1, 0.1, 0.12, 14, iron, 0, 0.28, -0.34, Math.PI / 2, 0, 0);
+    /* 케이블 드레스 — 뒤에서 어깨로 올라가는 검은 관 묶음 */
+    for (var c = 0; c < 3; c++) {
+      t.cyl(0.032, 0.032, 0.34, 8, '#15181d', -0.09 + c * 0.09, 0.24, -0.26);
+      t.torus(0.05, 0.014, '#15181d', -0.09 + c * 0.09, 0.44, -0.2, 0.5, 0, 0);
     }
-    fogGeo.setAttribute('position', new T.BufferAttribute(pos, 3));
-    var fogPts = new T.Points(fogGeo, new T.PointsMaterial({ size: 0.09, color: 0xd8ecff, transparent: true, opacity: 0.5, depthWrite: false, blending: T.AdditiveBlending }));
-    scene.add(fogPts);
-    var boxLow = -2.6, boxHigh = 0.9;
+
+    /* ---- J2 하부 암 (어깨 → 엘보) ---- */
+    var l = new MB('metal');
+    l.box(0.14, 0.74, 0.17, shell, 0.11, 0.4, 0);
+    l.box(0.14, 0.74, 0.17, shell, -0.11, 0.4, 0);
+    l.box(0.36, 0.2, 0.24, acc, 0, 0.1, 0);
+    l.box(0.34, 0.14, 0.22, acc, 0, 0.72, 0);
+    /* 리브 */
+    for (var rb = 0; rb < 3; rb++) {
+      l.box(0.26, 0.045, 0.05, hi, 0, 0.26 + rb * 0.2, 0.06);
+      l.box(0.26, 0.045, 0.05, hi, 0, 0.26 + rb * 0.2, -0.06);
+    }
+    /* 밸런스 실린더 */
+    l.cyl(0.05, 0.05, 0.55, 12, steel, 0, 0.34, -0.2, 0.22, 0, 0);
+    l.cyl(0.028, 0.028, 0.3, 10, '#dfe6f0', 0, 0.58, -0.26, 0.22, 0, 0);
+    l.cyl(0.09, 0.09, 0.2, 14, dark, 0, 0, 0, 0, 0, Math.PI / 2);
+
+    /* ---- J3 상부 암 (엘보 → 손목) ---- */
+    var u = new MB('metal');
+    u.box(0.21, 0.56, 0.21, shell, 0, 0.3, 0);
+    u.box(0.23, 0.08, 0.23, acc, 0, 0.56, 0);
+    u.box(0.17, 0.1, 0.17, hi, 0, 0.05, 0);
+    u.cyl(0.095, 0.095, 0.26, 14, dark, 0.14, 0.12, 0, 0, 0, Math.PI / 2);
+    u.cyl(0.06, 0.06, 0.28, 10, steel, 0.14, 0.12, 0, 0, 0, Math.PI / 2);
+    u.cyl(0.022, 0.022, 0.42, 8, '#15181d', -0.13, 0.3, -0.06, 0.12, 0, 0);
+    u.box(0.05, 0.3, 0.03, hi, 0, 0.28, 0.11);
+
+    /* ---- J4/J5/J6 손목 ---- */
+    var w = new MB('metal');
+    w.box(0.15, 0.16, 0.15, dark, 0, 0.07, 0);
+    w.cyl(0.07, 0.07, 0.1, 14, steel, 0, 0.14, 0);
+    w.cyl(0.055, 0.055, 0.04, 12, acc, 0, 0.185, 0);
+    w.box(0.1, 0.05, 0.02, steel, 0, 0.1, 0.075);
+
+    /* ---- 툴(엔드이펙터) ---- */
+    function toolSpot(xgun) {
+      var m = new MB('metal');
+      m.box(0.16, 0.16, 0.16, dark, 0, 0.06, 0);
+      if (xgun) {
+        /* X-건 — 가위처럼 교차하는 두 암 */
+        m.box(0.06, 0.34, 0.07, copper, 0, 0.24, 0.06, 0.3, 0, 0);
+        m.box(0.06, 0.34, 0.07, copper, 0, 0.24, -0.06, -0.3, 0, 0);
+        m.cyl(0.028, 0.022, 0.1, 8, '#c98b4a', 0, 0.41, 0.12, 0.55, 0, 0);
+        m.cyl(0.028, 0.022, 0.1, 8, '#c98b4a', 0, 0.41, -0.12, -0.55, 0, 0);
+        m.box(0.14, 0.12, 0.2, iron, 0, 0.16, 0);
+      } else {
+        /* C-건 — C 자 프레임과 마주 보는 전극 */
+        m.box(0.07, 0.36, 0.08, copper, 0, 0.22, 0.02);
+        m.box(0.08, 0.08, 0.24, copper, 0, 0.38, 0.13);
+        m.box(0.08, 0.07, 0.2, copper, 0, 0.05, 0.11);
+        m.cyl(0.03, 0.024, 0.1, 8, '#d3994f', 0, 0.3, 0.22, 0, 0, 0);
+        m.cyl(0.03, 0.024, 0.1, 8, '#d3994f', 0, 0.1, 0.2, 0, 0, 0);
+        m.box(0.13, 0.14, 0.14, iron, 0, 0.22, -0.11);
+      }
+      return m;
+    }
+    function toolCo2() {
+      var m = new MB('metal');
+      m.box(0.17, 0.15, 0.17, dark, 0, 0.06, 0);
+      m.cyl(0.04, 0.045, 0.16, 12, iron, 0, 0.16, 0.02, 0.14, 0, 0);
+      m.cyl(0.03, 0.038, 0.2, 12, steel, 0.01, 0.3, 0.06, 0.34, 0, 0);
+      m.cyl(0.02, 0.028, 0.1, 10, copper, 0.02, 0.41, 0.1, 0.4, 0, 0);
+      m.cone(0.05, 0.07, 10, '#c9a227', 0.03, 0.46, 0.12, 0.4, 0, 0);
+      /* 와이어 피더 · 호스 */
+      m.box(0.19, 0.13, 0.12, '#2f6fb5', 0, 0.2, -0.15);
+      m.cyl(0.014, 0.014, 0.3, 6, '#1b2028', 0.06, 0.12, -0.1, 1.0, 0, 0);
+      m.cyl(0.011, 0.011, 0.3, 6, '#2f6fb5', -0.06, 0.12, -0.1, 1.0, 0, 0);
+      return m;
+    }
+    function toolHanger() {
+      var m = new MB('metal');
+      m.box(0.2, 0.13, 0.2, dark, 0, 0.06, 0);
+      /* 노란 지그 프레임 */
+      m.box(1.06, 0.05, 0.06, '#e8b420', 0, 0.16, 0.3);
+      m.box(1.06, 0.05, 0.06, '#e8b420', 0, 0.16, -0.3);
+      m.box(0.06, 0.05, 0.66, '#e8b420', -0.5, 0.16, 0);
+      m.box(0.06, 0.05, 0.66, '#e8b420', 0.5, 0.16, 0);
+      /* 클램프 4개 */
+      [[-0.46, 0.26], [0.46, 0.26], [-0.46, -0.26], [0.46, -0.26]].forEach(function (q) {
+        m.box(0.07, 0.08, 0.07, '#2b313a', q[0], 0.11, q[1]);
+        m.box(0.04, 0.1, 0.03, steel, q[0], 0.05, q[1] + 0.04);
+      });
+      /* 들고 있는 판넬(생철판) */
+      m.box(1.0, 0.03, 0.62, '#c3cad4', 0, 0.02, 0);
+      return m;
+    }
+    function toolClamp() {
+      var m = new MB('metal');
+      m.box(0.16, 0.13, 0.16, dark, 0, 0.06, 0);
+      m.box(0.3, 0.06, 0.1, iron, 0, 0.14, 0);
+      m.box(0.05, 0.14, 0.08, steel, -0.13, 0.16, 0);
+      m.box(0.05, 0.14, 0.08, steel, 0.13, 0.16, 0);
+      m.cyl(0.03, 0.03, 0.08, 8, '#2f6fb5', 0, 0.2, 0);
+      return m;
+    }
+    function toolSpray() {
+      var m = new MB('metal');
+      m.cyl(0.09, 0.11, 0.14, 16, steel, 0, 0.1, 0);
+      m.cone(0.14, 0.12, 18, '#cfd6df', 0, 0.22, 0, Math.PI, 0, 0);
+      m.cyl(0.13, 0.13, 0.02, 18, '#e8eef6', 0, 0.27, 0);
+      m.torus(0.09, 0.012, steel, 0, 0.16, 0, Math.PI / 2, 0, 0);
+      m.cyl(0.022, 0.022, 0.2, 6, '#1b2028', 0.08, 0.1, -0.08, 0.7, 0, 0);
+      return m;
+    }
+    function toolGlass() {
+      var m = new MB('metal');
+      m.box(0.28, 0.11, 0.22, dark, 0, 0.06, 0);
+      m.box(0.84, 0.045, 0.045, steel, 0, 0.14, 0.26);
+      m.box(0.84, 0.045, 0.045, steel, 0, 0.14, -0.26);
+      m.box(0.045, 0.045, 0.56, steel, -0.4, 0.14, 0);
+      m.box(0.045, 0.045, 0.56, steel, 0.4, 0.14, 0);
+      [[-0.32, 0.18], [0.32, 0.18], [-0.32, -0.18], [0.32, -0.18], [0, 0]].forEach(function (q) {
+        m.cyl(0.04, 0.045, 0.06, 8, '#1b2028', q[0], 0.08, q[1]);
+      });
+      return m;
+    }
+    function toolNut() {
+      var m = new MB('metal');
+      m.box(0.15, 0.14, 0.15, dark, 0, 0.06, 0);
+      m.cyl(0.04, 0.04, 0.1, 10, steel, 0, 0.14, 0);
+      m.cyl(0.035, 0.035, 0.1, 8, '#c6ccd6', 0.09, 0.1, 0);
+      m.cyl(0.035, 0.035, 0.1, 8, '#c6ccd6', -0.09, 0.1, 0);
+      m.cyl(0.014, 0.014, 0.24, 6, '#15181d', 0.1, 0.06, -0.06, 0.9, 0, 0);
+      return m;
+    }
+
     return {
-      cars: cars,
-      update: function (t, dt, mode) {
-        var moving = mode !== 'alarm';
-        var sp = mode === 'teach' ? CAR_SPEED * 0.25 : CAR_SPEED;
-        for (var i2 = 0; i2 < cars.length; i2++) {
-          var c = cars[i2];
-          if (moving) {
-            c.x += sp * dt;
-            if (c.x > CAR_START + CAR_SPAN) c.x -= CAR_SPAN;
-          }
-          var x = c.x;
-          var paintT = clamp((x - boxLow) / (boxHigh - boxLow), 0, 1);
-          var stage = x > boxHigh ? 1 : 0;
-          if (x > 7.8) stage = 2;
-          c.o.group.position.x = x;
-          c.o.update(x, paintT, stage);
+      base: geoOf(b), turret: geoOf(t), lower: geoOf(l), upper: geoOf(u), wrist: geoOf(w),
+      tools: {
+        spot: geoOf(toolSpot(false)), xgun: geoOf(toolSpot(true)), co2: geoOf(toolCo2()),
+        hanger: geoOf(toolHanger()), clamp: geoOf(toolClamp()), spray: geoOf(toolSpray()),
+        glass: geoOf(toolGlass()), nut: geoOf(toolNut())
+      }
+    };
+  }
+
+  var _p1 = new T.Vector3(), _q1 = new T.Quaternion(), _e1 = new T.Euler(), _s1 = new T.Vector3(1, 1, 1);
+  var _mA = new T.Matrix4(), _mB = new T.Matrix4(), _mC = new T.Matrix4(), _mD = new T.Matrix4(), _mE = new T.Matrix4();
+  var _mF = new T.Matrix4(), _mG = new T.Matrix4(), _tipV = new T.Vector3();
+
+  /* ==================== 로봇 함대 ==================== */
+  function makeFleet(mats, specs, look) {
+    var kit = buildRobotKit((look && look.robot) || '#ef6c1a');
+    var N = specs.length;
+    var mat = new T.MeshStandardMaterial({
+      vertexColors: true, metalness: 0.55, roughness: 0.42,
+      envMap: mats.metal.envMap, envMapIntensity: 0.75
+    });
+    function inst(geo, count, dynamic) {
+      if (!geo) return null;
+      var m = new T.InstancedMesh(geo, mat, Math.max(1, count));
+      m.frustumCulled = false;
+      m.matrixAutoUpdate = false;
+      if (dynamic) m.instanceMatrix.setUsage(T.DynamicDrawUsage);
+      m.count = count;
+      return m;
+    }
+    var meshBase = inst(kit.base, N, false);
+    var meshTurret = inst(kit.turret, N, true);
+    var meshLower = inst(kit.lower, N, true);
+    var meshUpper = inst(kit.upper, N, true);
+    var meshWrist = inst(kit.wrist, N, true);
+    var toolGroups = {};
+    var toolMesh = {};
+    specs.forEach(function (s, i) {
+      var t = s.tool || 'spot';
+      (toolGroups[t] || (toolGroups[t] = [])).push(i);
+    });
+    Object.keys(toolGroups).forEach(function (t) {
+      toolMesh[t] = inst(kit.tools[t], toolGroups[t].length, true);
+      toolGroups[t].idx = 0;
+    });
+    var root = new T.Group();
+    [meshBase, meshTurret, meshLower, meshUpper, meshWrist].forEach(function (m) { if (m) root.add(m); });
+    Object.keys(toolMesh).forEach(function (t) { if (toolMesh[t]) root.add(toolMesh[t]); });
+
+    /* 로봇별 상태 */
+    var R = [];
+    specs.forEach(function (s, i) {
+      var sg = s.scale || 0.9;
+      R.push({
+        x: s.x, z: s.z, y: s.y || 0, ry: s.ry || 0, s: sg, tool: s.tool || 'spot',
+        reach: s.reach == null ? 1.6 : s.reach, workY: s.workY == null ? 1.15 : s.workY,
+        rate: s.rate || (0.16 + (i % 7) * 0.012), phase: ((i * 0.618) % 1),
+        span: s.span || 0.55, lift: s.lift || 0, i: i, ti: 0,
+        kind: s.kind || 'weld', group: s.group || '', active: true, weld: false
+      });
+    });
+    var toolCursor = {};
+    R.forEach(function (r) {
+      var g = toolGroups[r.tool];
+      if (!g) return;
+      r.ti = (toolCursor[r.tool] || 0);
+      toolCursor[r.tool] = r.ti + 1;
+    });
+
+    /* 정지 자세로 한 번 깔아 둔다(첫 프레임에 264대가 원점에 몰리지 않게) */
+    var baseMat = new T.Matrix4();
+    for (var i0 = 0; i0 < N; i0++) {
+      var r0 = R[i0];
+      baseMat.compose(_p1.set(r0.x, r0.y, r0.z), _q1.setFromEuler(_e1.set(0, r0.ry, 0)), _s1.set(r0.s, r0.s, r0.s));
+      if (meshBase) meshBase.setMatrixAt(i0, baseMat);
+    }
+    if (meshBase) meshBase.instanceMatrix.needsUpdate = true;
+
+    var activeFrac = (look && look.activeFrac != null) ? look.activeFrac : 1;
+    var trouble = null;
+    function applyActive() {
+      var n = Math.round(N * activeFrac);
+      /* 알람·교시 중에도 '가동 중'으로 보이는 대수가 줄지 않게, 줄이는 건 정지 로봇뿐 */
+      for (var i = 0; i < N; i++) R[i].active = (i % N) < n || (R[i].group === 'hero');
+      applyTrouble();
+    }
+    function applyTrouble() {
+      for (var i = 0; i < N; i++) {
+        var r = R[i];
+        if (!trouble) { r.stopped = false; continue; }
+        var dx = r.x - trouble.x, dz = r.z - trouble.z;
+        r.stopped = (dx * dx + dz * dz) < trouble.r * trouble.r;
+        if (r.stopped) r.active = false;
+      }
+    }
+
+    function setActiveFrac(f) { activeFrac = clamp(f, 0.2, 1); applyActive(); }
+
+    function pose(r, t, mode, dt) {
+      /* 목표점 3개 사이를 옮겨 다니며, 도착하면 잠깐 용접한다 */
+      var sp = mode === 'alarm' ? 0 : (mode === 'teach' ? 0.32 : 1);
+      var cyc = (t * r.rate * sp + r.phase) % 1;
+      var seg = cyc * 3, i0 = Math.floor(seg) % 3, fr = seg - Math.floor(seg);
+      var settling = fr < 0.34;
+      var e = settling ? fr / 0.34 : 1;
+      e = e * e * (3 - 2 * e);
+      var spread = [0, 1, 2][i0], next = [1, 2, 0][i0];
+      function target(k) {
+        var a = (k === 0 ? -1 : (k === 1 ? 0.4 : 1)) * r.span;
+        return { r: r.reach + a * 0.18, y: r.workY + (k === 1 ? 0.32 : (k === 2 ? 0.08 : -0.1)) };
+      }
+      var A = target(spread), B = target(next);
+      var tr = A.r + (B.r - A.r) * e, ty = A.y + (B.y - A.y) * e;
+      r.weld = mode !== 'alarm' && r.active && !settling && r.kind !== 'hanger' && r.kind !== 'clamp';
+      if (mode === 'alarm') { tr = r.reach; ty = r.workY + 0.35; r.weld = false; }
+      if (!r.active) { tr = r.reach * 0.6; ty = r.workY + 0.62; r.weld = false; }
+
+      var s = r.s;
+      var shY = (RK.base + RK.shoulder) * s;
+      var dy = ty - shY, dz = Math.max(0.35, tr);
+      var L1 = RK.elbow * s, L2 = (RK.wrist + 0.22) * s;
+      var d = Math.sqrt(dy * dy + dz * dz);
+      d = clamp(d, Math.abs(L1 - L2) + 0.05, L1 + L2 - 0.02);
+      var phi = Math.atan2(dz, dy);
+      var g1 = Math.acos(clamp((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d), -1, 1));
+      var g2 = Math.acos(clamp((L2 * L2 + d * d - L1 * L1) / (2 * L2 * d), -1, 1));
+      var a1 = Math.sin(t * 0.31 + r.phase * 6.28) * 0.12 * sp;
+      if (r.kind === 'hanger') {
+        /* 행거: 팔을 크게 벌려 판넬을 집어 올리고 내려놓는다 */
+        var hc = (t * 0.2 + r.phase) % 1;
+        var sw = Math.sin(hc * Math.PI * 2);
+        a1 = sw * 0.75 * sp;
+        var a2h = -0.55 + 0.35 * Math.cos(hc * Math.PI * 2) * sp;
+        return { a1: a1, a2: a2h, a3: 1.05 - 0.2 * Math.cos(hc * Math.PI * 2), a4: -0.5, tilt: 0 };
+      }
+      if (r.kind === 'clamp') {
+        return { a1: a1 * 0.6, a2: phi + g1 * 0.55, a3: 0.35 + 0.12 * Math.sin(t * 0.7 + r.phase), a4: -0.6, tilt: -0.1 };
+      }
+      return { a1: a1, a2: phi - g1, a3: g1 + g2, a4: -0.55 - g2 * 0.35, tilt: 0 };
+    }
+
+    function tipOf(r) {
+      var e = _mG.elements;
+      _tipV.set(e[12] + e[4] * 0.26, e[13] + e[5] * 0.26, e[14] + e[6] * 0.26);
+      return _tipV;
+    }
+
+    function write(i, p, t) {
+      var r = R[i], s = r.s;
+      _mA.compose(_p1.set(r.x, r.y, r.z), _q1.setFromEuler(_e1.set(0, r.ry, 0)), _s1.set(s, s, s));
+      var smooth = 0.3;
+      r.c1 = r.c1 == null ? p.a1 : r.c1 + (p.a1 - r.c1) * smooth;
+      r.c2 = r.c2 == null ? p.a2 : r.c2 + (p.a2 - r.c2) * smooth;
+      r.c3 = r.c3 == null ? p.a3 : r.c3 + (p.a3 - r.c3) * smooth;
+      r.c4 = r.c4 == null ? p.a4 : r.c4 + (p.a4 - r.c4) * smooth;
+      _mB.multiplyMatrices(_mA, _mC.compose(_p1.set(0, RK.base, 0), _q1.setFromEuler(_e1.set(0, r.c1, 0)), _s1.set(1, 1, 1)));
+      _mD.multiplyMatrices(_mB, _mC.compose(_p1.set(0, RK.shoulder, 0), _q1.setFromEuler(_e1.set(r.c2, 0, 0)), _s1.set(1, 1, 1)));
+      _mE.multiplyMatrices(_mD, _mC.compose(_p1.set(0, RK.elbow, 0), _q1.setFromEuler(_e1.set(r.c3, 0, 0)), _s1.set(1, 1, 1)));
+      _mF.multiplyMatrices(_mE, _mC.compose(_p1.set(0, RK.wrist, 0), _q1.setFromEuler(_e1.set(r.c4, 0, 0)), _s1.set(1, 1, 1)));
+      _mG.multiplyMatrices(_mF, _mC.compose(_p1.set(0, RK.flange + (p.tilt || 0), 0), _q1.identity(), _s1.set(1, 1, 1)));
+      if (meshTurret) meshTurret.setMatrixAt(i, _mB);
+      if (meshLower) meshLower.setMatrixAt(i, _mD);
+      if (meshUpper) meshUpper.setMatrixAt(i, _mE);
+      if (meshWrist) meshWrist.setMatrixAt(i, _mF);
+      var tm = toolMesh[r.tool];
+      if (tm) tm.setMatrixAt(r.ti, _mG);
+    }
+
+    var frame = 0;
+    function update(t, dt, mode, sparks) {
+      frame++;
+      var doAll = (frame & 1) === 0;   /* 자세 갱신은 30fps면 충분하다 */
+      for (var i = 0; i < N; i++) {
+        var r = R[i];
+        if (!doAll && i % 2) continue;
+        var p = pose(r, t, mode, dt);
+        write(i, p, t);
+        if (sparks && r.weld && (i % 3) === (frame % 3)) {
+          var tip = tipOf(r);
+          sparks.emit(tip.x, tip.y, tip.z, r.tool === 'co2' ? 'arc' : 'spot', r.tool === 'co2' ? 2 : 3);
         }
-        /* 도장 안개는 부스 안에 차가 있을 때만 */
-        var inBooth = cars.some(function (c2) { return c2.x > -2.9 && c2.x < 1.4; });
-        fogPts.visible = inBooth && moving;
-        if (fogPts.visible) {
-          var arr = fogPts.geometry.attributes.position.array;
-          for (var k = 0; k < arr.length; k += 3) {
-            arr[k + 1] -= dt * 0.35;
-            if (arr[k + 1] < 0.8) arr[k + 1] = 2.3;
+      }
+      [meshTurret, meshLower, meshUpper, meshWrist].forEach(function (m) { if (m) m.instanceMatrix.needsUpdate = true; });
+      Object.keys(toolMesh).forEach(function (k) { if (toolMesh[k]) toolMesh[k].instanceMatrix.needsUpdate = true; });
+    }
+
+    function dispose() {
+      root.traverse(function (o) {
+        if (o.geometry) o.geometry.dispose();
+        if (o.isInstancedMesh) o.dispose();
+      });
+      mat.dispose();
+    }
+
+    return {
+      group: root, robots: R, update: update, setActiveFrac: setActiveFrac,
+      count: N, dispose: dispose,
+      /* 알람 셀 — 반경 안 로봇을 세우고, 풀리면 다시 돌린다 */
+      setTrouble: function (x, z, r) { trouble = { x: x, z: z, r: r || 4.2 }; applyActive(); },
+      clearTrouble: function () { trouble = null; applyActive(); },
+      /* 도색 변경 — 지오메트리 한 벌만 다시 굽는다 */
+      setColor: function (hex) {
+        var k2 = buildRobotKit(hex);
+        var map = { base: meshBase, turret: meshTurret, lower: meshLower, upper: meshUpper, wrist: meshWrist };
+        Object.keys(map).forEach(function (k) {
+          var m = map[k];
+          if (!m) return;
+          var old = m.geometry;
+          m.geometry = k2[k];
+          if (old) old.dispose();
+        });
+        Object.keys(toolMesh).forEach(function (tk) {
+          var m = toolMesh[tk], old = m.geometry;
+          m.geometry = k2.tools[tk];
+          if (old) old.dispose();
+        });
+      },
+      activeCount: function () { var n = 0; for (var i = 0; i < N; i++) if (R[i].active) n++; return n; }
+    };
+  }
+
+  /* ==================== 용접 스파크 / 아크 ==================== */
+  function makeSparks(scene, max) {
+    max = max || 1400;
+    var geo = new T.BufferGeometry();
+    var pos = new Float32Array(max * 3);
+    var vel = new Float32Array(max * 3);
+    var life = new Float32Array(max);
+    var size = new Float32Array(max);
+    var col = new Float32Array(max * 3);
+    geo.setAttribute('position', new T.BufferAttribute(pos, 3));
+    geo.setAttribute('aLife', new T.BufferAttribute(life, 1));
+    geo.setAttribute('aSize', new T.BufferAttribute(size, 1));
+    geo.setAttribute('aColor', new T.BufferAttribute(col, 3));
+    var mat = new T.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: T.AdditiveBlending,
+      vertexShader: [
+        'attribute float aLife;', 'attribute float aSize;', 'attribute vec3 aColor;',
+        'varying float vLife;', 'varying vec3 vColor;',
+        'void main() {',
+        '  vLife = aLife; vColor = aColor;',
+        '  vec4 mv = modelViewMatrix * vec4(position, 1.0);',
+        '  gl_PointSize = aSize * (240.0 / max(0.4, -mv.z)) * (0.35 + aLife * 1.1);',
+        '  gl_Position = projectionMatrix * mv;',
+        '}'
+      ].join('\n'),
+      fragmentShader: [
+        'varying float vLife;', 'varying vec3 vColor;',
+        'void main() {',
+        '  vec2 d = gl_PointCoord - vec2(0.5);',
+        '  float r = length(d);',
+        '  if (r > 0.5 || vLife <= 0.0) discard;',
+        '  float a = smoothstep(0.5, 0.0, r) * min(1.0, vLife * 1.6);',
+        '  gl_FragColor = vec4(vColor * (0.7 + vLife * 1.6), a);',
+        '}'
+      ].join('\n')
+    });
+    var pts = new T.Points(geo, mat);
+    pts.frustumCulled = false;
+    scene.add(pts);
+    var cur = 0, live = 0;
+    var C_SPOT = new T.Color('#ffd27a'), C_SPOT2 = new T.Color('#fff3d2'), C_ARC = new T.Color('#bfe6ff'), C_ARC2 = new T.Color('#ffb066');
+    function emit(x, y, z, kind, n) {
+      for (var k = 0; k < n; k++) {
+        var i = cur; cur = (cur + 1) % max;
+        pos[i * 3] = x + (Math.random() - 0.5) * 0.08;
+        pos[i * 3 + 1] = y + (Math.random() - 0.5) * 0.08;
+        pos[i * 3 + 2] = z + (Math.random() - 0.5) * 0.08;
+        var sp = kind === 'arc' ? 0.5 + Math.random() * 0.7 : 1.0 + Math.random() * 1.7;
+        var a = Math.random() * 6.28, e2 = Math.random() * 1.4 - 0.2;
+        vel[i * 3] = Math.cos(a) * sp * 0.55;
+        vel[i * 3 + 1] = e2 * sp * 0.8 + 0.5;
+        vel[i * 3 + 2] = Math.sin(a) * sp * 0.55;
+        life[i] = kind === 'arc' ? 0.22 + Math.random() * 0.2 : 0.3 + Math.random() * 0.45;
+        size[i] = kind === 'arc' ? 1.6 + Math.random() : 1.1 + Math.random() * 1.4;
+        var c = kind === 'arc' ? (Math.random() > 0.5 ? C_ARC : C_ARC2) : (Math.random() > 0.35 ? C_SPOT : C_SPOT2);
+        col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+        live++;
+      }
+    }
+    function update(dt) {
+      for (var i = 0; i < max; i++) {
+        if (life[i] <= 0) continue;
+        life[i] -= dt;
+        if (life[i] <= 0) { life[i] = 0; pos[i * 3 + 1] = -99; continue; }
+        vel[i * 3 + 1] -= 7.4 * dt;
+        pos[i * 3] += vel[i * 3] * dt;
+        pos[i * 3 + 1] += vel[i * 3 + 1] * dt;
+        pos[i * 3 + 2] += vel[i * 3 + 2] * dt;
+        if (pos[i * 3 + 1] < 0.03) { pos[i * 3 + 1] = 0.03; vel[i * 3] *= 0.4; vel[i * 3 + 2] *= 0.4; vel[i * 3 + 1] *= -0.28; }
+      }
+      geo.attributes.position.needsUpdate = true;
+      geo.attributes.aLife.needsUpdate = true;
+      geo.attributes.aSize.needsUpdate = true;
+      geo.attributes.aColor.needsUpdate = true;
+    }
+    return { points: pts, emit: emit, update: update, material: mat };
+  }
+
+  /* ==================== 사람 (생산 작업자 · 보전 엔지니어) ==================== */
+  /* 6조각(몸통·머리·팔2·다리2)으로 인체 실루엣을 만들고, 역할별 색을 구워 쓴다.
+     생산 작업자는 조끼+안전모, 보전 엔지니어는 흰/청 작업복+티치 펜던트. */
+  function buildPersonKit(role) {
+    var jacket, vest, helmet, pants, skin = '#c99b72';
+    if (role === 'eng') { jacket = '#e8eef6'; vest = '#f2b21a'; helmet = '#f5f7fa'; pants = '#2f3a4a'; }
+    else if (role === 'paint') { jacket = '#eef2f7'; vest = '#eef2f7'; helmet = '#dfe8f2'; pants = '#4a5563'; }
+    else if (role === 'lead') { jacket = '#f4f7fb'; vest = '#e0453a'; helmet = '#ffffff'; pants = '#2b313a'; }
+    else { jacket = '#25406b'; vest = '#c8f04a'; helmet = '#f2b21a'; pants = '#2b313a'; }
+
+    var torso = new MB('matte');
+    torso.box(0.34, 0.34, 0.2, jacket, 0, 0.17, 0);
+    torso.box(0.36, 0.16, 0.22, vest, 0, 0.2, 0);          /* 반사 조끼 */
+    torso.box(0.37, 0.03, 0.23, '#f2f5f9', 0, 0.16, 0);
+    torso.box(0.37, 0.03, 0.23, '#f2f5f9', 0, 0.24, 0);
+    torso.box(0.3, 0.1, 0.18, pants, 0, 0.0, 0);            /* 허리 */
+    torso.cyl(0.05, 0.05, 0.08, 8, skin, 0, 0.36, 0);       /* 목 */
+
+    var head = new MB('matte');
+    head.sph(0.105, skin, 0, 0.09, 0);
+    head.box(0.06, 0.05, 0.05, skin, 0, 0.06, 0.09);
+    /* 안전모 */
+    head.add(new T.SphereGeometry(0.115, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), helmet, M(0, 0.11, 0));
+    head.cyl(0.13, 0.135, 0.022, 14, helmet, 0, 0.11, 0.01);
+    head.box(0.2, 0.025, 0.09, helmet, 0, 0.11, 0.08);
+
+    var arm = new MB('matte');
+    arm.box(0.075, 0.28, 0.085, jacket, 0, -0.14, 0);
+    arm.box(0.08, 0.07, 0.09, vest, 0, -0.05, 0);
+    arm.sph(0.042, skin, 0, -0.3, 0);
+
+    var leg = new MB('matte');
+    leg.box(0.1, 0.42, 0.11, pants, 0, -0.21, 0);
+    leg.box(0.105, 0.36, 0.115, '#3a4450', 0, -0.56, 0);
+    leg.box(0.11, 0.06, 0.16, '#1e232a', 0, -0.74, 0.03);
+
+    var pendant = new MB('plastic');
+    pendant.box(0.1, 0.13, 0.03, '#2b313a', 0, 0.06, 0);
+    pendant.box(0.075, 0.05, 0.012, '#9be7c4', 0, 0.09, 0.02);
+    pendant.box(0.02, 0.03, 0.02, '#4b5563', 0, -0.02, 0);
+    pendant.cyl(0.008, 0.008, 0.2, 6, '#15181d', 0, -0.12, 0);
+
+    return { torso: geoOf(torso), head: geoOf(head), arm: geoOf(arm), leg: geoOf(leg), pendant: geoOf(pendant) };
+  }
+
+  function makeCrowd(mats, specs) {
+    var roles = {};
+    specs.forEach(function (s, i) { (roles[s.role || 'op'] || (roles[s.role || 'op'] = [])).push(i); });
+    var mat = new T.MeshStandardMaterial({
+      vertexColors: true, metalness: 0.1, roughness: 0.82,
+      envMap: mats.metal.envMap, envMapIntensity: 0.35
+    });
+    var root = new T.Group();
+    var kits = {}, meshes = {};
+    Object.keys(roles).forEach(function (role) {
+      kits[role] = buildPersonKit(role);
+      var n = roles[role].length;
+      meshes[role] = {};
+      ['torso', 'head', 'arm', 'leg', 'pendant'].forEach(function (part) {
+        if (!kits[role][part]) return;
+        var cnt2 = (part === 'arm' || part === 'leg') ? n * 2 : n;
+        var m = new T.InstancedMesh(kits[role][part], mat, Math.max(1, cnt2));
+        m.count = cnt2;
+        m.frustumCulled = false;
+        m.matrixAutoUpdate = false;
+        m.instanceMatrix.setUsage(T.DynamicDrawUsage);
+        m.userData.part = part;
+        root.add(m);
+        meshes[role][part] = m;
+      });
+    });
+    var P = specs.map(function (s, i) {
+      return {
+        i: i, role: s.role || 'op', x: s.x, z: s.z, y: s.y || 0, ry: s.ry || 0,
+        s: s.scale || 1, path: s.path || null, speed: s.speed == null ? 0.42 : s.speed,
+        t: s.t0 || (i * 0.37), homeRy: s.ry || 0, state: s.state || 'work',
+        ph: (i * 0.618) % 1, ti: 0, pi: 0, pendant: s.pendant !== false && (s.role === 'eng'),
+        walk: 0, dispatch: null,
+        home: { x: s.x, z: s.z, ry: s.ry || 0, path: s.path || null, state: s.state || 'work' }
+      };
+    });
+    var cnt = {};
+    P.forEach(function (p) {
+      cnt[p.role] = (cnt[p.role] || 0) + 1;
+      p.ti = cnt[p.role] - 1;
+    });
+
+    var _pA = new T.Vector3(), _pB = new T.Vector3(), _pC = new T.Vector3(), _pQ = new T.Quaternion(), _pE = new T.Euler();
+    var mR = new T.Matrix4(), mT = new T.Matrix4(), mL = new T.Matrix4(), mArm = new T.Matrix4(), mHead = new T.Matrix4();
+
+    function walkPos(p, dt, mode) {
+      if (!p.path || p.path.length < 2) return;
+      var sp = p.speed * (mode === 'alarm' ? 0.75 : 1) * (mode === 'teach' ? 0.55 : 1);
+      var tgt = p.path[p.pi || 0];
+      var dx = tgt[0] - p.x, dz = tgt[1] - p.z;
+      var d = Math.hypot(dx, dz);
+      if (d < 0.14) { p.pi = ((p.pi || 0) + 1) % p.path.length; return; }
+      var step = Math.min(d, sp * dt);
+      p.x += dx / d * step; p.z += dz / d * step;
+      p.ry = Math.atan2(dx, dz);
+      p.walk = 1;
+    }
+
+    function update(t, dt, mode) {
+      for (var k = 0; k < P.length; k++) {
+        var p = P[k], role = p.role, M2 = meshes[role], kit = kits[role];
+        p.walk = 0;
+        var moving = false;
+        if (p.dispatch) {
+          /* 보전 출동 — 알람 셀까지 뛴다 */
+          var ddx = p.dispatch.x - p.x, ddz = p.dispatch.z - p.z;
+          var dd = Math.hypot(ddx, ddz);
+          if (dd < 0.42) {
+            p.x = p.dispatch.x; p.z = p.dispatch.z;
+            p.ry = p.dispatch.ry != null ? p.dispatch.ry : p.ry;
+            p.dispatch = null; p.state = 'fix';
+          } else {
+            var spD = 1.8 * (mode === 'teach' ? 0.6 : 1);
+            p.x += ddx / dd * spD * dt; p.z += ddz / dd * spD * dt;
+            p.ry = Math.atan2(ddx, ddz);
+            moving = true;
           }
-          fogPts.geometry.attributes.position.needsUpdate = true;
-          fogPts.material.opacity = 0.32 + Math.sin(t * 7) * 0.12;
+        } else if (p.path) {
+          walkPos(p, dt, mode);
+          moving = true;
+        }
+        var stalled = mode === 'alarm' && p.state !== 'fix';
+        if (moving && !stalled) {
+          /* 걷기 — 다리·팔 스윙 */
+          var ph = t * 5.2 + p.ph * 6.28;
+          var bob = Math.abs(Math.sin(ph)) * 0.035;
+          var swing = Math.sin(ph) * 0.52;
+          var baseY = 0.86 + bob;
+          mR.compose(_pA.set(p.x, baseY * p.s, p.z), _pQ.setFromEuler(_pE.set(0, p.ry, 0)), new T.Vector3(p.s, p.s, p.s));
+          mT.multiplyMatrices(mR, mL.compose(_pA.set(0, 0, 0), _pQ.identity(), new T.Vector3(1, 1, 1)));
+          if (M2.torso) M2.torso.setMatrixAt(p.ti, mT);
+          mHead.multiplyMatrices(mT, mL.compose(_pA.set(0, 0.36, 0), _pQ.setFromEuler(_pE.set(0.06, 0, 0)), new T.Vector3(1, 1, 1)));
+          if (M2.head) M2.head.setMatrixAt(p.ti, mHead);
+          [[-0.2, -swing], [0.2, swing]].forEach(function (a, ai) {
+            mArm.multiplyMatrices(mT, mL.compose(_pA.set(a[0], 0.3, 0), _pQ.setFromEuler(_pE.set(a[1] * 0.7, 0, 0)), new T.Vector3(1, 1, 1)));
+            if (M2.arm) M2.arm.setMatrixAt(p.ti * 2 + ai, mArm);
+          });
+          [[-0.09, swing], [0.09, -swing]].forEach(function (l, li) {
+            mArm.multiplyMatrices(mR, mL.compose(_pA.set(l[0], 0, 0), _pQ.setFromEuler(_pE.set(l[1], 0, 0)), new T.Vector3(1, 1, 1)));
+            if (M2.leg) M2.leg.setMatrixAt(p.ti * 2 + li, mArm);
+          });
+        } else {
+          /* 서서 작업·점검·정비 — 팔을 뻗거나 펜던트를 본다 */
+          var working = p.state === 'fix' ? 1 : (p.state === 'inspect' ? 2 : 0);
+          var lean = working === 1 ? 0.55 : (working === 2 ? 0.22 : 0.05);
+          baseY = (working === 1 ? 0.52 : 0.86) * p.s;
+          mR.compose(_pA.set(p.x, baseY, p.z), _pQ.setFromEuler(_pE.set(0, p.ry, 0)), new T.Vector3(p.s, p.s, p.s));
+          mT.multiplyMatrices(mR, mL.compose(_pA.set(0, 0, 0), _pQ.setFromEuler(_pE.set(lean, 0, 0)), new T.Vector3(1, 1, 1)));
+          if (M2.torso) M2.torso.setMatrixAt(p.ti, mT);
+          mHead.multiplyMatrices(mT, mL.compose(_pA.set(0, 0.36, 0), _pQ.setFromEuler(_pE.set(-lean * 1.2, Math.sin(t * 0.4 + p.ph * 6) * 0.2, 0)), new T.Vector3(1, 1, 1)));
+          if (M2.head) M2.head.setMatrixAt(p.ti, mHead);
+          var reach = working === 1 ? 1.5 : (working === 2 ? 1.0 : 0.7);
+          var sw2 = Math.sin(t * (working === 1 ? 3.4 : 1.4) + p.ph * 6.28) * (working === 1 ? 0.12 : 0.05);
+          [[-0.2, -reach - 0.1], [0.2, -reach + sw2]].forEach(function (a, ai) {
+            mArm.multiplyMatrices(mT, mL.compose(_pA.set(a[0], 0.3, 0), _pQ.setFromEuler(_pE.set(a[1], 0, 0)), new T.Vector3(1, 1, 1)));
+            if (M2.arm) M2.arm.setMatrixAt(p.ti * 2 + ai, mArm);
+          });
+          [[-0.09, 0], [0.09, 0]].forEach(function (l, li) {
+            mArm.multiplyMatrices(mR, mL.compose(_pA.set(l[0], 0, 0), _pQ.setFromEuler(_pE.set(working === 1 ? -0.9 : 0, 0, 0)), new T.Vector3(1, 1, 1)));
+            if (M2.leg) M2.leg.setMatrixAt(p.ti * 2 + li, mArm);
+          });
+          if (M2.pendant && p.pendant) {
+            /* 티치 펜던트를 든 손 — 가슴 앞으로 */
+            mArm.multiplyMatrices(mT, mL.compose(_pA.set(0.2, 0.28, 0.12), _pQ.setFromEuler(_pE.set(-1.35, 0, 0.2)), new T.Vector3(1, 1, 1)));
+            var pend = M2.pendant;
+            mArm.multiplyMatrices(mArm, mL.compose(_pA.set(0, -0.3, 0), _pQ.setFromEuler(_pE.set(0.9, 0, 0)), new T.Vector3(1, 1, 1)));
+            pend.setMatrixAt(p.ti, mArm);
+          }
+        }
+        if (M2.pendant && (!p.pendant)) {
+          mArm.makeScale(0.001, 0.001, 0.001);
+          M2.pendant.setMatrixAt(p.ti, mArm);
+        }
+      }
+      Object.keys(meshes).forEach(function (role) {
+        Object.keys(meshes[role]).forEach(function (part) {
+          meshes[role][part].instanceMatrix.needsUpdate = true;
+        });
+      });
+    }
+
+    return {
+      group: root, people: P, update: update, count: P.length,
+      /* 가장 가까운 보전 엔지니어를 알람 셀로 보낸다 */
+      dispatch: function (x, z, ry) {
+        var best = null, bd = 1e9;
+        for (var i = 0; i < P.length; i++) {
+          var p = P[i];
+          if (p.role !== 'eng') continue;
+          var d = Math.hypot(p.x - x, p.z - z);
+          if (d < bd) { bd = d; best = p; }
+        }
+        if (!best) return false;
+        best.dispatch = { x: x, z: z, ry: ry };
+        best.state = 'run';
+        return true;
+      },
+      release: function () {
+        for (var i = 0; i < P.length; i++) {
+          var p = P[i];
+          if (p.state !== 'fix' && !p.dispatch) continue;
+          p.dispatch = null;
+          p.state = p.home.state;
+          p.path = p.home.path;
+          p.pi = 0;
+          if (p.home.path) p.path = [[p.home.path[0][0], p.home.path[0][1]]].concat(p.home.path);
         }
       }
     };
   }
+
+  /* ==================== 차체(BIW) 공장 — 챕터 1 ====================
+     날 판넬 투입 → 언더바디·플로워 → 메인벅(지오메트리) → 리스폿 → 완성 화이트 바디.
+     메인 라인(z=0) 좌우에 4겹 로봇 열 + 서브 조립 셔틀 2줄 + 상부 갠트리 행거. */
+  var BW = {
+    zD: 1.55, zA: 2.45, zS1: 3.9, zB: 5.3, zS2: 6.8, zC: 8.4,
+    z0: -62, z1: -46, z2: -30, z3: -12
+  };
+  function rowSpec(out, x0, x1, n, z, ry, tool, group, opt) {
+    for (var i = 0; i < n; i++) {
+      var x = n === 1 ? (x0 + x1) / 2 : x0 + (x1 - x0) * i / (n - 1);
+      var s = 0.84 + ((i * 7 + group.length) % 5) * 0.022;
+      out.push({
+        x: x, z: z, ry: ry, tool: tool, group: group,
+        scale: s, reach: (opt && opt.reach) || 1.6, workY: (opt && opt.workY) || 1.12,
+        span: (opt && opt.span) || 0.5, kind: (opt && opt.kind) || 'weld',
+        rate: (opt && opt.rate) || (0.14 + ((i * 3) % 5) * 0.012)
+      });
+    }
+  }
+  function bodyRobotSpecs() {
+    var out = [];
+    var sides = [[1, Math.PI], [-1, 0]];
+    sides.forEach(function (sd) {
+      var zs = sd[0], ry = sd[1];
+      /* D열 — 차체 바로 옆에 붙은 프레이밍·클램프 로봇 */
+      rowSpec(out, -60, -48, 6, zs * BW.zD, ry, 'clamp', 'D', { reach: 0.95, workY: 0.95, kind: 'clamp' });
+      rowSpec(out, -44, -32, 6, zs * BW.zD, ry, 'clamp', 'D', { reach: 0.95, workY: 0.95, kind: 'clamp' });
+      rowSpec(out, -28, -14, 6, zs * BW.zD, ry, 'clamp', 'D', { reach: 0.95, workY: 0.95, kind: 'clamp' });
+      /* A열 — 메인 라인 스폿 용접 */
+      rowSpec(out, -61, -47, 11, zs * BW.zA, ry, 'spot', 'A');
+      rowSpec(out, -45, -31, 11, zs * BW.zA, ry, 'spot', 'A');
+      rowSpec(out, -29, -13, 13, zs * BW.zA, ry, 'spot', 'A');
+      /* B열 — 언더바디·플로워 서브 조립(셔틀) */
+      rowSpec(out, -61, -47, 10, zs * BW.zB, ry, 'spot', 'B', { reach: 1.35, workY: 1.0 });
+      rowSpec(out, -45, -31, 10, zs * BW.zB, ry, 'co2', 'B', { reach: 1.35, workY: 1.0 });
+      rowSpec(out, -29, -13, 12, zs * BW.zB, ry, 'identical', 'B', { reach: 1.35, workY: 1.0 });
+      /* C열 — 사이드 인너/아우터 서브 조립(셔틀) */
+      rowSpec(out, -61, -47, 9, zs * BW.zC, ry, 'spot', 'C', { reach: 1.5, workY: 1.15 });
+      rowSpec(out, -45, -31, 9, zs * BW.zC, ry, 'co2', 'C', { reach: 1.5, workY: 1.15 });
+      rowSpec(out, -29, -13, 11, zs * BW.zC, ry, 'spot', 'C', { reach: 1.5, workY: 1.15 });
+    });
+    /* B열 3번째 묶음의 'identical' 은 스폿·CO2 를 섞어 실제 셀처럼 */
+    out.forEach(function (o, i) {
+      if (o.tool === 'identical') o.tool = (i % 4 === 0) ? 'co2' : 'spot';
+      if (o.tool === 'xgun') o.tool = 'spot';
+    });
+    /* 상부 갠트리 행거 — 루프·사이드 판넬을 위에서 내려 준다 */
+    for (var h = 0; h < 12; h++) {
+      out.push({
+        x: -46 + h * 2.9, z: (h % 2 ? -0.9 : 0.9), y: 3.5, ry: h % 2 ? 0 : Math.PI,
+        tool: 'hanger', group: 'H', scale: 0.9, kind: 'hanger', reach: 0.5, workY: 3.1,
+        rate: 0.1 + (h % 3) * 0.02
+      });
+    }
+    /* 원판(날 판넬) 디스택 — 프레스에서 온 판넬을 집어 지그에 올린다 */
+    [-1, 1].forEach(function (sd) {
+      rowSpec(out, -66.5, -65.5, 3, sd * 2.6, sd > 0 ? Math.PI : 0, 'clamp', 'P', { reach: 1.2, workY: 1.0, kind: 'hanger', rate: 0.09 });
+    });
+    /* 도어·후드·트렁크 리드 서브 셀 — 라인 옆 별도 셀 */
+    [-1, 1].forEach(function (sd) {
+      [-9.5, -5.0].forEach(function (cx) {
+        rowSpec(out, cx - 1.2, cx + 1.2, 4, sd * 7.3, sd > 0 ? Math.PI : 0, 'spot', 'DR', { reach: 1.0, workY: 1.0, span: 0.35 });
+      });
+    });
+    /* 완성 차체 검사 게이지 */
+    [-1, 1].forEach(function (sd) {
+      out.push({ x: -10.5, z: sd * 1.35, ry: sd > 0 ? Math.PI : 0, tool: 'clamp', group: 'G', scale: 0.88, kind: 'clamp', reach: 0.8, workY: 1.0, rate: 0.12 });
+    });
+    return out;
+  }
+
+  function biwHazardFloor(mats, th, g) {
+    var H = th.hall;
+    /* 통행로 노란 줄 · 셀 경계 주황 띠 */
+    var m = new MB('matte');
+    [1.05, -1.05, 3.3, -3.3, 6.1, -6.1].forEach(function (z) {
+      m.box(H.x1 - H.x0 - 2, 0.015, 0.09, '#e8b420', (H.x0 + H.x1) / 2, 0.05, z);
+    });
+    for (var x = H.x0 + 3; x < H.x1 - 2; x += 8) {
+      m.box(0.09, 0.015, 1.0, '#e8b420', x, 0.05, 0);
+    }
+    /* 존 구분 띠 */
+    [-46, -30, -12].forEach(function (x) {
+      m.box(0.16, 0.02, 17.4, '#dfe4ea', x, 0.048, 0);
+    });
+    addMesh(g, m, mats);
+    var hz = new MB('matte');
+    [-1, 1].forEach(function (sd) {
+      hz.box(50, 0.02, 0.5, '#e8b420', -36, 0.046, sd * 2.95);
+    });
+    var hm = hz.build(mats);
+    if (hm) { hm.material = mats.hazard; g.add(hm); }
+  }
+
+  /* 메인벅·언더바디 프레이밍 지그 */
+  function biwJig(mats, g, x, w, h, heavy) {
+    var m = new MB('metal'), p = new MB('plastic');
+    var zs = [-1.35, 1.35];
+    zs.forEach(function (z) {
+      m.box(0.16, h, 0.16, '#5c6673', x - w / 2, h / 2, z);
+      m.box(0.16, h, 0.16, '#5c6673', x + w / 2, h / 2, z);
+      m.box(0.3, 0.1, 0.3, '#39414c', x - w / 2, 0.05, z);
+      m.box(0.3, 0.1, 0.3, '#39414c', x + w / 2, 0.05, z);
+    });
+    [-1, 1].forEach(function (sd) {
+      m.box(w, 0.14, 0.14, '#5c6673', x, h, sd * 1.35);
+      m.box(w, 0.1, 0.1, '#39414c', x, 0.42, sd * 1.35);
+    });
+    m.box(w + 0.2, 0.16, 0.16, '#6d7683', x, h + 0.06, 0);
+    /* 상부 클램프 유닛 */
+    for (var i = 0; i < 3; i++) {
+      var cx = x - w / 2 + (w / 2) * i;
+      p.box(0.24, 0.16, 0.24, '#2563eb', cx, h - 0.16, 0);
+      p.box(0.1, 0.3, 0.1, '#1d4ed8', cx, h - 0.34, 0);
+      p.box(0.34, 0.06, 0.1, '#94a3b8', cx, h - 0.48, 0);
+    }
+    /* 사이드 로케이팅 프레임 */
+    [-1, 1].forEach(function (sd) {
+      m.box(0.1, 0.1, 2.0, '#6d7683', x - w / 2 + 0.4, 1.25, sd * 0.55);
+      m.box(0.09, 1.1, 0.09, '#5c6673', x - w / 2 + 0.4, 0.75, sd * 1.5);
+      p.box(0.2, 0.12, 0.2, '#e8b420', x - w / 2 + 0.4, 1.2, sd * 0.5);
+    });
+    if (heavy) {
+      /* 지오메트리 게이트 — 위에서 차체를 누르는 큰 프레임 */
+      m.box(0.2, 0.24, 3.2, '#4a525e', x + w / 2 + 0.5, h + 0.3, 0);
+      m.box(0.2, 0.24, 3.2, '#4a525e', x - w / 2 - 0.5, h + 0.3, 0);
+      m.box(w + 1.2, 0.2, 0.3, '#4a525e', x, h + 0.42, 0);
+      for (var k = 0; k < 4; k++) {
+        p.box(0.18, 0.22, 0.18, '#2563eb', x - w / 2 + 0.3 + k * (w / 3), h + 0.16, (k % 2 ? 0.5 : -0.5));
+      }
+    }
+    addMesh(g, m, mats);
+    addMesh(g, p, mats);
+  }
+
+  /* 서브 조립 셔틀(판넬 이송) — 얇은 컨베이어와 판넬 */
+  function biwShuttle(mats, g, z, x0, x1, dyn, kind) {
+    var m = new MB('metal');
+    var L = x1 - x0, cx = (x0 + x1) / 2;
+    m.box(L, 0.14, 0.9, '#333a44', cx, 0.55, z);
+    m.box(L, 0.05, 0.1, '#565f6c', cx, 0.63, z + 0.4);
+    m.box(L, 0.05, 0.1, '#565f6c', cx, 0.63, z - 0.4);
+    for (var x = x0; x <= x1; x += 2.0) {
+      m.box(0.09, 0.55, 0.09, '#6d7683', x, 0.28, z + 0.32);
+      m.box(0.09, 0.55, 0.09, '#6d7683', x, 0.28, z - 0.32);
+    }
+    addMesh(g, m, mats);
+    /* 흐르는 판넬 — 셔틀 위를 지나간다 */
+    var panels = [];
+    var n = Math.max(3, Math.round(L / 3.4));
+    for (var i = 0; i < n; i++) {
+      var pg = new MB('metal');
+      if (kind === 'side') {
+        pg.box(1.5, 0.05, 0.8, '#c3cad4', 0, 0.06, 0);
+        pg.box(0.05, 0.05, 0.8, '#b3bbc6', 0.74, 0.08, 0);
+        pg.box(0.05, 0.05, 0.8, '#b3bbc6', -0.74, 0.08, 0);
+      } else {
+        pg.box(1.7, 0.05, 0.9, '#b9c0cb', 0, 0.06, 0);
+        pg.box(1.2, 0.04, 0.1, '#a7b0bb', 0, 0.1, 0.22);
+        pg.box(1.2, 0.04, 0.1, '#a7b0bb', 0, 0.1, -0.22);
+      }
+      var mesh = pg.build(mats);
+      if (!mesh) continue;
+      mesh.position.set(x0 + i * (L / n), 0.63, z);
+      g.add(mesh);
+      panels.push({ o: mesh, x0: x0, L: L, off: i * (L / n) });
+    }
+    if (panels.length) {
+      dyn.motion.push(function (t, dt, mode) {
+        var sp = mode === 'alarm' ? 0 : (mode === 'teach' ? 0.06 : 0.28);
+        panels.forEach(function (p) {
+          p.off = (p.off + sp * dt) % p.L;
+          p.o.position.x = p.x0 + p.off;
+        });
+      });
+    }
+  }
+
+  /* 날 판넬 파렛트 — 프레스에서 막 나온 생철판 더미 */
+  function biwPallet(mats, g, x, z, ry, layers) {
+    var m = new MB('metal');
+    m.box(1.9, 0.12, 1.3, '#8d7346', 0, 0.06, 0);
+    for (var b = 0; b < 3; b++) m.box(1.8, 0.08, 0.16, '#6f5a34', 0, 0.15, -0.45 + b * 0.45);
+    addMesh(g, m, mats);
+    var p = new MB('metal');
+    var n = layers || 12;
+    for (var i = 0; i < n; i++) {
+      p.box(1.6, 0.035, 1.05, i % 2 ? '#c9d0d9' : '#bcc4ce', 0, 0.22 + i * 0.045, 0);
+    }
+    p.box(1.62, 0.02, 0.06, '#2f6fb5', 0, 0.24 + n * 0.045, 0.5);
+    var mesh = p.build(mats);
+    if (mesh) mesh.position.set(0, 0, 0), g.add(mesh);
+    g.position.set(x, 0, z);
+    g.rotation.y = ry || 0;
+    /* 빈 랙 하나 */
+    return g;
+  }
+
+  function biwRacks(mats, scene) {
+    [[-67.4, 3.4, 0.2], [-67.4, 4.6, 0.2], [-67.4, -3.4, -0.2], [-67.4, -4.6, -0.2], [-64.0, 4.2, 1.4], [-64.0, -4.2, -1.4]].forEach(function (p, i) {
+      var g = new T.Group();
+      biwPallet(mats, g, p[0], p[1], p[2], 10 + (i % 3) * 3);
+      scene.add(g);
+    });
+    /* 판넬 세워 두는 랙 */
+    var m = new MB('metal');
+    [[-63.0, 6.2], [-63.0, -6.2]].forEach(function (p) {
+      m.box(0.08, 1.5, 0.08, '#7d8795', p[0] - 0.8, 0.75, p[1]);
+      m.box(0.08, 1.5, 0.08, '#7d8795', p[0] + 0.8, 0.75, p[1]);
+      m.box(1.7, 0.08, 0.08, '#7d8795', p[0], 1.5, p[1]);
+      m.box(1.7, 0.08, 0.08, '#7d8795', p[0], 0.3, p[1]);
+      for (var k = 0; k < 7; k++) m.box(0.04, 1.1, 0.9, '#c3cad4', p[0] - 0.7 + k * 0.012, 0.9, p[1], 0, 0, 0.06);
+    });
+    addMesh(scene, m, mats);
+  }
+
+  /* 존 표지 — 캔버스에 영어/숫자를 크게 (언어와 무관하게 읽힌다) */
+  function bannerTexture(title, sub, color) {
+    var key = 'bn' + title;
+    if (TEX[key]) return TEX[key];
+    var c = cv(512, 160), x = c.getContext('2d');
+    x.fillStyle = '#101720'; x.fillRect(0, 0, 512, 160);
+    x.fillStyle = color; x.fillRect(0, 0, 512, 14);
+    x.fillStyle = '#f2f6fb'; x.font = '800 62px Arial, sans-serif';
+    x.textBaseline = 'middle'; x.textAlign = 'left';
+    x.fillText(title, 22, 74);
+    x.fillStyle = 'rgba(190,205,222,.75)'; x.font = '700 24px Arial, sans-serif';
+    x.fillText(sub, 24, 124);
+    x.fillStyle = color; x.fillRect(430, 40, 62, 60);
+    x.fillStyle = '#0b1016'; x.font = '800 34px Arial, sans-serif';
+    x.fillText('BIW', 438, 72);
+    TEX[key] = tex(c);
+    return TEX[key];
+  }
+  function biwBanner(scene, mats, x, title, sub, color) {
+    var mat = new T.MeshBasicMaterial({ map: bannerTexture(title, sub, color), side: T.DoubleSide });
+    var b = new T.Mesh(new T.PlaneGeometry(4.2, 1.3), mat);
+    b.position.set(x, 4.0, 0);
+    scene.add(b);
+    var m = new MB('metal');
+    m.box(0.06, 0.9, 0.06, '#5c6673', x - 1.6, 4.85, 0);
+    m.box(0.06, 0.9, 0.06, '#5c6673', x + 1.6, 4.85, 0);
+    addMesh(scene, m, mats);
+  }
+
+  /* 안전 펜스 · 노란 기둥 · 라이트 커튼 */
+  function biwSafety(mats, g, dyn, x0, x1) {
+    var f = new MB('metal');
+    var zs = [1.12, -1.12, 3.32, -3.32];
+    zs.forEach(function (z) {
+      for (var x = x0; x <= x1; x += 2.4) {
+        /* 기둥 */
+        f.box(0.07, 1.35, 0.07, '#8d96a2', x, 0.68, z);
+        f.box(0.13, 0.03, 0.13, '#2b313a', x, 0.02, z);
+      }
+      f.box(x1 - x0, 0.05, 0.05, '#8d96a2', (x0 + x1) / 2, 1.32, z);
+      f.box(x1 - x0, 0.05, 0.05, '#8d96a2', (x0 + x1) / 2, 0.18, z);
+    });
+    addMesh(g, f, mats);
+    var mesh = new T.Mesh(new T.PlaneGeometry(x1 - x0, 1.1), mats.fence);
+    mesh.position.set((x0 + x1) / 2, 0.75, 1.12); g.add(mesh);
+    var mesh2 = mesh.clone(); mesh2.position.z = -1.12; g.add(mesh2);
+    /* 노란 안전 기둥(범퍼 가드) */
+    var p = new MB('plastic');
+    for (var x2 = x0; x2 <= x1; x2 += 1.6) {
+      [1.55, -1.55].forEach(function (z) {
+        p.cyl(0.055, 0.06, 0.9, 10, '#e8b420', x2, 0.45, z);
+        p.cyl(0.062, 0.062, 0.1, 10, '#1b2028', x2, 0.62, z);
+        p.cyl(0.062, 0.062, 0.1, 10, '#1b2028', x2, 0.42, z);
+      });
+    }
+    addMesh(g, p, mats);
+    /* 라이트 커튼 — 셀 출입구 */
+    var beams = [];
+    [-1, 1].forEach(function (sd) {
+      for (var x3 = -58; x3 < x1; x3 += 6.5) {
+        var mat = new T.MeshBasicMaterial({ color: new T.Color('#3ddc84'), transparent: true, opacity: 0.45, blending: T.AdditiveBlending, depthWrite: false });
+        var plane = new T.Mesh(new T.PlaneGeometry(0.06, 1.1), mat);
+        plane.position.set(x3, 0.75, sd * 1.12);
+        g.add(plane);
+        beams.push(plane);
+      }
+    });
+    if (beams.length) dyn.curtains.push(beams);
+  }
+
+  /* 상부 갠트리 — 트러스·케이블 트레이·매다는 조명 */
+  function biwGantry(mats, g, x0, x1) {
+    var m = new MB('metal');
+    for (var x = x0; x <= x1; x += 8.5) {
+      m.box(0.2, 5.4, 0.2, '#4a525e', x, 2.7, -9.1);
+      m.box(0.2, 5.4, 0.2, '#4a525e', x, 2.7, 9.1);
+      m.box(0.3, 0.16, 0.3, '#39414c', x, 0.08, -9.1);
+      m.box(0.3, 0.16, 0.3, '#39414c', x, 0.08, 9.1);
+      /* 크로스 빔 */
+      m.box(0.14, 0.14, 18.4, '#4a525e', x, 5.42, 0);
+      /* 트러스 사재 */
+      for (var k = -8; k < 8; k += 2) {
+        m.box(0.07, 0.07, 2.9, '#5c6673', x, 5.56, k + 1, 0, 0, 0);
+      }
+    }
+    /* 종방향 빔 */
+    [-6.2, -3.4, 0, 3.4, 6.2].forEach(function (z) {
+      m.box(x1 - x0 + 1, 0.16, 0.16, '#4a525e', (x0 + x1) / 2, 5.42, z);
+    });
+    /* 케이블 트레이 */
+    [-1.9, 1.9].forEach(function (z) {
+      m.box(x1 - x0, 0.05, 0.4, '#6d7683', (x0 + x1) / 2, 4.9, z);
+    });
+    /* 매다는 작업등 */
+    for (var lx = x0 + 4; lx < x1; lx += 9) {
+      [-2.2, 2.2].forEach(function (z) {
+        m.box(0.04, 0.55, 0.04, '#5c6673', lx, 4.75, z);
+      });
+    }
+    addMesh(g, m, mats);
+    var lp = new T.MeshStandardMaterial({ color: '#ffffff', emissive: new T.Color('#eaf3ff'), emissiveIntensity: 1.5, roughness: 1 });
+    var lg = new MB('matte');
+    for (var lx2 = x0 + 4; lx2 < x1; lx2 += 9) {
+      [-2.2, 2.2].forEach(function (z) {
+        lg.box(2.6, 0.08, 0.34, '#ffffff', lx2, 4.45, z);
+      });
+    }
+    var lm = lg.build(mats);
+    if (lm) { lm.material = lp; g.add(lm); }
+  }
+
+  /* 차체 라인을 따라 붙는 설비들(제어반·용접 컨트롤러·툴 캐비닛) */
+  function biwCellGear(mats, g, dyn, x0, x1) {
+    for (var x = x0 + 3; x < x1 - 2; x += 9) {
+      var m = new MB('metal'), p = new MB('plastic');
+      [-1, 1].forEach(function (sd) {
+        var z = sd * 7.9;
+        m.box(1.1, 1.9, 0.55, '#c9cfd7', x, 0.95, z);
+        m.box(1.16, 0.06, 0.6, '#aeb5bf', x, 1.93, z);
+        m.box(0.05, 1.8, 0.05, '#8f98a4', x - 0.5, 0.9, z + 0.3);
+        p.box(0.5, 0.34, 0.03, '#22272f', x - 0.2, 1.55, z + 0.29);
+        for (var v = 0; v < 5; v++) p.box(0.8, 0.02, 0.02, '#9aa3ae', x + 0.1, 0.5 + v * 0.06, z + 0.28);
+        var scr = new T.Mesh(new T.PlaneGeometry(0.44, 0.3), mats.screenAuto);
+        scr.position.set(x - 0.2, 1.55, z + 0.31);
+        g.add(scr); dyn.screens.push(scr);
+        /* 툴 캐비닛 */
+        m.box(0.7, 0.9, 0.5, '#c9302c', x + 0.95, 0.45, z);
+      });
+      addMesh(g, m, mats);
+      addMesh(g, p, mats);
+    }
+  }
+
+  /* ---------- 챕터 1 빌더 ---------- */
+  function bodyChapter(scene, mats, dyn, cfg) {
+    var look = cfg.look || {};
+    var H = cfg.th.hall;
+    var g = new T.Group();
+    scene.add(g);
+
+    biwHazardFloor(mats, cfg.th, g);
+    biwSafety(mats, g, dyn, -60, -13);
+    biwGantry(mats, g, H.x0 + 2, H.x1 - 2);
+    biwRacks(mats, scene);
+    biwCellGear(mats, g, dyn, H.x0 + 4, -12);
+
+    /* 메인 컨베이어(스키드 라인) */
+    addMesh(g, (function () {
+      var m = new MB('metal');
+      var x0 = H.x0 + 1.5, x1 = H.x1 - 1.5, L = x1 - x0, cx = (x0 + x1) / 2;
+      m.box(L, 0.16, 1.9, '#333a44', cx, 0.58, 0);
+      m.box(L, 0.05, 0.14, '#565f6c', cx, 0.67, 0.88);
+      m.box(L, 0.05, 0.14, '#565f6c', cx, 0.67, -0.88);
+      for (var x = x0; x <= x1; x += 2.4) {
+        m.box(0.12, 0.55, 0.12, '#6d7683', x, 0.28, 0.8);
+        m.box(0.12, 0.55, 0.12, '#6d7683', x, 0.28, -0.8);
+      }
+      for (var r = x0; r <= x1; r += 0.6) m.box(0.06, 0.04, 1.8, '#4a525e', r, 0.665, 0);
+      return m;
+    })(), mats);
+
+    /* 서브 셔틀 4줄 */
+    biwShuttle(mats, g, BW.zS1, -60, -13, dyn, 'floor');
+    biwShuttle(mats, g, -BW.zS1, -60, -13, dyn, 'floor');
+    biwShuttle(mats, g, BW.zS2, -60, -13, dyn, 'side');
+    biwShuttle(mats, g, -BW.zS2, -60, -13, dyn, 'side');
+
+    /* 지그 — 언더바디(2) · 메인벅(2) · 리스폿(3) */
+    biwJig(mats, g, -52, 2.6, 1.5, false);
+    biwJig(mats, g, -47.5, 2.4, 1.4, false);
+    biwJig(mats, g, -38, 3.2, 2.1, true);
+    biwJig(mats, g, -33.5, 3.0, 2.0, true);
+    biwJig(mats, g, -26, 2.4, 1.5, false);
+    biwJig(mats, g, -20, 2.4, 1.5, false);
+    biwJig(mats, g, -14, 2.6, 1.6, false);
+
+    /* 존 배너 */
+    biwBanner(scene, mats, -54, 'UNDERBODY', 'FLOOR SUB / MAIN', '#e8b420');
+    biwBanner(scene, mats, -38, 'MAIN BUCK', 'GEOMETRY', '#2f6fb5');
+    biwBanner(scene, mats, -20, 'RESPOT', 'COMPLETE BIW', '#1f9d55');
+    biwBanner(scene, mats, -4, 'BIW OUT', 'TO PAINT', '#8b5cf6');
+
+    /* 로봇 함대 */
+    var fleet = makeFleet(mats, bodyRobotSpecs(), look);
+    dyn.fleets.push(fleet);
+    scene.add(fleet.group);
+    dyn.fleet = fleet;
+
+    /* 사람 */
+    var crowd = makeCrowd(mats, bodyPeople());
+    dyn.crowds.push(crowd);
+    scene.add(crowd.group);
+
+    /* 완성차 — 플로워 → 대쉬 → 사이드 → 루프로 조립된다 */
+    var thr = { dash: -47, sides: -39, roof: -31, glass: 999, wheel: 999, light: 999 };
+    var N = 8, start = H.x0 + 1.5, span = H.x1 - H.x0 - 3;
+    var cars = [];
+    for (var i = 0; i < N; i++) {
+      var car = makeCar(mats, CAR_COLORS[i % CAR_COLORS.length], thr);
+      var x0 = start + i * (span / N);
+      car.group.position.set(x0, 0.78, 0);
+      scene.add(car.group);
+      var skid = makeSkid(mats);
+      skid.position.set(x0, 0.62, 0);
+      scene.add(skid);
+      cars.push({ o: car, skid: skid, x: x0 });
+    }
+
+    return {
+      cars: cars,
+      update: function (t, dt, mode) {
+        var sp = mode === 'alarm' ? 0 : (mode === 'teach' ? CAR_SPEED * 0.22 : CAR_SPEED * 0.9);
+        for (var k = 0; k < cars.length; k++) {
+          var c = cars[k];
+          c.x += sp * dt;
+          if (c.x > start + span) c.x -= span;
+          c.o.group.position.x = c.x;
+          c.skid.position.x = c.x;
+          c.o.update(c.x, 0, 0);
+        }
+      }
+    };
+  }
+
+  function makeSkid(mats) {
+    var m = new MB('metal');
+    m.box(4.5, 0.1, 1.5, '#39414c', 0, 0.05, 0);
+    [1.7, 0.55, -0.6, -1.7].forEach(function (cx) {
+      m.box(0.14, 0.16, 1.4, '#4a525e', cx, 0.16, 0);
+    });
+    [[1.28, 0.52], [1.28, -0.52], [-1.32, 0.52], [-1.32, -0.52]].forEach(function (q) {
+      m.cyl(0.1, 0.12, 0.2, 10, '#8f98a4', q[0], 0.24, q[1]);
+      m.box(0.26, 0.04, 0.26, '#7d8795', q[0], 0.35, q[1]);
+    });
+    var mesh = m.build(mats);
+    var grp = new T.Group();
+    if (mesh) grp.add(mesh);
+    return grp;
+  }
+
+  /* 생산 작업자 + 보전 엔지니어 */
+  function bodyPeople() {
+    var out = [];
+    /* 라인 옆 고정 작업자 — 판넬 확인·지그 클램프·검사 */
+    [[-66.5, 1.9, 1.2, 'op', 'inspect'], [-63, -1.9, -1.4, 'op', 'work'],
+     [-52, 1.9, 1.4, 'op', 'work'], [-46, -1.9, -1.5, 'op', 'work'],
+     [-38, 1.9, 1.3, 'op', 'inspect'], [-33, -1.9, -1.5, 'op', 'work'],
+     [-26, 1.9, 1.5, 'op', 'work'], [-20, -1.9, -1.4, 'op', 'work'],
+     [-14, 1.9, 1.4, 'op', 'inspect'], [-9.5, -7.0, 1.0, 'op', 'work'],
+     [-5.0, 7.0, -1.0, 'op', 'work'], [-2.0, 1.9, 1.6, 'lead', 'inspect']
+    ].forEach(function (p, i) {
+      out.push({ x: p[0], z: p[1], ry: p[2], role: p[3], state: p[4], scale: 1, t0: i * 0.3 });
+    });
+    /* 아이솔 통행 — 걷는 작업자 */
+    [[-64, 1.62, -24, 1.62], [-58, -1.62, -18, -1.62], [-44, 1.62, -10, 1.62], [-30, -1.62, -6, -1.62]].forEach(function (p, i) {
+      out.push({
+        x: p[0], z: p[1], ry: 0, role: 'op', speed: 0.4 + (i % 2) * 0.1, t0: i,
+        path: [[p[0], p[1]], [p[2], p[3]]]
+      });
+    });
+    /* 보전 엔지니어 — 제어반 앞 / 셀 사이 점검 */
+    [[-60, 7.85, 1.5], [-51, -7.85, -1.5], [-41, 7.85, 1.5], [-31, -7.85, -1.5], [-21, 7.85, 1.5], [-13, -7.85, -1.5]].forEach(function (p, i) {
+      out.push({ x: p[0], z: p[1], ry: p[2], role: 'eng', state: 'inspect', scale: 1, t0: i * 0.5 });
+    });
+    [[-56, 3.2, -34, 3.2], [-48, -3.2, -26, -3.2], [-36, 3.2, -16, 3.2], [-24, -3.2, -8, -3.2]].forEach(function (p, i) {
+      out.push({
+        x: p[0], z: p[1], ry: 0, role: 'eng', speed: 0.34 + (i % 2) * 0.08, t0: i * 1.7,
+        path: [[p[0], p[1]], [p[2], p[3]]]
+      });
+    });
+    /* 정비 중 — 한 명은 쪼그려 앉아 로봇 베이스를 본다 */
+    out.push({ x: -30.5, z: 2.6, ry: -1.4, role: 'eng', state: 'fix', scale: 1, t0: 0.4 });
+    out.push({ x: -17.5, z: -2.6, ry: 1.4, role: 'eng', state: 'fix', scale: 1, t0: 2.1 });
+    return out;
+  }
+
+  /* ==================== 도장 공장 — 챕터 2 ==================== */
+  function paintBooth(mats, g, x0, x1, zHalf, color, dyn, tag) {
+    var m = new MB('metal'), p = new MB('plastic');
+    var cx = (x0 + x1) / 2, w = x1 - x0, h = 3.0;
+    [[x0, -zHalf], [x1, -zHalf], [x0, zHalf], [x1, zHalf]].forEach(function (q) {
+      m.box(0.14, h, 0.14, '#cfd8e4', q[0], h / 2, q[1]);
+    });
+    m.box(w, 0.14, 0.14, '#cfd8e4', cx, h, -zHalf);
+    m.box(w, 0.14, 0.14, '#cfd8e4', cx, h, zHalf);
+    m.box(0.14, 0.14, zHalf * 2, '#cfd8e4', x0, h, 0);
+    m.box(0.14, 0.14, zHalf * 2, '#cfd8e4', x1, h, 0);
+    p.box(w + 0.2, 0.1, zHalf * 2 + 0.2, '#f2f7fc', cx, h + 0.07, 0);
+    p.box(w, 0.7, 0.1, '#eef3f9', cx, 0.35, zHalf);
+    p.box(w, 0.7, 0.1, '#eef3f9', cx, 0.35, -zHalf);
+    p.box(w, 0.1, 0.14, color, cx, 0.72, zHalf);
+    p.box(w, 0.1, 0.14, color, cx, 0.72, -zHalf);
+    addMesh(g, m, mats); addMesh(g, p, mats);
+    var gl = new T.Mesh(new T.PlaneGeometry(w, h - 0.9), mats.glass);
+    gl.position.set(cx, (h + 0.6) / 2, zHalf); g.add(gl);
+    var gl2 = gl.clone(); gl2.position.z = -zHalf; g.add(gl2);
+    /* 스트립 커튼 */
+    var st = new MB('glass');
+    for (var i = 0; i < 7; i++) {
+      st.box(0.05, 2.0, 0.4, '#cfe6ff', x0, 1.2, -1.2 + i * 0.4);
+      st.box(0.05, 2.0, 0.4, '#cfe6ff', x1, 1.2, -1.2 + i * 0.4);
+    }
+    addMesh(g, st, mats);
+    /* 천장 조명 */
+    var lp = new T.MeshStandardMaterial({ color: '#ffffff', emissive: new T.Color(color), emissiveIntensity: 1.2, roughness: 1 });
+    var lg = new MB('matte');
+    for (var lx = x0 + 0.6; lx < x1; lx += 1.2) {
+      lg.box(0.7, 0.05, 0.3, '#ffffff', lx, h - 0.14, 1.0);
+      lg.box(0.7, 0.05, 0.3, '#ffffff', lx, h - 0.14, -1.0);
+    }
+    var lm = lg.build(mats);
+    if (lm) { lm.material = lp; g.add(lm); }
+    /* 안개 */
+    var n = 60, pos = new Float32Array(n * 3);
+    for (var f = 0; f < n; f++) {
+      pos[f * 3] = x0 + Math.random() * w;
+      pos[f * 3 + 1] = 0.8 + Math.random() * 1.6;
+      pos[f * 3 + 2] = -zHalf + Math.random() * zHalf * 2;
+    }
+    var fg = new T.BufferGeometry();
+    fg.setAttribute('position', new T.BufferAttribute(pos, 3));
+    var fm = new T.PointsMaterial({ size: 0.1, color: new T.Color(color), transparent: true, opacity: 0.4, depthWrite: false, blending: T.AdditiveBlending });
+    var mist = new T.Points(fg, fm);
+    g.add(mist);
+    dyn.motion.push(function (t, dt, mode) {
+      var arr = fg.attributes.position.array;
+      for (var k = 0; k < arr.length; k += 3) {
+        arr[k + 1] -= dt * (mode === 'alarm' ? 0.05 : 0.3);
+        if (arr[k + 1] < 0.7) arr[k + 1] = 2.5;
+        arr[k] += Math.sin(t + k) * dt * 0.08;
+      }
+      fg.attributes.position.needsUpdate = true;
+      fm.opacity = mode === 'alarm' ? 0.12 : 0.34 + Math.sin(t * 3) * 0.06;
+    });
+  }
+
+  function ovenTunnel(mats, g, x0, x1, zHalf, dyn) {
+    var m = new MB('metal'), p = new MB('plastic');
+    var cx = (x0 + x1) / 2, w = x1 - x0, h = 2.7;
+    [[x0, -zHalf], [x1, -zHalf], [x0, zHalf], [x1, zHalf]].forEach(function (q) {
+      m.box(0.16, h, 0.16, '#8f98a4', q[0], h / 2, q[1]);
+    });
+    m.box(w, 0.16, 0.16, '#8f98a4', cx, h, -zHalf);
+    m.box(w, 0.16, 0.16, '#8f98a4', cx, h, zHalf);
+    m.box(w + 0.2, 0.14, zHalf * 2 + 0.2, '#8f98a4', cx, h + 0.1, 0);
+    p.box(w, h - 0.6, 0.1, '#e9eef4', cx, (h - 0.6) / 2, zHalf);
+    p.box(w, h - 0.6, 0.1, '#e9eef4', cx, (h - 0.6) / 2, -zHalf);
+    addMesh(g, m, mats); addMesh(g, p, mats);
+    var lamps = new MB('matte');
+    for (var lx = x0 + 0.4; lx < x1 - 0.2; lx += 0.7) {
+      lamps.box(0.4, 0.05, 0.16, '#ff7a3c', lx, h - 0.24, 1.2);
+      lamps.box(0.4, 0.05, 0.16, '#ff7a3c', lx, h - 0.24, -1.2);
+      lamps.box(0.4, 0.05, 0.16, '#ffb066', lx, h - 0.24, 0);
+    }
+    var lm = lamps.build(mats);
+    if (lm) { lm.material = glowMat('#ff7a3c', 1.9); g.add(lm); }
+    var pl = new T.PointLight(0xff8a3c, 1.1, 12, 2);
+    pl.position.set(cx, 2.1, 0); g.add(pl);
+  }
+
+  function paintChapter(scene, mats, dyn, cfg) {
+    var look = cfg.look || {};
+    var H = cfg.th.hall;
+    var g = new T.Group();
+    scene.add(g);
+
+    /* 전착(ED) 침지 탱크 */
+    var x0 = -26, x1 = -18;
+    var tm = new MB('metal'), tp = new MB('plastic');
+    tm.box(x1 - x0 + 1.2, 0.5, 5.6, '#4a525e', (x0 + x1) / 2, 0.25, 0);
+    tp.box(x1 - x0, 0.12, 5.0, '#2f6fb5', (x0 + x1) / 2, 0.46, 0);
+    tp.box(x1 - x0 + 1.4, 0.16, 5.8, '#39414c', (x0 + x1) / 2, 0.55, 0);
+    /* 액면 */
+    var liq = new T.Mesh(new T.PlaneGeometry(x1 - x0 - 0.2, 4.8), new T.MeshStandardMaterial({ color: '#3f7fbf', metalness: 0.4, roughness: 0.15, transparent: true, opacity: 0.85 }));
+    liq.rotation.x = -Math.PI / 2; liq.position.set((x0 + x1) / 2, 0.5, 0); g.add(liq);
+    /* 상부 반송 호이스트 */
+    for (var hx = x0; hx <= x1; hx += 2.6) {
+      tm.box(0.16, 3.4, 0.16, '#5c6673', hx, 1.7, -2.9);
+      tm.box(0.16, 3.4, 0.16, '#5c6673', hx, 1.7, 2.9);
+    }
+    tm.box(x1 - x0 + 0.4, 0.18, 0.18, '#5c6673', (x0 + x1) / 2, 3.4, -2.9);
+    tm.box(x1 - x0 + 0.4, 0.18, 0.18, '#5c6673', (x0 + x1) / 2, 3.4, 2.9);
+    addMesh(g, tm, mats); addMesh(g, tp, mats);
+
+    /* 부스 3개 — 프라이머 · 베이스 · 클리어 */
+    paintBooth(mats, g, -15.5, -9.5, 2.5, '#bfe3ff', dyn, 'PRIMER');
+    paintBooth(mats, g, -8.5, -3.0, 2.5, '#8fd6ff', dyn, 'BASE');
+    paintBooth(mats, g, -1.8, 2.6, 2.5, '#d9f0ff', dyn, 'CLEAR');
+    ovenTunnel(mats, g, 3.6, 7.4, 2.2, dyn);
+    /* 최종 검사 라이트 터널 */
+    var im = new MB('metal');
+    [[8.2, -1.6], [8.2, 1.6], [10.4, -1.6], [10.4, 1.6]].forEach(function (q) {
+      im.box(0.12, 3.0, 0.12, '#cfd8e4', q[0], 1.5, q[1]);
+    });
+    im.box(2.4, 0.14, 3.6, '#cfd8e4', 9.3, 3.0, 0);
+    addMesh(g, im, mats);
+    var arch = new MB('matte');
+    arch.box(0.1, 2.4, 3.2, '#dff3ff', 8.2, 1.3, 0);
+    arch.box(0.1, 2.4, 3.2, '#dff3ff', 10.4, 1.3, 0);
+    arch.box(2.4, 0.1, 3.2, '#dff3ff', 9.3, 2.5, 0);
+    var am = arch.build(mats);
+    if (am) { am.material = glowMat('#dff3ff', 1.5); g.add(am); }
+
+    /* 존 배너 */
+    biwBanner(scene, mats, -22, 'E-COAT', 'DIP', '#2f6fb5');
+    biwBanner(scene, mats, -12.5, 'PRIMER', 'SEALER', '#3d6ea8');
+    biwBanner(scene, mats, -5.5, 'BASE COAT', 'CLEAR COAT', '#0ea5e9');
+    biwBanner(scene, mats, 5.5, 'OVEN', 'INSPECTION', '#e07a2c');
+
+    /* 로봇 — 부스별 스프레이 벨 */
+    var specs = [];
+    [[-14.6, -8.4, 6, 'spray'], [-7.6, -3.6, 5, 'spray'], [-1.0, 2.0, 4, 'spray']].forEach(function (b) {
+      [-1, 1].forEach(function (sd) {
+        for (var i = 0; i < b[2]; i++) {
+          var x = b[0] + (b[1] - b[0]) * i / (b[2] - 1);
+          specs.push({
+            x: x, z: sd * 2.05, ry: sd > 0 ? Math.PI : 0, tool: b[3], group: 'SP',
+            scale: 0.88 + (i % 3) * 0.02, reach: 1.25, workY: 1.25, kind: 'spray', rate: 0.09 + i * 0.006
+          });
+        }
+      });
+    });
+    /* 도어·후드 오프너 */
+    [[-10.5, 1], [-5.6, -1]].forEach(function (q, i) {
+      specs.push({ x: q[0], z: q[1] * 1.3, ry: q[1] > 0 ? Math.PI : 0, tool: 'clamp', group: 'OP', scale: 0.86, reach: 0.9, workY: 1.1, kind: 'clamp', rate: 0.12 });
+    });
+    /* 검사 게이지 */
+    [1, -1].forEach(function (sd) {
+      specs.push({ x: 9.3, z: sd * 1.4, ry: sd > 0 ? Math.PI : 0, tool: 'clamp', group: 'IN', scale: 0.85, reach: 0.9, workY: 1.1, kind: 'clamp', rate: 0.14 });
+    });
+    var fleet = makeFleet(mats, specs, look);
+    dyn.fleets.push(fleet);
+    scene.add(fleet.group);
+    dyn.fleet = fleet;
+
+    var crowd = makeCrowd(mats, paintPeople());
+    dyn.crowds.push(crowd);
+    scene.add(crowd.group);
+
+    /* 차체 — 무도장 BIW 가 하도·본도장·클리어를 지나며 유광 컬러가 된다 */
+    var thr = { dash: -999, sides: -999, roof: -999, glass: 999, wheel: 999, light: 999 };
+    var N = 6, start = H.x0 + 2, span = H.x1 - H.x0 - 4;
+    var cars = [];
+    for (var i = 0; i < N; i++) {
+      var car = makeCar(mats, CAR_COLORS[(i + 2) % CAR_COLORS.length], thr);
+      var cx0 = start + i * (span / N);
+      car.group.position.set(cx0, 0.78, 0);
+      scene.add(car.group);
+      cars.push({ o: car, x: cx0 });
+    }
+    return {
+      cars: cars,
+      update: function (t, dt, mode) {
+        var sp = mode === 'alarm' ? 0 : (mode === 'teach' ? CAR_SPEED * 0.2 : CAR_SPEED * 0.75);
+        for (var k = 0; k < cars.length; k++) {
+          var c = cars[k];
+          c.x += sp * dt;
+          if (c.x > start + span) c.x -= span;
+          var x = c.x;
+          var dip = (x > x0 - 1 && x < x1 + 1) ? Math.max(0, 1 - Math.abs((x - (x0 + x1) / 2) / 2.4)) : 0;
+          c.o.group.position.set(x, 0.78 - dip * 0.5, 0);
+          var paintT = clamp((x - (-14)) / 15, 0, 1);
+          c.o.update(x, paintT, 1);
+          /* 검사대 앞에서 헤드램프가 잠깐 켜진다 */
+        }
+      }
+    };
+  }
+
+  function paintPeople() {
+    var out = [];
+    [[-24, 2.6, 1.4, 'paint', 'inspect'], [-21, -2.6, -1.4, 'paint', 'inspect'],
+     [-15.5, 3.1, 1.3, 'paint', 'work'], [-9.5, -3.1, -1.4, 'paint', 'work'],
+     [-6.0, 3.1, 1.4, 'paint', 'inspect'], [-1.5, -3.1, -1.3, 'paint', 'work'],
+     [4.5, 3.0, 1.5, 'paint', 'inspect'], [8.0, -2.4, -1.4, 'lead', 'inspect'],
+     [9.8, 2.3, 1.2, 'paint', 'inspect'], [12.0, -2.0, -1.2, 'paint', 'work']
+    ].forEach(function (p, i) {
+      out.push({ x: p[0], z: p[1], ry: p[2], role: p[3], state: p[4], scale: 1, t0: i * 0.4 });
+    });
+    [[-20, 3.4, -2, 3.4], [-10, -3.4, 6, -3.4], [-2, 3.4, 9, -3.4]].forEach(function (p, i) {
+      out.push({ x: p[0], z: p[1], ry: 0, role: 'eng', speed: 0.34, t0: i * 1.4, path: [[p[0], p[1]], [p[2], p[3]]] });
+    });
+    [[-22.5, 3.9, 1.5], [-11.5, -3.9, -1.5], [-4.0, 3.9, 1.5], [5.0, -3.9, -1.5]].forEach(function (p, i) {
+      out.push({ x: p[0], z: p[1], ry: p[2], role: 'eng', state: 'inspect', scale: 1, t0: i * 0.6 });
+    });
+    out.push({ x: -6.8, z: 2.7, ry: -1.4, role: 'eng', state: 'fix', scale: 1, t0: 1.2 });
+    return out;
+  }
+
+  /* ==================== 의장 공장 — 챕터 3 ==================== */
+  function asmChapter(scene, mats, dyn, cfg) {
+    var look = cfg.look || {};
+    var H = cfg.th.hall;
+    var g = new T.Group();
+    scene.add(g);
+
+    /* 트림 라인 — 차체가 컨베이어를 따라가며 내장·글라스·휠이 붙는다 */
+    var m = new MB('metal');
+    var x0 = H.x0 + 2, x1 = H.x1 - 2, L = x1 - x0, cx = (x0 + x1) / 2;
+    m.box(L, 0.16, 1.9, '#333a44', cx, 0.58, 0);
+    for (var x = x0; x <= x1; x += 2.4) {
+      m.box(0.12, 0.55, 0.12, '#6d7683', x, 0.28, 0.8);
+      m.box(0.12, 0.55, 0.12, '#6d7683', x, 0.28, -0.8);
+    }
+    for (var r = x0; r <= x1; r += 0.6) m.box(0.06, 0.04, 1.8, '#4a525e', r, 0.665, 0);
+    addMesh(g, m, mats);
+
+    /* 부품 랙 — 좌우로 늘어선 자재 */
+    var rk = new MB('metal'), rkp = new MB('plastic');
+    for (var rx = x0 + 4; rx < x1 - 4; rx += 7) {
+      [-1, 1].forEach(function (sd) {
+        var z = sd * 4.4;
+        rk.box(2.0, 0.08, 1.0, '#7d8795', rx, 0.06, z);
+        for (var s2 = 0; s2 < 3; s2++) rk.box(2.0, 0.05, 1.0, '#98a1ad', rx, 0.55 + s2 * 0.55, z);
+        for (var c = 0; c < 4; c++) rk.box(0.07, 1.7, 0.07, '#69727f', rx - 0.95 + (c % 2) * 1.9, 0.86, z - 0.45 + Math.floor(c / 2) * 0.9);
+        for (var b = 0; b < 4; b++) {
+          rkp.box(0.42, 0.24, 0.4, ['#1b2735', '#39414c', '#8f98a4', '#c9302c'][b % 4], rx - 0.5 + (b % 2) * 0.9, 0.68 + Math.floor(b / 2) * 0.55, z);
+        }
+      });
+    }
+    addMesh(g, rk, mats);
+    addMesh(g, rkp, mats);
+
+    /* 글라스 셀 · 휠 셀 · 검사 게이트 */
+    var cell = new MB('metal'), cellp = new MB('plastic');
+    [[-9.5, -4.5], [-3.0, 1.5]].forEach(function (q) {
+      cell.box(0.14, 2.6, 0.14, '#cfd8e4', q[0], 1.3, 2.2);
+      cell.box(0.14, 2.6, 0.14, '#cfd8e4', q[1], 1.3, 2.2);
+      cell.box(0.14, 2.6, 0.14, '#cfd8e4', q[0], 1.3, -2.2);
+      cell.box(0.14, 2.6, 0.14, '#cfd8e4', q[1], 1.3, -2.2);
+      cell.box(q[1] - q[0], 0.14, 0.14, '#cfd8e4', (q[0] + q[1]) / 2, 2.6, 2.2);
+      cell.box(q[1] - q[0], 0.14, 0.14, '#cfd8e4', (q[0] + q[1]) / 2, 2.6, -2.2);
+    });
+    cell.box(0.14, 2.8, 3.4, '#cfd8e4', 5.2, 1.4, 1.6);
+    cell.box(0.14, 2.8, 3.4, '#cfd8e4', 5.2, 1.4, -1.6);
+    cell.box(0.14, 0.14, 3.4, '#cfd8e4', 5.2, 2.8, 0);
+    addMesh(g, cell, mats);
+    /* 검사 라이트 터널 */
+    var arch = new MB('matte');
+    arch.box(0.1, 2.3, 3.0, '#e8f6ff', 6.2, 1.25, 0);
+    arch.box(0.1, 2.3, 3.0, '#e8f6ff', 8.2, 1.25, 0);
+    arch.box(2.2, 0.1, 3.0, '#e8f6ff', 7.2, 2.4, 0);
+    var am = arch.build(mats);
+    if (am) { am.material = glowMat('#e8f6ff', 1.6); g.add(am); }
+
+    biwBanner(scene, mats, -22, 'TRIM', 'INTERIOR', '#1f9d55');
+    biwBanner(scene, mats, -7, 'GLASS', 'FITTING', '#2f6fb5');
+    biwBanner(scene, mats, 0.5, 'WHEEL', 'CHASSIS', '#8b5cf6');
+    biwBanner(scene, mats, 7, 'FINAL', 'INSPECTION', '#e07a2c');
+
+    /* 로봇 — 글라스 석션 4 · 휠 너트러너 4 · 범퍼 2 · 검사 2 */
+    var specs = [];
+    [[-8.4, -6.8], [-5.6, -4.6]].forEach(function (q) {
+      [-1, 1].forEach(function (sd) {
+        for (var i = 0; i < 2; i++) {
+          specs.push({
+            x: q[0] + i * 0.9, z: sd * 2.05, ry: sd > 0 ? Math.PI : 0, tool: 'glass', group: 'GL',
+            scale: 0.9, reach: 1.2, workY: 1.35, kind: 'clamp', rate: 0.1 + i * 0.01
+          });
+        }
+      });
+    });
+    [[-1.8, 0.2], [1.0, 1.2]].forEach(function (q) {
+      [-1, 1].forEach(function (sd) {
+        specs.push({
+          x: q[0], z: sd * 1.55, ry: sd > 0 ? Math.PI : 0, tool: 'nut', group: 'WH',
+          scale: 0.86, reach: 0.95, workY: 0.6, kind: 'clamp', rate: 0.16
+        });
+      });
+    });
+    [[3.2, 2.4], [3.2, -2.4]].forEach(function (q) {
+      specs.push({ x: q[0], z: q[1], ry: q[1] > 0 ? Math.PI : 0, tool: 'clamp', group: 'BM', scale: 0.88, reach: 1.1, workY: 0.95, kind: 'clamp', rate: 0.13 });
+    });
+    [[6.2, 1.5], [6.2, -1.5]].forEach(function (q) {
+      specs.push({ x: q[0], z: q[1], ry: q[1] > 0 ? Math.PI : 0, tool: 'clamp', group: 'IN', scale: 0.85, reach: 1.0, workY: 1.1, kind: 'clamp', rate: 0.15 });
+    });
+    var fleet = makeFleet(mats, specs, look);
+    dyn.fleets.push(fleet);
+    scene.add(fleet.group);
+    dyn.fleet = fleet;
+
+    var crowd = makeCrowd(mats, asmPeople());
+    dyn.crowds.push(crowd);
+    scene.add(crowd.group);
+
+    /* 완성차 — 글라스 → 휠 → 등화 → 출고 */
+    var thr = { dash: -999, sides: -999, roof: -999, glass: -5.2, wheel: -1.4, light: 2.6 };
+    var N = 7, start = H.x0 + 1.2, span = H.x1 - H.x0 - 2.4;
+    var cars = [];
+    for (var i = 0; i < N; i++) {
+      var car = makeCar(mats, CAR_COLORS[i % CAR_COLORS.length], thr);
+      var cx0 = start + i * (span / N);
+      car.group.position.set(cx0, 0.78, 0);
+      scene.add(car.group);
+      cars.push({ o: car, x: cx0 });
+    }
+    return {
+      cars: cars,
+      update: function (t, dt, mode) {
+        var sp = mode === 'alarm' ? 0 : (mode === 'teach' ? CAR_SPEED * 0.22 : CAR_SPEED * 0.8);
+        for (var k = 0; k < cars.length; k++) {
+          var c = cars[k];
+          c.x += sp * dt;
+          if (c.x > start + span) c.x -= span;
+          c.o.group.position.x = c.x;
+          c.o.update(c.x, 1, 2);
+        }
+      }
+    };
+  }
+
+  function asmPeople() {
+    var out = [];
+    var spots = [
+      [-24, 2.3, 1.4], [-21.5, -2.3, -1.4], [-19, 2.3, 1.4], [-16.5, -2.3, -1.4],
+      [-14, 2.3, 1.4], [-11.5, -2.3, -1.4], [-9.6, 3.2, 1.2], [-6.4, -3.2, -1.2],
+      [-3.2, 2.6, 1.3], [0.4, -2.6, -1.3], [3.4, 2.9, 1.2], [4.0, -2.9, -1.2],
+      [7.4, 2.2, 1.4], [7.4, -2.2, -1.4]
+    ];
+    spots.forEach(function (p, i) {
+      out.push({ x: p[0], z: p[1], ry: p[2], role: i === 10 ? 'lead' : 'op', state: i % 4 === 3 ? 'inspect' : 'work', scale: 1, t0: i * 0.3 });
+    });
+    [[-26, 1.6, -12, 1.6], [-18, -1.6, -4, -1.6], [-10, 1.6, 2, 1.6], [-2, -1.6, 6, -1.6]].forEach(function (p, i) {
+      out.push({ x: p[0], z: p[1], ry: 0, role: 'op', speed: 0.42, t0: i * 1.1, path: [[p[0], p[1]], [p[2], p[3]]] });
+    });
+    [[-25, 4.6, 1.5], [-15, -4.6, -1.5], [-6, 4.6, 1.5], [3, -4.6, -1.5], [8, 3.2, 1.4]].forEach(function (p, i) {
+      out.push({ x: p[0], z: p[1], ry: p[2], role: 'eng', state: 'inspect', scale: 1, t0: i * 0.7 });
+    });
+    [[-22, 3.2, -8, 3.2], [-13, -3.2, 0, -3.2], [-4, 3.2, 4, 3.2]].forEach(function (p, i) {
+      out.push({ x: p[0], z: p[1], ry: 0, role: 'eng', speed: 0.36, t0: i * 1.3, path: [[p[0], p[1]], [p[2], p[3]]] });
+    });
+    out.push({ x: -0.6, z: 2.2, ry: -1.4, role: 'eng', state: 'fix', scale: 1, t0: 2.4 });
+    return out;
+  }
+
+  /* ---------- 챕터 디스패치 · 알람 지점 ---------- */
+  function carLine(scene, mats, dyn, chapter) {
+    if (chapter === 'paint') return paintChapter(scene, mats, dyn, { th: dyn.th, look: dyn.look });
+    if (chapter === 'asm') return asmChapter(scene, mats, dyn, { th: dyn.th, look: dyn.look });
+    return bodyChapter(scene, mats, dyn, { th: dyn.th, look: dyn.look });
+  }
+
+  /* 알람이 뜨는 셀 — 챕터별 지점과 그 셀에 맞는 분야 */
+  var CAR_CELLS = {
+    body: [
+      { id: 'raw', x: -64, z: 2.6, name: '판넬 투입', rooms: ['robot', 'factory'], ry: 0 },
+      { id: 'under', x: -52, z: 2.4, name: '언더바디 셀', rooms: ['robot', 'welding'], ry: Math.PI },
+      { id: 'buck', x: -38, z: -2.4, name: '메인벅 셀', rooms: ['robot', 'welding'], ry: 0 },
+      { id: 'side', x: -33, z: 5.3, name: '사이드 서브 셀', rooms: ['welding', 'robot'], ry: Math.PI },
+      { id: 'respot', x: -20, z: 2.4, name: '리스폿 셀', rooms: ['robot', 'maintenance'], ry: Math.PI },
+      { id: 'door', x: -7, z: 7.3, name: '도어 셀', rooms: ['robot', 'factory'], ry: Math.PI },
+      { id: 'gear', x: -44, z: -7.9, name: '제어반', rooms: ['electric', 'robot'], ry: 0 }
+    ],
+    paint: [
+      { id: 'ed', x: -22, z: 2.8, name: '전착 탱크', rooms: ['factory', 'maintenance'], ry: Math.PI },
+      { id: 'primer', x: -12.5, z: -2.2, name: '프라이머 부스', rooms: ['robot', 'factory'], ry: 0 },
+      { id: 'base', x: -5.5, z: 2.2, name: '베이스 부스', rooms: ['robot', 'maintenance'], ry: Math.PI },
+      { id: 'oven', x: 5.5, z: -2.4, name: '건조 오븐', rooms: ['maintenance', 'factory'], ry: 0 },
+      { id: 'insp', x: 8.6, z: 1.6, name: '검사대', rooms: ['factory', 'quality'], ry: Math.PI }
+    ],
+    asm: [
+      { id: 'trim', x: -20, z: 2.3, name: '트림 라인', rooms: ['factory', 'robot'], ry: Math.PI },
+      { id: 'glass', x: -7, z: -2.1, name: '글라스 셀', rooms: ['robot', 'maintenance'], ry: 0 },
+      { id: 'wheel', x: 0.4, z: 1.6, name: '휠 체결', rooms: ['robot', 'factory'], ry: Math.PI },
+      { id: 'final', x: 7.2, z: -2.0, name: '최종 검사', rooms: ['quality', 'factory'], ry: 0 }
+    ]
+  };
+
+  /* ==================== 차체 공장 설정 · 카메라 시점 ==================== */
+  var CAR_VIEWS = {
+    body: {
+      full: { az: 0.62, polar: 0.82, dist: 84, t: [-33, 3.2, 0] },
+      z1: { az: 0.68, polar: 1.02, dist: 21, t: [-53, 1.9, 0] },
+      z2: { az: 0.66, polar: 1.00, dist: 23, t: [-37, 2.0, 0] },
+      z3: { az: 0.62, polar: 1.00, dist: 23, t: [-20, 1.9, 0] },
+      paint: { az: 0.62, polar: 1.00, dist: 24, t: [-6, 2.0, 0] },
+      asm: { az: 0.62, polar: 1.00, dist: 24, t: [2, 2.0, 0] }
+    },
+    paint: {
+      full: { az: 0.60, polar: 0.92, dist: 46, t: [-8, 2.6, 0] },
+      z1: { az: 0.66, polar: 1.00, dist: 18, t: [-22, 1.9, 0] },
+      z2: { az: 0.66, polar: 1.00, dist: 17, t: [-12, 1.9, 0] },
+      z3: { az: 0.62, polar: 1.00, dist: 18, t: [-1, 1.9, 0] },
+      paint: { az: 0.62, polar: 1.00, dist: 18, t: [-1, 1.9, 0] },
+      asm: { az: 0.62, polar: 1.00, dist: 18, t: [6, 1.9, 0] }
+    },
+    asm: {
+      full: { az: 0.60, polar: 0.92, dist: 44, t: [-8, 2.4, 0] },
+      z1: { az: 0.66, polar: 1.00, dist: 19, t: [-20, 1.8, 0] },
+      z2: { az: 0.66, polar: 1.00, dist: 17, t: [-6, 1.8, 0] },
+      z3: { az: 0.62, polar: 1.00, dist: 18, t: [4, 1.8, 0] },
+      paint: { az: 0.62, polar: 1.00, dist: 20, t: [0, 1.8, 0] },
+      asm: { az: 0.62, polar: 1.00, dist: 18, t: [4, 1.8, 0] }
+    }
+  };
+
+  var CAR_CH = {
+    body: {
+      id: 'body', tag: 'BIW 01',
+      hall: { x0: -70, x1: 8, z: 9.6 }, wallH: 6.4,
+      fog: 0x0b1016, fogD: 0.0034,
+      floorTint: '#dfe4ea', pit: '#151a21', deck: '#272e38', aisle: '#6b727c',
+      wall: '#d7dbe1', wallBase: '#7d858f', wallTrim: '#c2c7ce', glassTint: '#dbeafe',
+      pipes: ['#3d6ea8', '#8b939e', '#c9a227'],
+      zones: [[-70, -46, '#e8b420'], [-46, -30, '#2563eb'], [-30, 8, '#1f9d55']],
+      signColors: ['#e8b420', '#2f6fb5', '#1f9d55'],
+      hemi: [0xdfeaff, 0x1d232b, 0.62], key: [0xfff6ea, 1.55], fill: [0xa9c8ff, 0.45],
+      lamps: [[0xffcf9a, 0.55], [0xbfe3ff, 0.45]],
+      views: CAR_VIEWS.body,
+      props: { fence: false, office: false, racks: false, signs: false, conveyor: false, hazard: false }
+    },
+    paint: {
+      id: 'paint', tag: 'PAINT 02',
+      hall: { x0: -30, x1: 13, z: 7.4 }, wallH: 5.6,
+      fog: 0xdde7f2, fogD: 0.0052,
+      floorTint: '#e6ebf1', pit: '#c3ccd7', deck: '#dde5ee', aisle: '#cfd9e4',
+      wall: '#eef3f9', wallBase: '#b7c2cf', wallTrim: '#d5dee8', glassTint: '#dceeff',
+      pipes: ['#3d9b8f', '#8fb4dd', '#2f6fb5'],
+      zones: [[-30, -17, '#2563eb'], [-17, 3, '#0ea5e9'], [3, 13, '#e07a2c']],
+      signColors: ['#2f6fb5', '#0ea5e9', '#e07a2c'],
+      hemi: [0xf2f8ff, 0xcfdae6, 0.95], key: [0xffffff, 1.5], fill: [0xcfe6ff, 0.55],
+      lamps: [[0xffe6a8, 0.5], [0xbfe3ff, 0.6]],
+      views: CAR_VIEWS.paint,
+      props: { fence: false, office: false, racks: false, signs: false, conveyor: false, hazard: false }
+    },
+    asm: {
+      id: 'asm', tag: 'ASSY 03',
+      hall: { x0: -30, x1: 12, z: 7.0 }, wallH: 5.2,
+      fog: 0x0c1218, fogD: 0.0050,
+      floorTint: '#dfe6e2', pit: '#141d1a', deck: '#243029', aisle: '#6d7a74',
+      wall: '#d6ded9', wallBase: '#79847e', wallTrim: '#bcc6c0', glassTint: '#d7f2e4',
+      pipes: ['#2f8f6a', '#8b939e', '#c9a227'],
+      zones: [[-30, -12, '#1f9d55'], [-12, 2, '#2f6fb5'], [2, 12, '#e07a2c']],
+      signColors: ['#1f9d55', '#2f6fb5', '#e07a2c'],
+      hemi: [0xe8fff4, 0x1b2521, 0.72], key: [0xfff6ea, 1.5], fill: [0xbfe8d4, 0.45],
+      lamps: [[0xd9ffe9, 0.5], [0xbff5d8, 0.5]],
+      views: CAR_VIEWS.asm,
+      props: { fence: false, office: false, racks: false, signs: false, conveyor: false, hazard: false }
+    }
+  };
+
+  function mergeCfg(base, over) {
+    var out = {};
+    for (var k in base) out[k] = base[k];
+    for (var k2 in over) {
+      if (k2 === 'props') {
+        out.props = {};
+        var bp = base.props || {};
+        for (var p in bp) out.props[p] = bp[p];
+        for (var p2 in over.props) out.props[p2] = over.props[p2];
+      }
+      else out[k2] = over[k2];
+    }
+    return out;
+  }
+
+  /* ---------- 자리(슬롯) — 챕터마다 놓이는 위치가 다르다 ---------- */
+  var SLOT_CH = {
+    body: {
+      bodyR1: [-45, 0, 2.45], bodyR2: [-31, 0, -2.45], bodyR3: [-17, 0, 2.45],
+      control: [-2.4, 0, -7.4], bench: [-5.2, 0.98, -7.5], wall: [-5.2, 2.0, -9.2]
+    },
+    paint: {
+      paintR1: [-12.6, 0, 2.05], paintR2: [-4.4, 0, -2.05],
+      control: [10.6, 0, 5.4], bench: [8.6, 0.98, 5.4], wall: [8.6, 2.0, 7.1]
+    },
+    asm: {
+      asmR1: [-13.6, 0, 2.05], asmR2: [1.4, 0, -1.55],
+      control: [9.4, 0, 4.6], bench: [7.4, 0.98, 4.7], wall: [7.4, 2.0, 6.6]
+    }
+  };
+  function slotPos(def, chapter) {
+    var p = SLOT_CH[chapter] && SLOT_CH[chapter][def.id];
+    if (p) return { p: p, ry: def.ry || 0, wall: !!def.wall };
+    return def;
+  }
+  function slotInChapter(def, chapter) {
+    if (!chapter) return true;
+    var map = SLOT_CH[chapter];
+    if (!map) return true;
+    if (map[def.id]) return true;
+    return def.zone === 'line' || def.zone === 'office';
+  }
+
+  /* 운전석 코너 — 벤치·벽면 자리가 놓이는 작은 사무 공간 */
+  function makeOpsCorner(mats, scene, x, z, ry) {
+    var g = new T.Group();
+    var m = new MB('metal'), p = new MB('plastic');
+    m.box(2.2, 0.08, 0.8, '#c3c8d0', 0, 0.9, 0);
+    m.box(2.2, 0.05, 0.1, '#8d96a2', 0, 0.86, 0.34);
+    for (var i = 0; i < 4; i++) m.box(0.07, 0.9, 0.07, '#7d8795', -1.0 + (i % 2) * 2.0, 0.45, -0.32 + Math.floor(i / 2) * 0.6);
+    m.box(2.1, 0.3, 0.45, '#98a1ad', 0, 0.68, 0.55);
+    m.box(0.75, 1.7, 0.5, '#5b6675', -1.55, 0.87, 0.3);
+    m.box(2.1, 0.06, 0.32, '#b9bec6', 0.2, 1.62, -0.28);
+    m.cyl(0.22, 0.22, 0.07, 12, '#39414d', 0.4, 0.5, 0.5);
+    m.cyl(0.04, 0.04, 0.5, 8, '#7d8795', 0.4, 0.25, 0.5);
+    p.box(0.5, 0.34, 0.04, '#22272f', 0.5, 1.15, -0.2);
+    addMesh(g, m, mats); addMesh(g, p, mats);
+    g.position.set(x, 0, z); g.rotation.y = ry || 0;
+    scene.add(g);
+    return g;
+  }
+
 
   var LINES = {
     car: {
@@ -2075,7 +3739,9 @@
       signColors: ['#e8b420', '#2f6fb5', '#1f9d55'],
       hemi: [0xdfeaff, 0x1d232b, 0.6], key: [0xfff6ea, 1.6], fill: [0xa9c8ff, 0.45],
       lamps: [[0xffcf9a, 0.55], [0xbfe3ff, 0.45]],
-      views: zoneViews(12.5, 12.0, 13.0),
+      views: CAR_VIEWS.body,
+      /* 자동차 라인은 차체 → 도장 → 의장 3개 챕터로 나뉜다(순서대로 해금) */
+      chapters: { body: CAR_CH.body, paint: CAR_CH.paint, asm: CAR_CH.asm },
       build: carLine
     },
     fab: {
@@ -2119,33 +3785,86 @@
     }
   };
 
-  function makeFactory(mats, gear, lineKey) {
+  /* ---------- 알람 비콘 ---------- */
+  function alertTexture() {
+    if (TEX.alert) return TEX.alert;
+    var c = cv(128, 128), x = c.getContext('2d');
+    x.beginPath(); x.arc(64, 64, 56, 0, Math.PI * 2);
+    x.fillStyle = 'rgba(224,56,44,.92)'; x.fill();
+    x.lineWidth = 5; x.strokeStyle = 'rgba(255,255,255,.95)'; x.stroke();
+    x.fillStyle = '#fff'; x.font = '800 74px Arial'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillText('!', 64, 68);
+    TEX.alert = tex(c);
+    return TEX.alert;
+  }
+  function makeBeacon(mats, scene) {
+    var g = new T.Group();
+    var m = new MB('metal'), p = new MB('plastic');
+    m.cyl(0.17, 0.2, 0.06, 12, '#3a414c', 0, 0.03, 0);
+    m.cyl(0.05, 0.05, 1.5, 10, '#8f98a4', 0, 0.78, 0);
+    p.cyl(0.14, 0.16, 0.1, 12, '#2b313a', 0, 1.55, 0);
+    addMesh(g, m, mats); addMesh(g, p, mats);
+    var domeMat = new T.MeshStandardMaterial({ color: '#e0382c', emissive: new T.Color('#ff4433'), emissiveIntensity: 2.2, roughness: 0.35, transparent: true, opacity: 0.92 });
+    var dome = new T.Mesh(new T.SphereGeometry(0.15, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), domeMat);
+    dome.position.y = 1.6; g.add(dome);
+    var ring = new T.Mesh(new T.RingGeometry(0.55, 0.72, 32), new T.MeshBasicMaterial({ color: 0xff4433, transparent: true, opacity: 0.7, side: T.DoubleSide, depthWrite: false }));
+    ring.rotation.x = -Math.PI / 2; ring.position.y = 0.04; g.add(ring);
+    var glow = new T.Sprite(new T.SpriteMaterial({ map: nozzleTexture(), color: 0xff5a48, transparent: true, depthWrite: false, blending: T.AdditiveBlending }));
+    glow.scale.setScalar(2.6); glow.position.y = 1.7; g.add(glow);
+    var beam = new T.Mesh(new T.CylinderGeometry(0.06, 0.5, 2.6, 12, 1, true), new T.MeshBasicMaterial({ color: 0xff4433, transparent: true, opacity: 0.14, side: T.DoubleSide, depthWrite: false, blending: T.AdditiveBlending }));
+    beam.position.y = 1.5; g.add(beam);
+    var badge = new T.Sprite(new T.SpriteMaterial({ map: alertTexture(), transparent: true, depthWrite: false }));
+    badge.scale.setScalar(0.9); badge.position.y = 2.5; g.add(badge);
+    var light = new T.PointLight(0xff4433, 0, 12, 2);
+    light.position.y = 2.0; g.add(light);
+    g.visible = false;
+    scene.add(g);
+    return { group: g, dome: domeMat, ring: ring, glow: glow, badge: badge, light: light, cell: null };
+  }
+
+  /* ---------- 공장 한 장면 ---------- */
+  function makeFactory(mats, gear, lineKey, chapter, look) {
     var line = LINES[lineKey] || LINES.car;
+    if (line.chapters && !chapter) chapter = 'body';
+    var sub = (line.chapters && line.chapters[chapter]) || null;
+    var th = sub ? mergeCfg(line, sub) : line;
     var scene = new T.Scene();
-    scene.fog = new T.FogExp2(line.fog, line.fogD);
+    scene.fog = new T.FogExp2(th.fog, th.fogD);
     scene.environment = mats.metal.envMap;
 
-    scene.add(new T.HemisphereLight(line.hemi[0], line.hemi[1], line.hemi[2]));
-    var d1 = new T.DirectionalLight(line.key[0], line.key[1]); d1.position.set(16, 24, 14); scene.add(d1);
-    var d2 = new T.DirectionalLight(line.fill[0], line.fill[1]); d2.position.set(-18, 12, -14); scene.add(d2);
-    var p1 = new T.PointLight(line.lamps[0][0], line.lamps[0][1], 26, 2); p1.position.set(-14.5, 2.4, -4.0); scene.add(p1);
-    var p2 = new T.PointLight(line.lamps[1][0], line.lamps[1][1], 30, 2); p2.position.set(-0.8, 3.2, 0); scene.add(p2);
-    var alarmLight = new T.PointLight(0xff4433, 0, 34, 2); alarmLight.position.set(-2.0, 3.4, 1.0); scene.add(alarmLight);
+    var hemi = new T.HemisphereLight(th.hemi[0], th.hemi[1], th.hemi[2]); scene.add(hemi);
+    var d1 = new T.DirectionalLight(th.key[0], th.key[1]); d1.position.set(16, 26, 16); scene.add(d1);
+    var d2 = new T.DirectionalLight(th.fill[0], th.fill[1]); d2.position.set(-20, 14, -16); scene.add(d2);
+    var H0 = th.hall || { x0: -14.3, x1: 14.3, z: 5.3 };
+    var p1 = new T.PointLight(th.lamps[0][0], th.lamps[0][1], 30, 2); p1.position.set(H0.x0 + 8, 2.6, -H0.z + 1.4); scene.add(p1);
+    var p2 = new T.PointLight(th.lamps[1][0], th.lamps[1][1], 34, 2); p2.position.set((H0.x0 + H0.x1) / 2, 3.4, 0); scene.add(p2);
+    var alarmLight = new T.PointLight(0xff4433, 0, 40, 2); alarmLight.position.set(-2.0, 3.4, 1.0); scene.add(alarmLight);
 
-    scene.add(makeGround(mats, line));
-    scene.add(makeWalls(mats, line));
-    scene.add(makeConveyor(mats));
-    scene.add(makeFence(mats));
-    scene.add(makeOffice(mats));
-    scene.add(makeRacks(mats));
-    scene.add(makeSigns(mats, line));
+    var props = th.props || { fence: true, office: true, racks: true, signs: true, conveyor: true };
+    scene.add(makeGround(mats, th));
+    scene.add(makeWalls(mats, th));
+    if (props.conveyor !== false && !sub) scene.add(makeConveyor(mats));
+    if (props.fence !== false && !sub) scene.add(makeFence(mats));
+    if (props.office !== false && !sub) scene.add(makeOffice(mats));
+    if (props.racks !== false && !sub) scene.add(makeRacks(mats));
+    if (props.signs !== false && !sub) scene.add(makeSigns(mats, th));
     var lineTowers = makeLineTowers(mats);
     scene.add(lineTowers.group);
 
-    var dyn = { robots: [], screens: [], towers: [], curtains: [], items: {}, markers: {}, motion: [] };
+    var dyn = {
+      robots: [], screens: [], towers: [], curtains: [], items: {}, markers: {}, motion: [],
+      fleets: [], crowds: [], th: th, look: look || {}, chapter: chapter || ''
+    };
     lineTowers.towers.forEach(function (tw) { dyn.towers.push(tw); });
+    dyn.sparks = makeSparks(scene, 1500);
     var pickRoots = [];
-    var world = line.build(scene, mats, dyn);
+    var world = line.build(scene, mats, dyn, chapter);
+
+    /* 운전 코너 — 벤치·벽면 자리가 놓이는 곳 */
+    if (sub) {
+      var benchPos = slotPos(SLOT_DEF.bench, chapter).p;
+      makeOpsCorner(mats, scene, benchPos[0] + 1.7, benchPos[2] + 0.9, Math.PI);
+    }
 
     function markPickable(g, data) {
       g.traverse(function (o) {
@@ -2154,12 +3873,14 @@
       });
     }
 
-    /* 빈 자리 표시 — 가운데가 뚫린 링 + 떠 있는 ＋ */
     function makeMarker(slotId) {
       var def = SLOT_DEF[slotId];
+      if (!def) return null;
+      if (!slotInChapter(def, chapter)) return null;
+      var sd = slotPos(def, chapter);
       var g = new T.Group();
-      var p = def.p;
-      if (!def.wall) {
+      var p = sd.p;
+      if (!sd.wall) {
         var ring = new T.Mesh(new T.RingGeometry(0.38, 0.52, 28), new T.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.75, side: T.DoubleSide, depthWrite: false }));
         ring.rotation.x = -Math.PI / 2;
         ring.position.set(p[0], p[1] + 0.03, p[2]);
@@ -2167,10 +3888,10 @@
       }
       var sp = new T.Sprite(new T.SpriteMaterial({ map: plusTexture(), transparent: true, depthWrite: false, depthTest: false }));
       sp.scale.setScalar(0.62);
-      sp.position.set(p[0], p[1] + (def.wall ? 0 : 0.82), p[2] + (def.wall ? 0.06 : 0));
+      sp.position.set(p[0], p[1] + (sd.wall ? 0 : 0.82), p[2] + (sd.wall ? 0.06 : 0));
       g.add(sp);
       g.userData.pulse = 0;
-      g.userData.anchor = new T.Vector3(p[0], p[1] + (def.wall ? 0 : 0.55), p[2]);
+      g.userData.anchor = new T.Vector3(p[0], p[1] + (sd.wall ? 0 : 0.55), p[2]);
       markPickable(g, { wsSlot: slotId });
       scene.add(g);
       dyn.markers[slotId] = g;
@@ -2188,8 +3909,10 @@
 
     function addItem(slotId, id) {
       var def = SLOT_DEF[slotId];
-      if (!def) return;
-      var a = ITEM_ANCHOR[id] || { p: def.p, ry: def.ry || 0 };
+      if (!def || !slotInChapter(def, chapter)) return;
+      var sd = slotPos(def, chapter);
+      /* 챕터가 있는 라인은 자리 위치를 그대로 쓴다(옛 고정 좌표는 쓰지 않는다) */
+      var a = sub ? { p: sd.p, ry: sd.ry || 0 } : (ITEM_ANCHOR[id] || { p: sd.p, ry: sd.ry || 0 });
       var g;
       if (ROBOT_KIND[id]) {
         var robot = makeRobot(mats, ROBOT_KIND[id]);
@@ -2224,7 +3947,6 @@
         if (ri >= 0) dyn.robots.splice(ri, 1);
       }
       scene.remove(it.g);
-      /* 이 장면에 남아 있는 것만 남긴다(지운 설비의 화면·경광등이 계속 움직이지 않게) */
       function alive(o) { while (o) { if (o === scene) return true; o = o.parent; } return false; }
       dyn.screens = dyn.screens.filter(alive);
       dyn.towers = dyn.towers.filter(function (t) { return alive(t.lamps[0]); });
@@ -2243,25 +3965,53 @@
           if (cur) removeItem(slot);
           if (want) addItem(slot, want);
         }
-        /* 놓인 자리엔 표시를 지우고, 빈 자리엔 ＋ 표시를 세운다 */
         if (dyn.items[slot]) dropMarker(slot);
         else if (!dyn.markers[slot]) makeMarker(slot);
       });
-      /* 로봇이 빠졌을 때 목록 정리 */
       dyn.robots = dyn.robots.filter(function (r) { return r.group.parent; });
     }
 
+    /* ---------- 알람 비콘 · 보전 출동 ---------- */
+    var beacon = null;
+    var troubleOn = false;
+    function raiseTrouble(cell) {
+      var list = CAR_CELLS[chapter] || [];
+      var c = cell && typeof cell === 'object' ? cell : null;
+      if (!c) {
+        for (var i = 0; i < list.length; i++) if (list[i].id === cell) c = list[i];
+      }
+      if (!c) c = list[0];
+      if (!c) return null;
+      if (!beacon) beacon = makeBeacon(mats, scene);
+      beacon.cell = c;
+      beacon.group.position.set(c.x, 0, c.z);
+      beacon.group.visible = true;
+      beacon.light.intensity = 1.8;
+      troubleOn = true;
+      dyn.fleets.forEach(function (f) { f.setTrouble(c.x, c.z, 4.8); });
+      var ex = c.x + 0.8, ez = c.z + (c.z >= 0 ? -1.5 : 1.5);
+      dyn.crowds.forEach(function (cr) { cr.dispatch(ex, ez, c.z >= 0 ? Math.PI : 0); });
+      return c;
+    }
+    function clearTrouble() {
+      troubleOn = false;
+      if (beacon) { beacon.group.visible = false; beacon.light.intensity = 0; }
+      dyn.fleets.forEach(function (f) { f.clearTrouble(); });
+      dyn.crowds.forEach(function (cr) { cr.release(); });
+    }
+
     function update(t, dt, mode) {
-      /* 라인별 제품·설비 동작 (자동차·반도체·배터리·전력 각각) */
       if (world && world.update) world.update(t, dt, mode);
       for (var mo = 0; mo < dyn.motion.length; mo++) dyn.motion[mo](t, dt, mode);
       for (var r = 0; r < dyn.robots.length; r++) dyn.robots[r].update(t, dt, mode);
+      for (var f = 0; f < dyn.fleets.length; f++) dyn.fleets[f].update(t, dt, mode, dyn.sparks);
+      for (var c2 = 0; c2 < dyn.crowds.length; c2++) dyn.crowds[c2].update(t, dt, mode);
+      dyn.sparks.update(dt);
 
       /* 경광등 */
       for (var w = 0; w < dyn.towers.length; w++) {
         var tw = dyn.towers[w];
         var base = mode === 'alarm' ? 0 : (mode === 'teach' ? 1 : 2);
-        /* 알람은 '꺼졌다 켜졌다'보다 '크게 맥동'이 눈에 잘 띈다 */
         var blink = mode === 'alarm' ? (0.5 + 0.5 * Math.sin(t * 7))
           : (mode === 'teach' ? (0.55 + 0.45 * Math.sin(t * 3.2)) : 1);
         tw.lamps.forEach(function (lamp, idx) {
@@ -2270,17 +4020,27 @@
         tw.glow.material.color.set(mode === 'alarm' ? '#ff5a48' : (mode === 'teach' ? '#ffc24d' : '#5ef2a0'));
         tw.glow.material.opacity = (mode === 'alarm' ? 0.35 + 0.55 * blink : 0.28);
       }
-      /* 안전 라이트 커튼 */
       for (var ci = 0; ci < dyn.curtains.length; ci++) {
         var beams = dyn.curtains[ci];
-        var col = mode === 'alarm' ? '#ff5a48' : (mode === 'teach' ? '#ffc24d' : '#43e08a');
+        var col = (mode === 'alarm' || troubleOn) ? '#ff5a48' : (mode === 'teach' ? '#ffc24d' : '#43e08a');
         for (var b = 0; b < beams.length; b++) {
           beams[b].material.color.set(col);
-          beams[b].material.opacity = mode === 'alarm' ? (Math.sin(t * 10 + b) > 0 ? 0.85 : 0.2) : 0.5;
+          beams[b].material.opacity = (mode === 'alarm' || troubleOn) ? (Math.sin(t * 10 + b) > 0 ? 0.85 : 0.2) : 0.5;
         }
       }
       alarmLight.intensity = mode === 'alarm' ? 1.7 : 0;
-      /* 빈 자리 · 방금 놓은 장비 */
+
+      /* 알람 비콘 애니메이션 */
+      if (beacon && beacon.group.visible) {
+        var pulse = 0.5 + 0.5 * Math.sin(t * 8);
+        beacon.light.intensity = 1.2 + pulse * 1.8;
+        beacon.dome.emissiveIntensity = 1.4 + pulse * 2.2;
+        beacon.ring.material.opacity = 0.35 + pulse * 0.5;
+        beacon.ring.scale.setScalar(1 + pulse * 0.12);
+        beacon.glow.material.opacity = 0.35 + pulse * 0.45;
+        beacon.badge.position.y = 2.5 + Math.sin(t * 3) * 0.08;
+      }
+
       for (var ms in dyn.markers) {
         var mg = dyn.markers[ms];
         var ps = 0.62 + Math.sin(t * 2.4) * 0.07;
@@ -2299,7 +4059,36 @@
       }
     }
 
-    return { scene: scene, dyn: dyn, pickRoots: pickRoots, setGear: setGear, update: update, line: line.id, world: world };
+    function setEnvLook(env) {
+      var night = env === 'night';
+      hemi.intensity = night ? 0.2 : th.hemi[2];
+      hemi.color.set(night ? 0x2a3a55 : th.hemi[0]);
+      d1.intensity = night ? 0.35 : th.key[1];
+      d2.intensity = night ? 0.22 : th.fill[1];
+      d1.color.set(night ? 0x9fc2ff : th.key[0]);
+      p1.intensity = night ? 0.9 : th.lamps[0][1];
+      p2.intensity = night ? th.lamps[1][1] * 1.4 : th.lamps[1][1];
+      scene.fog.color.set(night ? 0x05080d : th.fog);
+      scene.fog.density = night ? th.fogD * 1.25 : th.fogD;
+      rendererTone(night ? 0.78 : 1.02);
+    }
+    var rendererTone = function () { };
+
+    return {
+      scene: scene, dyn: dyn, pickRoots: pickRoots, setGear: setGear, update: update,
+      line: line.id, chapter: chapter, world: world, th: th,
+      raiseTrouble: raiseTrouble, clearTrouble: clearTrouble, beacon: function () { return beacon; },
+      setTone: function (fn) { rendererTone = fn; },
+      setEnvLook: setEnvLook,
+      setRobotColor: function (hex) { dyn.fleets.forEach(function (f) { f.setColor(hex); }); },
+      setActiveFrac: function (f) { dyn.fleets.forEach(function (fl) { fl.setActiveFrac(f); }); },
+      stats: function () {
+        var robots = 0, active = 0, workers = 0;
+        dyn.fleets.forEach(function (f) { robots += f.count; active += f.activeCount(); });
+        dyn.crowds.forEach(function (c) { workers += c.count; });
+        return { robots: robots, active: active, workers: workers, cells: (CAR_CELLS[chapter] || []).length };
+      }
+    };
   }
 
   /* ======================= 환경맵 (금속 반사) ======================= */
@@ -2343,6 +4132,21 @@
   /* ======================= 컨트롤러 ======================= */
   var VIEW_ALIAS = { body: 'z1', paint: 'z2', asm: 'z3', full: 'full' };
 
+  function viewsOf(lineId, chapter) {
+    var L = LINES[lineId];
+    if (L && L.chapters && L.chapters[chapter]) return L.chapters[chapter].views;
+    return L ? L.views : {};
+  }
+  function normLook(l) {
+    l = l || {};
+    var hex = /^#[0-9a-fA-F]{6}$/;
+    return {
+      robot: hex.test(l.robot || '') ? l.robot : '#ef6c1a',
+      env: l.env === 'night' ? 'night' : 'day',
+      activeFrac: (typeof l.activeFrac === 'number' && l.activeFrac > 0.2 && l.activeFrac <= 1) ? l.activeFrac : 1
+    };
+  }
+
   function mount(canvas, cfg) {
     if (!ok) return null;
     cfg = cfg || {};
@@ -2356,22 +4160,26 @@
     renderer.setClearColor(0x000000, 0);
 
     var lineId = LINES[cfg.line] ? cfg.line : 'car';
+    var chapter = '';
+    if (LINES[lineId].chapters) chapter = LINES[lineId].chapters[cfg.chapter] ? cfg.chapter : 'body';
+    var look = normLook(cfg.look);
     var mats = getMats(renderer, LINES[lineId].tag);
-    var factory = makeFactory(mats, {}, lineId);
-    factory.setGear(cfg.gear || {});
+    var factory = makeFactory(mats, {}, lineId, chapter, look);
+    factory.setEnvLook(look.env);
+    factory.setActiveFrac(look.activeFrac);
     var scene = factory.scene;
-    var camera = new T.PerspectiveCamera(38, 1, 0.4, 140);
+    var camera = new T.PerspectiveCamera(38, 1, 0.4, 260);
     var raycaster = new T.Raycaster();
     var ndc = new T.Vector2();
 
     var mode = cfg.mode || 'auto';
-    var v0 = LINES[lineId].views.full;
+    var v0 = viewsOf(lineId, chapter).full;
     var cam = { az: v0.az, polar: v0.polar, dist: v0.dist, target: new T.Vector3().fromArray(v0.t) };
     var want = { az: cam.az, polar: cam.polar, dist: cam.dist, target: cam.target.clone() };
 
     var dpr = Math.min(window.devicePixelRatio || 1, 2);
     var raf = 0, last = 0, running = false, t0 = 0;
-    var frameAcc = 0, frameN = 0;
+    var frameAcc = 0, frameN = 0, fps = 60;
 
     function resize() {
       var w = canvas.clientWidth || canvas.parentNode && canvas.parentNode.clientWidth || 360;
@@ -2380,7 +4188,7 @@
       renderer.setPixelRatio(dpr);
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
-      camera.fov = h / w > 1.02 ? 52 : 50;
+      camera.fov = w / h > 1.02 ? 50 : 52;
       camera.updateProjectionMatrix();
     }
 
@@ -2405,28 +4213,59 @@
       factory.dyn.screens.forEach(function (s) { s.material = sm; });
     }
 
+    function disposeScene(f) {
+      var keep = [];
+      for (var mk in mats) keep.push(mats[mk]);
+      f.scene.traverse(function (o) {
+        if (o.geometry) o.geometry.dispose();
+        if (o.isInstancedMesh && o.dispose) o.dispose();
+        if (o.material && keep.indexOf(o.material) < 0 && !o.material.__shared) o.material.dispose();
+      });
+    }
+
+    function gearNow() {
+      var g = {};
+      for (var s in factory.dyn.items) g[s] = factory.dyn.items[s].id;
+      return g;
+    }
+
     /* 라인 전환 — 장면만 갈아 끼운다(렌더러·환경맵·카메라는 그대로) */
     function setLine(id) {
       id = LINES[id] ? id : 'car';
       if (id === lineId) return lineId;
-      var gearNow = {};
-      for (var s in factory.dyn.items) gearNow[s] = factory.dyn.items[s].id;
-      var old = factory, oldMats = mats;
-      var keep = [];
-      for (var mk in oldMats) keep.push(oldMats[mk]);
-      old.scene.traverse(function (o) {
-        if (o.geometry) o.geometry.dispose();
-        if (o.material && keep.indexOf(o.material) < 0) o.material.dispose();
-      });
+      var g = gearNow();
+      disposeScene(factory);
       lineId = id;
+      chapter = LINES[lineId].chapters ? 'body' : '';
       mats = getMats(renderer, LINES[lineId].tag);
-      factory = makeFactory(mats, {}, lineId);
+      factory = makeFactory(mats, {}, lineId, chapter, look);
+      factory.setEnvLook(look.env);
+      factory.setActiveFrac(look.activeFrac);
       scene = factory.scene;
-      factory.setGear(gearNow);
+      factory.setGear(g);
       setMode(mode);
       api.view('full');
       return lineId;
     }
+    function setChapter(id) {
+      var L = LINES[lineId];
+      if (!L.chapters) return chapter;
+      id = L.chapters[id] ? id : 'body';
+      if (id === chapter) return chapter;
+      var g = gearNow();
+      disposeScene(factory);
+      chapter = id;
+      factory = makeFactory(mats, {}, lineId, chapter, look);
+      factory.setEnvLook(look.env);
+      factory.setActiveFrac(look.activeFrac);
+      scene = factory.scene;
+      factory.setGear(g);
+      setMode(mode);
+      if (troubleCell) factory.raiseTrouble(troubleCell);
+      api.view('full');
+      return chapter;
+    }
+    var troubleCell = null;
 
     function loop(now) {
       raf = requestAnimationFrame(loop);
@@ -2439,6 +4278,7 @@
       frameAcc += dt; frameN++;
       if (frameN >= 70) {
         var avg = frameAcc / frameN;
+        fps = Math.round(1 / Math.max(0.001, avg));
         frameAcc = 0; frameN = 0;
         if (avg > 0.028 && dpr > 1) { dpr = Math.max(1, dpr - 0.35); resize(); }
       }
@@ -2455,7 +4295,6 @@
       raf = 0;
     }
 
-    /* ---- 손가락 조작 ---- */
     var pointers = {}, drag = null, pinch = null;
     function localXY(e) {
       var r = canvas.getBoundingClientRect();
@@ -2483,7 +4322,7 @@
         var a = pointers[ids[0]], b = pointers[ids[1]];
         var d = Math.hypot(a.x - b.x, a.y - b.y);
         if (d > 10) {
-          want.dist = clamp(want.dist * (pinch / d), 6, 48);
+          want.dist = clamp(want.dist * (pinch / d), 6, 110);
           pinch = d;
         }
         e.preventDefault();
@@ -2494,7 +4333,7 @@
       drag.moved += Math.abs(dx) + Math.abs(dy);
       if (drag.moved > 3) {
         want.az -= dx * 0.006;
-        want.polar = clamp(want.polar - dy * 0.0045, 0.32, 1.36);
+        want.polar = clamp(want.polar - dy * 0.0045, 0.3, 1.36);
         e.preventDefault();
       }
     }
@@ -2505,15 +4344,18 @@
       var was = drag;
       drag = null;
       if (!was || was.moved > 9 || Date.now() - was.t > 550) return;
-      /* 탭 → 레이캐스팅 */
       var p = localXY(e);
       ndc.x = (p.x / p.w) * 2 - 1;
       ndc.y = -(p.y / p.h) * 2 + 1;
       raycaster.setFromCamera(ndc, camera);
-      var hits = raycaster.intersectObjects(factory.pickRoots, true);
+      var roots = factory.pickRoots.slice();
+      var bc = factory.beacon();
+      if (bc && bc.group.visible) roots.push(bc.group);
+      var hits = raycaster.intersectObjects(roots, true);
       for (var i = 0; i < hits.length; i++) {
         var o = hits[i].object;
         while (o) {
+          if (o === (bc && bc.group)) { if (cfg.onTrouble) cfg.onTrouble(bc.cell && bc.cell.id); return; }
           if (o.userData && o.userData.wsItem) { pickItem(o.userData.wsItem); return; }
           if (o.userData && o.userData.wsSlot) { if (cfg.onSlot) cfg.onSlot(o.userData.wsSlot); return; }
           o = o.parent;
@@ -2529,13 +4371,12 @@
       }
       if (cfg.onItem) cfg.onItem(id);
     }
-    function setCursorTip(e) { }
     canvas.addEventListener('pointerdown', onDown);
     canvas.addEventListener('pointermove', onMove, { passive: false });
     canvas.addEventListener('pointerup', onUp);
     canvas.addEventListener('pointercancel', onUp);
     canvas.addEventListener('wheel', function (e) {
-      want.dist = clamp(want.dist * (1 + (e.deltaY > 0 ? 0.08 : -0.08)), 6, 48);
+      want.dist = clamp(want.dist * (1 + (e.deltaY > 0 ? 0.08 : -0.08)), 6, 110);
       e.preventDefault();
     }, { passive: false });
 
@@ -2558,26 +4399,53 @@
       setGear: function (g) { factory.setGear(g || {}); },
       setMode: setMode,
       setLine: setLine,
+      setChapter: setChapter,
+      chapter: function () { return chapter; },
       line: function () { return lineId; },
+      setLook: function (l) {
+        var n = normLook({ robot: (l && l.robot) || look.robot, env: (l && l.env) || look.env, activeFrac: look.activeFrac });
+        var themeChanged = n.robot !== look.robot;
+        look = n;
+        if (themeChanged) factory.setRobotColor(look.robot);
+        factory.setEnvLook(look.env);
+      },
+      setActiveFrac: function (f) {
+        look.activeFrac = clamp(f, 0.2, 1);
+        factory.setActiveFrac(look.activeFrac);
+      },
       view: function (key) {
         key = VIEW_ALIAS[key] || key;
-        var v = LINES[lineId].views[key] || LINES[lineId].views.full;
+        var vs = viewsOf(lineId, chapter);
+        var v = vs[key] || vs.full;
         want.az = v.az; want.polar = v.polar; want.dist = v.dist;
         want.target.fromArray(v.t);
       },
       reset: function () { api.view('full'); },
-      zoom: function (f) { want.dist = clamp(want.dist * f, 6, 48); },
+      zoom: function (f) { want.dist = clamp(want.dist * f, 6, 110); },
       pop: function (slot) {
         var it = factory.dyn.items[slot];
         if (it) { it.g.userData.popT = 1; if (it.g.userData.robot) it.g.userData.robot.cycle(); }
+      },
+      /* 알람 셀 — 보전 출동 연출 */
+      trouble: function (cellId) {
+        var c = factory.raiseTrouble(cellId || null);
+        troubleCell = c;
+        return c;
+      },
+      clearTrouble: function () { troubleCell = null; factory.clearTrouble(); },
+      cells: function () { return CAR_CELLS[chapter] || []; },
+      stats: function () {
+        var s = factory.stats();
+        s.fps = fps; s.calls = renderer.info.render.calls; s.tris = renderer.info.render.triangles;
+        s.chapter = chapter; s.line = lineId; s.look = { robot: look.robot, env: look.env };
+        return s;
       },
       resize: function () { resize(); },
       resume: resume,
       pause: pause,
       isRunning: function () { return running; },
-      frameStats: function () { return { dpr: dpr }; },
+      frameStats: function () { return { dpr: dpr, fps: fps }; },
       info: function () { return { calls: renderer.info.render.calls, tris: renderer.info.render.triangles }; },
-      /* 화면 위 좌표 구하기 — 테스트·접근성 확인용 */
       probe: function () {
         var out = [], v = new T.Vector3();
         var w = canvas.clientWidth, h = canvas.clientHeight;
@@ -2602,16 +4470,20 @@
         try { var gl = renderer.getContext(); var lose = gl.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext(); } catch (e) { }
       }
     };
+    factory.setTone(function (v) { renderer.toneMappingExposure = v; });
     setMode(mode);
     return api;
   }
 
   /* ======================= 정지 화면 (티어 카드) ======================= */
   var snapR = null, snapCache = {};
-  function snapshot(gear, mode, lineKey) {
+  function snapshot(gear, mode, lineKey, chapter, look) {
     if (!ok) return '';
     lineKey = LINES[lineKey] ? lineKey : 'car';
-    var key = lineKey + '|' + JSON.stringify(gear || {}) + '|' + (mode || 'auto');
+    var L = LINES[lineKey];
+    chapter = (L.chapters && L.chapters[chapter]) ? chapter : (L.chapters ? 'body' : '');
+    var lk = normLook(look);
+    var key = lineKey + '|' + chapter + '|' + JSON.stringify(gear || {}) + '|' + (mode || 'auto') + '|' + lk.robot + '|' + lk.env;
     if (snapCache[key]) return snapCache[key];
     try {
       if (!snapR) {
@@ -2622,11 +4494,12 @@
         snapR.toneMappingExposure = 1.02;
         snapR.setClearColor(0x0b1016, 1);
       }
-      var mats = getMats(snapR, LINES[lineKey].tag);
-      var f = makeFactory(mats, gear || {}, lineKey);
+      var mats2 = getMats(snapR, LINES[lineKey].tag);
+      var f = makeFactory(mats2, gear || {}, lineKey, chapter, lk);
+      f.setEnvLook(lk.env);
       f.setGear(gear || {});
-      var cam = new T.PerspectiveCamera(40, 680 / 452, 0.4, 140);
-      var v = { az: 0.66, polar: 1.10, dist: 33, t: [0.2, 2.2, 0] };
+      var cam = new T.PerspectiveCamera(40, 680 / 452, 0.4, 260);
+      var v = viewsOf(lineKey, chapter).full;
       var sp = Math.sin(v.polar), cp = Math.cos(v.polar);
       cam.position.set(v.t[0] + v.dist * sp * Math.sin(v.az), v.t[1] + v.dist * cp, v.t[2] + v.dist * sp * Math.cos(v.az));
       cam.lookAt(new T.Vector3(v.t[0], v.t[1], v.t[2]));
