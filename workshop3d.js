@@ -3570,7 +3570,7 @@
         /* 손에 든 판넬 · 지그 위 판넬 */
         if (d.carried || d.st === 'slide') {
           if (d.carried) {
-            var fm = d.handler.tipMatrix(d.handler.i);
+            var fm = d.handler.mFlange;
             if (fm) {
               _off.compose(_v1.set(0, 0.06, 0), _q1b.identity(), _s1b.set(1, 1, 1));
               _pm.multiplyMatrices(fm, _off);
@@ -4562,7 +4562,7 @@
     wt.add(new T.PlaneGeometry(L - 1, 0.9), null, M(cx, 0.14, 3.6, -Math.PI / 2, 0, 0));
     addMesh(g, m, mats); addMesh(g, gl, mats); addMesh(g, wt, mats);
     var lm = new MB('light');
-    for (i = 0; i < 6; i++) lm.box(0.6, 0.1, 2.6, '#ffffff', x0 + 1.4 + i * (L - 3) / 5, 4.1, 0);
+    for (var li = 0; li < 6; li++) lm.box(0.6, 0.1, 2.6, '#ffffff', x0 + 1.4 + li * (L - 3) / 5, 4.1, 0);
     addMesh(g, lm, mats);
 
     /* 물줄기 — 인스턴스 방울이 계속 떨어진다 */
@@ -4901,23 +4901,23 @@
       z3: { az: 0.86, polar: 0.86, dist: 64, t: [2, 2.2, 0] },
       z4: { az: 0.86, polar: 0.86, dist: 62, t: [67, 2.2, 0] },
       z5: { az: 0.86, polar: 0.86, dist: 62, t: [132, 2.2, 0] },
-      detail: { az: 0.44, polar: 1.02, dist: 24, t: [-152, 1.6, -5.4] }
+      detail: { az: 3.62, polar: 1.40, dist: 13, t: [-148.5, 1.55, -7.0] }
     },
     paint: {
-      full: { az: 0.84, polar: 0.62, dist: 250, t: [0, 5, 0] },
-      z1: { az: 0.82, polar: 0.88, dist: 46, t: [-106, 2.4, 0] },
-      z2: { az: 0.82, polar: 0.88, dist: 54, t: [-56, 2.4, 0] },
-      z3: { az: 0.82, polar: 0.88, dist: 56, t: [16, 2.4, 0] },
-      z4: { az: 0.82, polar: 0.88, dist: 50, t: [90, 2.4, 0] },
-      detail: { az: 0.50, polar: 1.02, dist: 20, t: [-100, 1.8, -2.0] }
+      full: { az: 0.80, polar: 0.96, dist: 235, t: [0, 5.5, 0] },
+      z1: { az: 0.82, polar: 0.94, dist: 46, t: [-106, 2.4, 0] },
+      z2: { az: 0.82, polar: 0.94, dist: 54, t: [-56, 2.4, 0] },
+      z3: { az: 0.82, polar: 0.94, dist: 56, t: [16, 2.4, 0] },
+      z4: { az: 0.82, polar: 0.94, dist: 50, t: [90, 2.4, 0] },
+      detail: { az: 0.55, polar: 1.12, dist: 17, t: [-70, 2.2, -1.0] }
     },
     asm: {
-      full: { az: 0.84, polar: 0.62, dist: 250, t: [0, 5, 0] },
-      z1: { az: 0.82, polar: 0.88, dist: 52, t: [-100, 2.2, 0] },
-      z2: { az: 0.82, polar: 0.88, dist: 46, t: [-18, 2.2, 0] },
-      z3: { az: 0.82, polar: 0.88, dist: 50, t: [40, 2.2, 0] },
-      z4: { az: 0.82, polar: 0.88, dist: 52, t: [92, 2.2, 0] },
-      detail: { az: 0.50, polar: 1.02, dist: 20, t: [-18, 1.8, 0] }
+      full: { az: 0.80, polar: 0.96, dist: 235, t: [0, 5.5, 0] },
+      z1: { az: 0.82, polar: 0.94, dist: 52, t: [-100, 2.2, 0] },
+      z2: { az: 0.82, polar: 0.94, dist: 46, t: [-18, 2.2, 0] },
+      z3: { az: 0.82, polar: 0.94, dist: 50, t: [40, 2.2, 0] },
+      z4: { az: 0.82, polar: 0.94, dist: 52, t: [92, 2.2, 0] },
+      detail: { az: 0.58, polar: 1.10, dist: 18, t: [-18, 2.0, 0] }
     },
     pdi: {
       full: { az: 0.92, polar: 0.58, dist: 300, t: [60, 6, 0] },
@@ -4925,7 +4925,7 @@
       z2: { az: 0.86, polar: 0.88, dist: 44, t: [-8, 2.2, 0] },
       z3: { az: 0.80, polar: 0.74, dist: 150, t: [150, 4, 0] },
       z4: { az: 0.86, polar: 0.80, dist: 74, t: [212, 2.4, 0] },
-      detail: { az: 0.50, polar: 1.00, dist: 22, t: [-108, 2.0, 0] }
+      detail: { az: 0.58, polar: 1.08, dist: 19, t: [-110, 2.0, 0] }
     }
   };
 
@@ -5555,13 +5555,11 @@
       factory.dyn.screens.forEach(function (s) { s.material = sm; });
     }
 
+    /* 장면을 걷어낼 때 지오메트리만 버린다 — 재질은 태그별로 캐시해 다시 쓴다 */
     function disposeScene(f) {
-      var keep = [];
-      for (var mk in mats) keep.push(mats[mk]);
       f.scene.traverse(function (o) {
         if (o.geometry) o.geometry.dispose();
         if (o.isInstancedMesh && o.dispose) o.dispose();
-        if (o.material && keep.indexOf(o.material) < 0 && !o.material.__shared) o.material.dispose();
       });
     }
 
@@ -5572,22 +5570,36 @@
     }
 
     /* 라인 전환 — 장면만 갈아 끼운다(렌더러·환경맵·카메라는 그대로) */
+    /* 새 장면을 먼저 짓고, 성공했을 때만 옛 장면을 걷어낸다(짓다 실패해도 화면 유지) */
+    function rebuild(nextLine, nextChapter, nextBuilt) {
+      var g = gearNow();
+      var nm = getMats(renderer, LINES[nextLine].tag);
+      var nf;
+      try { nf = makeFactory(nm, {}, nextLine, nextChapter, look, nextBuilt); }
+      catch (e) {
+        window.FQB3D.err = String(e) + ' @ build ' + nextLine + '/' + nextChapter +
+          (e && e.stack ? ' | ' + String(e.stack).split('\n').slice(0, 4).join(' | ') : '');
+        if (window.console) console.warn('[3D build]', e);
+        return false;
+      }
+      var old = factory;
+      factory = nf; mats = nm; lineId = nextLine; chapter = nextChapter; built = nextBuilt;
+      scene = nf.scene;
+      nf.setEnvLook(look.env);
+      nf.setActiveFrac(look.activeFrac);
+      nf.setGear(g);
+      setMode(mode);
+      if (troubleCell) nf.raiseTrouble(troubleCell);
+      if (old && old !== nf) disposeScene(old);
+      api.view('full');
+      return true;
+    }
     function setLine(id) {
       id = LINES[id] ? id : 'car';
       if (id === lineId) return lineId;
-      var g = gearNow();
-      disposeScene(factory);
-      lineId = id;
-      chapter = LINES[lineId].chapters ? 'body' : '';
-      built = LINES[lineId].chapters ? Math.max(1, built) : 1;
-      mats = getMats(renderer, LINES[lineId].tag);
-      factory = makeFactory(mats, {}, lineId, chapter, look, built);
-      factory.setEnvLook(look.env);
-      factory.setActiveFrac(look.activeFrac);
-      scene = factory.scene;
-      factory.setGear(g);
-      setMode(mode);
-      api.view('full');
+      var nc = LINES[id].chapters ? 'body' : '';
+      var nb = LINES[id].chapters ? Math.max(1, built) : 1;
+      rebuild(id, nc, nb);
       return lineId;
     }
     function setChapter(id) {
@@ -5595,17 +5607,7 @@
       if (!L.chapters) return chapter;
       id = L.chapters[id] ? id : 'body';
       if (id === chapter) return chapter;
-      var g = gearNow();
-      disposeScene(factory);
-      chapter = id;
-      factory = makeFactory(mats, {}, lineId, chapter, look, built);
-      factory.setEnvLook(look.env);
-      factory.setActiveFrac(look.activeFrac);
-      scene = factory.scene;
-      factory.setGear(g);
-      setMode(mode);
-      if (troubleCell) factory.raiseTrouble(troubleCell);
-      api.view('full');
+      rebuild(lineId, id, built);
       return chapter;
     }
     var troubleCell = null;
@@ -5776,17 +5778,7 @@
       setBuilt: function (n) {
         n = clamp(n || 1, 1, 5);
         if (n === built) return built;
-        var g0 = gearNow();
-        disposeScene(factory);
-        built = n;
-        factory = makeFactory(mats, {}, lineId, chapter, look, built);
-        factory.setEnvLook(look.env);
-        factory.setActiveFrac(look.activeFrac);
-        scene = factory.scene;
-        factory.setGear(g0);
-        setMode(mode);
-        if (troubleCell) factory.raiseTrouble(troubleCell);
-        api.view('full');
+        rebuild(lineId, chapter, n);
         return built;
       },
       built: function () { return built; },
@@ -5817,6 +5809,7 @@
       },
       clearTrouble: function () { troubleCell = null; factory.clearTrouble(); },
       cells: function () { return factory.cells ? factory.cells() : []; },
+      audit: function () { return factory.audit ? factory.audit() : { checks: 0, violations: 0, list: [] }; },
       stats: function () {
         var s = factory.stats();
         s.fps = fps; s.calls = renderer.info.render.calls; s.tris = renderer.info.render.triangles;
