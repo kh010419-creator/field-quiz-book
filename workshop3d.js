@@ -3606,6 +3606,8 @@
       /* 3) 사람은 지게차 차선·자재 랙 구역에 발을 들이지 않는다 */
       dyn.crowds.forEach(function (cr) {
         cr.people.forEach(function (p) {
+          /* 실내 공장 구역 안의 사람만 검사한다(야드·트랙 검사원은 야외) */
+          if (p.x < cfg.x0 - 4 || p.x > cfg.x1 + 4 || Math.abs(p.z) > PL.zWall) return;
           if (p.z < PL.zLane1 + 0.25 && p.z > PL.zLane0 - 0.25) bad.push('person in lane z=' + p.z.toFixed(2));
           if (p.z < PL.zLane0 - 0.25) bad.push('person beyond lane z=' + p.z.toFixed(2));
           /* 5) 지게차 ↔ 사람 최소 이격 */
