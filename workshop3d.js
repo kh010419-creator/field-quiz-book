@@ -3334,6 +3334,10 @@
         onPlaced: d.onPlaced || null, empty: false, needRefill: false, i: i
       };
       slotOf[i] = i * 8;
+      /* 도크 위 나무 파렛트 — 판넬 더미가 그 위에 쌓인다 */
+      var pal = mkPalletMesh(mats);
+      pal.position.set(d.x, 0, -8.55);
+      scene.add(pal);
       return st;
     });
 
@@ -3348,8 +3352,9 @@
       load.visible = false;
       f.group.add(load);
       load.position.set(1.12, 0.1, 0);
-      liftY[li] = { unit: f, load: load, x: rackX[li % Math.max(1, rackX.length)] || cfg.rackX0,
-        z: -12.6, ry: -Math.PI / 2, job: null, st: 'idle', t: 0, forkY: 0.12, target: null, path: [], pi: 0 };
+      var ixx = (cfg.x0 || 0) + 30 + li * 26;
+      liftY[li] = { unit: f, load: load, x: ixx,
+        z: -12.6 - (li % 2) * 1.6, ry: Math.PI, job: null, st: 'idle', t: 0, forkY: 0.12, target: null, path: [], pi: 0 };
       lifts.push(liftY[li]);
       f.group.position.set(liftY[li].x, 0, liftY[li].z);
       f.group.rotation.y = liftY[li].ry;
