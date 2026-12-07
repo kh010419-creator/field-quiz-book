@@ -33,6 +33,7 @@
   var REVIEW_DAILY = 3;    /* 오답 복습 완료 적립 하루 상한 */
   var REVIEW_POINT = 1;    /* 복습 완료 1문제당 적립 */
   var REVIEW_MAX = 40;     /* 복습 목록 최대 보관 수 */
+  var MISS_MAX = 9;        /* 문제별 '몇 번 틀렸는지' 기록 상한 — 오답 노트 정렬·표시에만 쓴다 */
   var VBADGE_MIN = 3;      /* '검증 출제자' 배지: 유익함 검증을 통과한 문제 3개 이상 */
   var PASS_WARN_MS = 3 * HOUR;  /* 열람권 만료 임박 안내 (3시간 이내) */
   var REPORT_DAILY = 5;    /* 하루 신고 상한 — 한 계정이 검토 대기열을 도배하는 것을 완화 */
@@ -299,7 +300,7 @@
   var PACK_LOADING = {};
   var QDATA = {};             /* code → { seed-N: {q,o,e,a} } */
   var Q_LOADING = {};
-  var PACK_VERSION = 'i18n25-2026-12-05';
+  var PACK_VERSION = 'i18n26-2026-12-07';
   function fetchJson(path) {
     return fetch(path + '?v=' + PACK_VERSION, { cache: 'force-cache' })
       .then(function (r) { return r.ok ? r.json() : null; })
@@ -854,7 +855,7 @@
       v: 2, points: serverFirst ? 0 : points, ledger: serverFirst ? [] : ledger, problems: problems,
       /* 문제 id·방 id를 키로 쓰는 맵은 처음부터 null 프로토타입으로 만든다.
          ('__proto__' 같은 id가 Object.prototype을 건드리지 못하게) */
-      solved: dict(), picks: dict(), usefulByMe: dict(), reportsByMe: dict(), tried: dict(), wrong: dict(),
+      solved: dict(), picks: dict(), usefulByMe: dict(), reportsByMe: dict(), tried: dict(), wrong: dict(), miss: dict(),
       created: dict(), paid: dict(), rankings: rankings, myPromo: '',
       attend: serverFirst ? { last: '', days: 0, passes: 0, freezes: 0, lastTs: 0 }
         : { last: ystKey, days: 4, passes: 0, freezes: 1, lastTs: now - 24 * HOUR },
@@ -1034,6 +1035,16 @@
       srsOut[txt(k, 40)] = { s: stage, at: at };
     });
     s.srs = srsOut;
+    /* 문제별 오답 횟수 — 존재하는 문제만, 1~MISS_MAX 정수만. 복습 목록에 없는 문제는 버린다
+       (완전 정복한 문제의 옛 횟수가 오답 노트에 남아 혼동을 주지 않게). */
+    var missIn = (s.miss && typeof s.miss === 'object') ? s.miss : {};
+    var missOut = dict();
+    Object.keys(missIn).slice(0, SRS_MAX).forEach(function (k) {
+      if (!has(present, k) || !has(s.wrong, k)) return;
+      var mn = Math.floor(num(missIn[k], 0, 0, MISS_MAX));
+      if (mn > 0) missOut[txt(k, 40)] = mn;
+    });
+    s.miss = missOut;
     /* 오늘의 세트도 지금 있는 문제만 — 변조된 '__proto__'·없는 id가 저장값에 남지 않게 */
     s.dailyIds = s.dailyIds.filter(function (id) { return has(present, id); });
     /* 신고 사유 기록 — 운영자 검토 화면과 reports 테이블로 넘길 값 */
@@ -1337,7 +1348,7 @@
     } catch (e) { /* file:// 등 — 주소는 그대로 둔다 */ }
   }
 
-  ui = { tab: 'rooms', roomId: null, quiz: null, reader: null, sheet: null, addRoom: 'robot', correct: -1, rankKind: 'correct', rankOpen: false, reportPid: null, reportReason: '', reportNote: '', tut: null, admin: false, zoom: null, roomCat: 'all', roomQuery: '', bookCat: 'all', bookQuery: '', readerJump: null, readerDeep: false, daily: null, dailyResult: null, addPhoto: '', sosPhoto: '', sosRoom: 'robot', sosWrite: false, sosOpen: null, duel: null, duelIntro: null, duelResult: null, wsSheet: null };
+  ui = { tab: 'rooms', roomId: null, quiz: null, reader: null, sheet: null, addRoom: 'robot', correct: -1, rankKind: 'correct', rankOpen: false, reportPid: null, reportReason: '', reportNote: '', tut: null, admin: false, zoom: null, roomCat: 'all', roomQuery: '', bookCat: 'all', bookQuery: '', readerJump: null, readerDeep: false, daily: null, dailyResult: null, addPhoto: '', sosPhoto: '', sosRoom: 'robot', sosWrite: false, sosOpen: null, duel: null, duelIntro: null, duelResult: null, wsSheet: null, nbTab: 'save' };
   state = load();
   ensureDaily();
 
@@ -1699,8 +1710,13 @@
       sub = '검증된 문제만 편찬됩니다';
     } else if (ui.tab === 'notebook') {
       showBack = true;
-      title = '🔖 내 수첩';
-      sub = '찜한 문제 ' + notebookList().length + '개';
+      if (ui.nbTab === 'wrong' && weakList().length) {
+        title = '📕 오답 노트';
+        sub = i18nTpl('틀린 문제 {a}개', { a: weakList().length });
+      } else {
+        title = '🔖 내 수첩';
+        sub = '찜한 문제 ' + notebookList().length + '개';
+      }
     } else if (ui.tab === 'tier') {
       showBack = true;
       var tt = tierState();
@@ -1997,7 +2013,8 @@
     html += '<div class="hub2">' +
       '<button class="hubcard tile" data-act="open-notebook">' +
       '<span class="tile-i" aria-hidden="true">' + TILE_IC.bookmark + '</span>' +
-      '<b>내 수첩</b><span class="hc-s">찜한 문제 ' + notebookList().length + '개</span></button>' +
+      '<b>내 수첩</b><span class="hc-s">찜한 문제 ' + notebookList().length + '개' +
+      (weakList().length ? ' · 오답 ' + weakList().length : '') + '</span></button>' +
       '<button class="hubcard tile" data-act="open-tier">' +
       '<span class="tile-i" aria-hidden="true">' + TILE_IC.tier + '</span>' +
       '<b>실력 티어</b><span class="hc-s">' + (tNow.placed
@@ -3255,13 +3272,13 @@
        문제의 풀이 수·방어 수는 건드리지 않고, 맞히면 복습 목록에서 빠지며
        하루 3문제까지 1P를 준다(같은 문제는 한 번만). */
     if (review) {
-      if (!correct) { srsSchedule(p.id, SRS_IV[1]); return { correct: false, gain: 0, review: true }; }
+      if (!correct) { missBump(p.id); srsSchedule(p.id, SRS_IV[1]); return { correct: false, gain: 0, review: true }; }
       if (!has(state.wrong, p.id)) return { correct: true, gain: 0, review: true, done: true };
       /* 🧠 맞혔으면 바로 끝이 아니라 사흘 뒤 한 번 더 본다 — 완전 정복 전 마지막 확인.
          이미 사흘 예약이 있었던 문제(2회째 맞힘)는 여기서 완전 정복 처리한다.
          사흘 예약이 생기는 동안에는 state.wrong에 그대로 둔다 — 예약 시간이 되면
          복습 목록에 다시 나타나고, 그때 또 맞히면 목록에서 빠진다. */
-      if (srsStageOf(p.id) >= 2) { srsClear(p.id); delete state.wrong[p.id]; }
+      if (srsStageOf(p.id) >= 2) { srsClear(p.id); delete state.wrong[p.id]; missClear(p.id); }
       else srsSchedule(p.id, 2);   /* 사흘 뒤 예약 — SRS_IV[2]=3(일)이 아니라 '단계 2'를 넘긴다 */
       var rt = todayKey();
       if (!state.reviewDay || state.reviewDay.d !== rt) state.reviewDay = { d: rt, n: 0 };
@@ -3304,6 +3321,7 @@
 
     if (correct && !review) {
       delete state.wrong[p.id];
+      missClear(p.id);
       srsClear(p.id);   /* 정답이면 간격 반복 예약도 끝낸다(복습 완료 = 목록에서 빠짐) */
       if (!first || hasSolveRecord(p.id)) { gain = 0; return { correct: true, gain: 0, repeat: true, fast: tooFast }; }
       /* 아무도 못 맞힌 문제를 내가 처음 맞혔다면 '최초 해결자'로 남긴다 */
@@ -3324,6 +3342,7 @@
     } else {
       if (first) p.defenses = (p.defenses || 0) + 1;
       state.wrong[p.id] = true;
+      missBump(p.id);
     }
     return { correct: correct, gain: gain, fast: tooFast };
   }
@@ -3382,6 +3401,38 @@
   }
 
   /* ---------- 오답 복습 ---------- */
+  /* 문제별 오답 횟수 — '몇 번 틀렸는지'만 센다. 포인트·풀이 수와 무관하고,
+     오답 노트 정렬과 '3번 틀림' 표시에만 쓴다(Memrise의 Difficult Words 참고). */
+  function missMap() {
+    if (!state.miss || typeof state.miss !== 'object') state.miss = dict();
+    return state.miss;
+  }
+  function missOf(pid) {
+    var m = missMap(), v = m[pid];
+    return typeof v === 'number' && isFinite(v) ? Math.max(0, Math.min(MISS_MAX, Math.floor(v))) : 0;
+  }
+  function missBump(pid) {
+    if (!pid) return;
+    var m = missMap();
+    m[pid] = Math.min(MISS_MAX, missOf(pid) + 1);
+  }
+  function missClear(pid) {
+    var m = missMap();
+    if (has(m, pid)) delete m[pid];
+  }
+  /* 오답 노트 — 지금 복습 목록에 남아 있는 문제 전부(예약 대기 포함).
+     지금 풀 수 있는 문제를 먼저, 그 안에서 많이 틀린 순 → 최근 출제 순. */
+  function weakList() {
+    return state.problems.filter(function (p) {
+      return has(state.wrong, p.id) && !isHidden(p) && !isModHidden(p) && !p.mine && !roomOf(p.roomId).free;
+    }).sort(function (a, b) {
+      var da = srsDue(a.id) ? 0 : 1, db = srsDue(b.id) ? 0 : 1;
+      if (da !== db) return da - db;
+      var ma = missOf(a.id), mb = missOf(b.id);
+      if (ma !== mb) return mb - ma;
+      return b.createdAt - a.createdAt;
+    });
+  }
   function wrongList() {
     return state.problems.filter(function (p) {
       return has(state.wrong, p.id) && !isHidden(p) && !isModHidden(p) && !p.mine && !roomOf(p.roomId).free && srsDue(p.id);
@@ -3711,7 +3762,9 @@
 
     var html = '<div class="quiz">';
     html += '<div class="quiz-top"><span class="roomtag">' + esc(r.emoji) + ' ' + esc(r.name) +
-      (r.free ? ' · 무료 방' : '') + (ownerView ? ' · 🔓 제작자' : '') + (q.review ? ' · 복습' : '') + (q.study ? ' · 🎲 랜덤 공부' : '') +
+      (r.free ? ' · 무료 방' : '') + (ownerView ? ' · 🔓 제작자' : '') +
+      (q.review ? ' · 복습' + (missOf(p.id) >= 2 ? ' · ' + missOf(p.id) + '번 틀림' : '') : '') +
+      (q.study ? ' · 🎲 랜덤 공부' : '') +
       (!q.review && !answered && (state.combo || 0) >= 2 ? ' · 🔥' + state.combo + '연속' : '') +
       (dpos ? ' · 오늘의 ' + ui.daily.total + '문제 ' + dpos + '/' + ui.daily.total : '') + '</span><span class="spacer"></span>' +
       '<button class="icon-btn" data-act="quiz-close" aria-label="닫기">' +
@@ -4361,11 +4414,14 @@
         var left = state.shortUses || 0;
         var freePass = (state.attend && state.attend.passes) || 0;
         var already = chapterOpen(d.deepRoom);
+        /* 무료로 어디까지 되는지 먼저 밝힌다 — 값을 묻기 전에 (Quizlet 리뷰의 1순위 불만이 '결과를 본 뒤에야 유료임을 알게 되는 것') */
+        if (!already) body += '<div class="dl-note free">잠긴 챕터에서도 1문항은 무료로 볼 수 있어요.</div>';
         body += '<button class="btn block dl-buy" data-act="daily-deep">' +
           (already ? '틀린 분야 심화 해설 보기 · 계속 열람' : '오늘 틀린 분야 심화 해설 보기 (1시간 열람권 1회 차감)') + '</button>' +
           '<div class="dl-note">' + (already
             ? '이미 이 분야 심화 챕터가 열려 있어요. 바로 이어서 봅니다.'
-            : (left > 0 ? '긴급 열람 ' + left + '회 남음 · 1회를 써서 1시간 동안 엽니다'
+            : (left > 0
+            ? '긴급 열람 ' + left + '회 남음 · 1회를 써서 1시간 동안 엽니다'
               : (freePass > 0 ? '24시간 무료 열람권 ' + freePass + '장이 있어요 — 구매 시트에서 고를 수 있습니다'
                 : (refillEligible() ? '열람권이 없어요 · 2,700원 3회 묶음 또는 2,200원 리필권'
                   : '열람권이 없어요 · 2,700원 3회 묶음으로 열 수 있어요')))) + '</div>';
@@ -4775,12 +4831,28 @@
   /* ---------- 🔖 내 수첩 화면 ---------- */
   function viewNotebook() {
     var list = notebookList();
+    var weak = weakList();
+    var tab = (ui.nbTab === 'wrong' && weak.length) ? 'wrong' : 'save';
     var html = '<section class="nb-hero">' +
       '<div class="nb-k">🔖 나만의 현장 수첩</div>' +
-      '<h1>내가 찜한 문제 ' + list.length + '개</h1>' +
-      '<p>문제를 풀고 해설 화면의 ⭐를 누르면 여기에 모입니다. 누르면 바로 다시 풀거나 해설을 볼 수 있어요.</p>' +
-      '<div class="nb-note">아직 아무도 못 푼 문제는 수첩에서도 본문을 가려 둡니다. 누르면 10초 도전이 시작됩니다.</div>' +
+      '<h1>' + (tab === 'wrong' ? '오답 노트' : '내가 찜한 문제 ' + list.length + '개') + '</h1>' +
+      '<p>' + (tab === 'wrong'
+        ? '틀린 문제가 많이 틀린 순으로 모입니다.'
+        : '문제를 풀고 해설 화면의 ⭐를 누르면 여기에 모입니다. 누르면 바로 다시 풀거나 해설을 볼 수 있어요.') + '</p>' +
+      '<div class="nb-note">' + (tab === 'wrong'
+        ? '예약된 복습은 잊을 때쯤 자동으로 나옵니다. 오늘 틀린 문제는 내일, 맞힌 문제는 사흘 뒤예요.'
+        : '아직 아무도 못 푼 문제는 수첩에서도 본문을 가려 둡니다. 누르면 10초 도전이 시작됩니다.') + '</div>' +
       '</section>';
+    /* 찜 / 오답 — 한 화면에서 두 노트를 오간다(오답이 있을 때만 단추를 보여 준다) */
+    if (list.length || weak.length) {
+      html += '<div class="nb-seg" role="tablist" aria-label="수첩 종류">' +
+        '<button role="tab" aria-selected="' + (tab === 'save' ? 'true' : 'false') + '" class="nb-segbtn' + (tab === 'save' ? ' on' : '') + '" data-act="nb-tab" data-nbtab="save">찜한 문제 <b>' + list.length + '</b></button>' +
+        (weak.length
+          ? '<button role="tab" aria-selected="' + (tab === 'wrong' ? 'true' : 'false') + '" class="nb-segbtn' + (tab === 'wrong' ? ' on' : '') + '" data-act="nb-tab" data-nbtab="wrong">오답 <b>' + weak.length + '</b></button>'
+          : '') +
+        '</div>';
+    }
+    if (tab === 'wrong') return html + weakListHtml(weak);
     if (!list.length) {
       return html + '<div class="empty nb-empty">아직 담은 문제가 없어요.<br>' +
         '<span class="small muted">문제를 풀고 해설 화면의 ⭐ 내 수첩을 눌러 보세요.</span>' +
@@ -4802,6 +4874,35 @@
         '<span class="nb-meta">유익함 ' + p.useful + ' · 푼 사람 ' + p.solves +
         (p.firstSolver ? ' · 🏆 ' + esc(p.firstSolver) : '') + '</span></button>' +
         starBtn(p, 'mini') + '</div>';
+    });
+    html += '</div>';
+    return html;
+  }
+
+  /* 오답 노트 목록 — 지금 복습할 문제는 '다시 풀기', 예약 대기 문제는 남은 시간을 보여 준다.
+     본문은 수첩과 같은 규칙으로 가린다(아직 아무도 못 푼 문제는 미리보기만). */
+  function weakListHtml(list) {
+    if (!list.length) {
+      return '<div class="empty nb-empty">아직 오답이 없어요.<br>' +
+        '<div style="margin-top:12px"><button class="sim-btn" data-act="tab" data-tab="rooms">문제 풀러 가기</button></div></div>';
+    }
+    var html = '<div class="nb-list">';
+    list.forEach(function (p) {
+      var r = roomOf(p.roomId);
+      var blind = mustBlind(p);
+      var due = srsDue(p.id);
+      var miss = missOf(p.id);
+      var q = blind ? '<span class="nb-q blind">' + blindPreview(false) + '</span>'
+        : '<span class="nb-q">' + esc(p.question) + '</span>';
+      var meta = miss >= 2 ? '<span class="nb-meta"><b class="nb-miss">' + miss + '번 틀림</b></span>' : '';
+      var tags = '<span class="nb-top"><span class="tag">' + esc(r.emoji) + ' ' + esc(r.name) + '</span>' +
+        (due ? '<span class="tag brand">복습</span>' : '<span class="tag warn">예약</span>') + '</span>';
+      html += '<div class="nb-row">' +
+        (due
+          ? '<button class="nb-main" data-act="review" data-pid="' + esc(p.id) + '">' + tags + q + meta + '</button>'
+          : '<div class="nb-main pad">' + tags + q + meta + '</div>') +
+        (due ? '<button class="sk-btn" data-act="review" data-pid="' + esc(p.id) + '">다시 풀기</button>' : '') +
+        '</div>';
     });
     html += '</div>';
     return html;
@@ -5792,7 +5893,12 @@
       case 'open-notebook':
         ui.tab = 'notebook';
         ui.roomId = null;
+        ui.nbTab = 'save';
         $('#screen').scrollTop = 0;
+        render();
+        break;
+      case 'nb-tab':
+        ui.nbTab = t.getAttribute('data-nbtab') === 'wrong' ? 'wrong' : 'save';
         render();
         break;
       case 'open-me':
@@ -7057,6 +7163,10 @@
     challengeText: challengeText,
     solveStats: solveStats,
     wrong: function () { return wrongList().map(function (p) { return p.id; }); },
+    weak: function () {
+      return weakList().map(function (p) { return { id: p.id, room: p.roomId, miss: missOf(p.id), due: srsDue(p.id) }; });
+    },
+    miss: function (pid) { return missOf(pid); },
     daily: function () {
       var prog = dailyProgress();
       return { day: state.dailyDay, total: prog.total, done: prog.done, left: prog.left.slice(), ids: todayDailyIds().slice() };
