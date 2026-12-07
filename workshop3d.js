@@ -3598,10 +3598,17 @@
         /* 2) 지게차 ↔ 셀(펜스) 거리 */
         if (Math.abs(L2.z) < Math.abs(PL.zFence) + 2.6) bad.push('lift' + i + ' fence');
       }
-      /* 3) 사람은 보행로·펜스 안 복도에만 */
+      /* 3) 사람은 지게차 차선·자재 랙 구역에 발을 들이지 않는다 */
       dyn.crowds.forEach(function (cr) {
         cr.people.forEach(function (p) {
-          if (p.z < 5.2 || p.z > 17.5) bad.push('person z=' + p.z.toFixed(2));
+          if (p.z < PL.zLane1 + 0.25 && p.z > PL.zLane0 - 0.25) bad.push('person in lane z=' + p.z.toFixed(2));
+          if (p.z < PL.zLane0 - 0.25) bad.push('person beyond lane z=' + p.z.toFixed(2));
+          /* 5) 지게차 ↔ 사람 최소 이격 */
+          for (var li2 = 0; li2 < lifts.length; li2++) {
+            var L3 = lifts[li2];
+            var d2 = Math.hypot(L3.x - p.x, L3.z - p.z);
+            if (d2 < 2.2) bad.push('lift' + li2 + '-person d=' + d2.toFixed(2));
+          }
         });
       });
       /* 4) 용접 로봇 손끝은 펜스를 넘지 않는다 */
@@ -4906,7 +4913,7 @@
       detail: { az: 2.20, polar: 1.30, dist: 12, t: [-148.5, 1.5, -7.4] }
     },
     paint: {
-      full: { az: 0.72, polar: 1.02, dist: 196, t: [0, 4.5, 0] },
+      full: { az: 0.72, polar: 1.02, dist: 168, t: [0, 5.0, 0] },
       z1: { az: 0.82, polar: 1.00, dist: 44, t: [-106, 2.4, 0] },
       z2: { az: 0.82, polar: 1.00, dist: 50, t: [-56, 2.4, 0] },
       z3: { az: 0.82, polar: 1.00, dist: 52, t: [16, 2.4, 0] },
@@ -4914,7 +4921,7 @@
       detail: { az: 0.62, polar: 1.16, dist: 16, t: [-70, 2.6, -1.0] }
     },
     asm: {
-      full: { az: 0.80, polar: 0.96, dist: 235, t: [0, 5.5, 0] },
+      full: { az: 0.80, polar: 0.96, dist: 200, t: [0, 5.5, 0] },
       z1: { az: 0.82, polar: 0.94, dist: 52, t: [-100, 2.2, 0] },
       z2: { az: 0.82, polar: 0.94, dist: 46, t: [-18, 2.2, 0] },
       z3: { az: 0.82, polar: 0.94, dist: 50, t: [40, 2.2, 0] },
