@@ -6424,8 +6424,8 @@
         break;
       }
       case 'ws-tr-close':
-        /* 시트 안쪽을 눌렀을 때는 닫지 않는다 */
-        if (ev.target.closest('[data-stop]')) break;
+        /* 배경(시트 바깥)을 눌렀을 때만 닫는다 — 시트 안쪽 클릭은 그대로 둔다 */
+        if (t.classList.contains('sheet-wrap') && ev.target.closest('[data-stop]')) break;
         ui.wsTrouble = 0;
         if (WS3.trWin) WS3.trouble = null;
         WS3.trWin = false; WS3.trWrong = null;

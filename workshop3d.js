@@ -4133,8 +4133,14 @@
     /* ---------- 알람 비콘 · 보전 출동 ---------- */
     var beacon = null;
     var troubleOn = false;
-    function raiseTrouble(cell) {
+    function liveCells() {
       var list = CAR_CELLS[chapter] || [];
+      if (!LINES[lineId].chapters || chapter !== 'body') return list;
+      var lim = BIW_LINES[clamp(built, 1, 5) - 1].x1;
+      return list.filter(function (c) { return c.x <= lim + 1; });
+    }
+    function raiseTrouble(cell) {
+      var list = liveCells();
       var c = cell && typeof cell === 'object' ? cell : null;
       if (!c) {
         for (var i = 0; i < list.length; i++) if (list[i].id === cell) c = list[i];
@@ -4239,13 +4245,14 @@
       raiseTrouble: raiseTrouble, clearTrouble: clearTrouble, beacon: function () { return beacon; },
       setTone: function (fn) { rendererTone = fn; },
       setEnvLook: setEnvLook,
+      cells: liveCells,
       setRobotColor: function (hex) { dyn.fleets.forEach(function (f) { f.setColor(hex); }); },
       setActiveFrac: function (f) { dyn.fleets.forEach(function (fl) { fl.setActiveFrac(f); }); },
       stats: function () {
         var robots = 0, active = 0, workers = 0;
         dyn.fleets.forEach(function (f) { robots += f.count; active += f.activeCount(); });
         dyn.crowds.forEach(function (c) { workers += c.count; });
-        return { robots: robots, active: active, workers: workers, cells: (CAR_CELLS[chapter] || []).length };
+        return { robots: robots, active: active, workers: workers, cells: liveCells().length };
       }
     };
   }
@@ -4624,7 +4631,7 @@
         return c;
       },
       clearTrouble: function () { troubleCell = null; factory.clearTrouble(); },
-      cells: function () { return CAR_CELLS[chapter] || []; },
+      cells: function () { return factory.cells ? factory.cells() : []; },
       stats: function () {
         var s = factory.stats();
         s.fps = fps; s.calls = renderer.info.render.calls; s.tris = renderer.info.render.triangles;
