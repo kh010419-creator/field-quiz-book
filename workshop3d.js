@@ -5899,7 +5899,14 @@
   window.FQB3D = {
     ok: ok,
     version: VERSION,
-    mount: function (canvas, cfg) { try { return mount(canvas, cfg); } catch (e) { if (window.console) console.warn('[3D]', e); return null; } },
+    mount: function (canvas, cfg) {
+      try { return mount(canvas, cfg); }
+      catch (e) {
+        window.FQB3D.err = String(e) + ' @ ' + (e && e.stack ? String(e.stack).split('\n').slice(0, 5).join(' | ') : '');
+        if (window.console) console.warn('[3D]', e);
+        return null;
+      }
+    },
     snapshot: snapshot,
     lines: LINES,
     slots: SLOT_DEF,
