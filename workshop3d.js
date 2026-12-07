@@ -2285,6 +2285,7 @@
   var _mF = new T.Matrix4(), _mG = new T.Matrix4(), _mH = new T.Matrix4(), _tipV = new T.Vector3();
 
   var TOOL_TIP = { spot: 0.46, xgun: 0.40, co2: 0.50, hanger: 0.14, clamp: 0.24, spray: 0.30, glass: 0.16, nut: 0.22 };
+  var DWELL = [0.30, 0.26, 0.22];
 
   function smoothstep(t) { return t * t * (3 - 2 * t); }
 
@@ -2410,7 +2411,6 @@
     if (meshBase) meshBase.instanceMatrix.needsUpdate = true;
 
     /* ---------- 티칭 사이클 위상 → 관절각 ---------- */
-    var DWELL = [0.30, 0.26, 0.22];
     function buildSegs(r) {
       var n = r.key.length - 1;
       var segs = [];
