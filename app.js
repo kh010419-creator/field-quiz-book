@@ -4901,7 +4901,7 @@
         (due
           ? '<button class="nb-main" data-act="review" data-pid="' + esc(p.id) + '">' + tags + q + meta + '</button>'
           : '<div class="nb-main pad">' + tags + q + meta + '</div>') +
-        (due ? '<button class="sk-btn" data-act="review" data-pid="' + esc(p.id) + '">다시 풀기</button>' : '') +
+        '<button class="sk-btn" data-act="review" data-pid="' + esc(p.id) + '">다시 풀기</button>' +
         '</div>';
     });
     html += '</div>';
