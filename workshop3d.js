@@ -1065,7 +1065,7 @@
       }
       var glow = new T.Sprite(mats.nozzle.clone());
       glow.material.color = new T.Color('#5ef2a0');
-      glow.scale.setScalar(2.3);
+      glow.scale.setScalar(0.95);
       glow.position.set(p[0], 1.8, p[1]);
       g.add(glow);
       towers.push({ lamps: lamps, glow: glow });

@@ -2623,6 +2623,7 @@
     WS3.ctl.setGear(ws3Gear());
     ws3ApplyLook();
     WS3.ctl.setMode(WS3.mode);
+    if (WS3.view && WS3.ctl.view) WS3.ctl.view(WS3.view);
     WS3.ctl.resize();
     WS3.ctl.resume();
     ws3Hud();
