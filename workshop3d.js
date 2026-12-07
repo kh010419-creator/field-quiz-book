@@ -4574,7 +4574,7 @@
     inst.instanceMatrix.setUsage(T.DynamicDrawUsage);
     scene.add(inst);
     var P = [];
-    for (i = 0; i < N; i++) {
+    for (var pi = 0; pi < N; pi++) {
       P.push({ x: x0 + 0.6 + Math.random() * (L - 1.2), z: (Math.random() - 0.5) * 5.4, y: Math.random() * 4.2, v: 4 + Math.random() * 3 });
     }
     var mm = new T.Matrix4(), vv = new T.Vector3(), qq = new T.Quaternion(), ee = new T.Euler(), ss = new T.Vector3(1, 1, 1);
@@ -4638,6 +4638,7 @@
 
     var kit = bodyKit(), ak = mkAsmKit(mats);
     var cars = [], cells = [], specs = [], docks = [], rackX = [];
+    var i = 0;
     var COLORS = ['#cf3a30', '#2f6fd0', '#eef1f5', '#20293a', '#9aa4b1', '#1f9d55', '#e0a41e', '#7b4bb7'];
 
     function fullCar(color) {
