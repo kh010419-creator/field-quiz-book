@@ -3768,8 +3768,8 @@
       }
 
       /* 설치된 라인 — 펜스 안쪽 에폭시 바닥 */
-      var zoneFloor = new MB('deck');
-      zoneFloor.add(new T.PlaneGeometry(BIW_LEN - 2.4, PL.zFence * 2 - 0.6), null, M((lx0 + lx1) / 2, 0.016, 0, -Math.PI / 2, 0, 0));
+      var zoneFloor = new MB('matte');
+      zoneFloor.add(new T.PlaneGeometry(BIW_LEN - 2.4, PL.zFence * 2 - 0.6), '#cdd6e0', M((lx0 + lx1) / 2, 0.016, 0, -Math.PI / 2, 0, 0));
       addMesh(lg, zoneFloor, mats);
 
       lg.add(mkConveyor(mats, lx0 + 1.2, lx1 - 1.2));
@@ -4002,7 +4002,8 @@
     var m = new MB('metal'), w = new MB('matte'), gl = new MB('glassWall'), lt = new MB('lightWarm');
     /* 부스 본체 — 바닥·천장 플레넘·측벽 */
     m.box(L, 0.1, W, '#dfe5ec', cx, 0.05, 0);
-    m.box(L, 0.5, W, '#eef2f7', cx, 5.6, 0);
+    /* 천장은 반투명 — 위에서 내려다봐도 부스 안 로봇과 차체가 보인다 */
+    gl.add(new T.PlaneGeometry(L, W), null, M(cx, 5.55, 0, -Math.PI / 2, 0, 0));
     for (var i = 0; i < 5; i++) lt.box(L - 2, 0.08, 0.5, '#ffe9c4', cx, 5.28, -3.0 + i * 1.5);
     [-1, 1].forEach(function (sd) {
       m.box(L, 5.2, 0.16, '#cfd6df', cx, 2.6, sd * W / 2);
@@ -4630,8 +4631,8 @@
     var g = new T.Group(); scene.add(g);
     var X0 = -132, X1 = 250;
     /* 야드·트랙 바닥 — 건물 밖까지 깔아 둔다 */
-    var base = new MB('markK');
-    base.add(new T.PlaneGeometry(440, 170), null, M(60, 0.002, 0, -Math.PI / 2, 0, 0));
+    var base = new MB('matte');
+    base.add(new T.PlaneGeometry(300, 130), '#8d99a5', M(110, 0.002, 0, -Math.PI / 2, 0, 0));
     addMesh(g, base, mats);
     scene.add(mkGround(mats, { x0: X0, x1: 60 }));
     scene.add(mkWalls(mats, { x0: X0, x1: 56 }));
@@ -4902,15 +4903,15 @@
       z3: { az: 0.86, polar: 0.86, dist: 64, t: [2, 2.2, 0] },
       z4: { az: 0.86, polar: 0.86, dist: 62, t: [67, 2.2, 0] },
       z5: { az: 0.86, polar: 0.86, dist: 62, t: [132, 2.2, 0] },
-      detail: { az: 3.62, polar: 1.40, dist: 13, t: [-148.5, 1.55, -7.0] }
+      detail: { az: 2.20, polar: 1.30, dist: 12, t: [-148.5, 1.5, -7.4] }
     },
     paint: {
-      full: { az: 0.80, polar: 0.96, dist: 235, t: [0, 5.5, 0] },
-      z1: { az: 0.82, polar: 0.94, dist: 46, t: [-106, 2.4, 0] },
-      z2: { az: 0.82, polar: 0.94, dist: 54, t: [-56, 2.4, 0] },
-      z3: { az: 0.82, polar: 0.94, dist: 56, t: [16, 2.4, 0] },
-      z4: { az: 0.82, polar: 0.94, dist: 50, t: [90, 2.4, 0] },
-      detail: { az: 0.55, polar: 1.12, dist: 17, t: [-70, 2.2, -1.0] }
+      full: { az: 0.72, polar: 1.02, dist: 196, t: [0, 4.5, 0] },
+      z1: { az: 0.82, polar: 1.00, dist: 44, t: [-106, 2.4, 0] },
+      z2: { az: 0.82, polar: 1.00, dist: 50, t: [-56, 2.4, 0] },
+      z3: { az: 0.82, polar: 1.00, dist: 52, t: [16, 2.4, 0] },
+      z4: { az: 0.82, polar: 1.00, dist: 48, t: [90, 2.4, 0] },
+      detail: { az: 0.62, polar: 1.16, dist: 16, t: [-70, 2.6, -1.0] }
     },
     asm: {
       full: { az: 0.80, polar: 0.96, dist: 235, t: [0, 5.5, 0] },
