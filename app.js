@@ -202,13 +202,13 @@
   ];
   /* 로봇 도색 테마 — 탭하면 공장 전체 로봇 색이 바로 바뀐다 */
   var WS_ROBOT_THEMES = [
-    { id: 'orange', color: '#ef6c1a', name: '오렌지', sub: '가와사키 · 현대', cond: WS_COND.base },
+    { id: 'orange', color: '#ef6c1a', name: '오렌지', sub: '가와사키 · 현대', cond: { k: 'base' } },
     { id: 'yellow', color: '#f2b21a', name: '옐로우', sub: '화낙', cond: { k: 'total', n: 10 } },
     { id: 'white', color: '#e9eef4', name: '화이트', sub: 'ABB', cond: { k: 'total', n: 20 } },
     { id: 'steel', color: '#6b7784', name: '다크 스틸', sub: '중장비', cond: { k: 'total', n: 30 } }
   ];
   var WS_ENVS = [
-    { id: 'day', name: '주간 가동', emoji: '☀️', cond: WS_COND.base },
+    { id: 'day', name: '주간 가동', emoji: '☀️', cond: { k: 'base' } },
     { id: 'night', name: '야간 가동', emoji: '🌙', cond: { k: 'total', n: 5 } }
   ];
 
