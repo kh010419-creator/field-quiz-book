@@ -5616,7 +5616,10 @@
       last = now;
       t0 += dt;
       applyCamera(dt);
-      factory.update(t0, dt, mode);
+      try { factory.update(t0, dt, mode); }
+      catch (e) {
+        if (!window.FQB3D.updErr) { window.FQB3D.updErr = String(e) + ' @ ' + (e && e.stack ? String(e.stack).split('\n').slice(0, 4).join(' | ') : ''); }
+      }
       renderer.render(factory.scene, camera);
       frameAcc += dt; frameN++;
       if (frameN >= 70) {
@@ -5826,6 +5829,16 @@
       isRunning: function () { return running; },
       frameStats: function () { return { dpr: dpr, fps: fps }; },
       info: function () { return { calls: renderer.info.render.calls, tris: renderer.info.render.triangles }; },
+      dbg: function () {
+        var b = new T.Box3().setFromObject(factory.scene);
+        return {
+          cam: [Math.round(camera.position.x), Math.round(camera.position.y), Math.round(camera.position.z)],
+          tgt: [Math.round(want.target.x), Math.round(want.target.y), Math.round(want.target.z)],
+          dist: Math.round(cam.dist), children: factory.scene.children.length,
+          box: [b.min.toArray().map(Math.round), b.max.toArray().map(Math.round)],
+          info: renderer.info.render, updErr: window.FQB3D.updErr || ''
+        };
+      },
       probe: function () {
         var out = [], v = new T.Vector3();
         var w = canvas.clientWidth, h = canvas.clientHeight;
