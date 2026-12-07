@@ -2950,7 +2950,7 @@ textarea.field { min-height: 84px; }
 .wsb-b:active { transform: translateY(1px); }
 
 /* ---------- 실시간 현황 HUD ---------- */
-.ws3-hud { position: absolute; left: 8px; top: 34px; z-index: 2; display: flex; flex-wrap: wrap; gap: 4px 6px; max-width: 72%; pointer-events: none; }
+.ws3-hud { position: absolute; left: 8px; bottom: 44px; top: auto; z-index: 2; display: flex; flex-wrap: wrap; gap: 4px 6px; max-width: 72%; pointer-events: none; }
 .ws3-hud[hidden] { display: none; }
 .ws3-hud .wh {
   display: inline-flex; align-items: baseline; gap: 2px; padding: 3px 7px; border-radius: 8px;

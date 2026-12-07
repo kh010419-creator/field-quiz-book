@@ -2435,7 +2435,7 @@
         'void main() {',
         '  vLife = aLife; vColor = aColor;',
         '  vec4 mv = modelViewMatrix * vec4(position, 1.0);',
-        '  gl_PointSize = aSize * (240.0 / max(0.4, -mv.z)) * (0.35 + aLife * 1.1);',
+        '  gl_PointSize = aSize * (200.0 / max(0.4, -mv.z)) * (0.35 + aLife * 1.1);',
         '  gl_Position = projectionMatrix * mv;',
         '}'
       ].join('\n'),
@@ -2467,7 +2467,7 @@
         vel[i * 3 + 1] = e2 * sp * 0.8 + 0.5;
         vel[i * 3 + 2] = Math.sin(a) * sp * 0.55;
         life[i] = kind === 'arc' ? 0.22 + Math.random() * 0.2 : 0.3 + Math.random() * 0.45;
-        size[i] = kind === 'arc' ? 1.6 + Math.random() : 1.1 + Math.random() * 1.4;
+        size[i] = kind === 'arc' ? 1.1 + Math.random() * 0.7 : 0.7 + Math.random() * 0.9;
         var c = kind === 'arc' ? (Math.random() > 0.5 ? C_ARC : C_ARC2) : (Math.random() > 0.35 ? C_SPOT : C_SPOT2);
         col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
         live++;
@@ -4556,6 +4556,19 @@
     applyCamera(1);
     resume();
 
+    /* 전체 보기는 설치된 라인까지만 담는다 — 증설할수록 시야가 넓어진다 */
+    function viewFor(key) {
+      key = VIEW_ALIAS[key] || key;
+      var vs = viewsOf(lineId, chapter);
+      var v = vs[key] || vs.full;
+      if (key === 'full' && LINES[lineId].chapters && chapter === 'body') {
+        var last = BIW_LINES[clamp(built, 1, 5) - 1];
+        var x0 = -70, x1 = last.x1 + 2;
+        return { az: v.az, polar: v.polar, dist: Math.max(30, (x1 - x0) * 0.92), t: [(x0 + x1) / 2, 3.4, 0] };
+      }
+      return v;
+    }
+
     var api = {
       setGear: function (g) { factory.setGear(g || {}); },
       setMode: setMode,
@@ -4594,8 +4607,7 @@
       built: function () { return built; },
       view: function (key) {
         key = VIEW_ALIAS[key] || key;
-        var vs = viewsOf(lineId, chapter);
-        var v = vs[key] || vs.full;
+        var v = viewFor(key);
         want.az = v.az; want.polar = v.polar; want.dist = v.dist;
         want.target.fromArray(v.t);
       },
