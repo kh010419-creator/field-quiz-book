@@ -3369,3 +3369,14 @@ html[dir="rtl"] .sec-head h2, html[dir="rtl"] .room-name, html[dir="rtl"] .rl-na
 .mebar .mb-meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .mebar .mb-id { flex: 0 1 auto; }
 .mebar > svg, .mebar > .chev { flex: 0 0 auto; }
+
+/* 3D 무대 전체 화면 보기 — 펜스·지게차·판넬 픽업을 크게 본다 */
+.ws3-stage.big {
+  position: fixed; inset: 0; z-index: 9999;
+  width: 100vw; height: 100vh; height: 100dvh;
+  aspect-ratio: auto; border-radius: 0;
+  background: #070a0e;
+}
+.ws3-stage.big .ws3-host { border-radius: 0; }
+.ws3-stage.big .ws3-viewbtn { font-size: 11px; }
+body.ws3-big { overflow: hidden; }

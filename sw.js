@@ -10,7 +10,7 @@
  */
 'use strict';
 
-var VERSION = 'fqb-v3.71-2026-12-07';
+var VERSION = 'fqb-v4.0-2026-12-07';
 var CACHE = VERSION;
 var ASSETS = [
   './',

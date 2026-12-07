@@ -177,7 +177,7 @@
      차체(BIW) → 도장 → 의장. 3D는 workshop3d.js 가 챕터별 장면을 따로 그린다. */
   var WS_CHAPS = [
     {
-      id: 'body', emoji: '🏗️', name: '차체 공장', sub: 'BIW · 로봇 {n}대', cond: { k: 'base' },
+      id: 'body', emoji: '🏗️', name: '차체 공장', sub: 'BIW · 로봇 {n}대', robots: 235, cond: { k: 'base' },
       zones: [
         { name: '플로어 라인', emoji: '🟨', color: '#e8b420' },
         { name: '사이드 라인', emoji: '🟦', color: '#2f6fb5' },
@@ -187,19 +187,30 @@
       ]
     },
     {
-      id: 'paint', emoji: '🎨', name: '도장 공장', sub: '도장 · 프라이머 · 컬러', cond: { k: 'total', n: 15 },
+      id: 'paint', emoji: '🎨', name: '도장 공장', sub: '도장 · 로봇 {n}대', robots: 88, cond: { k: 'total', n: 15 },
       zones: [
-        { name: '전착 · 침지', emoji: '🔵', color: '#2563eb' },
-        { name: '프라이머 · 실러', emoji: '🩵', color: '#0ea5e9' },
-        { name: '베이스 · 클리어', emoji: '🟠', color: '#e07a2c' }
+        { name: '전착·침지', emoji: '🔵', color: '#2563eb' },
+        { name: '실러·프라이머', emoji: '🩵', color: '#0ea5e9' },
+        { name: '베이스·클리어', emoji: '🟠', color: '#e07a2c' },
+        { name: '오븐·검사', emoji: '🟣', color: '#8b5cf6' }
       ]
     },
     {
-      id: 'asm', emoji: '🔧', name: '의장 공장', sub: '트림 · 글라스 · 휠', cond: { k: 'total', n: 40 },
+      id: 'asm', emoji: '🔧', name: '의장 공장', sub: '의장 · 로봇 {n}대', robots: 56, cond: { k: 'total', n: 40 },
       zones: [
-        { name: '트림 · 내장', emoji: '🟩', color: '#1f9d55' },
-        { name: '글라스 · 휠', emoji: '🟦', color: '#2f6fb5' },
-        { name: '최종 검사', emoji: '🟠', color: '#e07a2c' }
+        { name: '트림·내장', emoji: '🟩', color: '#1f9d55' },
+        { name: '섀시 도킹', emoji: '🟦', color: '#2f6fb5' },
+        { name: '글라스·시트', emoji: '🟪', color: '#8b5cf6' },
+        { name: '휠·도어', emoji: '🟠', color: '#e07a2c' }
+      ]
+    },
+    {
+      id: 'pdi', emoji: '🧪', name: '검차·주행테스트 공장', sub: 'PDI · 테스트 트랙', robots: 4, cond: { k: 'total', n: 70 },
+      zones: [
+        { name: '다이나모·에이밍', emoji: '🟦', color: '#2f6fb5' },
+        { name: '수밀 시험', emoji: '🩵', color: '#0ea5e9' },
+        { name: '주행 트랙', emoji: '🟥', color: '#c8402f' },
+        { name: 'OK 야드', emoji: '🟩', color: '#1f9d55' }
       ]
     }
   ];
@@ -216,11 +227,11 @@
   ];
   /* 차체 공장 5개 라인 — 한 줄씩 '설치'해서 260여 대 공장을 완성한다 */
   var WS_BIW_LINES = [
-    { id: 'floor', emoji: '🟨', name: '플로어 라인', sub: '언더바디 · 프론트/센터/리어', robots: 60, cond: { k: 'base' } },
-    { id: 'side', emoji: '🟦', name: '사이드 라인', sub: '인너·아우터 LH/RH', robots: 46, cond: { k: 'total', n: 5 } },
-    { id: 'bb', emoji: '🟩', name: 'BB 라인', sub: '메인벅 · 루프 · 리스폿', robots: 77, cond: { k: 'total', n: 12 } },
-    { id: 'moving', emoji: '🟧', name: '무빙 라인', sub: '도어 · 후드 · 테일게이트', robots: 52, cond: { k: 'total', n: 20 } },
-    { id: 'complete', emoji: '⬜', name: '바디 컴플릿', sub: '정도 검사 · 도장 반출', robots: 29, cond: { k: 'total', n: 30 } }
+    { id: 'floor', emoji: '🟨', name: '플로어 라인', sub: '언더바디 · 프론트/센터/리어', robots: 59, cond: { k: 'base' } },
+    { id: 'side', emoji: '🟦', name: '사이드 라인', sub: '인너·아우터 LH/RH', robots: 58, cond: { k: 'total', n: 5 } },
+    { id: 'bb', emoji: '🟩', name: 'BB 라인', sub: '메인벅 · 루프 · 리스폿', robots: 66, cond: { k: 'total', n: 12 } },
+    { id: 'moving', emoji: '🟧', name: '무빙 라인', sub: '도어 · 후드 · 테일게이트', robots: 35, cond: { k: 'total', n: 20 } },
+    { id: 'complete', emoji: '⬜', name: '바디 컴플릿', sub: '정도 검사 · 도장 반출', robots: 17, cond: { k: 'total', n: 30 } }
   ];
 
   /* 자리마다 다른 공정 이름 — 로봇 자리는 '로봇 n호'로 부른다 */
@@ -2259,12 +2270,12 @@
     return WS_ZONES[0];
   }
   function wsZoneName(zid) { return i18nTpl(wsZoneMeta(zid).name, {}); }
-  /* 3단계 줌 — 전체 라인 + 지금 라인의 공정 3개 */
+  /* 3단계 줌 — 전체 라인 + 지금 라인의 공정 + 투입 도크 줌인 */
   function wsViews() {
     var L = wsLineDef();
     if (L.chapters) {
       var C = wsChapDef();
-      return [{ id: 'full', label: '전체 공장' }].concat(C.zones.map(function (z, i) {
+      return [{ id: 'full', label: '전체 공장' }, { id: 'detail', label: '판넬 투입 도크' }].concat(C.zones.map(function (z, i) {
         return { id: 'z' + (i + 1), label: z.name };
       }));
     }
@@ -2392,7 +2403,7 @@
     return '<div class="ws3-chaps" role="tablist" aria-label="' + esc(i18nTpl('공장 챕터', {})) + '">' +
       WS_CHAPS.map(function (c) {
         var st = wsChapOn(c), on = c.id === wsChapDef().id;
-        var sub = st.on ? i18nTpl(c.sub, { n: 264 }) : i18nTpl('{n}문제를 풀면 열려요', { n: st.need });
+        var sub = st.on ? i18nTpl(c.sub, { n: c.robots || 0 }) : i18nTpl('{n}문제를 풀면 열려요', { n: st.need });
         return '<button class="ws3-chap' + (on ? ' on' : '') + (st.on ? '' : ' locked') + '" data-act="ws-chap" data-chap="' + c.id + '"' +
           ' role="tab" aria-selected="' + (on ? 'true' : 'false') + '">' +
           '<span class="wc-em" aria-hidden="true">' + (st.on ? c.emoji : '🔒') + '</span>' +
@@ -2749,9 +2760,10 @@
       '<div class="ws3-hud" id="ws3-hud" hidden></div>' +
       '<div class="ws3-status auto" id="ws3-status"><i class="dot"></i>' + esc(wsStatusText()) + '</div>' +
       '<div class="ws3-tools">' +
-      '<button class="ws3-tool" data-act="ws-zoom" data-dir="in" aria-label="' + esc(i18nTpl('확대', {})) + '">＋</button>' +
+      '<button class="ws3-tool" data-dir="in" data-act="ws-zoom" aria-label="' + esc(i18nTpl('확대', {})) + '">＋</button>' +
       '<button class="ws3-tool" data-act="ws-zoom" data-dir="out" aria-label="' + esc(i18nTpl('축소', {})) + '">－</button>' +
       '<button class="ws3-tool" data-act="ws-reset" aria-label="' + esc(i18nTpl('시점 초기화', {})) + '">⟲</button>' +
+      '<button class="ws3-tool" data-act="ws-big" aria-label="' + esc(i18nTpl('확대 보기', {})) + '">⤢</button>' +
       '</div>' +
       '<div class="ws3-views">' + wsViews().map(function (v) {
         return '<button class="ws3-viewbtn' + (WS3.view === v.id ? ' on' : '') + '" data-act="ws-view" data-view="' + v.id + '">' + esc(i18nTpl(v.label, {})) + '</button>';
@@ -6295,6 +6307,15 @@
       case 'ws-zoom':
         if (WS3.ctl) WS3.ctl.zoom(t.getAttribute('data-dir') === 'in' ? 0.8 : 1.25);
         break;
+      case 'ws-big': {
+        /* 3D 무대를 화면 가득 펼쳐 본다 — 펜스·지게차·판넬 픽업을 크게 확인 */
+        var stg = document.querySelector('.ws3-stage');
+        if (!stg) break;
+        var bigOn = stg.classList.toggle('big');
+        document.body.classList.toggle('ws3-big', bigOn);
+        if (WS3.ctl) setTimeout(function () { try { WS3.ctl.resize(); } catch (e) { } }, 60);
+        break;
+      }
       case 'ws-tip-close': {
         var tip = document.getElementById('ws3-tip');
         if (tip) tip.hidden = true;
