@@ -3369,7 +3369,8 @@
     m.box(w, 0.14, 0.14, '#cfd8e4', cx, h, zHalf);
     m.box(0.14, 0.14, zHalf * 2, '#cfd8e4', x0, h, 0);
     m.box(0.14, 0.14, zHalf * 2, '#cfd8e4', x1, h, 0);
-    p.box(w + 0.2, 0.1, zHalf * 2 + 0.2, '#f2f7fc', cx, h + 0.07, 0);
+    var roof = new T.Mesh(new T.BoxGeometry(w + 0.2, 0.1, zHalf * 2 + 0.2), new T.MeshStandardMaterial({ color: '#f2f7fc', transparent: true, opacity: 0.28, roughness: 0.5, metalness: 0.1, depthWrite: false }));
+    roof.position.set(cx, h + 0.07, 0); g.add(roof);
     p.box(w, 0.7, 0.1, '#eef3f9', cx, 0.35, zHalf);
     p.box(w, 0.7, 0.1, '#eef3f9', cx, 0.35, -zHalf);
     p.box(w, 0.1, 0.14, color, cx, 0.72, zHalf);
