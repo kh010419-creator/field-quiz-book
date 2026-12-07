@@ -4135,7 +4135,7 @@
     var troubleOn = false;
     function liveCells() {
       var list = CAR_CELLS[chapter] || [];
-      if (!LINES[lineId].chapters || chapter !== 'body') return list;
+      if (!line.chapters || chapter !== 'body') return list;
       var lim = BIW_LINES[clamp(built, 1, 5) - 1].x1;
       return list.filter(function (c) { return c.x <= lim + 1; });
     }
@@ -4619,6 +4619,13 @@
         want.target.fromArray(v.t);
       },
       reset: function () { api.view('full'); },
+      cam: function (az, polar, dist, tx, ty, tz) {
+        if (az != null) want.az = az;
+        if (polar != null) want.polar = polar;
+        if (dist != null) want.dist = dist;
+        if (tx != null) want.target.set(tx, ty == null ? want.target.y : ty, tz == null ? want.target.z : tz);
+        cam.az = want.az; cam.polar = want.polar; cam.dist = want.dist; cam.target.copy(want.target);
+      },
       zoom: function (f) { want.dist = clamp(want.dist * f, 6, 110); },
       pop: function (slot) {
         var it = factory.dyn.items[slot];
