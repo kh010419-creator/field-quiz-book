@@ -179,9 +179,11 @@
     {
       id: 'body', emoji: '🏗️', name: '차체 공장', sub: 'BIW · 로봇 {n}대', cond: { k: 'base' },
       zones: [
-        { name: '언더바디 · 플로워', emoji: '🟨', color: '#e8b420' },
-        { name: '메인벅 · 지오메트리', emoji: '🟦', color: '#2f6fb5' },
-        { name: '리스폿 · 완성', emoji: '🟩', color: '#1f9d55' }
+        { name: '플로어 라인', emoji: '🟨', color: '#e8b420' },
+        { name: '사이드 라인', emoji: '🟦', color: '#2f6fb5' },
+        { name: 'BB 라인', emoji: '🟩', color: '#1f9d55' },
+        { name: '무빙 라인', emoji: '🟧', color: '#e07a2c' },
+        { name: '바디 컴플릿', emoji: '⬜', color: '#8b5cf6' }
       ]
     },
     {

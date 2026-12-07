@@ -3753,10 +3753,12 @@
   /* ==================== 차체 공장 설정 · 카메라 시점 ==================== */
   var CAR_VIEWS = {
     body: {
-      full: { az: 0.62, polar: 0.80, dist: 78, t: [-31, 3.6, 0] },
-      z1: { az: 0.70, polar: 0.92, dist: 20, t: [-54, 1.6, 0] },
-      z2: { az: 0.68, polar: 0.92, dist: 20, t: [-40, 1.6, 0] },
-      z3: { az: 0.66, polar: 0.92, dist: 22, t: [-25, 1.7, 0] },
+      full: { az: 0.90, polar: 0.74, dist: 62, t: [-27, 2.6, 0] },
+      z1: { az: 0.72, polar: 0.90, dist: 19, t: [-54, 1.5, 0] },
+      z2: { az: 0.70, polar: 0.90, dist: 19, t: [-40, 1.5, 0] },
+      z3: { az: 0.68, polar: 0.90, dist: 21, t: [-25, 1.7, 0] },
+      z4: { az: 0.66, polar: 0.90, dist: 19, t: [-9, 1.6, 0] },
+      z5: { az: 0.64, polar: 0.90, dist: 18, t: [3, 1.6, 0] },
       paint: { az: 0.62, polar: 1.00, dist: 24, t: [-6, 2.0, 0] },
       asm: { az: 0.62, polar: 1.00, dist: 24, t: [2, 2.0, 0] }
     },
@@ -4571,7 +4573,7 @@
       if (key === 'full' && LINES[lineId].chapters && chapter === 'body') {
         var last = BIW_LINES[clamp(built, 1, 5) - 1];
         var x0 = -70, x1 = last.x1 + 2;
-        return { az: v.az, polar: v.polar, dist: Math.max(30, (x1 - x0) * 0.92), t: [(x0 + x1) / 2, 3.4, 0] };
+        return { az: v.az, polar: v.polar, dist: Math.max(26, (x1 - x0) * 0.78), t: [(x0 + x1) / 2 + 2, 2.6, 0] };
       }
       return v;
     }

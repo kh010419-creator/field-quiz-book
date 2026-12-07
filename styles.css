@@ -2862,6 +2862,9 @@ textarea.field { min-height: 84px; }
 }
 .ws3-tool:active { background: rgba(255, 255, 255, .92); color: #0b1016; }
 
+/* 뷰 버튼은 줄이 넘치면 옆으로 밀어 볼 수 있게 */
+.ws3-views { overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.ws3-views::-webkit-scrollbar { display: none; }
 .ws3-views {
   position: absolute; left: 8px; right: 8px; bottom: 9px; z-index: 2;
   display: flex; gap: 3px; padding: 4px; border-radius: 12px;
