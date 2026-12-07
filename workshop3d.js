@@ -2715,68 +2715,87 @@
     zD: 1.55, zA: 2.45, zS1: 3.9, zB: 5.3, zS2: 6.8, zC: 8.4,
     z0: -62, z1: -46, z2: -30, z3: -12
   };
-  function rowSpec(out, x0, x1, n, z, ry, tool, group, opt) {
+  /* 차체 공장 5개 라인 — 한 줄씩 설치해 나간다 */
+  var BIW_LINES = [
+    { id: 'floor', emoji: '🟨', name: 'FLOOR', sub: 'UNDERBODY', x0: -63, x1: -46, robots: 0 },
+    { id: 'side', emoji: '🟦', name: 'SIDE', sub: 'INNER / OUTER', x0: -46, x1: -34, robots: 0 },
+    { id: 'bb', emoji: '🟩', name: 'BB', sub: 'MAIN BUCK', x0: -34, x1: -16, robots: 0 },
+    { id: 'moving', emoji: '🟧', name: 'MOVING', sub: 'DOOR / HOOD / TAILGATE', x0: -16, x1: -2, robots: 0 },
+    { id: 'complete', emoji: '⬜', name: 'COMPLETE', sub: 'INSPECTION', x0: -2, x1: 7, robots: 0 }
+  ];
+  function lineIdx(id) {
+    for (var i = 0; i < BIW_LINES.length; i++) if (BIW_LINES[i].id === id) return i;
+    return 0;
+  }
+  function rowSpec(out, line, x0, x1, n, z, ry, tool, group, opt) {
     for (var i = 0; i < n; i++) {
       var x = n === 1 ? (x0 + x1) / 2 : x0 + (x1 - x0) * i / (n - 1);
       var s = 0.84 + ((i * 7 + group.length) % 5) * 0.022;
       out.push({
-        x: x, z: z, ry: ry, tool: tool, group: group,
+        x: x, z: z, ry: ry, tool: tool, group: group, line: line,
         scale: s, reach: (opt && opt.reach) || 1.6, workY: (opt && opt.workY) || 1.12,
         span: (opt && opt.span) || 0.5, kind: (opt && opt.kind) || 'weld',
         rate: (opt && opt.rate) || (0.14 + ((i * 3) % 5) * 0.012)
       });
     }
   }
-  function bodyRobotSpecs() {
+  /* 설치된 라인(built)까지만 로봇을 세운다 */
+  function bodyRobotSpecs(built) {
     var out = [];
     var sides = [[1, Math.PI], [-1, 0]];
     sides.forEach(function (sd) {
       var zs = sd[0], ry = sd[1];
-      /* D열 — 차체 바로 옆에 붙은 프레이밍·클램프 로봇 */
-      rowSpec(out, -60, -48, 6, zs * BW.zD, ry, 'clamp', 'D', { reach: 0.95, workY: 0.95, kind: 'clamp' });
-      rowSpec(out, -44, -32, 6, zs * BW.zD, ry, 'clamp', 'D', { reach: 0.95, workY: 0.95, kind: 'clamp' });
-      rowSpec(out, -28, -14, 6, zs * BW.zD, ry, 'clamp', 'D', { reach: 0.95, workY: 0.95, kind: 'clamp' });
-      /* A열 — 메인 라인 스폿 용접 */
-      rowSpec(out, -61, -47, 11, zs * BW.zA, ry, 'spot', 'A');
-      rowSpec(out, -45, -31, 11, zs * BW.zA, ry, 'spot', 'A');
-      rowSpec(out, -29, -13, 13, zs * BW.zA, ry, 'spot', 'A');
-      /* B열 — 언더바디·플로워 서브 조립(셔틀) */
-      rowSpec(out, -61, -47, 10, zs * BW.zB, ry, 'spot', 'B', { reach: 1.35, workY: 1.0 });
-      rowSpec(out, -45, -31, 10, zs * BW.zB, ry, 'co2', 'B', { reach: 1.35, workY: 1.0 });
-      rowSpec(out, -29, -13, 12, zs * BW.zB, ry, 'identical', 'B', { reach: 1.35, workY: 1.0 });
-      /* C열 — 사이드 인너/아우터 서브 조립(셔틀) */
-      rowSpec(out, -61, -47, 9, zs * BW.zC, ry, 'spot', 'C', { reach: 1.5, workY: 1.15 });
-      rowSpec(out, -45, -31, 9, zs * BW.zC, ry, 'co2', 'C', { reach: 1.5, workY: 1.15 });
-      rowSpec(out, -29, -13, 11, zs * BW.zC, ry, 'spot', 'C', { reach: 1.5, workY: 1.15 });
+      /* ① FLOOR — 언더바디·플로워 서브 + 프레이밍 */
+      rowSpec(out, 'floor', -60, -48, 6, zs * BW.zD, ry, 'clamp', 'D', { reach: 0.95, workY: 0.95, kind: 'clamp' });
+      rowSpec(out, 'floor', -61, -47, 8, zs * BW.zA, ry, 'spot', 'A');
+      rowSpec(out, 'floor', -61, -47, 7, zs * BW.zB, ry, 'spot', 'B', { reach: 1.35, workY: 1.0 });
+      rowSpec(out, 'floor', -61, -47, 6, zs * BW.zC, ry, 'co2', 'C', { reach: 1.5, workY: 1.1 });
+      /* ② SIDE — 사이드 인너/아우터 서브 셀 */
+      rowSpec(out, 'side', -45, -35, 6, zs * BW.zA, ry, 'spot', 'A');
+      rowSpec(out, 'side', -45, -35, 6, zs * BW.zB, ry, 'spot', 'B', { reach: 1.35, workY: 1.05 });
+      rowSpec(out, 'side', -45, -35, 7, zs * BW.zC, ry, 'co2', 'C', { reach: 1.5, workY: 1.15 });
+      /* ③ BB — 메인벅 리스폿 대량 셀 */
+      rowSpec(out, 'bb', -33, -17, 10, zs * BW.zA, ry, 'spot', 'A');
+      rowSpec(out, 'bb', -33, -17, 8, zs * BW.zD, ry, 'clamp', 'D', { reach: 0.95, workY: 0.95, kind: 'clamp' });
+      rowSpec(out, 'bb', -33, -17, 8, zs * BW.zB, ry, 'spot', 'B', { reach: 1.35, workY: 1.05 });
+      rowSpec(out, 'bb', -33, -17, 8, zs * BW.zC, ry, 'co2', 'C', { reach: 1.5, workY: 1.15 });
+      /* ④ MOVING — 도어·후드·테일게이트 서브 라인 */
+      rowSpec(out, 'moving', -15, -3, 6, zs * BW.zA, ry, 'spot', 'A');
+      rowSpec(out, 'moving', -15, -3, 6, zs * BW.zB, ry, 'co2', 'B', { reach: 1.35, workY: 1.0 });
+      rowSpec(out, 'moving', -15, -3, 6, zs * BW.zC, ry, 'spot', 'C', { reach: 1.5, workY: 1.1 });
+      /* ⑤ COMPLETE — 완성 차체 검사 */
+      rowSpec(out, 'complete', -1, 6, 5, zs * BW.zA, ry, 'spot', 'A');
+      rowSpec(out, 'complete', -1, 6, 4, zs * BW.zB, ry, 'spot', 'B', { reach: 1.35, workY: 1.05 });
+      rowSpec(out, 'complete', -1, 6, 4, zs * BW.zC, ry, 'co2', 'C', { reach: 1.5, workY: 1.15 });
     });
-    /* B열 3번째 묶음의 'identical' 은 스폿·CO2 를 섞어 실제 셀처럼 */
-    out.forEach(function (o, i) {
-      if (o.tool === 'identical') o.tool = (i % 4 === 0) ? 'co2' : 'spot';
-      if (o.tool === 'xgun') o.tool = 'spot';
-    });
-    /* 상부 갠트리 행거 — 루프·사이드 판넬을 위에서 내려 준다 */
-    for (var h = 0; h < 12; h++) {
-      out.push({
-        x: -46 + h * 2.9, z: (h % 2 ? -0.9 : 0.9), y: 3.5, ry: h % 2 ? 0 : Math.PI,
-        tool: 'hanger', group: 'H', scale: 0.9, kind: 'hanger', reach: 0.5, workY: 3.1,
-        rate: 0.1 + (h % 3) * 0.02
-      });
+    /* 상부 갠트리 행거 — 사이드·루프 판넬을 위에서 내려 준다 */
+    for (var h = 0; h < 8; h++) {
+      out.push({ line: 'side', x: -44 + h * 1.7, z: (h % 2 ? -0.9 : 0.9), y: 3.5, ry: h % 2 ? 0 : Math.PI, tool: 'hanger', group: 'H', scale: 0.9, kind: 'hanger', reach: 0.5, workY: 3.1, rate: 0.1 + (h % 3) * 0.02 });
+    }
+    for (var h2 = 0; h2 < 9; h2++) {
+      out.push({ line: 'bb', x: -33 + h2 * 1.95, z: (h2 % 2 ? -0.9 : 0.9), y: 3.5, ry: h2 % 2 ? 0 : Math.PI, tool: 'hanger', group: 'H', scale: 0.9, kind: 'hanger', reach: 0.5, workY: 3.1, rate: 0.09 + (h2 % 3) * 0.02 });
     }
     /* 원판(날 판넬) 디스택 — 프레스에서 온 판넬을 집어 지그에 올린다 */
     [-1, 1].forEach(function (sd) {
-      rowSpec(out, -66.5, -65.5, 3, sd * 2.6, sd > 0 ? Math.PI : 0, 'clamp', 'P', { reach: 1.2, workY: 1.0, kind: 'hanger', rate: 0.09 });
+      rowSpec(out, 'floor', -66.5, -65.5, 3, sd * 2.6, sd > 0 ? Math.PI : 0, 'clamp', 'P', { reach: 1.2, workY: 1.0, kind: 'hanger', rate: 0.09 });
     });
-    /* 도어·후드·트렁크 리드 서브 셀 — 라인 옆 별도 셀 */
+    /* 도어·후드·테일게이트 서브 셀 */
     [-1, 1].forEach(function (sd) {
-      [-9.5, -5.0].forEach(function (cx) {
-        rowSpec(out, cx - 1.2, cx + 1.2, 4, sd * 7.3, sd > 0 ? Math.PI : 0, 'spot', 'DR', { reach: 1.0, workY: 1.0, span: 0.35 });
+      [-12.5, -6.5].forEach(function (cx) {
+        rowSpec(out, 'moving', cx - 1.2, cx + 1.2, 4, sd * 7.3, sd > 0 ? Math.PI : 0, 'spot', 'DR', { reach: 1.0, workY: 1.0, span: 0.35 });
       });
     });
-    /* 완성 차체 검사 게이지 */
+    /* 완성 차체 정도 검사 게이지 */
     [-1, 1].forEach(function (sd) {
-      out.push({ x: -10.5, z: sd * 1.35, ry: sd > 0 ? Math.PI : 0, tool: 'clamp', group: 'G', scale: 0.88, kind: 'clamp', reach: 0.8, workY: 1.0, rate: 0.12 });
+      out.push({ line: 'complete', x: 3.2, z: sd * 1.35, ry: sd > 0 ? Math.PI : 0, tool: 'clamp', group: 'G', scale: 0.88, kind: 'clamp', reach: 0.8, workY: 1.0, rate: 0.12 });
     });
-    return out;
+    out.push({ line: 'complete', x: 5.4, z: 0, ry: Math.PI, tool: 'clamp', group: 'G', scale: 0.86, kind: 'clamp', reach: 0.9, workY: 1.05, rate: 0.15 });
+    var keep = built == null ? 5 : built;
+    var res = out.filter(function (s) { return lineIdx(s.line) < keep; });
+    /* 라인별 대수 집계 */
+    BIW_LINES.forEach(function (L) { L.robots = 0; });
+    res.forEach(function (s) { BIW_LINES[lineIdx(s.line)].robots++; });
+    return res;
   }
 
   function biwHazardFloor(mats, th, g) {
@@ -3057,18 +3076,116 @@
     }
   }
 
+  /* ---------- 지게차 (파렛트 이송) ---------- */
+  function makeForklift(mats, dyn, cfg) {
+    var g = new T.Group();
+    var b = new MB('plastic'), m = new MB('metal');
+    var body = cfg.color || '#f2b21a';
+    /* 차체 · 카운터웨이트 · 운전석 */
+    b.box(1.55, 0.55, 1.05, body, 0, 0.62, 0);
+    b.box(1.1, 0.62, 1.0, '#c9921a', -0.55, 0.78, 0);
+    b.box(0.55, 0.5, 0.85, '#2b313a', 0.3, 1.0, 0);
+    b.box(0.5, 0.16, 0.8, '#1b2028', 0.3, 1.22, 0);
+    b.box(0.12, 0.5, 0.7, '#2b313a', -0.1, 1.4, 0);
+    /* 캡 프레임 */
+    m.box(0.08, 1.5, 0.08, '#39414c', 0.62, 1.35, 0.45);
+    m.box(0.08, 1.5, 0.08, '#39414c', 0.62, 1.35, -0.45);
+    m.box(0.08, 1.5, 0.08, '#39414c', -0.55, 1.35, 0.45);
+    m.box(0.08, 1.5, 0.08, '#39414c', -0.55, 1.35, -0.45);
+    b.box(1.3, 0.07, 1.0, '#39414c', 0.05, 2.12, 0);
+    /* 마스트 · 포크 */
+    m.box(0.1, 2.35, 0.12, '#4a525e', 0.78, 1.4, 0.36);
+    m.box(0.1, 2.35, 0.12, '#4a525e', 0.78, 1.4, -0.36);
+    m.box(0.14, 0.14, 0.9, '#4a525e', 0.78, 2.5, 0);
+    m.box(0.9, 0.09, 0.14, '#8f98a4', 1.1, 0.2, 0.3);
+    m.box(0.9, 0.09, 0.14, '#8f98a4', 1.1, 0.2, -0.3);
+    m.box(0.1, 0.5, 0.75, '#4a525e', 0.72, 0.42, 0);
+    /* 바퀴 */
+    [[0.55, 0.52], [0.55, -0.52], [-0.62, 0.5], [-0.62, -0.5]].forEach(function (q, i) {
+      m.cyl(i < 2 ? 0.3 : 0.24, i < 2 ? 0.3 : 0.24, 0.2, 14, '#15181d', q[0], i < 2 ? 0.3 : 0.24, q[1], Math.PI / 2, 0, 0);
+      m.cyl(0.12, 0.12, 0.22, 10, '#8f98a4', q[0], i < 2 ? 0.3 : 0.24, q[1], Math.PI / 2, 0, 0);
+    });
+    addMesh(g, b, mats);
+    addMesh(g, m, mats);
+    /* 경광등 */
+    var dome = new T.Mesh(new T.SphereGeometry(0.09, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), new T.MeshStandardMaterial({ color: '#ff7a2c', emissive: new T.Color('#ff7a2c'), emissiveIntensity: 2.0, roughness: 0.4 }));
+    dome.position.set(0.05, 2.18, 0);
+    g.add(dome);
+    var glow = new T.Sprite(new T.SpriteMaterial({ map: nozzleTexture(), color: 0xff9a3c, transparent: true, depthWrite: false, blending: T.AdditiveBlending }));
+    glow.scale.setScalar(1.0); glow.position.set(0.05, 2.2, 0); g.add(glow);
+    /* 포크 위 파렛트 */
+    var load = new T.Group();
+    var lp = new MB('metal');
+    lp.box(1.25, 0.1, 1.0, '#8d7346', 0, 0.12, 0);
+    for (var k = 0; k < 10; k++) lp.box(1.1, 0.03, 0.8, k % 2 ? '#c9d0d9' : '#bcc4ce', 0, 0.2 + k * 0.04, 0);
+    var loadMesh = lp.build(mats);
+    if (loadMesh) load.add(loadMesh);
+    load.position.set(1.15, 0.2, 0);
+    g.add(load);
+    scene_add(g);
+    function scene_add(o) { cfg.scene.add(o); }
+
+    var path = cfg.path, sp = cfg.speed || 1.5;
+    var st = { i: 0, wait: cfg.wait0 || 0 };
+    g.position.set(path[0][0], 0, path[0][1]);
+    dyn.motion.push(function (t, dt, mode) {
+      var km = mode === 'alarm' ? 0 : (mode === 'teach' ? 0.4 : 1);
+      if (st.wait > 0) { st.wait -= dt * km; return; }
+      var tgt = path[st.i];
+      var dx = tgt[0] - g.position.x, dz = tgt[1] - g.position.z;
+      var d = Math.hypot(dx, dz);
+      if (d < 0.25) {
+        st.i = (st.i + 1) % path.length;
+        st.wait = cfg.pause || 1.6;
+        load.visible = !load.visible || cfg.alwaysLoad;
+        return;
+      }
+      var step = Math.min(d, sp * km * dt);
+      g.position.x += dx / d * step;
+      g.position.z += dz / d * step;
+      g.rotation.y = Math.atan2(-dz, dx);
+    });
+    return g;
+  }
+
+  /* 설치 대기 중인 라인 — 콘크리트 패드 · 안전 펜스 · 자재만 쌓여 있다 */
+  function pendingLine(scene, mats, L, no) {
+    var g = new T.Group();
+    var m = new MB('matte'), p = new MB('plastic');
+    var cx = (L.x0 + L.x1) / 2, w = L.x1 - L.x0;
+    m.box(w, 0.06, 15.4, '#9aa2ad', cx, 0.03, 0);
+    /* 점선 테두리 */
+    for (var x = L.x0 + 0.5; x < L.x1; x += 1.1) {
+      p.box(0.55, 0.02, 0.16, '#e8b420', x, 0.08, 7.5);
+      p.box(0.55, 0.02, 0.16, '#e8b420', x, 0.08, -7.5);
+    }
+    /* 자재 파렛트 몇 개 + 자재 랙 */
+    [-1, 1].forEach(function (sd) {
+      var w2 = new T.Group();
+      biwPallet(mats, w2, cx - 2, sd * 4.2, sd > 0 ? 0.3 : -0.3, 6);
+      scene.add(w2);
+      var w3 = new T.Group();
+      biwPallet(mats, w3, cx + 2.2, sd * 5.0, sd > 0 ? -0.2 : 0.2, 4);
+      scene.add(w3);
+    });
+    addMesh(g, m, mats);
+    addMesh(g, p, mats);
+    scene.add(g);
+  }
+
   /* ---------- 챕터 1 빌더 ---------- */
   function bodyChapter(scene, mats, dyn, cfg) {
     var look = cfg.look || {};
     var H = cfg.th.hall;
+    var built = clamp(cfg.built || 1, 1, 5);
     var g = new T.Group();
     scene.add(g);
 
     biwHazardFloor(mats, cfg.th, g);
-    biwSafety(mats, g, dyn, -60, -13);
     biwGantry(mats, g, H.x0 + 2, H.x1 - 2);
     biwRacks(mats, scene);
-    biwCellGear(mats, g, dyn, H.x0 + 4, -12);
+    biwCellGear(mats, g, dyn, H.x0 + 6, 4);
+    biwSafety(mats, g, dyn, -62, 6);
 
     /* 메인 컨베이어(스키드 라인) */
     addMesh(g, (function () {
@@ -3085,37 +3202,72 @@
       return m;
     })(), mats);
 
-    /* 서브 셔틀 4줄 */
-    biwShuttle(mats, g, BW.zS1, -60, -13, dyn, 'floor');
-    biwShuttle(mats, g, -BW.zS1, -60, -13, dyn, 'floor');
-    biwShuttle(mats, g, BW.zS2, -60, -13, dyn, 'side');
-    biwShuttle(mats, g, -BW.zS2, -60, -13, dyn, 'side');
+    /* ① FLOOR 라인 */
+    if (built >= 1) {
+      biwShuttle(mats, g, BW.zS1, -63, -46, dyn, 'floor');
+      biwShuttle(mats, g, -BW.zS1, -63, -46, dyn, 'floor');
+      biwJig(mats, g, -52, 2.6, 1.5, false);
+      biwJig(mats, g, -47.5, 2.4, 1.4, false);
+      biwBanner(scene, mats, -55, 'FLOOR', 'UNDERBODY CELL', '#e8b420');
+    } else pendingLine(scene, mats, BIW_LINES[0], 1);
 
-    /* 지그 — 언더바디(2) · 메인벅(2) · 리스폿(3) */
-    biwJig(mats, g, -52, 2.6, 1.5, false);
-    biwJig(mats, g, -47.5, 2.4, 1.4, false);
-    biwJig(mats, g, -38, 3.2, 2.1, true);
-    biwJig(mats, g, -33.5, 3.0, 2.0, true);
-    biwJig(mats, g, -26, 2.4, 1.5, false);
-    biwJig(mats, g, -20, 2.4, 1.5, false);
-    biwJig(mats, g, -14, 2.6, 1.6, false);
+    /* ② SIDE 라인 */
+    if (built >= 2) {
+      biwShuttle(mats, g, BW.zS2, -46, -34, dyn, 'side');
+      biwShuttle(mats, g, -BW.zS2, -46, -34, dyn, 'side');
+      biwJig(mats, g, -40, 2.6, 1.6, false);
+      biwBanner(scene, mats, -40, 'SIDE', 'INNER / OUTER LH·RH', '#2f6fb5');
+    } else pendingLine(scene, mats, BIW_LINES[1], 2);
 
-    /* 존 배너 */
-    biwBanner(scene, mats, -54, 'UNDERBODY', 'FLOOR SUB / MAIN', '#e8b420');
-    biwBanner(scene, mats, -38, 'MAIN BUCK', 'GEOMETRY', '#2f6fb5');
-    biwBanner(scene, mats, -20, 'RESPOT', 'COMPLETE BIW', '#1f9d55');
-    biwBanner(scene, mats, -4, 'BIW OUT', 'TO PAINT', '#8b5cf6');
+    /* ③ BB 라인 — 메인벅 + 리스폿 */
+    if (built >= 3) {
+      biwJig(mats, g, -31, 3.0, 2.0, true);
+      biwJig(mats, g, -26, 3.2, 2.1, true);
+      biwJig(mats, g, -21, 2.6, 1.6, false);
+      biwBanner(scene, mats, -26, 'BB', 'MAIN BUCK · RESPOT', '#1f9d55');
+    } else pendingLine(scene, mats, BIW_LINES[2], 3);
+
+    /* ④ MOVING 라인 — 도어·후드·테일게이트 */
+    if (built >= 4) {
+      [-1, 1].forEach(function (sd) {
+        [-12.5, -6.5].forEach(function (cx) {
+          biwJig(mats, g, cx, 2.4, 1.4, false);
+        });
+      });
+      biwBanner(scene, mats, -9, 'MOVING', 'DOOR · HOOD · TAILGATE', '#e07a2c');
+    } else pendingLine(scene, mats, BIW_LINES[3], 4);
+
+    /* ⑤ COMPLETE — 검사·반출 */
+    if (built >= 5) {
+      biwJig(mats, g, 3.2, 2.8, 1.7, false);
+      biwBanner(scene, mats, 4.5, 'COMPLETE', 'INSPECTION · BIW OUT', '#8b5cf6');
+      /* 정도 검사 게이트 */
+      var gate = new MB('metal');
+      gate.box(0.12, 2.6, 0.12, '#cfd8e4', 1.6, 1.3, 1.6);
+      gate.box(0.12, 2.6, 0.12, '#cfd8e4', 1.6, 1.3, -1.6);
+      gate.box(0.14, 0.14, 3.4, '#cfd8e4', 1.6, 2.6, 0);
+      addMesh(g, gate, mats);
+      var gm = new MB('matte');
+      gm.box(0.08, 0.9, 3.0, '#dff3ff', 1.6, 2.1, 0);
+      var gmm = gm.build(mats);
+      if (gmm) { gmm.material = glowMat('#dff3ff', 1.3); g.add(gmm); }
+    } else pendingLine(scene, mats, BIW_LINES[4], 5);
 
     /* 로봇 함대 */
-    var fleet = makeFleet(mats, bodyRobotSpecs(), look);
+    var fleet = makeFleet(mats, bodyRobotSpecs(built), look);
     dyn.fleets.push(fleet);
     scene.add(fleet.group);
     dyn.fleet = fleet;
 
     /* 사람 */
-    var crowd = makeCrowd(mats, bodyPeople());
+    var crowd = makeCrowd(mats, bodyPeople(built));
     dyn.crowds.push(crowd);
     scene.add(crowd.group);
+
+    /* 물류 — 지게차가 파렛트를 실어 나른다 */
+    makeForklift(mats, dyn, { scene: scene, path: [[-64, -7.6], [4, -7.6]], speed: 1.7, pause: 1.4, alwaysLoad: true });
+    makeForklift(mats, dyn, { scene: scene, path: [[4, 7.6], [-64, 7.6]], speed: 1.5, pause: 1.8, color: '#e07a2c', alwaysLoad: true });
+    makeForklift(mats, dyn, { scene: scene, path: [[-66, -5.4], [-66, 5.4], [-58, 5.4], [-58, -5.4]], speed: 1.2, pause: 1.2, color: '#d98a1a', alwaysLoad: false });
 
     /* 완성차 — 플로워 → 대쉬 → 사이드 → 루프로 조립된다 */
     var thr = { dash: -47, sides: -39, roof: -31, glass: 999, wheel: 999, light: 999 };
@@ -3165,8 +3317,13 @@
   }
 
   /* 생산 작업자 + 보전 엔지니어 */
-  function bodyPeople() {
+  function lineIdxByX(x) {
+    for (var i = 0; i < BIW_LINES.length; i++) if (x < BIW_LINES[i].x1) return i;
+    return BIW_LINES.length - 1;
+  }
+  function bodyPeople(built) {
     var out = [];
+    var boss = built || 5;
     /* 라인 옆 고정 작업자 — 판넬 확인·지그 클램프·검사 */
     [[-66.5, 1.9, 1.2, 'op', 'inspect'], [-63, -1.9, -1.4, 'op', 'work'],
      [-52, 1.9, 1.4, 'op', 'work'], [-46, -1.9, -1.5, 'op', 'work'],
@@ -3175,6 +3332,7 @@
      [-14, 1.9, 1.4, 'op', 'inspect'], [-9.5, -7.0, 1.0, 'op', 'work'],
      [-5.0, 7.0, -1.0, 'op', 'work'], [-2.0, 1.9, 1.6, 'lead', 'inspect']
     ].forEach(function (p, i) {
+      if (lineIdxByX(p[0]) >= boss) return;
       out.push({ x: p[0], z: p[1], ry: p[2], role: p[3], state: p[4], scale: 1, t0: i * 0.3 });
     });
     /* 아이솔 통행 — 걷는 작업자 */
@@ -3563,7 +3721,7 @@
   function carLine(scene, mats, dyn, chapter) {
     if (chapter === 'paint') return paintChapter(scene, mats, dyn, { th: dyn.th, look: dyn.look });
     if (chapter === 'asm') return asmChapter(scene, mats, dyn, { th: dyn.th, look: dyn.look });
-    return bodyChapter(scene, mats, dyn, { th: dyn.th, look: dyn.look });
+    return bodyChapter(scene, mats, dyn, { th: dyn.th, look: dyn.look, built: dyn.built });
   }
 
   /* 알람이 뜨는 셀 — 챕터별 지점과 그 셀에 맞는 분야 */
@@ -3595,10 +3753,10 @@
   /* ==================== 차체 공장 설정 · 카메라 시점 ==================== */
   var CAR_VIEWS = {
     body: {
-      full: { az: 0.62, polar: 0.82, dist: 84, t: [-33, 3.2, 0] },
-      z1: { az: 0.68, polar: 1.02, dist: 21, t: [-53, 1.9, 0] },
-      z2: { az: 0.66, polar: 1.00, dist: 23, t: [-37, 2.0, 0] },
-      z3: { az: 0.62, polar: 1.00, dist: 23, t: [-20, 1.9, 0] },
+      full: { az: 0.62, polar: 0.80, dist: 78, t: [-31, 3.6, 0] },
+      z1: { az: 0.70, polar: 0.92, dist: 20, t: [-54, 1.6, 0] },
+      z2: { az: 0.68, polar: 0.92, dist: 20, t: [-40, 1.6, 0] },
+      z3: { az: 0.66, polar: 0.92, dist: 22, t: [-25, 1.7, 0] },
       paint: { az: 0.62, polar: 1.00, dist: 24, t: [-6, 2.0, 0] },
       asm: { az: 0.62, polar: 1.00, dist: 24, t: [2, 2.0, 0] }
     },
@@ -3823,7 +3981,7 @@
   }
 
   /* ---------- 공장 한 장면 ---------- */
-  function makeFactory(mats, gear, lineKey, chapter, look) {
+  function makeFactory(mats, gear, lineKey, chapter, look, built) {
     var line = LINES[lineKey] || LINES.car;
     if (line.chapters && !chapter) chapter = 'body';
     var sub = (line.chapters && line.chapters[chapter]) || null;
@@ -3853,7 +4011,8 @@
 
     var dyn = {
       robots: [], screens: [], towers: [], curtains: [], items: {}, markers: {}, motion: [],
-      fleets: [], crowds: [], th: th, look: look || {}, chapter: chapter || ''
+      fleets: [], crowds: [], th: th, look: look || {}, chapter: chapter || '',
+      built: clamp(built || 1, 1, 5)
     };
     lineTowers.towers.forEach(function (tw) { dyn.towers.push(tw); });
     dyn.sparks = makeSparks(scene, 1500);
@@ -4163,8 +4322,9 @@
     var chapter = '';
     if (LINES[lineId].chapters) chapter = LINES[lineId].chapters[cfg.chapter] ? cfg.chapter : 'body';
     var look = normLook(cfg.look);
+    var built = clamp(cfg.built || 1, 1, 5);
     var mats = getMats(renderer, LINES[lineId].tag);
-    var factory = makeFactory(mats, {}, lineId, chapter, look);
+    var factory = makeFactory(mats, {}, lineId, chapter, look, built);
     factory.setEnvLook(look.env);
     factory.setActiveFrac(look.activeFrac);
     var scene = factory.scene;
@@ -4237,8 +4397,9 @@
       disposeScene(factory);
       lineId = id;
       chapter = LINES[lineId].chapters ? 'body' : '';
+      built = LINES[lineId].chapters ? Math.max(1, built) : 1;
       mats = getMats(renderer, LINES[lineId].tag);
-      factory = makeFactory(mats, {}, lineId, chapter, look);
+      factory = makeFactory(mats, {}, lineId, chapter, look, built);
       factory.setEnvLook(look.env);
       factory.setActiveFrac(look.activeFrac);
       scene = factory.scene;
@@ -4255,7 +4416,7 @@
       var g = gearNow();
       disposeScene(factory);
       chapter = id;
-      factory = makeFactory(mats, {}, lineId, chapter, look);
+      factory = makeFactory(mats, {}, lineId, chapter, look, built);
       factory.setEnvLook(look.env);
       factory.setActiveFrac(look.activeFrac);
       scene = factory.scene;
@@ -4413,6 +4574,24 @@
         look.activeFrac = clamp(f, 0.2, 1);
         factory.setActiveFrac(look.activeFrac);
       },
+      /* 차체 라인 증설 — 설치된 라인 수만큼만 장면을 다시 짓는다 */
+      setBuilt: function (n) {
+        n = clamp(n || 1, 1, 5);
+        if (n === built) return built;
+        var g0 = gearNow();
+        disposeScene(factory);
+        built = n;
+        factory = makeFactory(mats, {}, lineId, chapter, look, built);
+        factory.setEnvLook(look.env);
+        factory.setActiveFrac(look.activeFrac);
+        scene = factory.scene;
+        factory.setGear(g0);
+        setMode(mode);
+        if (troubleCell) factory.raiseTrouble(troubleCell);
+        api.view('full');
+        return built;
+      },
+      built: function () { return built; },
       view: function (key) {
         key = VIEW_ALIAS[key] || key;
         var vs = viewsOf(lineId, chapter);
@@ -4477,13 +4656,13 @@
 
   /* ======================= 정지 화면 (티어 카드) ======================= */
   var snapR = null, snapCache = {};
-  function snapshot(gear, mode, lineKey, chapter, look) {
+  function snapshot(gear, mode, lineKey, chapter, look, built) {
     if (!ok) return '';
     lineKey = LINES[lineKey] ? lineKey : 'car';
     var L = LINES[lineKey];
     chapter = (L.chapters && L.chapters[chapter]) ? chapter : (L.chapters ? 'body' : '');
     var lk = normLook(look);
-    var key = lineKey + '|' + chapter + '|' + JSON.stringify(gear || {}) + '|' + (mode || 'auto') + '|' + lk.robot + '|' + lk.env;
+    var key = lineKey + '|' + chapter + '|' + (built || 1) + '|' + JSON.stringify(gear || {}) + '|' + (mode || 'auto') + '|' + lk.robot + '|' + lk.env;
     if (snapCache[key]) return snapCache[key];
     try {
       if (!snapR) {
@@ -4495,7 +4674,7 @@
         snapR.setClearColor(0x0b1016, 1);
       }
       var mats2 = getMats(snapR, LINES[lineKey].tag);
-      var f = makeFactory(mats2, gear || {}, lineKey, chapter, lk);
+      var f = makeFactory(mats2, gear || {}, lineKey, chapter, lk, built || 1);
       f.setEnvLook(lk.env);
       f.setGear(gear || {});
       var cam = new T.PerspectiveCamera(40, 680 / 452, 0.4, 260);

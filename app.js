@@ -141,6 +141,7 @@
   var WS_LINES = [
     {
       id: 'car', emoji: '🚗', short: '자동차', name: '자동차 라인',
+      chapters: true,
       zones: [
         { name: '차체 공정', emoji: '🤖', color: '#e8b420' },
         { name: '도장 공정', emoji: '🎨', color: '#2f6fb5' },
@@ -210,6 +211,14 @@
   var WS_ENVS = [
     { id: 'day', name: '주간 가동', emoji: '☀️', cond: { k: 'base' } },
     { id: 'night', name: '야간 가동', emoji: '🌙', cond: { k: 'total', n: 5 } }
+  ];
+  /* 차체 공장 5개 라인 — 한 줄씩 '설치'해서 260여 대 공장을 완성한다 */
+  var WS_BIW_LINES = [
+    { id: 'floor', emoji: '🟨', name: '플로어 라인', sub: '언더바디 · 프론트/센터/리어', robots: 60, cond: { k: 'base' } },
+    { id: 'side', emoji: '🟦', name: '사이드 라인', sub: '인너·아우터 LH/RH', robots: 46, cond: { k: 'total', n: 5 } },
+    { id: 'bb', emoji: '🟩', name: 'BB 라인', sub: '메인벅 · 루프 · 리스폿', robots: 77, cond: { k: 'total', n: 12 } },
+    { id: 'moving', emoji: '🟧', name: '무빙 라인', sub: '도어 · 후드 · 테일게이트', robots: 52, cond: { k: 'total', n: 20 } },
+    { id: 'complete', emoji: '⬜', name: '바디 컴플릿', sub: '정도 검사 · 도장 반출', robots: 29, cond: { k: 'total', n: 30 } }
   ];
 
   /* 자리마다 다른 공정 이름 — 로봇 자리는 '로봇 n호'로 부른다 */
@@ -1199,6 +1208,7 @@
     s.workshop = {
       gear: wsGearOut, duel: wsIn.duel ? 1 : 0, line: wsLineOk(wsIn.line),
       chapter: wsChapOk(wsIn.chapter), look: wsLookOk(wsIn.look),
+      built: Math.floor(num(wsIn.built, 1, 1, 5)),
       fixes: Math.floor(num(wsIn.fixes, 0, 0, 9999))
     };
 
@@ -2426,6 +2436,42 @@
     var now = wsTotalSolved();
     return { on: now >= c.cond.n, now: now, need: c.cond.n };
   }
+  function wsBuilt() {
+    var b = parseInt(wsState().built, 10);
+    if (!(b >= 1)) b = 1;
+    return Math.min(5, Math.max(1, b));
+  }
+  function wsBiwCondOn(L) {
+    if (OWNER) return { on: true, now: 0, need: 0 };
+    if (!L || !L.cond || L.cond.k === 'base') return { on: true, now: 0, need: 0 };
+    var now = wsTotalSolved();
+    return { on: now >= L.cond.n, now: now, need: L.cond.n };
+  }
+  function wsBiwRobots() {
+    var n = 0, b = wsBuilt();
+    for (var i = 0; i < b && i < WS_BIW_LINES.length; i++) n += WS_BIW_LINES[i].robots;
+    return n;
+  }
+  function wsBiwHtml() {
+    var b = wsBuilt(), html = '';
+    html += '<div class="ws-biws"><div class="wsb-head"><b>' + esc(i18nTpl('차체 라인 설치', {})) + '</b>' +
+      '<span>' + esc(i18nTpl('{a}/{b} 설치 · 로봇 {c}대', { a: b, b: 5, c: wsBiwRobots() })) + '</span></div><div class="wsb-list">';
+    WS_BIW_LINES.forEach(function (L, i) {
+      var done = i < b, next = i === b;
+      var st = wsBiwCondOn(L);
+      var cls = done ? ' done' : (next && st.on ? ' next' : ' lock');
+      html += '<div class="wsb-row' + cls + '">' +
+        '<span class="wsb-em" aria-hidden="true">' + (done ? L.emoji : (next && st.on ? '🔧' : '🔒')) + '</span>' +
+        '<span class="wsb-t"><b>' + esc(i18nTpl(L.name, {})) + '</b><i>' + esc(i18nTpl(L.sub, {})) + '</i></span>';
+      if (done) html += '<span class="wsb-s">' + esc(i18nTpl('설치됨', {})) + ' · ' + L.robots + '</span>';
+      else if (next && st.on) html += '<button class="wsb-b" data-act="ws-build" data-line="' + L.id + '">' + esc(i18nTpl('설치', {})) + '</button>';
+      else if (next) html += '<span class="wsb-s">' + esc(i18nTpl('{n}문제', { n: st.need })) + ' · ' + st.now + '/' + st.need + '</span>';
+      else html += '<span class="wsb-s">' + esc(i18nTpl('대기', {})) + '</span>';
+      html += '</div>';
+    });
+    html += '</div></div>';
+    return html;
+  }
   function wsLookOk(l) {
     l = (l && typeof l === 'object') ? l : {};
     var r = 'orange', e = 'day', i;
@@ -2559,6 +2605,7 @@
       WS3.ctl = window.FQB3D.mount(cv, {
         gear: ws3Gear(), mode: WS3.mode, line: wsLineDef().id,
         chapter: wsChapDef().id,
+        built: wsBuilt(),
         look: { robot: wsTheme().color, env: wsEnv().id, activeFrac: wsLineFrac() },
         onItem: function (id) { ws3Tip(id); },
         onSlot: function (slot) { wsOpenSheet(slot); },
@@ -2570,6 +2617,7 @@
     host.appendChild(WS3.canvas);
     if (WS3.ctl.line && WS3.ctl.line() !== wsLineDef().id) WS3.ctl.setLine(wsLineDef().id);
     if (WS3.ctl.chapter && WS3.ctl.chapter() !== wsChapDef().id) WS3.ctl.setChapter(wsChapDef().id);
+    if (WS3.ctl.built && WS3.ctl.built() !== wsBuilt()) WS3.ctl.setBuilt(wsBuilt());
     WS3.ctl.setGear(ws3Gear());
     ws3ApplyLook();
     WS3.ctl.setMode(WS3.mode);
@@ -2647,7 +2695,7 @@
   function ws3Snap() {
     try {
       return (window.FQB3D && window.FQB3D.ok)
-        ? window.FQB3D.snapshot(ws3Gear(), WS3.mode, wsLineDef().id, wsChapDef().id, { robot: wsTheme().color, env: wsEnv().id })
+        ? window.FQB3D.snapshot(ws3Gear(), WS3.mode, wsLineDef().id, wsChapDef().id, { robot: wsTheme().color, env: wsEnv().id }, wsBuilt())
         : '';
     } catch (e) { return ''; }
   }
@@ -2691,6 +2739,7 @@
           '<b>' + esc(i18nTpl(L.short, {})) + '</b></button>';
       }).join('') + '</div>' +
       (wsLineDef().id === 'car' ? wsChapTabsHtml() : '') +
+      (wsLineDef().id === 'car' && wsChapDef().id === 'body' ? wsBiwHtml() : '') +
       '<div class="ws-hint">👆 ' + esc(i18nTpl('라인을 고르고 공정 버튼으로 확대해 보세요 · 손가락으로 돌려 볼 수 있어요', {})) + '</div>' +
       '<div class="ws3-stage">' +
       '<div class="ws3-host" id="ws3d-host"></div>' +
@@ -6382,6 +6431,20 @@
         WS3.trWin = false; WS3.trWrong = null;
         renderOverlay();
         break;
+      case 'ws-build': {
+        var nl = WS_BIW_LINES[wsBuilt()];
+        if (!nl) break;
+        var nst = wsBiwCondOn(nl);
+        if (!nst.on) {
+          toast(i18nTpl('{n}문제를 풀면 설치할 수 있어요', { n: nst.need }) + ' (지금 ' + nst.now + '/' + nst.need + ')');
+          break;
+        }
+        wsState().built = Math.min(5, wsBuilt() + 1);
+        save();
+        render();
+        toast(i18nTpl('{a} 설치 완료 · 로봇 {b}대 투입', { a: i18nTpl(nl.name, {}), b: nl.robots }));
+        break;
+      }
       case 'ws-fill': {
         var filled = 0;
         WS_SLOTS.forEach(function (s2) {

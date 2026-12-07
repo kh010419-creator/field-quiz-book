@@ -2927,8 +2927,30 @@ textarea.field { min-height: 84px; }
 .ws3-chap.locked { opacity: .6; }
 .ws3-chap:active { transform: translateY(1px); }
 
+/* ---------- 차체 라인 설치 ---------- */
+.ws-biws { margin: 0 0 9px; padding: 9px 10px 7px; border-radius: 13px; background: var(--surface-2, #f6f8fb); }
+.wsb-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 7px; }
+.wsb-head b { font-size: 11.6px; font-weight: 900; letter-spacing: -.02em; }
+.wsb-head span { font-size: 9.6px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.wsb-list { display: flex; flex-direction: column; gap: 5px; }
+.wsb-row { display: flex; align-items: center; gap: 7px; padding: 6px 8px; border-radius: 10px; background: #fff; border: 1px solid var(--line); }
+.wsb-row .wsb-em { font-size: 13px; line-height: 1; width: 16px; text-align: center; }
+.wsb-row .wsb-t { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; }
+.wsb-row .wsb-t b { font-size: 10.8px; font-weight: 800; letter-spacing: -.02em; }
+.wsb-row .wsb-t i { font-style: normal; font-size: 9px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wsb-row .wsb-s { font-size: 9.2px; color: var(--muted); font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.wsb-row.done { background: #f0f7f2; border-color: #cfe8d8; }
+.wsb-row.done .wsb-s { color: #12824f; }
+.wsb-row.next { border-color: #b9cdf0; box-shadow: 0 0 0 2px rgba(43, 89, 255, .07); }
+.wsb-row.lock { opacity: .62; }
+.wsb-b {
+  flex: 0 0 auto; padding: 5px 10px; border-radius: 8px; border: 0; background: #2b59ff; color: #fff;
+  font: inherit; font-size: 10px; font-weight: 900; letter-spacing: .02em;
+}
+.wsb-b:active { transform: translateY(1px); }
+
 /* ---------- 실시간 현황 HUD ---------- */
-.ws3-hud { position: absolute; left: 8px; top: 8px; z-index: 2; display: flex; flex-wrap: wrap; gap: 4px 6px; max-width: 72%; pointer-events: none; }
+.ws3-hud { position: absolute; left: 8px; top: 34px; z-index: 2; display: flex; flex-wrap: wrap; gap: 4px 6px; max-width: 72%; pointer-events: none; }
 .ws3-hud[hidden] { display: none; }
 .ws3-hud .wh {
   display: inline-flex; align-items: baseline; gap: 2px; padding: 3px 7px; border-radius: 8px;
