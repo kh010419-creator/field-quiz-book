@@ -177,7 +177,7 @@
      차체(BIW) → 도장 → 의장. 3D는 workshop3d.js 가 챕터별 장면을 따로 그린다. */
   var WS_CHAPS = [
     {
-      id: 'body', emoji: '🏗️', name: '차체 공장', sub: 'BIW · 로봇 {n}대', robots: 235, cond: { k: 'base' },
+      id: 'body', emoji: '🏗️', name: '차체 공장', sub: 'BIW · 로봇 {n}대', robots: 233, cond: { k: 'base' },
       zones: [
         { name: '플로어 라인', emoji: '🟨', color: '#e8b420' },
         { name: '사이드 라인', emoji: '🟦', color: '#2f6fb5' },
@@ -227,7 +227,7 @@
   ];
   /* 차체 공장 5개 라인 — 한 줄씩 '설치'해서 260여 대 공장을 완성한다 */
   var WS_BIW_LINES = [
-    { id: 'floor', emoji: '🟨', name: '플로어 라인', sub: '언더바디 · 프론트/센터/리어', robots: 59, cond: { k: 'base' } },
+    { id: 'floor', emoji: '🟨', name: '플로어 라인', sub: '언더바디 · 리어 플로워 메리지', robots: 57, cond: { k: 'base' } },
     { id: 'side', emoji: '🟦', name: '사이드 라인', sub: '인너·아우터 LH/RH', robots: 58, cond: { k: 'total', n: 5 } },
     { id: 'bb', emoji: '🟩', name: 'BB 라인', sub: '메인벅 · 루프 · 리스폿', robots: 66, cond: { k: 'total', n: 12 } },
     { id: 'moving', emoji: '🟧', name: '무빙 라인', sub: '도어 · 후드 · 테일게이트', robots: 35, cond: { k: 'total', n: 20 } },
@@ -2286,7 +2286,10 @@
     var L = wsLineDef();
     if (L.chapters) {
       var C = wsChapDef();
-      return [{ id: 'full', label: '전체 공장' }, { id: 'detail', label: '판넬 투입 도크' }].concat(C.zones.map(function (z, i) {
+      var vs = [{ id: 'full', label: '전체 공장' }, { id: 'detail', label: '판넬 투입 도크' }];
+      /* 차체 공장은 현장 리어플로워라인 메리지 존을 따로 보여 준다 */
+      if (C.id === 'body') vs.push({ id: 'marry', label: '리어 메리지' });
+      return vs.concat(C.zones.map(function (z, i) {
         return { id: 'z' + (i + 1), label: z.name };
       }));
     }

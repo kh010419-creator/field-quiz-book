@@ -3657,7 +3657,7 @@
   var BIW_LEN = 64, BIW_N = 8;
 
   var BIW_DEF = [
-    { id: 'floor', emoji: '🟨', name: 'FLOOR', sub: 'UNDERBODY · FRONT/CENTER/REAR', color: '#e8b420', robots: 59 },
+    { id: 'floor', emoji: '🟨', name: 'FLOOR', sub: 'UNDERBODY · REAR FLOOR MARRY', color: '#e8b420', robots: 57 },
     { id: 'side', emoji: '🟦', name: 'SIDE', sub: 'INNER / OUTER LH · RH', color: '#2f6fb5', robots: 58 },
     { id: 'bb', emoji: '🟩', name: 'BB', sub: 'MAIN BUCK · DASH · ROOF · RESPOT', color: '#1f9d55', robots: 66 },
     { id: 'moving', emoji: '🟧', name: 'MOVING', sub: 'DOOR · HOOD · TAILGATE', color: '#e07a2c', robots: 35 },
@@ -3734,6 +3734,461 @@
     return K;
   }
 
+  /* =====================================================================
+     ①-1 리어플로워 메리지 셀 — 2층 덱 · 1층 가대 · 클램프 지그 · 프레임/판넬 결합
+     ---------------------------------------------------------------------
+     현장 리어플로워라인 영상(2층 덱 위 핸들링 로봇 · 1층 스팟 로봇 · 붉은
+     클램프 지그 · 굵은 보라 드레스팩)을 그대로 옮긴 공정이다.
+       · 2층 메자닌 덱(노란 난간 · 사다리) 위 핸들링 로봇 2대가 덱 앞 매거진에서
+         리어 플로어 프레임과 플로어 판넬을 각각 집어 난간 너머 지그로 내려 놓는다.
+         프레임이 먼저, 판넬이 그 위로 → 이것이 메리지(결합)다.
+       · 1층 흰 가대 위 스팟 로봇 4대가 지그를 둘러싸고, 붉은 클램프가 판넬
+         플랜지를 물면 C-건으로 동시에 타점을 찍는다(용접 스파크).
+       · 결합체는 셔틀 레일을 타고 라인 쪽으로 넘어가 지나가는 차체에 얹힌다.
+     좌표: 셀은 z ∈ [-7.3,-1.2] 안쪽, 덱 위 로봇도 펜스(|z|=7.5)를 넘지 않는다.
+     ===================================================================== */
+  var MARRY = {
+    x: -136.2, x0: -145.0, x1: -127.6,
+    deckY: 2.05, deckZ0: -7.30, deckZ1: -5.10, robotZ: -6.10,
+    jigZ: -4.55, jigY: 1.22, magZ: -5.34, magTop: 2.35,
+    spotZ: -2.35, cycle: 12.0, stations: [2, 3]
+  };
+
+  /* 리어 플로어 부품 2종 — 프레임(사이드·크로스 멤버)과 판넬(터널·스페어 웰) */
+  var MARRY_GEO = null;
+  function marryGeo() {
+    if (MARRY_GEO) return MARRY_GEO;
+    var f = new MB('metal'), p = new MB('panel');
+    /* ① 프레임 — 좌우 사이드 멤버 + 크로스 멤버 + 마운트 브래킷 */
+    [-1, 1].forEach(function (sd) {
+      f.box(2.62, 0.15, 0.17, '#7b8592', 0, 0.095, sd * 0.87);
+      f.box(2.62, 0.05, 0.27, '#a3adb9', 0, 0.185, sd * 0.87);
+      f.box(0.26, 0.19, 0.26, '#6d7683', -1.10, 0.095, sd * 0.87);
+      f.box(0.26, 0.19, 0.26, '#6d7683', 1.10, 0.095, sd * 0.87);
+    });
+    [-0.86, -0.12, 0.58, 1.16].forEach(function (cx) {
+      f.box(0.15, 0.14, 1.74, '#7b8592', cx, 0.085, 0);
+      f.box(0.15, 0.05, 1.90, '#a3adb9', cx, 0.175, 0);
+    });
+    f.cyl(0.07, 0.07, 0.24, 8, '#5d6673', -0.86, 0.14, 0.30);
+    f.cyl(0.07, 0.07, 0.24, 8, '#5d6673', 0.58, 0.14, -0.30);
+    /* ② 판넬 — 변속기 터널 · 스페어 타이어 웰 · 보강 리브 */
+    p.box(2.52, 0.07, 1.86, '#c4ccd6', 0, 0.045, 0);
+    p.cyl(0.30, 0.30, 2.46, 12, '#c6cdd7', 0, 0.135, 0.26, 0, 0, Math.PI / 2);
+    p.box(2.52, 0.05, 0.84, '#c6cdd7', 0, 0.155, 0.26);
+    p.cyl(0.46, 0.42, 0.12, 14, '#aeb6c1', -0.66, 0.02, -0.46);
+    p.cyl(0.32, 0.28, 0.07, 12, '#98a2ae', -0.66, 0.075, -0.46);
+    [-0.10, 0.66, 1.06].forEach(function (cx) {
+      p.box(0.07, 0.05, 1.52, '#c6cdd7', cx, 0.095, -0.14);
+    });
+    p.box(2.56, 0.05, 0.09, '#c6cdd7', 0, 0.06, 0.925);
+    p.box(2.56, 0.05, 0.09, '#c6cdd7', 0, 0.06, -0.925);
+    p.box(0.09, 0.05, 1.90, '#c6cdd7', 1.265, 0.06, 0);
+    p.box(0.09, 0.05, 1.90, '#c6cdd7', -1.265, 0.06, 0);
+    MARRY_GEO = { frame: geoOf(f), panel: geoOf(p) };
+    return MARRY_GEO;
+  }
+
+  /* 임의의 두 점을 잇는 원기둥 — 드레스팩(굵은 케이블) 늘어짐을 그린다 */
+  var _mryQ = new T.Quaternion(), _mryV = new T.Vector3(), _mryV2 = new T.Vector3(),
+    _mryM = new T.Matrix4(), _mryS = new T.Vector3(1, 1, 1), _mryUp = new T.Vector3(0, 1, 0);
+  function mbSeg(mb, ax, ay, az, bx, by, bz, rad, col) {
+    _mryV.set(bx - ax, by - ay, bz - az);
+    var len = _mryV.length();
+    if (len < 1e-4) return;
+    _mryQ.setFromUnitVectors(_mryUp, _mryV.normalize());
+    _mryM.compose(_mryV2.set((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2), _mryQ, _mryS);
+    mb.add(new T.CylinderGeometry(rad, rad, len, 6), col, _mryM);
+  }
+  function mbCable(mb, x0, y0, z0, x1, y1, z1, sag, rad, col) {
+    var n = 5;
+    for (var i = 0; i < n; i++) {
+      var a = i / n, b = (i + 1) / n;
+      mbSeg(mb,
+        lerp(x0, x1, a), lerp(y0, y1, a) - Math.sin(Math.PI * a) * sag, lerp(z0, z1, a),
+        lerp(x0, x1, b), lerp(y0, y1, b) - Math.sin(Math.PI * b) * sag, lerp(z0, z1, b),
+        rad, col);
+    }
+  }
+
+  /* 셀 구조물 — 덱·난간·사다리·지그·클램프·셔틀·안전 유리·드레스팩 */
+  function mkMarryStruct(mats, g) {
+    var X = MARRY.x, X0 = MARRY.x0, X1 = MARRY.x1, DY = MARRY.deckY,
+      DZ0 = MARRY.deckZ0, DZ1 = MARRY.deckZ1, JZ = MARRY.jigZ, JY = MARRY.jigY;
+    var W = X1 - X0, DC = (DZ0 + DZ1) / 2, DW = DZ1 - DZ0;
+    var m = new MB('metal'), pl = new MB('plastic'), yl = new MB('markY'),
+      kk = new MB('markK'), rd = new MB('markR'), wt = new MB('matte'), gl = new MB('glassWall');
+    var geo = marryGeo();
+    var out = {
+      asmG: new T.Group(), clamps: [], stacks: [], welds: [],
+      jigFrame: null, jigPanel: null, carA: null, carB: null
+    };
+
+    /* ── ① 바닥 — 셀 에폭시 구획 · 위험 표시 · 지그 작업 구역 ── */
+    wt.add(new T.PlaneGeometry(W - 0.6, 5.9), '#b7c1cd', M(X, 0.019, -4.2, -Math.PI / 2, 0, 0));
+    yl.add(new T.PlaneGeometry(W - 1.4, 0.14), null, M(X, 0.026, -1.42, -Math.PI / 2, 0, 0));
+    yl.add(new T.PlaneGeometry(W - 1.4, 0.14), null, M(X, 0.026, -7.04, -Math.PI / 2, 0, 0));
+    yl.add(new T.PlaneGeometry(0.14, 5.6), null, M(X0 + 0.9, 0.026, -4.2, -Math.PI / 2, 0, 0));
+    yl.add(new T.PlaneGeometry(0.14, 5.6), null, M(X1 - 0.9, 0.026, -4.2, -Math.PI / 2, 0, 0));
+    for (var gx = -1.9; gx <= 1.9; gx += 0.95) {
+      yl.add(new T.PlaneGeometry(0.5, 0.1), null, M(X + gx, 0.027, JZ - 1.45, -Math.PI / 2, 0, 0));
+      yl.add(new T.PlaneGeometry(0.5, 0.1), null, M(X + gx, 0.027, JZ + 1.45, -Math.PI / 2, 0, 0));
+    }
+    for (var hx = -1.8; hx <= 1.8; hx += 0.6) {
+      kk.add(new T.PlaneGeometry(0.3, 0.16), null, M(X + hx, 0.028, JZ - 1.62, -Math.PI / 2, 0, 0));
+    }
+
+    /* ── ② 2층 메자닌 덱 ── */
+    m.box(W - 0.8, 0.16, DW, '#39414c', X, DY - 0.08, DC);
+    for (var dx = X0 + 0.7; dx < X1 - 0.5; dx += 1.15) {
+      m.box(0.07, 0.03, DW - 0.12, '#586270', dx, DY + 0.015, DC);        /* 그레이팅 살 */
+    }
+    pl.box(W - 0.8, 0.10, 0.12, '#f2b21a', X, DY - 0.02, DZ1 - 0.08);      /* 앞단 노란 코너 */
+    pl.box(W - 0.8, 0.10, 0.12, '#f2b21a', X, DY - 0.02, DZ0 + 0.08);
+    [-7.6, -3.8, 0, 3.8, 7.6].forEach(function (dd) {
+      m.box(0.20, DY - 0.16, 0.20, '#3f4a58', X + dd, (DY - 0.16) / 2, DZ0 + 0.26);
+      m.box(0.20, DY - 0.16, 0.20, '#3f4a58', X + dd, (DY - 0.16) / 2, DZ1 - 0.26);
+      m.box(0.18, 0.12, DW - 0.5, '#4a525e', X + dd, DY - 0.28, DC);
+    });
+
+    /* ── ③ 노란 안전 난간 (덱 앞·뒤·양 끝, 로봇 앞은 개구부) ── */
+    var gaps = [[X - 3.25, X - 0.55], [X + 0.55, X + 3.25]];
+    function railRun(ax, bx, az, bz) {
+      var len = Math.hypot(bx - ax, bz - az);
+      if (len < 0.3) return;
+      var cx = (ax + bx) / 2, cz = (az + bz) / 2, ang = Math.atan2(bx - ax, bz - az);
+      pl.box(0.07, 0.07, len, '#f2b21a', cx, DY + 0.98, cz, 0, ang, 0);
+      pl.box(0.06, 0.06, len, '#e8b420', cx, DY + 0.56, cz, 0, ang, 0);
+      pl.box(0.05, 0.14, len, '#c9921a', cx, DY + 0.10, cz, 0, ang, 0);
+    }
+    [[X0 + 0.45, gaps[0][0]], [gaps[0][1], gaps[1][0]], [gaps[1][1], X1 - 0.4]].forEach(function (s2) {
+      railRun(s2[0], s2[1], DZ1 - 0.06, DZ1 - 0.06);
+    });
+    railRun(X0 + 0.45, X1 - 0.4, DZ0 + 0.06, DZ0 + 0.06);
+    railRun(X0 + 0.4, X0 + 0.4, DZ0 + 0.06, DZ1 - 0.06);
+    railRun(X1 - 0.4, X1 - 0.4, DZ0 + 0.06, DZ1 - 0.06);
+    for (var px = X0 + 0.45; px < X1 - 0.35; px += 1.24) {
+      var skip = false, gi;
+      for (gi = 0; gi < gaps.length; gi++) if (px > gaps[gi][0] - 0.1 && px < gaps[gi][1] + 0.1) skip = true;
+      if (!skip) pl.box(0.075, 0.99, 0.075, '#f2b21a', px, DY + 0.49, DZ1 - 0.06);
+      pl.box(0.075, 0.99, 0.075, '#f2b21a', px, DY + 0.49, DZ0 + 0.06);
+    }
+    gaps.forEach(function (gp) {
+      pl.box(0.085, 1.02, 0.085, '#f2b21a', gp[0], DY + 0.51, DZ1 - 0.06);
+      pl.box(0.085, 1.02, 0.085, '#f2b21a', gp[1], DY + 0.51, DZ1 - 0.06);
+    });
+
+    /* ── ④ 사다리 (덱 서쪽 앞면) ── */
+    var lx = X - 7.35, lz = DZ1 + 0.30;
+    [-0.28, 0.28].forEach(function (dz) {
+      m.box(0.07, DY + 1.05, 0.07, '#8d97a3', lx, (DY + 1.05) / 2, lz + dz);
+    });
+    for (var ry2 = 0.34; ry2 < DY + 0.9; ry2 += 0.30) {
+      m.cyl(0.028, 0.028, 0.62, 6, '#b9c2cd', lx, ry2, lz, Math.PI / 2, 0, 0);
+    }
+    pl.box(0.10, 0.09, 0.74, '#f2b21a', lx, DY + 1.06, lz);
+
+    /* ── ⑤ 메리지 지그 — 적색 클램프 테이블 ── */
+    kk.box(3.60, 0.10, 2.20, '#2a3038', X, 0.05, JZ);
+    [[-1.48, -0.90], [1.48, -0.90], [-1.48, 0.90], [1.48, 0.90]].forEach(function (q) {
+      m.box(0.22, JY - 0.20, 0.22, '#5d6673', X + q[0], (JY - 0.20) / 2, JZ + q[1]);
+      m.box(0.34, 0.10, 0.34, '#3f4a58', X + q[0], 0.09, JZ + q[1]);
+    });
+    rd.box(3.48, 0.18, 2.10, '#a8352a', X, JY - 0.09, JZ);
+    m.box(3.30, 0.04, 1.94, '#7c8695', X, JY + 0.01, JZ);
+    [[-1.20, -0.87], [1.20, -0.87], [-1.20, 0.87], [1.20, 0.87]].forEach(function (q) {
+      m.cyl(0.032, 0.040, 0.10, 8, '#c6ccd6', X + q[0], JY + 0.06, JZ + q[1]);
+    });
+    [[-1.60, -1], [1.60, -1], [-1.60, 1], [1.60, 1]].forEach(function (q) {
+      var cz = q[1];
+      kk.box(0.16, 0.72, 0.16, '#2a3038', X + q[0], JY + 0.36, JZ + cz * 1.02);
+      var arm = new T.Group();
+      arm.position.set(X + q[0], JY + 0.62, JZ + cz * 1.02);
+      var am = new MB('metal');
+      am.box(0.13, 0.11, 0.46, '#c8402f', 0, 0, -cz * 0.23);
+      am.box(0.15, 0.05, 0.16, '#8d2b22', 0, 0.07, -cz * 0.05);
+      am.cyl(0.045, 0.045, 0.44, 8, '#d9a15c', 0, -0.19, -cz * 0.42);
+      am.cyl(0.062, 0.062, 0.05, 8, '#b8863f', 0, -0.40, -cz * 0.42);
+      addMesh(arm, am, mats);
+      g.add(arm);
+      out.clamps.push({ g: arm, open: cz < 0 ? -0.95 : 0.95 });
+    });
+
+    /* 1층 흰 가대(페데스탈) — 스팟 로봇 4대 받침 */
+    [-2.1, -0.7, 0.7, 2.1].forEach(function (dxp) {
+      m.box(1.16, 0.95, 1.16, '#eef2f7', X + dxp, 0.475, MARRY.spotZ);
+      m.box(1.06, 0.06, 1.06, '#3f4a58', X + dxp, 0.985, MARRY.spotZ);
+      kk.box(1.40, 0.08, 1.40, '#2a3038', X + dxp, 0.04, MARRY.spotZ);
+      rd.box(0.10, 0.06, 1.28, '#a8352a', X + dxp, 0.90, MARRY.spotZ - 0.60);
+      pl.box(1.28, 0.07, 0.16, '#f2b21a', X + dxp, 0.18, MARRY.spotZ + 0.60);
+      [[-0.6, -0.6], [0.6, -0.6], [-0.6, 0.6], [0.6, 0.6]].forEach(function (bq) {
+        m.cyl(0.05, 0.05, 0.06, 8, '#8d97a3', X + dxp + bq[0], 0.98, MARRY.spotZ + bq[1]);
+      });
+    });
+
+    /* ── ⑥ 셔틀 레일 (지그 → 라인) ── */
+    [X - 0.95, X + 0.95].forEach(function (sx) {
+      m.box(0.09, 0.07, 3.40, '#6d7683', sx, 1.07, JZ + 1.58, 0.055, 0, 0);
+      m.box(0.16, 0.05, 0.16, '#4a525e', sx, 0.98, JZ + 2.9);
+      m.box(0.16, 0.05, 0.16, '#4a525e', sx, 1.12, JZ + 0.3);
+    });
+    m.box(2.10, 0.10, 0.14, '#4a525e', X, 0.92, JZ + 3.05);
+
+    /* ── ⑦ 안전 유리 펜스 (셀 양 끝) ── */
+    [X0, X1].forEach(function (fx) {
+      gl.add(new T.PlaneGeometry(5.9, 1.85), null, M(fx, 1.05, -4.25, 0, Math.PI / 2, 0));
+      for (var pz2 = -7.2; pz2 < -1.3; pz2 += 1.48) {
+        pl.box(0.08, 2.06, 0.08, '#f2b21a', fx, 1.03, pz2);
+      }
+      pl.box(0.06, 0.08, 5.9, '#f2b21a', fx, 2.02, -4.25);
+      m.box(0.14, 0.12, 5.9, '#8d97a3', fx, 0.06, -4.25);
+    });
+    /* 덱 난간에 붙인 공정 표지 — 현장 사인보드 느낌 */
+    if (!TEX.marrySign) {
+      var c2 = cv(512, 128), q2 = c2.getContext('2d');
+      q2.fillStyle = '#1b2028'; q2.fillRect(0, 0, 512, 128);
+      q2.fillStyle = '#f2b21a'; q2.fillRect(0, 0, 16, 128);
+      q2.fillStyle = '#f2b21a'; q2.font = '800 40px Arial, sans-serif'; q2.textBaseline = 'middle';
+      q2.fillText('REAR FLOOR', 32, 48);
+      q2.fillStyle = '#cfd6df'; q2.font = '700 26px Arial, sans-serif';
+      q2.fillText('FRAME + PANEL MARRY', 34, 92);
+      TEX.marrySign = tex(c2);
+    }
+    var sg2 = new T.Sprite(new T.SpriteMaterial({ map: TEX.marrySign, transparent: true, depthWrite: false }));
+    sg2.scale.set(4.4, 1.1, 1);
+    sg2.position.set(X - 5.6, DY + 1.55, DZ1 - 0.12);
+    g.add(sg2);
+
+    /* ── ⑧ 드레스팩 — 덱 난간에서 로봇으로 늘어진 굵은 보라·검정 케이블 ── */
+    [-1.9, 1.9].forEach(function (dx2) {
+      var bx2 = X + dx2;
+      mbCable(m, bx2 - 0.55, DY + 0.72, DZ1 - 0.10, bx2 - 0.30, DY + 0.34, MARRY.robotZ + 0.55, 0.34, 0.058, '#3a2a5c');
+      mbCable(m, bx2 - 0.34, DY + 0.78, DZ1 - 0.10, bx2 + 0.10, DY + 0.32, MARRY.robotZ + 0.62, 0.40, 0.048, '#15181d');
+      mbCable(m, bx2 + 0.42, DY + 0.70, DZ1 - 0.10, bx2 + 0.62, DY + 0.30, MARRY.robotZ + 0.25, 0.30, 0.044, '#3a2a5c');
+      m.box(1.7, 0.10, 0.34, '#5d6673', bx2, DY + 0.80, DZ1 - 0.10);       /* 케이블 트레이 */
+    });
+    [-2.1, -0.7, 0.7, 2.1].forEach(function (dx3, i3) {
+      var bx3 = X + dx3;
+      mbCable(m, bx3 + 0.30, 0.95, MARRY.spotZ - 0.30, bx3 + 0.55, 0.30, DZ1 + 1.2, 0.30, 0.05, i3 % 2 ? '#3a2a5c' : '#15181d');
+      mbCable(m, bx3 - 0.26, 0.95, MARRY.spotZ - 0.26, bx3 - 0.50, 0.26, DZ1 + 1.1, 0.26, 0.042, i3 % 2 ? '#15181d' : '#3a2a5c');
+    });
+
+    /* ── ⑨ 덱 앞 매거진(프레임·판넬 적재대) ── */
+    [-2.60, 2.60].forEach(function (mgo) {
+      var mx = X + mgo;
+      m.box(2.94, 0.10, 1.70, '#3f4a58', mx, DY + 0.05, MARRY.magZ);
+      m.box(2.94, 0.14, 0.10, '#2f6fb5', mx, DY + 0.22, MARRY.magZ - 0.78);
+      m.box(2.94, 0.14, 0.10, '#2f6fb5', mx, DY + 0.22, MARRY.magZ + 0.78);
+      [[-1.40, -0.72], [1.40, -0.72], [-1.40, 0.72], [1.40, 0.72]].forEach(function (q) {
+        m.box(0.10, 0.20, 0.10, '#5d6673', mx + q[0], DY + 0.10, MARRY.magZ + q[1]);
+      });
+    });
+
+    /* ── ⑩ 부품 메시 — 매거진 스택 · 운반 · 지그 결합체 ── */
+    var stkMat = new T.MeshStandardMaterial({
+      color: '#b6bec9', roughness: 0.36, metalness: 0.66,
+      envMap: mats.metal.envMap, envMapIntensity: 0.9
+    });
+    var k2, mm2;
+    for (k2 = 0; k2 < 3; k2++) {
+      mm2 = new T.Mesh(geo.frame, mats.metal);
+      mm2.position.set(X - 2.60, MARRY.magTop + k2 * 0.21, MARRY.magZ);
+      mm2.scale.set(0.86, 0.86, 0.86);
+      g.add(mm2); out.stacks.push(mm2);
+    }
+    for (k2 = 0; k2 < 3; k2++) {
+      mm2 = new T.Mesh(geo.panel, stkMat);
+      mm2.position.set(X + 2.60, MARRY.magTop + k2 * 0.19, MARRY.magZ);
+      mm2.scale.set(0.86, 0.86, 0.86);
+      g.add(mm2); out.stacks.push(mm2);
+    }
+    out.carA = new T.Mesh(geo.frame, mats.metal);
+    out.carA.visible = false; g.add(out.carA);
+    out.carB = new T.Mesh(geo.panel, stkMat);
+    out.carB.visible = false; g.add(out.carB);
+    out.asmG.position.set(X, JY, JZ);
+    out.jigFrame = new T.Mesh(geo.frame, mats.metal);
+    out.jigFrame.visible = false;
+    out.asmG.add(out.jigFrame);
+    out.jigPanel = new T.Mesh(geo.panel, stkMat.clone());
+    out.jigPanel.position.set(0, 0.19, 0);
+    out.jigPanel.visible = false;
+    out.asmG.add(out.jigPanel);
+    g.add(out.asmG);
+
+    /* 스팟 로봇 타점 — 지그에 결합된 판넬의 남측 플랜지(정면에서 보이는 쪽) */
+    [-2.1, -0.7, 0.7, 2.1].forEach(function (dx4, i4) {
+      /* 바깥 로봇은 판넬 플랜지 끝단, 안쪽 로봇은 가운데를 친다 */
+      var out2 = Math.abs(dx4) > 1.4, sg4 = dx4 < 0 ? -1 : 1;
+      var cx4 = out2 ? 1.25 : 0.55;
+      out.welds.push([
+        [X + sg4 * (cx4 + 0.16), 1.44, JZ + 0.94],
+        [X + sg4 * cx4, 1.44, JZ + 0.82],
+        [X + sg4 * (cx4 - 0.14), 1.44, JZ + 0.68]
+      ]);
+    });
+
+    addMesh(g, m, mats); addMesh(g, pl, mats); addMesh(g, wt, mats);
+    addMesh(g, yl, mats); addMesh(g, kk, mats); addMesh(g, rd, mats); addMesh(g, gl, mats);
+    return out;
+  }
+
+  var MARRY_HOT = new T.Color('#ffb457');
+
+  /* 리어플로워 메리지 사이클 — 프레임 픽업 → 판넬 메리지 → 클램프 → 동시 용접 → 셔틀 */
+  function makeMarry(dyn, cfg) {
+    var X = MARRY.x, CYC = MARRY.cycle;
+    var A = cfg.frameRobot, B = cfg.panelRobot, W = cfg.welds || [], WPT = cfg.weldPts || [];
+    var S = cfg.asmG, JF = cfg.jigFrame, JP = cfg.jigPanel, CA = cfg.carA, CB = cfg.carB;
+    var clamps = cfg.clamps || [], stacks = cfg.stacks || [];
+    var st = { t: 0, phase: 0, state: 'idle', welds: 0, done: 0 };
+    var homeA = [X - 1.90, 2.95, -6.02], homeB = [X + 1.90, 2.95, -6.02];
+    var pickA = [X - 2.60, 3.10, MARRY.magZ], pickB = [X + 2.60, 3.10, MARRY.magZ];
+    var placeA = [X - 0.95, 1.61, MARRY.jigZ], placeB = [X + 0.95, 1.79, MARRY.jigZ];
+    var carryA = false, carryB = false, frame = 0, nF = 3, nP = 3, marryFlash = 0;
+    var _tv = new T.Vector3();
+
+    function at(v, a, b) { return clamp((v - a) / (b - a), 0, 1); }
+    function mix(p, q, f) { return [lerp(p[0], q[0], f), lerp(p[1], q[1], f), lerp(p[2], q[2], f)]; }
+    function layout() {
+      for (var i = 0; i < 3; i++) {
+        if (stacks[i]) { stacks[i].visible = i < nF; stacks[i].position.y = MARRY.magTop + i * 0.21; }
+        if (stacks[3 + i]) { stacks[3 + i].visible = i < nP; stacks[3 + i].position.y = MARRY.magTop + i * 0.19; }
+      }
+    }
+    function resetParts() {
+      S.position.set(X, MARRY.jigY, MARRY.jigZ);
+      S.visible = true;
+      JF.visible = false; JP.visible = false;
+      CA.visible = false; CB.visible = false;
+      carryA = false; carryB = false;
+      if (nF < 1) nF = 3;
+      if (nP < 1) nP = 3;
+      layout();
+      st.state = 'reset';
+    }
+    function tipOf(r) {
+      var e = r.mFlange.elements, tl = TOOL_TIP[r.tool || 'spot'] * r.s;
+      _tv.set(e[12] + e[4] * tl, e[13] + e[5] * tl, e[14] + e[6] * tl);
+      return _tv;
+    }
+    function carryTo(mesh, r) {
+      if (!mesh || !r || !r.mFlange) return;
+      var v = tipOf(r);
+      mesh.position.set(v.x, v.y - 0.13, v.z);
+    }
+
+    function update(t, dt, mode) {
+      frame++;
+      var sp = mode === 'alarm' ? 0 : (mode === 'teach' ? 0.35 : 1);
+      st.t += dt * sp;
+      if (st.t >= CYC) { st.t -= CYC; resetParts(); }
+      var a = st.t;
+      pickA[1] = MARRY.magTop + Math.max(0, nF - 1) * 0.21 + 0.39;
+      pickB[1] = MARRY.magTop + Math.max(0, nP - 1) * 0.19 + 0.39;
+
+      /* ---- A: 프레임 (덱 매거진 → 지그) ---- */
+      if (A) {
+        var tg, over = [pickA[0], pickA[1] + 0.52, pickA[2]];
+        if (a < 0.5) tg = homeA;
+        else if (a < 1.6) tg = mix(homeA, over, smoothstep(at(a, 0.5, 1.6)));
+        else if (a < 2.1) tg = mix(over, pickA, smoothstep(at(a, 1.6, 2.1)));
+        else if (a < 2.45) {
+          tg = pickA;
+          if (!carryA) { carryA = true; CA.visible = true; nF = Math.max(0, nF - 1); layout(); }
+        } else if (a < 3.5) tg = mix(pickA, [placeA[0], placeA[1] + 0.62, placeA[2]], smoothstep(at(a, 2.45, 3.5)));
+        else if (a < 4.0) tg = mix([placeA[0], placeA[1] + 0.62, placeA[2]], placeA, smoothstep(at(a, 3.5, 4.0)));
+        else if (a < 4.3) {
+          tg = placeA;
+          if (carryA) { carryA = false; CA.visible = false; JF.visible = true; }
+        } else tg = mix(placeA, homeA, smoothstep(at(a, 4.3, 5.4)));
+        A.hs = { tgt: tg, pitch: 3.04 };
+        if (carryA) carryTo(CA, A);
+      }
+
+      /* ---- B: 판넬 (1.6초 늦게 출발 → 프레임 위로 메리지) ---- */
+      if (B) {
+        var b = a, tg2, over2 = [pickB[0], pickB[1] + 0.52, pickB[2]];
+        if (b < 2.1) tg2 = homeB;
+        else if (b < 3.2) tg2 = mix(homeB, over2, smoothstep(at(b, 2.1, 3.2)));
+        else if (b < 3.7) tg2 = mix(over2, pickB, smoothstep(at(b, 3.2, 3.7)));
+        else if (b < 4.05) {
+          tg2 = pickB;
+          if (!carryB) { carryB = true; CB.visible = true; nP = Math.max(0, nP - 1); layout(); }
+        } else if (b < 5.1) tg2 = mix(pickB, [placeB[0], placeB[1] + 0.62, placeB[2]], smoothstep(at(b, 4.05, 5.1)));
+        else if (b < 5.6) tg2 = mix([placeB[0], placeB[1] + 0.62, placeB[2]], placeB, smoothstep(at(b, 5.1, 5.6)));
+        else if (b < 5.9) {
+          tg2 = placeB;
+          if (carryB) { carryB = false; CB.visible = false; JP.visible = true; marryFlash = 1; }
+        } else tg2 = mix(placeB, homeB, smoothstep(at(b, 5.9, 7.0)));
+        B.hs = { tgt: tg2, pitch: 3.04 };
+        if (carryB) carryTo(CB, B);
+      }
+
+      /* ---- 클램프 개폐 ---- */
+      var cf = clamp(at(a, 5.9, 6.35) - at(a, 9.75, 10.15), 0, 1);
+      for (var ci = 0; ci < clamps.length; ci++) {
+        clamps[ci].g.rotation.x = lerp(clamps[ci].open, 0, cf);
+      }
+
+      /* ---- 메리지 순간 — 판넬이 프레임에 얹힐 때 금속 접촉광 ---- */
+      if (marryFlash > 0 && JP && JP.material) {
+        marryFlash = Math.max(0, marryFlash - dt * 1.6);
+        JP.material.emissive.copy(MARRY_HOT);
+        JP.material.emissiveIntensity = marryFlash * 1.1;
+      }
+
+      /* ---- 스팟 로봇 4대 동시 용접 ---- */
+      for (var wi = 0; wi < W.length; wi++) {
+        var r = W[wi];
+        var home = [r.x + (wi % 2 ? 0.34 : -0.34), 2.52, -2.32];
+        if (a < 6.5 || a >= 9.35) {
+          r.hs = { tgt: home, pitch: 2.62 };
+          continue;
+        }
+        var ext = Math.min(at(a, 6.5, 7.0), 1 - at(a, 9.0, 9.35));
+        var pts = WPT[wi];
+        if (!pts) continue;
+        var k = Math.floor((a - 6.45) * 1.45 + wi * 0.35);
+        k = ((k % pts.length) + pts.length) % pts.length;
+        var pt = pts[k];
+        if (!pt) pt = pts[0];
+        r.hs = { tgt: mix(home, [pt[0], pt[1] + 0.50, pt[2]], ext), pitch: lerp(2.62, 3.02, ext) };
+        if (ext > 0.85 && ((frame + wi * 2) % 3) === 0) {
+          var v = tipOf(r);
+          if (dyn.sparks) dyn.sparks.emit(v.x, v.y, v.z, 'spot', 4);
+          st.welds++;
+        }
+      }
+
+      /* ---- 셔틀: 결합체를 라인으로 넘긴다 ---- */
+      if (a > 10.15 && a < 11.35) {
+        var f = smoothstep(at(a, 10.15, 11.35));
+        S.position.set(X, lerp(MARRY.jigY, 0.98, f), lerp(MARRY.jigZ, -1.55, f));
+        S.visible = true;
+        st.state = 'shuttle';
+      } else if (a >= 11.35 && S.visible) {
+        S.visible = false;
+        st.done++;
+        st.state = 'done';
+        if (cfg.onMarried) cfg.onMarried();
+      }
+      if (a > 6.5 && a < 9.35) st.state = 'weld';
+      else if (a < 6.5 && a > 5.6) st.state = 'clamp';
+      else if (a < 5.6) st.state = 'marry';
+      st.phase = a;
+    }
+
+    layout();
+    return {
+      update: update, state: st,
+      info: function () {
+        return { phase: Math.round(st.phase * 100) / 100, state: st.state, welds: st.welds, done: st.done,
+          rob: (A ? 1 : 0) + (B ? 1 : 0), welders: W.length };
+      }
+    };
+  }
+
   function bodyChapter(scene, mats, dyn, cfg) {
     var built = clamp(cfg.built || 1, 1, 5);
     var g = new T.Group();
@@ -3745,7 +4200,7 @@
 
     var kit = bodyKit();
     var specs = [], docks = [], rackX = [];
-    var cars = [], cells = [], lineInfo = [];
+    var cars = [], cells = [], lineInfo = [], marry = null;
     var allRuns = [];
 
     /* ---------- 라인별 건설 ---------- */
@@ -3799,8 +4254,9 @@
         if (def.id === 'bb') sW = 4;
         var yBase = def.id === 'floor' ? 0.62 : (def.id === 'bb' ? 0.95 : 0.85);
 
-        /* 북측 열 (z=-2.95, 정면 +z) */
+        /* 북측 열 (z=-2.95, 정면 +z) — 플로어 라인의 메리지 존 자리는 비워 둔다 */
         for (var k = 0; k < nW; k++) {
+          if (def.id === 'floor' && MARRY.stations.indexOf(s) >= 0) continue;
           var rx = sx + (k - (nW - 1) / 2) * 2.0;
           specs.push({
             x: rx, z: -PL.zRob, ry: 0, scale: 1.22, kind: 'weld',
@@ -3865,11 +4321,19 @@
       allRuns.push({ x0: lx0 + 0.6, x1: lx1 - 0.6, z: -PL.zFence, gaps: gaps });
       allRuns.push({ x0: lx0 + 0.6, x1: lx1 - 0.6, z: PL.zFence, gaps: [[lx1 - 6, lx1 - 3.2]] });
 
-      /* 갠트리 · 제어반 · 작업자 코너 */
+      /* 갠트리 · 제어반 · 작업자 코너 — 메리지 존 구간은 갠트리를 비워 덱이 드러난다 */
       var gm = new MB('metal');
-      gm.box(BIW_LEN - 3, 0.22, 0.3, '#4a525e', (lx0 + lx1) / 2, 4.6, -1.6);
-      gm.box(BIW_LEN - 3, 0.22, 0.3, '#4a525e', (lx0 + lx1) / 2, 4.6, 1.6);
+      var gspan = [[lx0 + 1.5, lx1 - 1.5]];
+      if (def.id === 'floor') gspan = [[lx0 + 1.5, MARRY.x0 - 1.4], [MARRY.x1 + 1.4, lx1 - 1.5]];
+      gspan.forEach(function (sg0) {
+        var mid = (sg0[0] + sg0[1]) / 2, len = sg0[1] - sg0[0];
+        if (len < 1) return;
+        gm.box(len, 0.22, 0.3, '#4a525e', mid, 4.6, -1.6);
+        gm.box(len, 0.22, 0.3, '#4a525e', mid, 4.6, 1.6);
+      });
       for (var gx = lx0 + 2; gx < lx1 - 2; gx += 8) {
+        var inZone = def.id === 'floor' && gx > MARRY.x0 - 1.4 && gx < MARRY.x1 + 1.4;
+        if (inZone) continue;
         gm.box(0.16, 4.6, 0.16, '#5d6673', gx, 2.3, -1.6);
         gm.box(0.16, 4.6, 0.16, '#5d6673', gx, 2.3, 1.6);
         gm.box(0.16, 0.16, 3.2, '#5d6673', gx, 4.6, 0);
@@ -3879,6 +4343,22 @@
       mkControl(mats, lg, dyn, lx1 - 4.0, 7.0, Math.PI);
       mkOpsArea(mats, lg, lx1 - 12, 15.6);
       mkBanner(mats, scene, (lx0 + lx1) / 2, def.name, def.sub, def.color);
+
+      /* ── 플로어 라인 = 리어플로워 메리지 존 (영상 속 실제 공정) ── */
+      if (def.id === 'floor') {
+        marry = mkMarryStruct(mats, lg);
+        mkControl(mats, lg, dyn, MARRY.x + 7.4, -2.55, Math.PI);
+        /* 2층 덱 위 핸들링 로봇 2대 — 프레임 · 판넬 */
+        specs.push({ x: MARRY.x - 1.9, y: MARRY.deckY, z: MARRY.robotZ, ry: 0, scale: 1.85,
+          kind: 'handler', tool: 'hanger', group: 'marry', line: def.id });
+        specs.push({ x: MARRY.x + 1.9, y: MARRY.deckY, z: MARRY.robotZ, ry: 0, scale: 1.85,
+          kind: 'handler', tool: 'hanger', group: 'marry', line: def.id });
+        /* 1층 가대 위 스팟 로봇 4대 — 지그를 둘러싸고 동시 용접 */
+        [-2.1, -0.7, 0.7, 2.1].forEach(function (mds) {
+          specs.push({ x: MARRY.x + mds, y: 0.95, z: MARRY.spotZ, ry: Math.PI, scale: 1.05,
+            kind: 'handler', tool: 'spot', group: 'marry', line: def.id });
+        });
+      }
 
       /* 알람 셀 — 남측 로봇 열(정비 복도에서 접근) */
       cells.push({ id: def.id + '-s3', x: lx0 + pitch * 3.5, z: 6.2, name: def.name + ' ST-04', rooms: ['robot', 'welding'], ry: Math.PI });
@@ -3926,6 +4406,36 @@
         }
       }
     });
+
+    /* 메리지 존 로봇 연결 — 덱 핸들링 2대(프레임·판넬)와 1층 스팟 4대 */
+    var marryM = null;
+    if (marry) {
+      var mHang = [], mSpot = [];
+      for (var mri = 0; mri < fleet.robots.length; mri++) {
+        var mr = fleet.robots[mri];
+        if (mr.group !== 'marry') continue;
+        if (mr.tool === 'hanger') mHang.push(mr); else mSpot.push(mr);
+      }
+      mHang.sort(function (p, q) { return p.x - q.x; });
+      mSpot.sort(function (p, q) { return p.x - q.x; });
+      marry.onMarried = function () {
+        for (var mc = 0; mc < cars.length; mc++) {
+          var car = cars[mc];
+          if (car.line === 0 && Math.abs(car.x - MARRY.x) < 6) {
+            car.stage = Math.max(car.stage, 1);
+            car.flash = 1;
+            break;
+          }
+        }
+      };
+      marryM = makeMarry(dyn, {
+        frameRobot: mHang[0], panelRobot: mHang[1], welds: mSpot.slice(0, 4),
+        weldPts: marry.welds,
+        asmG: marry.asmG, jigFrame: marry.jigFrame, jigPanel: marry.jigPanel,
+        carA: marry.carA, carB: marry.carB, clamps: marry.clamps, stacks: marry.stacks,
+        onMarried: marry.onMarried
+      });
+    }
 
     /* ---------- 사람 — 생산 작업자 · 보전 · 검사원 ---------- */
     var people = [];
@@ -3999,12 +4509,14 @@
 
     var lastT = 0;
     return {
-      cars: cars, docks: docks, flow: flow, cells: cells,
+      cars: cars, docks: docks, flow: flow, cells: cells, marry: marryM,
       update: function (t, dt, mode) {
         lastT = t;
         flow.update(t, dt, mode);
+        if (marryM) marryM.update(t, dt, mode);
         stepCars(t, dt, mode);
       },
+      marryStats: function () { return marryM ? marryM.info() : null; },
       audit: function (t) { return flow.audit(t); }
     };
   }
@@ -4918,6 +5430,7 @@
       z3: { az: 0.86, polar: 0.86, dist: 64, t: [2, 2.2, 0] },
       z4: { az: 0.86, polar: 0.86, dist: 62, t: [67, 2.2, 0] },
       z5: { az: 0.86, polar: 0.86, dist: 62, t: [132, 2.2, 0] },
+      marry: { az: 0.98, polar: 1.08, dist: 12.5, t: [-136.2, 1.85, -4.5] },
       detail: { az: 2.20, polar: 1.30, dist: 12, t: [-148.5, 1.5, -7.4] }
     },
     paint: {
@@ -5444,7 +5957,9 @@
         var robots = 0, active = 0, workers = 0;
         dyn.fleets.forEach(function (f) { robots += f.count; active += f.activeCount(); });
         dyn.crowds.forEach(function (c) { workers += c.count; });
-        return { robots: robots, active: active, workers: workers, cells: liveCells().length };
+        var s2 = { robots: robots, active: active, workers: workers, cells: liveCells().length };
+        if (world && world.marryStats) s2.marry = world.marryStats();
+        return s2;
       }
     };
   }
