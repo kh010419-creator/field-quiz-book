@@ -3986,8 +3986,8 @@
 
     /* ── ⑩ 부품 메시 — 매거진 스택 · 운반 · 지그 결합체 ── */
     var stkMat = new T.MeshStandardMaterial({
-      color: '#b6bec9', roughness: 0.36, metalness: 0.66,
-      envMap: mats.metal.envMap, envMapIntensity: 0.9
+      color: '#a3adb9', roughness: 0.46, metalness: 0.55,
+      envMap: mats.metal.envMap, envMapIntensity: 0.8
     });
     var k2, mm2;
     for (k2 = 0; k2 < 3; k2++) {
