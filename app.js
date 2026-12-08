@@ -362,7 +362,7 @@
   var PACK_LOADING = {};
   var QDATA = {};             /* code → { seed-N: {q,o,e,a} } */
   var Q_LOADING = {};
-  var PACK_VERSION = 'i18n30-2026-12-08';
+  var PACK_VERSION = 'i18n31-2026-12-08';
   function fetchJson(path) {
     return fetch(path + '?v=' + PACK_VERSION, { cache: 'force-cache' })
       .then(function (r) { return r.ok ? r.json() : null; })
@@ -4073,15 +4073,15 @@
     render();
     if (res.self) toast(res.correct ? '정답입니다. 내가 낸 문제는 직접 풀어도 적립되지 않아요.' : '내가 낸 문제는 직접 풀어도 적립되지 않아요.');
     else if (res.review) {
-      if (res.correct) toast(res.gain ? '복습 완료 · +' + res.gain + 'P' : '복습 완료. 이 문제는 복습 목록에서 빠졌어요.');
+      if (res.correct) toast(res.gain ? i18nTpl('복습 완료 · +{n}P', { n: res.gain }) : i18nTpl('복습 완료. 이 문제는 복습 목록에서 빠졌어요.'));
       else if (timedOut) toast('시간 초과! 해설을 보고 다시 도전해 보세요.');
       else toast('아직이에요. 해설을 보고 다시 도전해 보세요.');
     }
     else if (res.repeat) toast('이 문제는 이미 적립된 문제예요.');
-    else if (res.correct) toast('정답이에요. +' + res.gain + 'P 적립됐습니다.');
+    else if (res.correct) toast(i18nTpl('정답이에요. +{n}P 적립됐습니다.', { n: res.gain }));
     else if (timedOut) toast('시간 초과! 해설을 확인해 보세요.');
     else toast('아쉬워요. 해설을 확인해 보세요.');
-    if (dailyGot) toast('오늘의 ' + DAILY_SET + '문제 완료 · +' + dailyGot + 'P 적립!');
+    if (dailyGot) toast(i18nTpl('오늘의 {a}문제 완료 · +{b}P 적립!', { a: DAILY_SET, b: dailyGot }));
     if (!promoBefore && canPromo()) toast('📊 티어 게이지가 가득 찼어요. 승급전에 도전할 수 있습니다!');
   }
 
