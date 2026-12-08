@@ -362,7 +362,7 @@
   var PACK_LOADING = {};
   var QDATA = {};             /* code → { seed-N: {q,o,e,a} } */
   var Q_LOADING = {};
-  var PACK_VERSION = 'i18n27-2026-12-07';
+  var PACK_VERSION = 'i18n28-2026-12-08';
   function fetchJson(path) {
     return fetch(path + '?v=' + PACK_VERSION, { cache: 'force-cache' })
       .then(function (r) { return r.ok ? r.json() : null; })
@@ -924,7 +924,7 @@
       passes24: dict(), shortPass: dict(), shortUses: 0, passSpend: 0,
       usefulDay: { d: todayKey(), n: 0 }, reviewDay: { d: todayKey(), n: 0 }, reportDay: { d: todayKey(), n: 0 }, lastSeenTs: now,
       dailyDay: '', dailyIds: [],
-      roomStats: {}, combo: 0, bestCombo: 0, bestMs: null, answerLog: [],
+      roomStats: {}, combo: 0, bestCombo: 0, bestMs: null, answerLog: [], bestSet: { ok: 0, total: DAILY_SET, runs: 0, at: 0, day: '' },
       reveals: {},
       /* 🔖 내 수첩(북마크) · 📊 실력 티어 (포인트와 무관한 재미 요소) */
       bookmarks: dict(),
@@ -1157,6 +1157,17 @@
     s.combo = Math.floor(num(s.combo, 0, 0, 999));
     s.bestCombo = Math.floor(num(s.bestCombo, 0, 0, 999));
     s.bestMs = s.bestMs == null ? null : Math.round(num(s.bestMs, 0, 1, BLIND_MS));
+    /* 🏅 오늘의 5문제 개인 최고 — 내 기록은 열람권·구독과 무관하게 항상 보여 준다.
+       저장값을 고쳐도 이 숫자만 바뀌고 포인트·적립·해금에는 영향이 없도록 범위를 다시 자른다. */
+    var bsIn = (s.bestSet && typeof s.bestSet === 'object') ? s.bestSet : {};
+    var bsTotal = Math.floor(num(bsIn.total, DAILY_SET, 1, 20));
+    s.bestSet = {
+      ok: Math.floor(num(bsIn.ok, 0, 0, bsTotal)),
+      total: bsTotal,
+      runs: Math.floor(num(bsIn.runs, 0, 0, 1e6)),
+      at: num(bsIn.at, 0, 0, now + 864e5),
+      day: /^\d{4}-\d{2}-\d{2}$/.test(String(bsIn.day || '')) ? String(bsIn.day) : ''
+    };
     s.answerLog = (Array.isArray(s.answerLog) ? s.answerLog : []).slice(-20)
       .map(function (t) { return Math.round(num(t, 0, 0, 6e5)); });
     s.created = numMap(s.created, 0, 99);
@@ -3237,9 +3248,11 @@
       (gap > 0 ? fmtNum(gap) + 'P 더 필요' : '출금 가능') + '</span></div></div>' +
       '<div class="pending">검증 대기 <b>' + fmtNum(pendingP) + 'P</b> · 유익함 2개를 받으면 확정</div>' +
       (onServer ? '<div class="srcnote">☁️ 서버에 저장된 포인트가 기준입니다 · 이 기기의 저장값을 고쳐도 올라가지 않습니다</div>' : '') +
-      ((state.bestMs || state.bestCombo) ? '<div class="recline">' +
+      ((state.bestMs || state.bestCombo || (state.bestSet && state.bestSet.runs)) ? '<div class="recline">' +
         (state.bestMs ? '<span>⚡ 개인 최고 <b>' + fmtSec(state.bestMs) + '</b></span>' : '') +
-        (state.bestCombo ? '<span>🔥 최고 <b>' + state.bestCombo + '연속</b></span>' : '') + '</div>' : '') +
+        (state.bestCombo ? '<span>🔥 최고 <b>' + state.bestCombo + '연속</b></span>' : '') +
+        ((state.bestSet && state.bestSet.runs)
+          ? '<span>🏅 ' + esc(i18nTpl('내 최고 {a}/{b}', { a: state.bestSet.ok, b: state.bestSet.total })) + '</span>' : '') + '</div>' : '') +
       '</div>';
 
     html += '<div class="grid3">' +
@@ -3912,8 +3925,30 @@
     deepRooms.sort(function (a, b) { return b.n - a.n; });
     return {
       rows: rows, total: rows.length, correct: correctN, wrong: rows.length - correctN,
-      wrongRooms: wrongRooms, deepRoom: deepRooms.length ? deepRooms[0].roomId : '', got: got || 0
+      wrongRooms: wrongRooms, deepRoom: deepRooms.length ? deepRooms[0].roomId : '', got: got || 0,
+      best: bestSetRecord(correctN, rows.length)
     };
+  }
+
+  /* 오늘의 세트를 마쳤을 때 개인 최고를 갱신한다 — 포인트·적립은 건드리지 않고
+     결과 화면에 보여 줄 숫자만 만든다. 저장값을 고쳐도 남에게 피해가 가지 않는다. */
+  function bestSetRecord(correct, total) {
+    var b = state.bestSet || { ok: 0, total: DAILY_SET, runs: 0, at: 0, day: '' };
+    var before = Math.floor(num(b.runs, 0, 0, 1e6));
+    var prevOk = Math.floor(num(b.ok, 0, 0, 20));
+    var first = before === 0;
+    var isNew = !first && correct > prevOk;
+    var t = Math.max(1, Math.min(20, Math.floor(num(total, DAILY_SET, 1, 20))));
+    b.runs = Math.min(1e6, before + 1);
+    b.total = t;
+    if (first || correct > prevOk) {
+      b.ok = Math.max(0, Math.min(t, Math.floor(num(correct, 0, 0, t))));
+      b.at = Date.now();
+      b.day = todayKey();
+    }
+    b.ok = Math.min(b.ok, b.total);
+    state.bestSet = b;
+    return { ok: b.ok, total: b.total, runs: b.runs, prevOk: Math.min(prevOk, b.total), first: first, isNew: isNew };
   }
 
   /* 틀린 분야 심화 해설 열기 — 열람 권한이 있으면 바로, 없으면 구매 시트로 안내한다 */
@@ -4735,10 +4770,21 @@
     } else {
       body += '<div class="dl-all">🎉 오늘 5문제를 모두 맞혔어요. 내일 새 문제가 준비됩니다.</div>';
     }
+    /* 개인 최고 — 지금까지의 내 기록과 오늘을 나란히 보여 준다. 무료로, 결과 화면에서 바로. */
+    var best = d.best;
+    var bestHtml = '';
+    if (best && best.total) {
+      bestHtml = '<div class="dl-best">' +
+        '<span class="db-l">🏅 ' + esc(i18nTpl('내 최고 {a}/{b}', { a: best.ok, b: best.total })) + '</span>' +
+        (best.first ? '<em class="db-t">' + esc(i18nTpl('첫 기록')) + '</em>'
+          : (best.isNew ? '<em class="db-t new">' + esc(i18nTpl('🎉 신기록!')) + '</em>' : '')) +
+        '<span class="db-r">' + esc(i18nTpl('{n}회 완주', { n: best.runs })) + '</span></div>';
+    }
     return '<div class="sheet-wrap" data-act="daily-result-close"><div class="sheet dl-sheet" data-stop="1">' +
       '<div class="dl-top"><span class="dl-ic" aria-hidden="true">🔥</span>' +
       '<div><h3>오늘의 ' + (d.total || DAILY_SET) + '문제 완주</h3><div class="sub">' + esc(sub) + '</div></div>' +
       (d.got > 0 ? '<span class="dl-gain">+' + d.got + 'P</span>' : '') + '</div>' +
+      bestHtml +
       '<div class="dl-rows">' + rowsHtml + '</div>' +
       body +
       '<div class="acts" style="margin-top:12px"><button class="btn sec" data-act="daily-result-close">홈으로</button>' +
@@ -4759,9 +4805,19 @@
     var up = upgradePrice();
     var canUp = up > 0 && up < PRICE;
     var freePass = (state.attend && state.attend.passes) || 0;
+    /* 무료/열람권 경계를 숫자로 먼저 밝힌다 — Brainly 리뷰의 1순위 불만이
+       '무료 한도가 어디인지 모른 채 답이 흐려지는 것'이었다. 우리는 어디까지 무료인지 적는다. */
+    var deepN = 0;
+    bookChapters().forEach(function (c) { if (room && c.room.id === room.id) deepN += c.deep.length; });
     var h = '<div class="sheet-wrap" data-act="sheet-close"><div class="sheet pass-sheet" data-stop="1">' +
       '<h3>긴급 열람권</h3>' +
       '<div class="sub">' + (room ? esc(room.emoji) + ' ' + esc(room.name) + ' 심화 챕터 · ' : '') + '1회 = 1시간 열람' + '</div>' +
+      '<div class="pass-bound">' +
+      '<div class="pb-row"><b class="pb-free">' + esc(i18nTpl('무료')) + '</b><span>' +
+      esc(i18nTpl('오늘의 5문제 · 분야별 3문제 · 오답 복습 · 심화 1문항')) + '</span></div>' +
+      (deepN > 1 ? '<div class="pb-row"><b class="pb-pass">' + esc(i18nTpl('열람권')) + '</b><span>' +
+        esc(i18nTpl('이 분야 심화 {n}문항 전체 · 1회 1시간', { n: deepN })) + '</span></div>' : '') +
+      '</div>' +
       '<div class="pass-opts">';
     h += '<button class="pass-opt main" data-act="pass-buy-bundle" data-room="' + esc(roomId) + '">' +
       '<span class="po-l"><span class="po-t">긴급 열람 3회 묶음</span><span class="po-s">한 번에 3회 · 1회 900원꼴</span></span>' +
@@ -4781,6 +4837,7 @@
         '<span class="po-p">0원</span></button>';
     }
     h += '</div>';
+    h += '<div class="pass-freeline">' + esc(i18nTpl('정답·해설 미리보기와 내 기록은 열람권 없이도 계속 무료예요')) + '</div>';
     if (canUp) h += '<div class="dl-note" style="text-align:center">이미 낸 ' + fmtNum(PRICE - up) + '원을 빼고 차액만 결제해요 · 전체 ' + fmtNum(PRICE) + '원</div>';
     h += '<p class="small muted" style="margin-top:10px;line-height:1.5;text-align:center">지금은 화면 동작을 확인하는 시뮬레이션입니다.</p>' +
       '<div class="acts" style="margin-top:10px"><button class="btn sec" data-act="sheet-close">닫기</button></div>' +

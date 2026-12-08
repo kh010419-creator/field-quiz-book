@@ -3845,7 +3845,8 @@
         specs.push(hid);
         docks.push({ x: sx, part: dp[1], line: def.id, stageLevel: dp[2], dockIndex: di,
           jigZ: -4.0, handler: null, hid: hid });
-        lg.add(mkDock(mats, lg, sx, dyn));
+        /* mkDock은 이미 lg에 메시를 붙인다 — 반환값(좌표)을 add()에 넣지 않는다 */
+        mkDock(mats, lg, sx, dyn);
         /* 지그 · 슬라이드 레일 */
         var jm = new MB('metal');
         jm.box(0.12, 0.10, 3.4, '#5d6673', sx, 0.12, -2.6);
@@ -5701,21 +5702,19 @@
         e.preventDefault();
       }
     }
-    function onUp(e) {
-      if (!pointers[e.pointerId]) { pointers = {}; drag = null; pinch = null; return; }
-      delete pointers[e.pointerId];
-      if (Object.keys(pointers).length < 2) pinch = null;
-      var was = drag;
-      drag = null;
-      if (!was || was.moved > 9 || Date.now() - was.t > 550) return;
-      var p = localXY(e);
-      ndc.x = (p.x / p.w) * 2 - 1;
-      ndc.y = -(p.y / p.h) * 2 + 1;
+    /* 캔버스 좌표(CSS px) → 레이캐스트 → 설비/자리 선택. 탭과 테스트 훅이 같은 경로를 쓴다. */
+    var tapDbg = { calls: 0, hits: 0, last: '' };
+    function pickAt(px, py, w, h) {
+      tapDbg.calls++;
+      ndc.x = (px / w) * 2 - 1;
+      ndc.y = -(py / h) * 2 + 1;
       raycaster.setFromCamera(ndc, camera);
       var roots = factory.pickRoots.slice();
       var bc = factory.beacon();
       if (bc && bc.group.visible) roots.push(bc.group);
       var hits = raycaster.intersectObjects(roots, true);
+      tapDbg.hits = hits.length;
+      tapDbg.last = hits.length ? String(hits[0].object.type) : '';
       for (var i = 0; i < hits.length; i++) {
         var o = hits[i].object;
         while (o) {
@@ -5725,6 +5724,16 @@
           o = o.parent;
         }
       }
+    }
+    function onUp(e) {
+      if (!pointers[e.pointerId]) { pointers = {}; drag = null; pinch = null; return; }
+      delete pointers[e.pointerId];
+      if (Object.keys(pointers).length < 2) pinch = null;
+      var was = drag;
+      drag = null;
+      if (!was || was.moved > 9 || Date.now() - was.t > 550) return;
+      var p = localXY(e);
+      pickAt(p.x, p.y, p.w, p.h);
     }
     function pickItem(id) {
       var it = null;
@@ -5848,6 +5857,12 @@
           info: renderer.info.render, updErr: window.FQB3D.updErr || ''
         };
       },
+      /* 테스트·점검용 — 캐진스 CSS 좌표를 탭으로 처리한다(사용자 탭과 같은 경로) */
+      tapAt: function (x, y) {
+        pickAt(x, y, canvas.clientWidth, canvas.clientHeight);
+        return tapDbg;
+      },
+      tapDbg: function () { return tapDbg; },
       probe: function () {
         var out = [], v = new T.Vector3();
         var w = canvas.clientWidth, h = canvas.clientHeight;

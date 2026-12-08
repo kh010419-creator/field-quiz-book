@@ -3209,6 +3209,20 @@ textarea.field { min-height: 84px; }
   font-variant-numeric: tabular-nums;
 }
 .dl-rows { margin: 14px 0 4px; }
+/* 개인 최고 — 결과를 본 직후, 값을 묻기 전에 보이는 내 기록 */
+.dl-best {
+  display: flex; align-items: center; gap: 7px; margin-top: 10px;
+  padding: 9px 11px; border-radius: 12px; background: var(--surface-2);
+  font-size: 12px; font-weight: 700; color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.dl-best .db-l { font-weight: 800; color: var(--ink); }
+.dl-best .db-t {
+  font-style: normal; font-size: 10.5px; font-weight: 800; color: var(--muted);
+  background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 2px 7px;
+}
+.dl-best .db-t.new { color: #b5651d; background: #fdf4e6; border-color: #f0dfc4; }
+.dl-best .db-r { margin-left: auto; font-size: 10.8px; font-weight: 600; color: var(--muted); }
 .dl-row {
   display: flex; align-items: center; gap: 9px;
   padding: 8px 0; border-bottom: 1px solid var(--line-2); font-size: 12px;
@@ -3246,6 +3260,16 @@ textarea.field { min-height: 84px; }
 }
 
 /* ---------- 긴급 열람권 구매 시트 ---------- */
+/* 무료/열람권 경계 — 유료로 넘어가기 전에 어디까지 무료인지 숫자로 보여 준다 */
+.pass-bound { display: flex; flex-direction: column; gap: 5px; margin: 12px 0 2px; }
+.pb-row { display: flex; align-items: flex-start; gap: 8px; font-size: 11.5px; color: var(--ink-2); line-height: 1.45; }
+.pb-row b {
+  flex: 0 0 auto; font-size: 10px; font-weight: 800; border-radius: 999px;
+  padding: 2px 7px; margin-top: 1px;
+}
+.pb-free { color: #1f5a45; background: var(--ok-tint); }
+.pb-pass { color: #7a5a20; background: #fdf4e6; }
+.pass-freeline { font-size: 10.8px; color: var(--muted); text-align: center; margin-top: 8px; line-height: 1.45; }
 .pass-opts { display: flex; flex-direction: column; gap: 7px; margin: 14px 0 4px; }
 .pass-opt {
   display: flex; align-items: center; gap: 10px; width: 100%; text-align: left;
