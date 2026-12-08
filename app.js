@@ -362,7 +362,7 @@
   var PACK_LOADING = {};
   var QDATA = {};             /* code → { seed-N: {q,o,e,a} } */
   var Q_LOADING = {};
-  var PACK_VERSION = 'i18n31-2026-12-08';
+  var PACK_VERSION = 'i18n32-2026-12-08';
   function fetchJson(path) {
     return fetch(path + '?v=' + PACK_VERSION, { cache: 'force-cache' })
       .then(function (r) { return r.ok ? r.json() : null; })
@@ -7471,7 +7471,7 @@
       if (row.awarded > 0) {
         addLedger('오늘의 ' + DAILY_SET + '문제 완료', row.awarded, 'daily');
         save();
-        toast('오늘의 ' + DAILY_SET + '문제 완료 · +' + row.awarded + 'P 적립!');
+        toast(i18nTpl('오늘의 {a}문제 완료 · +{b}P 적립!', { a: DAILY_SET, b: row.awarded }));
       } else if (row.reason === 'already' && !dailyBonusToday()) {
         /* 다른 기기에서 이미 받은 경우 — 이 기기에서도 다시 시도하지 않게 표시만 남긴다 */
         addLedger('오늘의 ' + DAILY_SET + '문제 완료 · 오늘 이미 지급', 0, 'daily');
