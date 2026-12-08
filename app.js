@@ -362,7 +362,7 @@
   var PACK_LOADING = {};
   var QDATA = {};             /* code → { seed-N: {q,o,e,a} } */
   var Q_LOADING = {};
-  var PACK_VERSION = 'i18n29-2026-12-08';
+  var PACK_VERSION = 'i18n30-2026-12-08';
   function fetchJson(path) {
     return fetch(path + '?v=' + PACK_VERSION, { cache: 'force-cache' })
       .then(function (r) { return r.ok ? r.json() : null; })
@@ -3890,9 +3890,9 @@
     render();
     if (ui.dailyResult && ui.dailyResult.total) return;
     toast(got
-      ? '오늘 모두 마쳤어요 · +' + got + 'P 적립! 내일 새 문제가 나옵니다.'
-      : (already ? '오늘의 세트를 마쳤어요 · +' + DAILY_BONUS + 'P는 마지막 문제에서 적립됐습니다'
-        : '오늘의 세트를 마쳤어요. 내일 새 문제가 나옵니다.'));
+      ? i18nTpl('오늘 모두 마쳤어요 ·') + ' +' + got + i18nTpl('P 적립! 내일 새 문제가 나옵니다.')
+      : (already ? i18nTpl('오늘의 세트를 마쳤어요 ·') + ' +' + DAILY_BONUS + i18nTpl('P는 마지막 문제에서 적립됐습니다')
+        : i18nTpl('오늘의 세트를 마쳤어요. 내일 새 문제가 나옵니다.')));
   }
 
   /* 오늘의 5문제 완주 결과 — 문제별 정오와 틀린 분야를 모은다.
