@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>데이터·AI 현장 Q&amp;A 44문항 — 현장지식 퀴즈북</title>
-<meta name="description" content="데이터·AI 현장 Q&amp;A 44문항. 데이터·AI 분야 실무자들이 직접 낸 문제와 해설을 검색으로 찾아보고, 10초 퀴즈로 내 실력을 확인하세요.">
+<title>데이터·AI 현장 Q&amp;A 53문항 — 현장지식 퀴즈북</title>
+<meta name="description" content="데이터·AI 현장 Q&amp;A 53문항. 데이터·AI 분야 실무자들이 직접 낸 문제와 해설을 검색으로 찾아보고, 10초 퀴즈로 내 실력을 확인하세요.">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://kh010419-creator.github.io/field-quiz-book/guide/data.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="현장지식 퀴즈북">
-<meta property="og:title" content="데이터·AI 현장 Q&amp;A 44문항 — 현장지식 퀴즈북">
-<meta property="og:description" content="데이터·AI 현장 Q&amp;A 44문항. 데이터·AI 분야 실무자들이 직접 낸 문제와 해설을 검색으로 찾아보고, 10초 퀴즈로 내 실력을 확인하세요.">
+<meta property="og:title" content="데이터·AI 현장 Q&amp;A 53문항 — 현장지식 퀴즈북">
+<meta property="og:description" content="데이터·AI 현장 Q&amp;A 53문항. 데이터·AI 분야 실무자들이 직접 낸 문제와 해설을 검색으로 찾아보고, 10초 퀴즈로 내 실력을 확인하세요.">
 <meta property="og:url" content="https://kh010419-creator.github.io/field-quiz-book/guide/data.html">
 <meta name="theme-color" content="#2b59ff">
 <style>
@@ -60,7 +60,7 @@ section.sec > h2{font-size:15px;margin:0 0 10px;letter-spacing:-.02em}
 footer.foot{margin-top:30px;padding-top:14px;border-top:1px solid var(--line);font-size:11px;line-height:1.7;color:var(--muted)}
 footer.foot a{color:var(--muted)}
 </style>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "모델이 학습 데이터는 잘 맞히지만 새 데이터에서 성능이 떨어지는 현상을 부르는 말은?", "acceptedAnswer": {"@type": "Answer", "text": "과적합(overfit)\n과적합은 데이터의 잡음까지 외워 버려 일반화가 안 되는 상태다. 학습 데이터와 검증 데이터의 성능 차이를 보면 드러난다. 데이터를 늘리거나 모델을 단순화하고 정규화·조기 종료를 적용한다."}}, {"@type": "Question", "name": "ROC-AUC가 뜻하는 것은?", "acceptedAnswer": {"@type": "Answer", "text": "임계값을 바꿔 본 전체 성능\nROC 곡선은 참 양성률과 거짓 양성률의 관계를 그린다. AUC가 0.5면 무작위 수준이고 1에 가까울수록 잘 구분한다."}}, {"@type": "Question", "name": "추세와 계절성의 차이로 맞는 것은?", "acceptedAnswer": {"@type": "Answer", "text": "추세는 장기, 계절성은 반복\n추세는 몇 달, 몇 년에 걸친 방향이고 계절성은 요일이나 월처럼 주기적으로 되풀이된다. 둘을 분리해야 예측과 이상 판단이 정확해진다."}}, {"@type": "Question", "name": "검색 증강 생성에서 근거 문서를 함께 보여 주게 하는 이유는?", "acceptedAnswer": {"@type": "Answer", "text": "근거 확인이 되고 위험이 줄어서\n검색한 문서를 인용하게 하면 사용자가 사실 여부를 확인할 수 있고, 모델이 근거 없는 내용을 섞는 일도 줄어든다."}}, {"@type": "Question", "name": "데이터를 학습용·검증용·테스트용으로 나누는 이유는?", "acceptedAnswer": {"@type": "Answer", "text": "모델 선택과 평가를 분리하려고\n검증 데이터로 모델과 하이퍼파라미터를 고르고, 마지막까지 보지 않은 테스트 데이터로 성능을 잰다. 같은 데이터로 고르고 평가하면 실제보다 좋게 나온다. 시계열 데이터는 시간 순서를 지켜 나눈다."}}, {"@type": "Question", "name": "결측치를 평균으로 채울 때 주의할 점은?", "acceptedAnswer": {"@type": "Answer", "text": "분산이 줄어 관계가 왜곡된다\n평균값을 여러 개 넣으면 실제보다 값이 모여 보여 상관과 분산이 달라진다. 결측 사유를 확인하고 보간이나 모델 기반 대체도 검토한다."}}, {"@type": "Question", "name": "데이터베이스 인덱스를 추가하면 느려질 수 있는 작업은?", "acceptedAnswer": {"@type": "Answer", "text": "행을 넣거나 고치는 작업\n인덱스는 조회를 빠르게 하지만 입력과 갱신 때 함께 관리해야 한다. 쓰기가 많은 표에 인덱스를 많이 두면 전체 성능이 떨어진다."}}, {"@type": "Question", "name": "프롬프트에 예시를 몇 개 넣는 방식이 효과적인 이유는?", "acceptedAnswer": {"@type": "Answer", "text": "형식과 기준을 보여 주기 때문\n예시는 원하는 결과의 모양을 명확히 전달한다. 좋은 예와 나쁜 예를 함께 주면 기준이 분명해지고 형식 오류가 줄어든다."}}, {"@type": "Question", "name": "A/B 테스트에서 표본이 너무 적을 때 생기는 문제는?", "acceptedAnswer": {"@type": "Answer", "text": "우연한 차이를 효과로 오판한다\n표본이 작으면 변동이 커서 우연한 차이도 유의해 보인다. 필요한 표본 수를 미리 계산하고, 중간에 결과를 보고 일찍 끝내지 않는다."}}, {"@type": "Question", "name": "결측치를 무조건 0으로 채우면 생기는 문제는?", "acceptedAnswer": {"@type": "Answer", "text": "평균과 상관관계가 왜곡된다\n결측은 “값이 없음”이라는 정보인데 0으로 채우면 “0”이라는 거짓 값이 된다. 평균·중앙값 대체, 결측 여부를 별도 변수로 두기, 행 제거 등을 상황에 맞게 고른다. 왜 비었는지부터 확인하는 것이 먼저다."}}, {"@type": "Question", "name": "불량 검출 모델에서 정밀도(precision)가 뜻하는 것은?", "acceptedAnswer": {"@type": "Answer", "text": "예측한 것 중 실제 불량 비율\n정밀도는 “불량이라 했을 때 진짜 불량인 비율”, 재현율은 “실제 불량 중 잡아낸 비율”이다. 둘은 보통 상충하므로 업무에서 어떤 실수가 더 큰지에 따라 기준을 정한다. 과검출이 큰 손실이면 정밀도를 본다."}}, {"@type": "Question", "name": "LLM의 ‘환각(hallucination)’이란?", "acceptedAnswer": {"@type": "Answer", "text": "사실이 아닌 내용을 만들어 낸다\n언어 모델은 다음 단어를 예측하므로 근거가 없어도 자연스러운 문장을 만든다. 출처·수치·법령은 원문으로 확인해야 한다. 검색이나 문서 근거를 붙이고, “모르면 모른다고 답하기” 규칙을 주는 방법이 있다."}}, {"@type": "Question", "name": "혼동행렬로 알 수 있는 것은?", "acceptedAnswer": {"@type": "Answer", "text": "맞힌 것의 분포\n혼동행렬은 실제 값과 예측 값을 교차해 참양성·거짓양성·참음성·거짓음성을 보여 준다. 어느 쪽 오류가 많은지 파악해 지표와 대책을 정한다. 불량 검출처럼 놓치면 큰 문제가 되는 경우는 거짓음성을 특히 본다."}}, {"@type": "Question", "name": "시계열 데이터를 무작위로 섞어 학습과 검증을 나누면?", "acceptedAnswer": {"@type": "Answer", "text": "미래 정보가 학습에 샌다\n시간 순서가 있는 데이터를 섞으면 미래 값이 학습에 들어가 실제보다 잘 맞히는 것처럼 보인다. 과거로 학습하고 이후 구간으로 검증한다. 설비 예지보전처럼 시간이 중요한 문제에서 특히 주의한다."}}, {"@type": "Question", "name": "RAG 방식이 하는 일은?", "acceptedAnswer": {"@type": "Answer", "text": "검색해 근거로 넣는다\nRAG는 질문과 관련된 문서를 찾아 모델에 함께 넣어 답하게 한다. 최신 사내 문서나 매뉴얼을 근거로 답할 때 유용하다. 검색 품질이 나쁘면 답도 부정확해지므로 문서 정리가 중요하다."}}, {"@type": "Question", "name": "모델 학습에 예측 시점에 알 수 없는 정보가 섞이는 것을 무엇이라 하는가?", "acceptedAnswer": {"@type": "Answer", "text": "데이터 누수\n예를 들어 결과가 나온 뒤 기록되는 값을 입력으로 쓰면 성능이 실제보다 좋게 보인다. 시점과 수집 경로를 확인해 사용 가능한 변수만 남긴다."}}, {"@type": "Question", "name": "데이터 파이프라인에서 스키마 검증을 하는 이유는?", "acceptedAnswer": {"@type": "Answer", "text": "어긋난 데이터가 지표를 망친다\n컬럼 타입이나 단위가 바뀌면 집계가 조용히 틀어진다. 적재 전에 형식과 범위를 검사하고 실패를 알려야 잘못된 지표가 퍼지지 않는다."}}, {"@type": "Question", "name": "대시보드에 지표를 너무 많이 넣으면 생기는 문제는?", "acceptedAnswer": {"@type": "Answer", "text": "우선순위가 흐려져 느려진다\n한 화면에 수십 개 지표가 있으면 무엇이 중요한지 보이지 않는다. 의사결정에 직접 쓰는 소수 지표를 크게 두고 나머지는 상세 화면으로 내린다."}}, {"@type": "Question", "name": "모델을 배포한 뒤 입력 분포의 변화(drift)를 감시하는 이유는?", "acceptedAnswer": {"@type": "Answer", "text": "입력이 달라지면 정확도가 준다\n설비나 시장 조건이 바뀌면 입력 분포가 달라지고 성능이 서서히 무너진다. 지표와 예측 분포를 추적해 재학습 시점을 잡는다."}}, {"@type": "Question", "name": "상관관계와 인과관계에 대한 설명으로 맞는 것은?", "acceptedAnswer": {"@type": "Answer", "text": "상관이 있어도 인과는 아니다\n두 값이 함께 움직여도 제3의 요인이 둘 다를 움직일 수 있다. 인과를 말하려면 실험이나 시간 순서, 교란 변수 통제가 필요하다. 아이스크림 판매와 익사 사고처럼 계절이 원인인 예가 대표적이다."}}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "모델이 학습 데이터는 잘 맞히지만 새 데이터에서 성능이 떨어지는 현상을 부르는 말은?", "acceptedAnswer": {"@type": "Answer", "text": "과적합(overfit)\n과적합은 데이터의 잡음까지 외워 버려 일반화가 안 되는 상태다. 학습 데이터와 검증 데이터의 성능 차이를 보면 드러난다. 데이터를 늘리거나 모델을 단순화하고 정규화·조기 종료를 적용한다."}}, {"@type": "Question", "name": "ROC-AUC가 뜻하는 것은?", "acceptedAnswer": {"@type": "Answer", "text": "임계값을 바꿔 본 전체 성능\nROC 곡선은 참 양성률과 거짓 양성률의 관계를 그린다. AUC가 0.5면 무작위 수준이고 1에 가까울수록 잘 구분한다."}}, {"@type": "Question", "name": "추세와 계절성의 차이로 맞는 것은?", "acceptedAnswer": {"@type": "Answer", "text": "추세는 장기, 계절성은 반복\n추세는 몇 달, 몇 년에 걸친 방향이고 계절성은 요일이나 월처럼 주기적으로 되풀이된다. 둘을 분리해야 예측과 이상 판단이 정확해진다."}}, {"@type": "Question", "name": "검색 증강 생성에서 근거 문서를 함께 보여 주게 하는 이유는?", "acceptedAnswer": {"@type": "Answer", "text": "근거 확인이 되고 위험이 줄어서\n검색한 문서를 인용하게 하면 사용자가 사실 여부를 확인할 수 있고, 모델이 근거 없는 내용을 섞는 일도 줄어든다."}}, {"@type": "Question", "name": "같은 설비의 데이터가 학습과 검증에 모두 들어가 성능이 부풀려졌다. 이 문제를 무엇이라 하는가?", "acceptedAnswer": {"@type": "Answer", "text": "그룹 누설(data leakage)\n한 설비에서 나온 여러 행이 양쪽에 나뉘면 모델이 그 설비를 외워 버린다. 설비나 기간 단위로 통째로 나눠 검증해야 실제 성능이 나온다. 시계열도 같은 이유로 시간 순서를 지킨다."}}, {"@type": "Question", "name": "배포한 모델을 다시 학습시키는 시점을 정하는 기준으로 가장 맞는 것은?", "acceptedAnswer": {"@type": "Answer", "text": "입력 분포 변화와 성능 하락을 감시한다\n입력 데이터의 분포가 바뀌면 모델이 조용히 틀리기 시작한다. 주요 변수의 분포와 실제 정답과의 차이를 주기적으로 확인한다. 기준을 넘으면 재학습하고 재학습 전후를 같은 검증셋으로 비교한다."}}, {"@type": "Question", "name": "모델의 특성 중요도가 높다고 해서 그 변수를 바꾸면 결과가 좋아진다고 말할 수 없는 이유는?", "acceptedAnswer": {"@type": "Answer", "text": "중요도는 상관을 보여 줄 뿐이다\n중요도는 예측에 얼마나 쓰였는지를 나타내며 인과를 증명하지 않는다. 실제로 바꿔 보는 시험이나 통제된 비교가 필요하다. 상관이 높은 변수끼리는 중요도가 나뉘어 보이기도 한다."}}, {"@type": "Question", "name": "데이터를 학습용·검증용·테스트용으로 나누는 이유는?", "acceptedAnswer": {"@type": "Answer", "text": "모델 선택과 평가를 분리하려고\n검증 데이터로 모델과 하이퍼파라미터를 고르고, 마지막까지 보지 않은 테스트 데이터로 성능을 잰다. 같은 데이터로 고르고 평가하면 실제보다 좋게 나온다. 시계열 데이터는 시간 순서를 지켜 나눈다."}}, {"@type": "Question", "name": "결측치를 평균으로 채울 때 주의할 점은?", "acceptedAnswer": {"@type": "Answer", "text": "분산이 줄어 관계가 왜곡된다\n평균값을 여러 개 넣으면 실제보다 값이 모여 보여 상관과 분산이 달라진다. 결측 사유를 확인하고 보간이나 모델 기반 대체도 검토한다."}}, {"@type": "Question", "name": "데이터베이스 인덱스를 추가하면 느려질 수 있는 작업은?", "acceptedAnswer": {"@type": "Answer", "text": "행을 넣거나 고치는 작업\n인덱스는 조회를 빠르게 하지만 입력과 갱신 때 함께 관리해야 한다. 쓰기가 많은 표에 인덱스를 많이 두면 전체 성능이 떨어진다."}}, {"@type": "Question", "name": "프롬프트에 예시를 몇 개 넣는 방식이 효과적인 이유는?", "acceptedAnswer": {"@type": "Answer", "text": "형식과 기준을 보여 주기 때문\n예시는 원하는 결과의 모양을 명확히 전달한다. 좋은 예와 나쁜 예를 함께 주면 기준이 분명해지고 형식 오류가 줄어든다."}}, {"@type": "Question", "name": "A/B 테스트에서 표본이 너무 적을 때 생기는 문제는?", "acceptedAnswer": {"@type": "Answer", "text": "우연한 차이를 효과로 오판한다\n표본이 작으면 변동이 커서 우연한 차이도 유의해 보인다. 필요한 표본 수를 미리 계산하고, 중간에 결과를 보고 일찍 끝내지 않는다."}}, {"@type": "Question", "name": "데이터와 모델의 버전을 함께 관리해야 하는 이유는?", "acceptedAnswer": {"@type": "Answer", "text": "결과를 같은 조건으로 다시 확인하려고\n데이터가 바뀐 걸 모르고 모델만 비교하면 개선인지 착시인지 알 수 없다. 데이터 스냅숏과 코드, 설정을 한 묶음으로 남긴다. 재현이 되면 문제 원인도 따라갈 수 있다."}}, {"@type": "Question", "name": "사내 문서를 요약시키는 AI가 문서 안의 지시를 그대로 따르는 문제를 막으려면?", "acceptedAnswer": {"@type": "Answer", "text": "문서 내용을 지시가 아닌 자료로 다룬다\n외부 문서에 무시하라는 문장이 섞이면 모델이 그것을 명령으로 받아들일 수 있다. 문서는 인용 자료로만 넣고 시스템 지시와 분리한다. 실행 권한이 있는 동작은 사람이 확인하게 한다."}}, {"@type": "Question", "name": "결측치를 무조건 0으로 채우면 생기는 문제는?", "acceptedAnswer": {"@type": "Answer", "text": "평균과 상관관계가 왜곡된다\n결측은 “값이 없음”이라는 정보인데 0으로 채우면 “0”이라는 거짓 값이 된다. 평균·중앙값 대체, 결측 여부를 별도 변수로 두기, 행 제거 등을 상황에 맞게 고른다. 왜 비었는지부터 확인하는 것이 먼저다."}}, {"@type": "Question", "name": "불량 검출 모델에서 정밀도(precision)가 뜻하는 것은?", "acceptedAnswer": {"@type": "Answer", "text": "예측한 것 중 실제 불량 비율\n정밀도는 “불량이라 했을 때 진짜 불량인 비율”, 재현율은 “실제 불량 중 잡아낸 비율”이다. 둘은 보통 상충하므로 업무에서 어떤 실수가 더 큰지에 따라 기준을 정한다. 과검출이 큰 손실이면 정밀도를 본다."}}, {"@type": "Question", "name": "LLM의 ‘환각(hallucination)’이란?", "acceptedAnswer": {"@type": "Answer", "text": "사실이 아닌 내용을 만들어 낸다\n언어 모델은 다음 단어를 예측하므로 근거가 없어도 자연스러운 문장을 만든다. 출처·수치·법령은 원문으로 확인해야 한다. 검색이나 문서 근거를 붙이고, “모르면 모른다고 답하기” 규칙을 주는 방법이 있다."}}, {"@type": "Question", "name": "혼동행렬로 알 수 있는 것은?", "acceptedAnswer": {"@type": "Answer", "text": "맞힌 것의 분포\n혼동행렬은 실제 값과 예측 값을 교차해 참양성·거짓양성·참음성·거짓음성을 보여 준다. 어느 쪽 오류가 많은지 파악해 지표와 대책을 정한다. 불량 검출처럼 놓치면 큰 문제가 되는 경우는 거짓음성을 특히 본다."}}, {"@type": "Question", "name": "시계열 데이터를 무작위로 섞어 학습과 검증을 나누면?", "acceptedAnswer": {"@type": "Answer", "text": "미래 정보가 학습에 샌다\n시간 순서가 있는 데이터를 섞으면 미래 값이 학습에 들어가 실제보다 잘 맞히는 것처럼 보인다. 과거로 학습하고 이후 구간으로 검증한다. 설비 예지보전처럼 시간이 중요한 문제에서 특히 주의한다."}}, {"@type": "Question", "name": "RAG 방식이 하는 일은?", "acceptedAnswer": {"@type": "Answer", "text": "검색해 근거로 넣는다\nRAG는 질문과 관련된 문서를 찾아 모델에 함께 넣어 답하게 한다. 최신 사내 문서나 매뉴얼을 근거로 답할 때 유용하다. 검색 품질이 나쁘면 답도 부정확해지므로 문서 정리가 중요하다."}}]}</script>
 </head>
 <body>
 <header class="top"><div class="top-in">
@@ -69,8 +69,8 @@ footer.foot a{color:var(--muted)}
 </div></header>
 <div class="wrap">
 <nav class="crumbs"><a href="./">분야 전체</a> › 데이터·AI</nav>
-<div class="hero"><div class="k">🧮 데이터·AI · 공개 Q&amp;A 44문항</div><h1>데이터·AI 현장 Q&amp;A</h1><p>표 한 장에서 숫자가 거짓말하는 지점을 찾아내는 일.</p><a class="btn" href="../?src=seo">10초 퀴즈로 실력 테스트하기 →</a></div>
-<section class="sec"><h2>데이터·AI 문항 44개</h2>
+<div class="hero"><div class="k">🧮 데이터·AI · 공개 Q&amp;A 53문항</div><h1>데이터·AI 현장 Q&amp;A</h1><p>표 한 장에서 숫자가 거짓말하는 지점을 찾아내는 일.</p><a class="btn" href="../?src=seo">10초 퀴즈로 실력 테스트하기 →</a></div>
+<section class="sec"><h2>데이터·AI 문항 53개</h2>
 <article class="qa" id="q-174">
 <h3>Q. 모델이 학습 데이터는 잘 맞히지만 새 데이터에서 성능이 떨어지는 현상을 부르는 말은?</h3>
 <div class="a">정답 · 과적합(overfit)</div>
@@ -94,6 +94,24 @@ footer.foot a{color:var(--muted)}
 <div class="a">정답 · 근거 확인이 되고 위험이 줄어서</div>
 <p class="ex">검색한 문서를 인용하게 하면 사용자가 사실 여부를 확인할 수 있고, 모델이 근거 없는 내용을 섞는 일도 줄어든다.</p>
 <div class="by">출제 <b>데이터 8년차</b> · 유익함 9 · 정답 44명</div>
+</article>
+<article class="qa" id="q-1146">
+<h3>Q. 같은 설비의 데이터가 학습과 검증에 모두 들어가 성능이 부풀려졌다. 이 문제를 무엇이라 하는가?</h3>
+<div class="a">정답 · 그룹 누설(data leakage)</div>
+<p class="ex">한 설비에서 나온 여러 행이 양쪽에 나뉘면 모델이 그 설비를 외워 버린다. 설비나 기간 단위로 통째로 나눠 검증해야 실제 성능이 나온다. 시계열도 같은 이유로 시간 순서를 지킨다.</p>
+<div class="by">출제 <b>분석 9년차</b> · 유익함 9 · 정답 26명</div>
+</article>
+<article class="qa" id="q-1150">
+<h3>Q. 배포한 모델을 다시 학습시키는 시점을 정하는 기준으로 가장 맞는 것은?</h3>
+<div class="a">정답 · 입력 분포 변화와 성능 하락을 감시한다</div>
+<p class="ex">입력 데이터의 분포가 바뀌면 모델이 조용히 틀리기 시작한다. 주요 변수의 분포와 실제 정답과의 차이를 주기적으로 확인한다. 기준을 넘으면 재학습하고 재학습 전후를 같은 검증셋으로 비교한다.</p>
+<div class="by">출제 <b>분석 9년차</b> · 유익함 9 · 정답 19명</div>
+</article>
+<article class="qa" id="q-1154">
+<h3>Q. 모델의 특성 중요도가 높다고 해서 그 변수를 바꾸면 결과가 좋아진다고 말할 수 없는 이유는?</h3>
+<div class="a">정답 · 중요도는 상관을 보여 줄 뿐이다</div>
+<p class="ex">중요도는 예측에 얼마나 쓰였는지를 나타내며 인과를 증명하지 않는다. 실제로 바꿔 보는 시험이나 통제된 비교가 필요하다. 상관이 높은 변수끼리는 중요도가 나뉘어 보이기도 한다.</p>
+<div class="by">출제 <b>분석 9년차</b> · 유익함 9 · 정답 12명</div>
 </article>
 <article class="qa" id="q-175">
 <h3>Q. 데이터를 학습용·검증용·테스트용으로 나누는 이유는?</h3>
@@ -124,6 +142,18 @@ footer.foot a{color:var(--muted)}
 <div class="a">정답 · 우연한 차이를 효과로 오판한다</div>
 <p class="ex">표본이 작으면 변동이 커서 우연한 차이도 유의해 보인다. 필요한 표본 수를 미리 계산하고, 중간에 결과를 보고 일찍 끝내지 않는다.</p>
 <div class="by">출제 <b>품질 9년차</b> · 유익함 8 · 정답 28명</div>
+</article>
+<article class="qa" id="q-1147">
+<h3>Q. 데이터와 모델의 버전을 함께 관리해야 하는 이유는?</h3>
+<div class="a">정답 · 결과를 같은 조건으로 다시 확인하려고</div>
+<p class="ex">데이터가 바뀐 걸 모르고 모델만 비교하면 개선인지 착시인지 알 수 없다. 데이터 스냅숏과 코드, 설정을 한 묶음으로 남긴다. 재현이 되면 문제 원인도 따라갈 수 있다.</p>
+<div class="by">출제 <b>데이터 7년차</b> · 유익함 8 · 정답 31명</div>
+</article>
+<article class="qa" id="q-1151">
+<h3>Q. 사내 문서를 요약시키는 AI가 문서 안의 지시를 그대로 따르는 문제를 막으려면?</h3>
+<div class="a">정답 · 문서 내용을 지시가 아닌 자료로 다룬다</div>
+<p class="ex">외부 문서에 무시하라는 문장이 섞이면 모델이 그것을 명령으로 받아들일 수 있다. 문서는 인용 자료로만 넣고 시스템 지시와 분리한다. 실행 권한이 있는 동작은 사람이 확인하게 한다.</p>
+<div class="by">출제 <b>데이터 7년차</b> · 유익함 8 · 정답 24명</div>
 </article>
 <article class="qa" id="q-176">
 <h3>Q. 결측치를 무조건 0으로 채우면 생기는 문제는?</h3>
@@ -184,6 +214,18 @@ footer.foot a{color:var(--muted)}
 <div class="a">정답 · 입력이 달라지면 정확도가 준다</div>
 <p class="ex">설비나 시장 조건이 바뀌면 입력 분포가 달라지고 성능이 서서히 무너진다. 지표와 예측 분포를 추적해 재학습 시점을 잡는다.</p>
 <div class="by">출제 <b>분석 10년차</b> · 유익함 7 · 정답 14명</div>
+</article>
+<article class="qa" id="q-1148">
+<h3>Q. SQL에서 이전 행과 현재 행의 차이를 구할 때 쓰는 기능은?</h3>
+<div class="a">정답 · 윈도우 함수의 LAG와 LEAD</div>
+<p class="ex">LAG는 앞 행의 값을 같은 결과 안에서 끌어와 차이를 계산한다. 설비별로 나눠 계산할 때는 PARTITION BY를 쓴다. 정렬 기준을 명확히 하지 않으면 값이 틀어진다.</p>
+<div class="by">출제 <b>분석 9년차</b> · 유익함 7 · 정답 9명</div>
+</article>
+<article class="qa" id="q-1152">
+<h3>Q. 불량을 놓치면 손실이 큰 공정에서 판정 임계값을 정하는 기준은?</h3>
+<div class="a">정답 · 놓침과 헛경보의 비용을 함께 계산한다</div>
+<p class="ex">불량 유출 비용이 헛경보 비용보다 크면 임계값을 낮춰 놓침을 줄인다. 비용을 숫자로 적어 두면 판단이 흔들리지 않는다. 임계값을 바꾼 뒤 실제 라인 결과로 다시 확인한다.</p>
+<div class="by">출제 <b>분석 9년차</b> · 유익함 7 · 정답 29명</div>
 </article>
 <article class="qa" id="q-177">
 <h3>Q. 상관관계와 인과관계에 대한 설명으로 맞는 것은?</h3>
@@ -292,6 +334,18 @@ footer.foot a{color:var(--muted)}
 <div class="a">정답 · 일관되지만 다양성이 줄어든다</div>
 <p class="ex">temperature는 다음 토큰 선택의 무작위성을 조절한다. 정형 업무에는 낮게, 아이디어 발산에는 높게 두는 식으로 용도에 맞춘다.</p>
 <div class="by">출제 <b>품질 9년차</b> · 유익함 6 · 정답 37명</div>
+</article>
+<article class="qa" id="q-1149">
+<h3>Q. 설비 이상 탐지 모델의 오경보가 하루 수십 건 나온다. 가장 맞는 대책은?</h3>
+<div class="a">정답 · 임계값과 확인 절차를 다시 정한다</div>
+<p class="ex">오경보가 많으면 작업자가 경보를 무시하게 되어 진짜 이상을 놓친다. 정상 구간 데이터로 임계값을 다시 잡고 경보 등급을 나눠 사람이 확인할 것을 좁힌다. 놓친 사례와 헛경보를 함께 집계한다.</p>
+<div class="by">출제 <b>데이터 7년차</b> · 유익함 6 · 정답 14명</div>
+</article>
+<article class="qa" id="q-1153">
+<h3>Q. A/B 테스트에서 차이가 유의하다고 나왔는데 효과가 아주 작다. 해석으로 맞는 것은?</h3>
+<div class="a">정답 · 실무적으로 의미 있는지 따로 본다</div>
+<p class="ex">유의성은 우연이 아니라는 뜻이고 효과 크기는 얼마나 달라졌는지를 뜻한다. 전환율 0.1%p 차이를 위해 비용을 들일지 따로 판단한다. 신뢰구간과 함께 보고 결정한다.</p>
+<div class="by">출제 <b>데이터 7년차</b> · 유익함 6 · 정답 34명</div>
 </article>
 <article class="qa" id="q-179">
 <h3>Q. 숫자형 변수의 단위가 크게 다를 때 하는 정규화의 목적은?</h3>

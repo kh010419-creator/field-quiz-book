@@ -10,18 +10,18 @@
  */
 'use strict';
 
-var VERSION = 'fqb-v4.5-2026-12-08';
+var VERSION = 'fqb-v4.6-2026-12-08';
 var CACHE = VERSION;
 var ASSETS = [
   './',
   './index.html',
-  './styles.css?v=4.5',
+  './styles.css?v=4.6',
   './early.js',
   './data-adapter.js',
   './supabase-config.js',
   './moderation.js',
-  './app.js?v=4.5',
-  './workshop3d.js?v=4.5',
+  './app.js?v=4.6',
+  './workshop3d.js?v=4.6',
   './vendor/three.min.js',
   './i18n/en/ui.json',
   './i18n/en/rooms.json',
@@ -56,6 +56,9 @@ var ASSETS = [
   './seeds/b3-mfg.js',
   './seeds/b3-tech.js',
   './seeds/b3-life.js',
+  './seeds/d10-mfg.js',
+  './seeds/d10-tech.js',
+  './seeds/d10-life.js',
   './assets/icon-180.png',
   './assets/icon-192.png',
   './assets/icon-512.png',

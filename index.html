@@ -7,7 +7,7 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#2563eb">
 <title>현장지식 퀴즈북 · 10초 현장 퀴즈 챌린지</title>
-<meta name="description" content="현장에서 부딪혀 아는 지식만 문제가 됩니다. 자동화로봇·PLC부터 전기·설비, 제조현장·안전, 반도체·클린룸, 배터리·ESS, CAD·기구설계, 설비보전까지 22개 분야 1,040문항을 10초 안에 풀고, 검증된 문제는 실시간 전자책으로 엮입니다. 12개 언어 지원: 한국어·English·日本語·简体中文·Español·Deutsch·Français·Português·Tiếng Việt·Bahasa Indonesia·हिन्दी·العربية (?lang=ja 등).">
+<meta name="description" content="현장에서 부딪혀 아는 지식만 문제가 됩니다. 자동화로봇·PLC부터 전기·설비, 제조현장·안전, 반도체·클린룸, 배터리·ESS, CAD·기구설계, 설비보전까지 22개 분야 1,216문항을 10초 안에 풀고, 검증된 문제는 실시간 전자책으로 엮입니다. 12개 언어 지원: 한국어·English·日本語·简体中文·Español·Deutsch·Français·Português·Tiếng Việt·Bahasa Indonesia·हिन्दी·العربية (?lang=ja 등).">
 <meta name="keywords" content="현장지식, 퀴즈, 자동화로봇, PLC, 전기설비, 제조현장, 안전, 시운전, 티칭, 반도체, 클린룸, CNC, 용접, 냉동공조, 품질, 물류, 배터리, ESS, 태양광, CAD, 기구설계, 설비보전, TPM, field quiz, engineering quiz">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://kh010419-creator.github.io/field-quiz-book/">
@@ -25,7 +25,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="현장지식 퀴즈북">
 <meta property="og:title" content="현장지식 퀴즈북 · 10초 현장 퀴즈 챌린지">
-<meta property="og:description" content="10초 안에 풀어야 적립됩니다. 아무도 못 푼 문제는 본문도 가려집니다. 22개 분야 1,040문항, 맞히면 한 권의 책이 됩니다.">
+<meta property="og:description" content="10초 안에 풀어야 적립됩니다. 아무도 못 푼 문제는 본문도 가려집니다. 22개 분야 1,216문항, 맞히면 한 권의 책이 됩니다.">
 <meta property="og:url" content="https://kh010419-creator.github.io/field-quiz-book/">
 <meta property="og:image" content="https://kh010419-creator.github.io/field-quiz-book/og-image.png">
 <meta property="og:image:type" content="image/png">
@@ -39,9 +39,9 @@
 <meta property="og:locale:alternate" content="es_ES">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="현장지식 퀴즈북 · 10초 현장 퀴즈 챌린지">
-<meta name="twitter:description" content="로봇·PLC·전기·제조현장부터 반도체·세무까지 22개 분야 1,040문항. 10초 안에 풀고, 맞히면 한 권의 책이 됩니다.">
+<meta name="twitter:description" content="로봇·PLC·전기·제조현장부터 반도체·세무까지 22개 분야 1,216문항. 10초 안에 풀고, 맞히면 한 권의 책이 됩니다.">
 <meta name="twitter:image" content="https://kh010419-creator.github.io/field-quiz-book/og-image.png">
-<link rel="stylesheet" href="styles.css?v=4.5">
+<link rel="stylesheet" href="styles.css?v=4.6">
 </head>
 <body>
 <div class="phone" id="phone">
@@ -86,6 +86,9 @@
 <script src="seeds/b3-mfg.js"></script>
 <script src="seeds/b3-tech.js"></script>
 <script src="seeds/b3-life.js"></script>
+<script src="seeds/d10-mfg.js"></script>
+<script src="seeds/d10-tech.js"></script>
+<script src="seeds/d10-life.js"></script>
 
 <noscript>
 <div class="nojs">
@@ -101,8 +104,8 @@
 <script src="moderation.js"></script>
 <!-- 3D 스마트 팩토리 — three.js는 CDN 없이 저장소 안에서만 불러온다(CSP: script-src 'self') -->
 <script src="vendor/three.min.js"></script>
-<script src="workshop3d.js?v=4.5"></script>
+<script src="workshop3d.js?v=4.6"></script>
 <!-- 언어팩(12개 언어)은 app.js 가 그 언어를 처음 고를 때만 i18n/<코드>/ 에서 받아온다(lazy) -->
-<script src="app.js?v=4.5"></script>
+<script src="app.js?v=4.6"></script>
 </body>
 </html>

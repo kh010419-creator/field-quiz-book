@@ -5,7 +5,7 @@
   python3 tools/i18n-audit.py --strict  # 문제가 있으면 exit 1 (배포 전 게이트)
 
 검사 항목(언어별)
-  1) questions.json: en과 같은 1,040키 · 질문/보기4/해설 비어 있지 않음
+  1) questions.json: en과 같은 키(현재 1,216문항) · 질문/보기4/해설 비어 있지 않음
   2) 한국어(가-힣) 잔존 0건
   3) 영어가 통째로 남은 문항 0건 (번역 누락)
   4) rooms.json: 22개 방 이름/설명/소개/심화 + 카테고리 4개
@@ -89,7 +89,7 @@ def main():
     if problems:
         print('\n%d개 언어에 문제가 있습니다.' % problems)
     else:
-        print('\n모든 언어 통과 — 1,040문항 · 한국어 잔존 0건')
+        print('\n모든 언어 통과 — %d문항 · 한국어 잔존 0건' % len(en))
     return 1 if (strict and problems) else 0
 
 

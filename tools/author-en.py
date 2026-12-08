@@ -37,13 +37,13 @@ FIELD = {
     '타일': 'Tiling', '태양광': 'Solar', '토목': 'Civil', '통계': 'Statistics', '튜닝': 'Tuning',
     '티칭': 'Teaching', '판금': 'Sheet metal', '품질': 'Quality', '피난': 'Evacuation',
     '피킹': 'Picking', '하이브리드': 'Hybrid', '한식': 'Korean kitchen', '핸드드립': 'Pour-over',
-    '현장': 'Field', '현장소장': 'Site manager', '형틀': 'Formwork', '회전기': 'Rotating equipment',
+    '현장': 'Field', '현장소장': 'Site manager', '과학 상식': 'Science', '원리 노트': 'Principles', '형틀': 'Formwork', '회전기': 'Rotating equipment',
     '훈련': 'Training', '히트펌프': 'Heat pump'
 }
 SPECIAL = {
     '넌센스': 'Brain teaser', '넌센스 담당': 'Brain teaser host', '상식 모음': 'Trivia',
     '상식 수집가': 'Trivia collector', '상식방 운영자': 'Trivia host', '퀴즈 수집가': 'Quiz collector',
-    '퀴즈방': 'Quiz room', '크로옹': 'Kroong'
+    '퀴즈방': 'Quiz room', '크로옹': 'Kroong', '원리 노트': 'Principles', '과학 상식': 'Science'
 }
 
 

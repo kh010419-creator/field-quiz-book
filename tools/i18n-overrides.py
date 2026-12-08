@@ -40,6 +40,32 @@ WORD_FIX = {
     '무료 방': {'ja': '無料ルーム', 'zh': '免费房间', 'es': 'Sala gratis', 'de': 'Gratisraum',
              'fr': 'Salle gratuite', 'pt': 'Sala grátis', 'vi': 'Phòng miễn phí', 'id': 'Ruang gratis',
              'hi': 'मुफ़्त कमरा', 'ar': 'غرفة مجانية'},
+    '마지막 갱신 {d}': {'ja': '最終更新 {d}', 'zh': '最后更新 {d}', 'es': 'Última actualización {d}',
+                     'de': 'Zuletzt aktualisiert {d}', 'fr': 'Dernière mise à jour {d}',
+                     'pt': 'Última atualização {d}', 'vi': 'Cập nhật lần cuối {d}',
+                     'id': 'Terakhir diperbarui {d}', 'hi': 'अंतिम अद्यतन {d}', 'ar': 'آخر تحديث {d}'},
+    # 책 표지·목차 한 줄 (숫자가 문장 안에 들어가는 틀 — {n}{d}{state} 자리표시자는 그대로 둔다)
+    '현장 엔지니어·주방장·전기기사가 직접 남긴 {n}문항': {
+        'ja': '現場エンジニア・シェフ・電気技師が寄せた {n}問', 'zh': '现场工程师、厨师、电工留下的 {n} 道题',
+        'es': 'Preguntas de ingenieros, cocineros y electricistas: {n}',
+        'de': 'Fragen von Technikern, Köchen und Elektrikern: {n}',
+        'fr': 'Questions de techniciens, chefs et électriciens : {n}',
+        'pt': 'Perguntas de engenheiros, cozinheiros e eletricistas: {n}',
+        'vi': 'Câu hỏi từ kỹ sư hiện trường, đầu bếp và thợ điện: {n}',
+        'id': 'Pertanyaan dari teknisi lapangan, koki, dan teknisi listrik: {n}',
+        'hi': 'फील्ड इंजीनियर, शेफ और इलेक्ट्रीशियन के {n} प्रश्न',
+        'ar': 'أسئلة من مهندسي الميدان والطهاة والفنيين: {n}'},
+    '{n}문항 + 심화 {d} · {state}': {
+        'ja': '{n}問 + 深掘り {d} · {state}', 'zh': '{n} 题 + 深入 {d} · {state}',
+        'es': '{n} preguntas + {d} a fondo · {state}', 'de': '{n} Fragen + {d} vertieft · {state}',
+        'fr': '{n} questions + {d} approfondies · {state}', 'pt': '{n} perguntas + {d} aprofundadas · {state}',
+        'vi': '{n} câu hỏi + {d} chuyên sâu · {state}', 'id': '{n} pertanyaan + {d} mendalam · {state}',
+        'hi': '{n} प्रश्न + {d} गहन · {state}', 'ar': '{n} سؤال + {d} متقدم · {state}'},
+    '{n}문항 · {state}': {
+        'ja': '{n}問 · {state}', 'zh': '{n} 题 · {state}', 'es': '{n} preguntas · {state}',
+        'de': '{n} Fragen · {state}', 'fr': '{n} questions · {state}', 'pt': '{n} perguntas · {state}',
+        'vi': '{n} câu hỏi · {state}', 'id': '{n} pertanyaan · {state}', 'hi': '{n} प्रश्न · {state}',
+        'ar': '{n} سؤال · {state}'},
 }
 
 

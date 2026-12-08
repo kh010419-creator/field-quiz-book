@@ -362,7 +362,7 @@
   var PACK_LOADING = {};
   var QDATA = {};             /* code → { seed-N: {q,o,e,a} } */
   var Q_LOADING = {};
-  var PACK_VERSION = 'i18n32-2026-12-08';
+  var PACK_VERSION = 'i18n34-2026-12-08';
   function fetchJson(path) {
     return fetch(path + '?v=' + PACK_VERSION, { cache: 'force-cache' })
       .then(function (r) { return r.ok ? r.json() : null; })
@@ -4425,16 +4425,16 @@
 
     html += '<div class="r-cover"><div class="k">FIELD KNOWLEDGE VOL.1</div>' +
       '<h2>현장에서 배운 것들<br>2026 실무 지식</h2>' +
-      '<div class="v">현장 엔지니어·주방장·전기기사가 직접 남긴 ' + verified.length + '문항</div>' +
+      '<div class="v">' + esc(i18nTpl('현장 엔지니어·주방장·전기기사가 직접 남긴 {n}문항', { n: verified.length })) + '</div>' +
       '<div class="rule"></div>' +
-      '<div class="small muted">유익함 검증을 통과한 문제만 실시간으로 편찬됩니다.<br>마지막 갱신 ' + dayLabel(Date.now()) + '</div></div>';
+      '<div class="small muted">' + esc(i18nTpl('유익함 검증을 통과한 문제만 실시간으로 편찬됩니다.', {})) +
+      '<br>' + esc(i18nTpl('마지막 갱신 {d}', { d: dayLabel(Date.now()) })) + '</div></div>';
 
     html += '<div class="r-toc"><h3>목차</h3><ol>';
     chapters.forEach(function (c) {
       html += '<li><button class="rtoc" data-act="reader-jump" data-room="' + esc(c.room.id) + '">' +
         '<span class="i">' + pad(c.no) + '</span><span>' + esc(c.room.name) +
-        '<span class="s">' + c.items.length + '문항' + (c.deep.length ? ' + 심화 ' + c.deep.length : '') + ' · ' +
-        (chapterOpen(c.room.id) === 'owner' ? '🔓 제작자 전체 열람' : (state.paid[c.room.id] ? '심화 포함' : (chapterOpen(c.room.id) === 'pass1h' ? '1시간 열람 중' : '심화 챕터 잠금'))) + '</span></span></button></li>';
+        '<span class="s">' + esc(tocSub(c)) + '</span></span></button></li>';
     });
     html += '</ol></div>';
 
@@ -4576,6 +4576,17 @@
       '<div class="pv-cmp-tip"><b>묶음 7번 이상이면 소장이 이득</b>' +
       '<span>2,700원 × 7 = ' + fmtNum(bundle7) + '원(21회)이 소장값과 맞먹고, 그보다 더 보면 소장이 더 쌉니다.</span></div>' +
       '</div>';
+  }
+
+  /* 목차 한 줄 — 숫자가 문장 안에 들어가므로 사전 규칙 대신 문장 틀(i18nTpl)로 만든다 */
+  function tocSub(c) {
+    var open = chapterOpen(c.room.id);
+    var st = open === 'owner' ? '🔓 제작자 전체 열람'
+      : (state.paid[c.room.id] ? '심화 포함'
+        : (open === 'pass1h' || open === 'pass24' ? '1시간 열람 중' : '심화 챕터 잠금'));
+    return c.deep.length
+      ? i18nTpl('{n}문항 + 심화 {d} · {state}', { n: c.items.length, d: c.deep.length, state: i18nTpl(st, {}) })
+      : i18nTpl('{n}문항 · {state}', { n: c.items.length, state: i18nTpl(st, {}) });
   }
 
   function lockedBlock(room, deepItems) {

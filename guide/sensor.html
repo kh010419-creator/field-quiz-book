@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>계측·센서 현장 Q&amp;A 44문항 — 현장지식 퀴즈북</title>
-<meta name="description" content="계측·센서 현장 Q&amp;A 44문항. 계측·센서 분야 실무자들이 직접 낸 문제와 해설을 검색으로 찾아보고, 10초 퀴즈로 내 실력을 확인하세요.">
+<title>계측·센서 현장 Q&amp;A 52문항 — 현장지식 퀴즈북</title>
+<meta name="description" content="계측·센서 현장 Q&amp;A 52문항. 계측·센서 분야 실무자들이 직접 낸 문제와 해설을 검색으로 찾아보고, 10초 퀴즈로 내 실력을 확인하세요.">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://kh010419-creator.github.io/field-quiz-book/guide/sensor.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="현장지식 퀴즈북">
-<meta property="og:title" content="계측·센서 현장 Q&amp;A 44문항 — 현장지식 퀴즈북">
-<meta property="og:description" content="계측·센서 현장 Q&amp;A 44문항. 계측·센서 분야 실무자들이 직접 낸 문제와 해설을 검색으로 찾아보고, 10초 퀴즈로 내 실력을 확인하세요.">
+<meta property="og:title" content="계측·센서 현장 Q&amp;A 52문항 — 현장지식 퀴즈북">
+<meta property="og:description" content="계측·센서 현장 Q&amp;A 52문항. 계측·센서 분야 실무자들이 직접 낸 문제와 해설을 검색으로 찾아보고, 10초 퀴즈로 내 실력을 확인하세요.">
 <meta property="og:url" content="https://kh010419-creator.github.io/field-quiz-book/guide/sensor.html">
 <meta name="theme-color" content="#2b59ff">
 <style>
@@ -60,7 +60,7 @@ section.sec > h2{font-size:15px;margin:0 0 10px;letter-spacing:-.02em}
 footer.foot{margin-top:30px;padding-top:14px;border-top:1px solid var(--line);font-size:11px;line-height:1.7;color:var(--muted)}
 footer.foot a{color:var(--muted)}
 </style>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "4~20mA 신호에서 0mA 대신 4mA를 최소값으로 쓰는 이유는?", "acceptedAnswer": {"@type": "Answer", "text": "단선과 신호 없음을 구분하려고\n4mA를 살아 있는 최소값(라이브 제로)으로 두면 0mA는 단선이나 전원 고장으로 구분된다. 4mA 아래로 떨어지면 계기에서 고장 알람을 띄울 수 있다. 2선식 루프는 이 4mA로 센서 자체도 동작한다."}}, {"@type": "Question", "name": "4선식 RTD를 쓰는 이유는?", "acceptedAnswer": {"@type": "Answer", "text": "리드선 저항을 없애기 위해\n4선식은 전류를 흘리는 선과 전압을 읽는 선을 나눠 리드선 저항이 측정값에 섞이지 않는다. 정밀 측정이나 긴 배선에서 2선식보다 유리하다."}}, {"@type": "Question", "name": "보텍스 유량계로 측정하기 어려운 유체는?", "acceptedAnswer": {"@type": "Answer", "text": "점도 높고 유속 낮은 유체\n보텍스는 흐름 속에 생기는 와류의 주파수를 센다. 점도가 높거나 속도가 낮으면 와류가 생기지 않아 측정이 어렵다."}}, {"@type": "Question", "name": "로드셀의 여기전압을 안정적으로 공급해야 하는 이유는?", "acceptedAnswer": {"@type": "Answer", "text": "여기전압이 흔들리면 값도 흔들\n로드셀은 변형에 따른 저항 변화를 전압으로 내보내므로 여기전압이 기준이 된다. 안정된 직류를 공급하고 배선 전압강하도 줄인다."}}, {"@type": "Question", "name": "교정 성적서의 소급성(traceability)이 뜻하는 것은?", "acceptedAnswer": {"@type": "Answer", "text": "국가표준까지 연결된 교정\n소급성은 비교의 사슬이 표준까지 이어져 측정값의 신뢰도를 보장한다는 뜻이다. 성적서에 불확도와 기준기 정보가 함께 적힌다."}}, {"@type": "Question", "name": "2선식 트랜스미터와 3선식의 차이로 맞는 것은?", "acceptedAnswer": {"@type": "Answer", "text": "2선식은 전원과 신호를 함께 쓴다\n2선식은 전원과 4~20mA 신호가 한 루프를 공유해 배선이 간단하다. 3선식은 전원 2선과 신호 1선을 따로 써 부하 용량이 크거나 신호를 분리할 때 쓴다. PLC 입력 카드와 수신기 사양에 맞춰 고른다."}}, {"@type": "Question", "name": "정전용량식 레벨 센서의 장점으로 맞는 것은?", "acceptedAnswer": {"@type": "Answer", "text": "비접촉으로 액위를 잴 수 있다\n전극과 액체 사이 정전용량 변화로 액위를 감지한다. 부식성 액체도 비접촉으로 잴 수 있지만 거품과 코팅, 유전율 변화에 주의한다."}}, {"@type": "Question", "name": "신호 절연기를 쓰는 이유는?", "acceptedAnswer": {"@type": "Answer", "text": "접지 루프와 노이즈를 끊는다\n서로 다른 접지점 사이에 전위차가 있으면 전류가 흘러 오차가 생긴다. 절연기로 입출력을 분리하면 노이즈와 접지 루프를 끊을 수 있다."}}, {"@type": "Question", "name": "엔코더의 분해능을 높이면 생기는 영향은?", "acceptedAnswer": {"@type": "Answer", "text": "정밀하지만 주파수 제약이 생긴다\n펄스 수가 많으면 한 바퀴를 더 잘게 나눠 정밀해진다. 다만 고속에서는 펄스 주파수가 높아져 입력 카드와 케이블이 따라가지 못할 수 있다."}}, {"@type": "Question", "name": "K형 열전대의 특징으로 맞는 것은?", "acceptedAnswer": {"@type": "Answer", "text": "넓은 온도 범위를 저렴하게 잰다\n열전대는 두 금속의 접점에서 생기는 기전력을 읽는다. K형은 -200~1200℃ 범위에서 쓰이는 보편적인 타입이다. 기준접점 보상과 극성, 전용 도선을 지키지 않으면 온도가 어긋난다."}}, {"@type": "Question", "name": "PNP형 근접센서의 출력 동작으로 맞는 것은?", "acceptedAnswer": {"@type": "Answer", "text": "검출 시 플러스 전압을 내보낸다\nPNP는 소싱(플러스 출력) 방식이라 PLC 입력 공통을 0V에 둔다. NPN은 신호선을 0V로 당기는 싱킹 방식이라 공통을 24V에 둔다. 센서와 입력 카드의 형이 다르면 신호가 반대로 보이거나 들어오지 않는다."}}, {"@type": "Question", "name": "아날로그 신호선의 실드(차폐) 접지는 어떻게 하는가?", "acceptedAnswer": {"@type": "Answer", "text": "한쪽 끝에서만 접지한다\n실드를 양쪽에서 접지하면 두 접지점의 전위차로 순환 전류가 흘러 오히려 노이즈가 커진다. 수신 측 한쪽에서 접지하는 것이 일반적이다. 전원선과 신호선을 분리하고 트위스트 페어를 쓰면 유도 노이즈가 줄어든다."}}, {"@type": "Question", "name": "2선식 트랜스미터에서 전원과 신호가 함께 가는 방식은?", "acceptedAnswer": {"@type": "Answer", "text": "4~20mA 전류를 신호로 쓴다\n2선식은 전원과 신호를 같은 두 가닥으로 보내 배선을 줄인다. 트랜스미터는 회로 전류를 공정값에 맞춰 4~20mA로 바꾼다. 루프 저항이 너무 크면 전압이 모자라 동작하지 않는다."}}, {"@type": "Question", "name": "PT100을 3선식으로 연결하는 이유는?", "acceptedAnswer": {"@type": "Answer", "text": "리드선 저항을 보상하기 위해\nPT100은 0도에서 100옴인 저항 온도센서라 리드선 저항이 그대로 오차가 된다. 3선식은 한 선의 저항을 상쇄해 긴 배선에서도 정확도를 지킨다. 세 선의 저항이 비슷한지 확인한다."}}, {"@type": "Question", "name": "열전대에서 냉접점 보상이 필요한 이유는?", "acceptedAnswer": {"@type": "Answer", "text": "기준 접점 온도가 변해서\n열전대는 두 금속의 온도차로 전압을 만든다. 단자 쪽 온도가 변하면 오차가 생기므로 그 온도를 재어 보상해 준다."}}, {"@type": "Question", "name": "HART 통신을 쓰는 장점은?", "acceptedAnswer": {"@type": "Answer", "text": "4~20mA에 디지털을 싣는다\nHART는 아날로그 전류에 주파수 신호를 얹어 측정값과 함께 기기 정보를 주고받는다. 현장에서 설정 변경과 고장 진단이 가능하다."}}, {"@type": "Question", "name": "근접센서의 감지거리가 대상 재질에 따라 달라지는 이유는?", "acceptedAnswer": {"@type": "Answer", "text": "재질마다 감쇠 계수가 다르다\n유도형 근접센서는 금속 종류에 따라 감지거리가 줄어든다. 비철금속은 감쇠 계수를 적용해 실제 감지거리를 확인하고 설치 간격을 정한다."}}, {"@type": "Question", "name": "방폭 지역에서 본질안전(Ex ia) 방식을 쓰는 이유는?", "acceptedAnswer": {"@type": "Answer", "text": "에너지를 제한해 착화를 막는다\n본질안전은 전류와 전압을 낮춰 정상·고장 상태 모두 착화 에너지 아래로 묶는다. 안전 장벽으로 현장 기기를 보호하고 배선 규정을 지킨다."}}, {"@type": "Question", "name": "PT100 온도센서에서 100이 뜻하는 것은?", "acceptedAnswer": {"@type": "Answer", "text": "0℃에서 저항이 100Ω이라는 뜻\nPT100은 백금 저항체로 0℃에서 100Ω, 온도가 오르면 저항이 비례해 커진다. 저항 변화를 읽어 온도로 바꾸므로 배선 저항의 영향을 줄이는 3선·4선 결선을 쓴다. 열전대보다 정확하지만 응답은 느린 편이다."}}, {"@type": "Question", "name": "게이지압과 절대압의 차이는?", "acceptedAnswer": {"@type": "Answer", "text": "게이지압은 대기압, 절대압은 진공\n게이지압은 대기압 기준이라 같은 압력도 고도에 따라 값이 달라진다. 절대압은 진공 기준으로 진공 공정이나 기상 조건과 무관한 계산에 쓴다. 계기 교체 시 어느 기준인지 확인하지 않으면 1기압가량 오차가 생긴다."}}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "4~20mA 신호에서 0mA 대신 4mA를 최소값으로 쓰는 이유는?", "acceptedAnswer": {"@type": "Answer", "text": "단선과 신호 없음을 구분하려고\n4mA를 살아 있는 최소값(라이브 제로)으로 두면 0mA는 단선이나 전원 고장으로 구분된다. 4mA 아래로 떨어지면 계기에서 고장 알람을 띄울 수 있다. 2선식 루프는 이 4mA로 센서 자체도 동작한다."}}, {"@type": "Question", "name": "4선식 RTD를 쓰는 이유는?", "acceptedAnswer": {"@type": "Answer", "text": "리드선 저항을 없애기 위해\n4선식은 전류를 흘리는 선과 전압을 읽는 선을 나눠 리드선 저항이 측정값에 섞이지 않는다. 정밀 측정이나 긴 배선에서 2선식보다 유리하다."}}, {"@type": "Question", "name": "보텍스 유량계로 측정하기 어려운 유체는?", "acceptedAnswer": {"@type": "Answer", "text": "점도 높고 유속 낮은 유체\n보텍스는 흐름 속에 생기는 와류의 주파수를 센다. 점도가 높거나 속도가 낮으면 와류가 생기지 않아 측정이 어렵다."}}, {"@type": "Question", "name": "로드셀의 여기전압을 안정적으로 공급해야 하는 이유는?", "acceptedAnswer": {"@type": "Answer", "text": "여기전압이 흔들리면 값도 흔들\n로드셀은 변형에 따른 저항 변화를 전압으로 내보내므로 여기전압이 기준이 된다. 안정된 직류를 공급하고 배선 전압강하도 줄인다."}}, {"@type": "Question", "name": "교정 성적서의 소급성(traceability)이 뜻하는 것은?", "acceptedAnswer": {"@type": "Answer", "text": "국가표준까지 연결된 교정\n소급성은 비교의 사슬이 표준까지 이어져 측정값의 신뢰도를 보장한다는 뜻이다. 성적서에 불확도와 기준기 정보가 함께 적힌다."}}, {"@type": "Question", "name": "압력 트랜스미터의 계기 배관에 공기가 차면 나타나는 현상은?", "acceptedAnswer": {"@type": "Answer", "text": "압력이 실제보다 낮게 흔들린다\n기체가 차면 압력이 액체로 전달되지 않고 압축되며 값이 튄다. 배관 상단의 공기 빼기 밸브로 물을 채운다. 가스 라인은 반대로 응축수가 고이지 않게 배관을 기울인다."}}, {"@type": "Question", "name": "광전센서가 검정 고무 부품만 자꾸 놓친다. 가장 맞는 대책은?", "acceptedAnswer": {"@type": "Answer", "text": "반사형 대신 투과형으로 바꾼다\n검정 표면은 빛을 거의 반사하지 않아 반사형으로는 신호가 약하다. 투과형이나 확산 반사형으로 바꾸면 안정된다. 색 변화가 심한 대상은 배경 억제형도 검토한다."}}, {"@type": "Question", "name": "2선식 트랜스미터와 3선식의 차이로 맞는 것은?", "acceptedAnswer": {"@type": "Answer", "text": "2선식은 전원과 신호를 함께 쓴다\n2선식은 전원과 4~20mA 신호가 한 루프를 공유해 배선이 간단하다. 3선식은 전원 2선과 신호 1선을 따로 써 부하 용량이 크거나 신호를 분리할 때 쓴다. PLC 입력 카드와 수신기 사양에 맞춰 고른다."}}, {"@type": "Question", "name": "정전용량식 레벨 센서의 장점으로 맞는 것은?", "acceptedAnswer": {"@type": "Answer", "text": "비접촉으로 액위를 잴 수 있다\n전극과 액체 사이 정전용량 변화로 액위를 감지한다. 부식성 액체도 비접촉으로 잴 수 있지만 거품과 코팅, 유전율 변화에 주의한다."}}, {"@type": "Question", "name": "신호 절연기를 쓰는 이유는?", "acceptedAnswer": {"@type": "Answer", "text": "접지 루프와 노이즈를 끊는다\n서로 다른 접지점 사이에 전위차가 있으면 전류가 흘러 오차가 생긴다. 절연기로 입출력을 분리하면 노이즈와 접지 루프를 끊을 수 있다."}}, {"@type": "Question", "name": "엔코더의 분해능을 높이면 생기는 영향은?", "acceptedAnswer": {"@type": "Answer", "text": "정밀하지만 주파수 제약이 생긴다\n펄스 수가 많으면 한 바퀴를 더 잘게 나눠 정밀해진다. 다만 고속에서는 펄스 주파수가 높아져 입력 카드와 케이블이 따라가지 못할 수 있다."}}, {"@type": "Question", "name": "유량계를 배관에 설치할 때 상류 직관부를 충분히 두는 이유는?", "acceptedAnswer": {"@type": "Answer", "text": "기류가 고르게 정돈되기 때문이다\n엘보나 밸브 바로 뒤는 흐름이 치우쳐 있어 유량이 실제와 다르게 나온다. 유량계 종류마다 요구하는 상·하류 직관 길이가 다르다. 좁은 곳에서는 정류기를 쓰기도 한다."}}, {"@type": "Question", "name": "로드셀의 영점이 온도가 오르면 조금씩 밀린다. 가장 맞는 대책은?", "acceptedAnswer": {"@type": "Answer", "text": "영점 추적 기능을 켜고 확인한다\n로드셀은 온도에 따라 출력이 조금씩 변한다. 무부하 상태를 기준으로 영점을 자동 추적하게 하면 밀림이 줄어든다. 그래도 크면 설치 방향과 볼트 조임을 확인한다."}}, {"@type": "Question", "name": "K형 열전대의 특징으로 맞는 것은?", "acceptedAnswer": {"@type": "Answer", "text": "넓은 온도 범위를 저렴하게 잰다\n열전대는 두 금속의 접점에서 생기는 기전력을 읽는다. K형은 -200~1200℃ 범위에서 쓰이는 보편적인 타입이다. 기준접점 보상과 극성, 전용 도선을 지키지 않으면 온도가 어긋난다."}}, {"@type": "Question", "name": "PNP형 근접센서의 출력 동작으로 맞는 것은?", "acceptedAnswer": {"@type": "Answer", "text": "검출 시 플러스 전압을 내보낸다\nPNP는 소싱(플러스 출력) 방식이라 PLC 입력 공통을 0V에 둔다. NPN은 신호선을 0V로 당기는 싱킹 방식이라 공통을 24V에 둔다. 센서와 입력 카드의 형이 다르면 신호가 반대로 보이거나 들어오지 않는다."}}, {"@type": "Question", "name": "아날로그 신호선의 실드(차폐) 접지는 어떻게 하는가?", "acceptedAnswer": {"@type": "Answer", "text": "한쪽 끝에서만 접지한다\n실드를 양쪽에서 접지하면 두 접지점의 전위차로 순환 전류가 흘러 오히려 노이즈가 커진다. 수신 측 한쪽에서 접지하는 것이 일반적이다. 전원선과 신호선을 분리하고 트위스트 페어를 쓰면 유도 노이즈가 줄어든다."}}, {"@type": "Question", "name": "2선식 트랜스미터에서 전원과 신호가 함께 가는 방식은?", "acceptedAnswer": {"@type": "Answer", "text": "4~20mA 전류를 신호로 쓴다\n2선식은 전원과 신호를 같은 두 가닥으로 보내 배선을 줄인다. 트랜스미터는 회로 전류를 공정값에 맞춰 4~20mA로 바꾼다. 루프 저항이 너무 크면 전압이 모자라 동작하지 않는다."}}, {"@type": "Question", "name": "PT100을 3선식으로 연결하는 이유는?", "acceptedAnswer": {"@type": "Answer", "text": "리드선 저항을 보상하기 위해\nPT100은 0도에서 100옴인 저항 온도센서라 리드선 저항이 그대로 오차가 된다. 3선식은 한 선의 저항을 상쇄해 긴 배선에서도 정확도를 지킨다. 세 선의 저항이 비슷한지 확인한다."}}, {"@type": "Question", "name": "열전대에서 냉접점 보상이 필요한 이유는?", "acceptedAnswer": {"@type": "Answer", "text": "기준 접점 온도가 변해서\n열전대는 두 금속의 온도차로 전압을 만든다. 단자 쪽 온도가 변하면 오차가 생기므로 그 온도를 재어 보상해 준다."}}, {"@type": "Question", "name": "HART 통신을 쓰는 장점은?", "acceptedAnswer": {"@type": "Answer", "text": "4~20mA에 디지털을 싣는다\nHART는 아날로그 전류에 주파수 신호를 얹어 측정값과 함께 기기 정보를 주고받는다. 현장에서 설정 변경과 고장 진단이 가능하다."}}]}</script>
 </head>
 <body>
 <header class="top"><div class="top-in">
@@ -69,8 +69,8 @@ footer.foot a{color:var(--muted)}
 </div></header>
 <div class="wrap">
 <nav class="crumbs"><a href="./">분야 전체</a> › 계측·센서</nav>
-<div class="hero"><div class="k">📡 계측·센서 · 공개 Q&amp;A 44문항</div><h1>계측·센서 현장 Q&amp;A</h1><p>계측은 믿는 게 아니라 맞추는 것. 영점과 스팬부터 확인한다.</p><a class="btn" href="../?src=seo">10초 퀴즈로 실력 테스트하기 →</a></div>
-<section class="sec"><h2>계측·센서 문항 44개</h2>
+<div class="hero"><div class="k">📡 계측·센서 · 공개 Q&amp;A 52문항</div><h1>계측·센서 현장 Q&amp;A</h1><p>계측은 믿는 게 아니라 맞추는 것. 영점과 스팬부터 확인한다.</p><a class="btn" href="../?src=seo">10초 퀴즈로 실력 테스트하기 →</a></div>
+<section class="sec"><h2>계측·센서 문항 52개</h2>
 <article class="qa" id="q-154">
 <h3>Q. 4~20mA 신호에서 0mA 대신 4mA를 최소값으로 쓰는 이유는?</h3>
 <div class="a">정답 · 단선과 신호 없음을 구분하려고</div>
@@ -102,6 +102,18 @@ footer.foot a{color:var(--muted)}
 <p class="ex">소급성은 비교의 사슬이 표준까지 이어져 측정값의 신뢰도를 보장한다는 뜻이다. 성적서에 불확도와 기준기 정보가 함께 적힌다.</p>
 <div class="by">출제 <b>계기 9년차</b> · 유익함 9 · 정답 21명</div>
 </article>
+<article class="qa" id="q-1130">
+<h3>Q. 압력 트랜스미터의 계기 배관에 공기가 차면 나타나는 현상은?</h3>
+<div class="a">정답 · 압력이 실제보다 낮게 흔들린다</div>
+<p class="ex">기체가 차면 압력이 액체로 전달되지 않고 압축되며 값이 튄다. 배관 상단의 공기 빼기 밸브로 물을 채운다. 가스 라인은 반대로 응축수가 고이지 않게 배관을 기울인다.</p>
+<div class="by">출제 <b>계기 9년차</b> · 유익함 9 · 정답 27명</div>
+</article>
+<article class="qa" id="q-1134">
+<h3>Q. 광전센서가 검정 고무 부품만 자꾸 놓친다. 가장 맞는 대책은?</h3>
+<div class="a">정답 · 반사형 대신 투과형으로 바꾼다</div>
+<p class="ex">검정 표면은 빛을 거의 반사하지 않아 반사형으로는 신호가 약하다. 투과형이나 확산 반사형으로 바꾸면 안정된다. 색 변화가 심한 대상은 배경 억제형도 검토한다.</p>
+<div class="by">출제 <b>계기 9년차</b> · 유익함 9 · 정답 20명</div>
+</article>
 <article class="qa" id="q-155">
 <h3>Q. 2선식 트랜스미터와 3선식의 차이로 맞는 것은?</h3>
 <div class="a">정답 · 2선식은 전원과 신호를 함께 쓴다</div>
@@ -125,6 +137,18 @@ footer.foot a{color:var(--muted)}
 <div class="a">정답 · 정밀하지만 주파수 제약이 생긴다</div>
 <p class="ex">펄스 수가 많으면 한 바퀴를 더 잘게 나눠 정밀해진다. 다만 고속에서는 펄스 주파수가 높아져 입력 카드와 케이블이 따라가지 못할 수 있다.</p>
 <div class="by">출제 <b>계측 7년차</b> · 유익함 8 · 정답 44명</div>
+</article>
+<article class="qa" id="q-1131">
+<h3>Q. 유량계를 배관에 설치할 때 상류 직관부를 충분히 두는 이유는?</h3>
+<div class="a">정답 · 기류가 고르게 정돈되기 때문이다</div>
+<p class="ex">엘보나 밸브 바로 뒤는 흐름이 치우쳐 있어 유량이 실제와 다르게 나온다. 유량계 종류마다 요구하는 상·하류 직관 길이가 다르다. 좁은 곳에서는 정류기를 쓰기도 한다.</p>
+<div class="by">출제 <b>계측 10년차</b> · 유익함 8 · 정답 32명</div>
+</article>
+<article class="qa" id="q-1135">
+<h3>Q. 로드셀의 영점이 온도가 오르면 조금씩 밀린다. 가장 맞는 대책은?</h3>
+<div class="a">정답 · 영점 추적 기능을 켜고 확인한다</div>
+<p class="ex">로드셀은 온도에 따라 출력이 조금씩 변한다. 무부하 상태를 기준으로 영점을 자동 추적하게 하면 밀림이 줄어든다. 그래도 크면 설치 방향과 볼트 조임을 확인한다.</p>
+<div class="by">출제 <b>계측 10년차</b> · 유익함 8 · 정답 25명</div>
 </article>
 <article class="qa" id="q-156">
 <h3>Q. K형 열전대의 특징으로 맞는 것은?</h3>
@@ -179,6 +203,18 @@ footer.foot a{color:var(--muted)}
 <div class="a">정답 · 에너지를 제한해 착화를 막는다</div>
 <p class="ex">본질안전은 전류와 전압을 낮춰 정상·고장 상태 모두 착화 에너지 아래로 묶는다. 안전 장벽으로 현장 기기를 보호하고 배선 규정을 지킨다.</p>
 <div class="by">출제 <b>자동화 13년차</b> · 유익함 7 · 정답 28명</div>
+</article>
+<article class="qa" id="q-1132">
+<h3>Q. 차압식 레벨계에서 탱크 액의 비중이 바뀌면 생기는 일은?</h3>
+<div class="a">정답 · 같은 액위인데 표시값이 달라진다</div>
+<p class="ex">차압은 액 높이와 비중의 곱이라 비중이 바뀌면 같은 높이도 다른 값이 된다. 비중 변화가 있는 공정은 보정값을 넣거나 다른 방식의 레벨계를 쓴다. 온도 변화도 비중을 바꾼다.</p>
+<div class="by">출제 <b>계기 9년차</b> · 유익함 7 · 정답 10명</div>
+</article>
+<article class="qa" id="q-1136">
+<h3>Q. 계측 신호에 60Hz 같은 상용 주파수 노이즈가 섞여 들었다. 흔한 원인은?</h3>
+<div class="a">정답 · 두 지점이 접지돼 루프가 생겼다</div>
+<p class="ex">계측 신호는 한 점에서만 접지해야 하는데 양쪽이 접지되면 접지 전위차로 순환 전류가 흐른다. 절연기나 절연형 수신기를 넣어 루프를 끊는다. 차폐는 한쪽만 잡는다.</p>
+<div class="by">출제 <b>계기 9년차</b> · 유익함 7 · 정답 30명</div>
 </article>
 <article class="qa" id="q-157">
 <h3>Q. PT100 온도센서에서 100이 뜻하는 것은?</h3>
@@ -281,6 +317,18 @@ footer.foot a{color:var(--muted)}
 <div class="a">정답 · 경계에서 채터링을 막기 위해</div>
 <p class="ex">설정값 부근에서 압력이 오르내리면 접점이 계속 붙었다 떨어져 기기가 오동작한다. 동작점과 복귀점을 나눠 안정적으로 만든다.</p>
 <div class="by">출제 <b>계측 11년차</b> · 유익함 6 · 정답 14명</div>
+</article>
+<article class="qa" id="q-1129">
+<h3>Q. 4~20mA 루프에서 3.6mA 같은 값이 들어왔다. 해석으로 가장 맞는 것은?</h3>
+<div class="a">정답 · 센서 고장을 알리는 신호다</div>
+<p class="ex">NAMUR 규격은 3.8mA 미만과 20.5mA 초과를 고장 신호로 쓴다. 정상 측정 범위와 구분되므로 선이 끊긴 것과 센서 이상을 나눌 수 있다. 수신 측 설정도 같은 기준으로 맞춘다.</p>
+<div class="by">출제 <b>계측 10년차</b> · 유익함 6 · 정답 22명</div>
+</article>
+<article class="qa" id="q-1133">
+<h3>Q. 근접센서 두 개를 나란히 붙여 설치했더니 서로 간섭이 생겼다. 가장 맞는 조치는?</h3>
+<div class="a">정답 · 센서 사이 간격을 규정 이상 띄운다</div>
+<p class="ex">근접센서는 자기장이나 빛을 내보내므로 가까이 두면 상대를 감지한다. 제조사가 정한 최소 간격을 지키고 마주 보게 설치할 때는 특히 주의한다. 간섭은 순간적인 오동작으로 나타난다.</p>
+<div class="by">출제 <b>계측 10년차</b> · 유익함 6 · 정답 15명</div>
 </article>
 <article class="qa" id="q-159">
 <h3>Q. 로드셀이 무게를 재는 원리는?</h3>

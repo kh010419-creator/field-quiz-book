@@ -20,7 +20,8 @@ TARGET = {
     "robot": 65, "electric": 65, "factory": 65,
 }
 OTHER_MIN = 42
-TOTAL_MIN = 1022
+TOTAL_MIN = 1216
+DEEP_PER_ROOM = 10        # 분야별 유료 심화(deep) 문항 수 — 2026-12-08 심화 220문항 확충
 NEW_FROM = 622          # 3차 확충 문항의 첫 id (seed-622)
 IMG_KIND_MIN = 28       # 도해 종류 수 (3차에서 8종 추가)
 NEW_ANSWER_MIN = 0.22
@@ -70,8 +71,9 @@ def parse():
             if opts_m:
                 opts = [unescape(x) for x in re.findall(r"'((?:\\.|[^'])*)'", opts_m.group(1), re.S)]
             img = field(block, "img")
+            deep = bool(re.search(r"\bdeep:\s*true", block))
             problems.append(dict(room=room, q=q, ex=ex, ans=ans, opts=opts, img=img,
-                                 file=os.path.basename(path)))
+                                 deep=deep, file=os.path.basename(path)))
     return problems
 
 
@@ -131,6 +133,13 @@ def main():
         if p["img"] and not os.path.exists(os.path.join(ROOT, p["img"])):
             fail("[%s] 도해 파일 없음 %s" % (tag, p["img"]))
 
+    # 분야별 유료 심화(deep) 문항 수
+    deep_by_room = Counter(p["room"] for p in problems if p["deep"])
+    for room in sorted(by_room):
+        if deep_by_room.get(room, 0) != DEEP_PER_ROOM:
+            fail("분야 %s 심화 문항 %d (기준 %d)" % (room, deep_by_room.get(room, 0), DEEP_PER_ROOM))
+    deep_total = sum(deep_by_room.values())
+
     # 같은 방 안 유사도 85% 이상
     per_room = defaultdict(list)
     for p in problems:
@@ -154,6 +163,8 @@ def main():
 
     print("총 문항 %d / 22개 분야" % len(problems))
     print("분야 분포: " + ", ".join("%s %d" % (r, by_room[r]) for r in sorted(by_room)))
+    print("심화(유료) 문항 %d · 분야별 %s" % (deep_total, " ".join(
+        "%s %d" % (r, deep_by_room.get(r, 0)) for r in sorted(by_room))))
     print("신규 문항 %d · 정답 분포 %s (%.1f%% / %.1f%% / %.1f%% / %.1f%%)" % (
         total_new, [new_dist.get(i, 0) for i in range(4)],
         shares[0] * 100, shares[1] * 100, shares[2] * 100, shares[3] * 100))
