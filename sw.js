@@ -10,12 +10,12 @@
  */
 'use strict';
 
-var VERSION = 'fqb-v4.6-2026-12-08';
+var VERSION = 'fqb-v4.7-2026-12-08';
 var CACHE = VERSION;
 var ASSETS = [
   './',
   './index.html',
-  './styles.css?v=4.6',
+  './styles.css?v=4.7',
   './early.js',
   './data-adapter.js',
   './supabase-config.js',

@@ -1199,7 +1199,7 @@ textarea.field { min-height: 84px; }
 .pass-buy { background: #0e9f6e !important; }
 .locked.unlocked { border-color: #cfe8dc; background: #f6fbf8; text-align: left; padding: 14px 15px 6px; }
 .deep-head { display: flex; align-items: center; gap: 7px; padding: 0 0 10px; margin-bottom: 12px; border-bottom: 1px solid #d8ece1; }
-.deep-head .dh-k { font-size: 10.5px; font-weight: 800; letter-spacing: .04em; color: #0e7a58; background: #dff3ea; border-radius: 6px; padding: 3px 7px; }
+.deep-head .dh-k { font-size: 10.5px; font-weight: 800; letter-spacing: .04em; color: #0e7a58; background: #dff3ea; border-radius: 6px; padding: 3px 7px; white-space: nowrap; flex: 0 0 auto; }
 .deep-head .dh-t { flex: 1 1 auto; min-width: 0; font-size: 13px; font-weight: 800; color: #1f4536; letter-spacing: -0.02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .deep-head .dh-n { flex: 0 0 auto; font-size: 11px; color: #5a8a75; font-variant-numeric: tabular-nums; }
 
