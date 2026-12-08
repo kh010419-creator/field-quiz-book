@@ -356,7 +356,7 @@
   /* ---------- 언어팩 로딩 (lazy) ----------
      i18n/<코드>/ui.json      UI 문구 사전 {dict, rules}
      i18n/<코드>/rooms.json   분야 이름·설명·소개·심화
-     i18n/<코드>/questions.json  1,040문항(질문·보기·해설·출제자)
+     i18n/<코드>/questions.json  1,216문항(질문·보기·해설·출제자)
      한 언어팩은 한 번만 받고 기억한다. 주소에 버전을 붙여 캐시가 옛 팩을 돌려주지 않게 한다. */
   var PACK = {};              /* code → { ui, rooms } */
   var PACK_LOADING = {};
