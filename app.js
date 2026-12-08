@@ -362,7 +362,7 @@
   var PACK_LOADING = {};
   var QDATA = {};             /* code → { seed-N: {q,o,e,a} } */
   var Q_LOADING = {};
-  var PACK_VERSION = 'i18n28-2026-12-08';
+  var PACK_VERSION = 'i18n29-2026-12-08';
   function fetchJson(path) {
     return fetch(path + '?v=' + PACK_VERSION, { cache: 'force-cache' })
       .then(function (r) { return r.ok ? r.json() : null; })
@@ -4738,7 +4738,7 @@
         '<span class="dl-r">' + esc(room.emoji) + ' ' + esc(room.name) + '<em>' + (r.ok ? '정답' : (r.done ? '오답' : '건너뜀')) + '</em></span>' +
         '</div>';
     }).join('');
-    var sub = '정답 ' + d.correct + ' · 오답 ' + d.wrong + (d.total ? ' · ' + d.total + '문제' : '');
+    var sub = i18nTpl('정답 {a} · 오답 {b} · {c}문제', { a: d.correct, b: d.wrong, c: d.total });
     var body = '';
     if (d.wrong > 0) {
       var names = d.wrongRooms.map(function (w) {
@@ -4782,7 +4782,7 @@
     }
     return '<div class="sheet-wrap" data-act="daily-result-close"><div class="sheet dl-sheet" data-stop="1">' +
       '<div class="dl-top"><span class="dl-ic" aria-hidden="true">🔥</span>' +
-      '<div><h3>오늘의 ' + (d.total || DAILY_SET) + '문제 완주</h3><div class="sub">' + esc(sub) + '</div></div>' +
+      '<div><h3>' + esc(i18nTpl('오늘의 {n}문제 완주', { n: d.total || DAILY_SET })) + '</h3><div class="sub">' + esc(sub) + '</div></div>' +
       (d.got > 0 ? '<span class="dl-gain">+' + d.got + 'P</span>' : '') + '</div>' +
       bestHtml +
       '<div class="dl-rows">' + rowsHtml + '</div>' +
