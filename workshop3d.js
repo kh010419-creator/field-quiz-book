@@ -2208,13 +2208,15 @@
     /* 두 링크에 걸친 드레스팩 다발 — 링크 로컬 좌표로 굽는다 */
     function dressPack(mb, mbH, a, b, bend) {
       var mid = [(a[0] + b[0]) / 2 + (bend ? bend[0] : 0), (a[1] + b[1]) / 2 + (bend ? bend[1] : 0), (a[2] + b[2]) / 2 + (bend ? bend[2] : 0)];
-      mb.add(tubeGeo([a, mid, b], 0.052, 20, 8), rubber);
-      /* 주름관 마디 — 관을 감싸는 링 */
-      for (var t = 0.16; t < 0.9; t += 0.17) {
-        var x = (1 - t) * (1 - t) * a[0] + 2 * (1 - t) * t * mid[0] + t * t * b[0];
-        var y = (1 - t) * (1 - t) * a[1] + 2 * (1 - t) * t * mid[1] + t * t * b[1];
-        var z = (1 - t) * (1 - t) * a[2] + 2 * (1 - t) * t * mid[2] + t * t * b[2];
-        mb.add(new T.TorusGeometry(0.055, 0.012, 4, 8), '#262b33', M(x, y, z, Math.PI / 2, 0, 0));
+      var curve = new T.CatmullRomCurve3([new T.Vector3(a[0], a[1], a[2]), new T.Vector3(mid[0], mid[1], mid[2]), new T.Vector3(b[0], b[1], b[2])]);
+      mb.add(new T.TubeGeometry(curve, 22, 0.052, 8, false), rubber);
+      /* 주름관 마디 — 관을 감싸는 링(같은 곡선 위에 놓는다) */
+      for (var t = 0.14; t < 0.92; t += 0.16) {
+        var cp = curve.getPointAt(t);
+        var tg = curve.getTangentAt(t);
+        var q = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 0, 1), tg);
+        var e = new T.Euler().setFromQuaternion(q);
+        mb.add(new T.TorusGeometry(0.056, 0.011, 4, 9), '#272c34', M(cp.x, cp.y, cp.z, e.x, e.y, e.z));
       }
       if (!mbH) return;
       var off = [[0.075, 0.012, 0.02, hR, 0.017], [0.095, -0.006, 0.01, hB, 0.015], [0.058, 0.004, -0.03, hY, 0.012]];
