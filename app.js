@@ -371,7 +371,7 @@
   var PACK_LOADING = {};
   var QDATA = {};             /* code → { seed-N: {q,o,e,a} } */
   var Q_LOADING = {};
-  var PACK_VERSION = 'i18n35-2026-12-09';
+  var PACK_VERSION = 'i18n36-2026-12-09';
   function fetchJson(path) {
     return fetch(path + '?v=' + PACK_VERSION, { cache: 'force-cache' })
       .then(function (r) { return r.ok ? r.json() : null; })
@@ -3440,7 +3440,7 @@
     renderAppbar();
     renderTabbar();
     renderOverlay();
-    if (!isKO() && PACK[LANG]) { translateDom($('#appbar')); translateDom($('#tabbar')); translateDom(screen); translateDom($('#overlays')); }
+    if (!isKO() && PACK[LANG]) { translateDom($('#appbar')); translateDom($('#tabbar')); translateDom(screen); }
   }
 
   /* ---------- 퀴즈 오버레이 ---------- */
@@ -4723,8 +4723,12 @@
     if (ui.tierResult) html += viewTierResult();
     root.innerHTML = html;
     /* 시트·오버레이는 render()를 거치지 않고 바로 그려진다(i18nTpl을 거치지 않은 글자가 남는다).
-       영어·일본어 화면에서 결제 시트·구매 시트가 한국어로 뜨던 문제를 여기서 막는다. */
-    if (!isKO() && PACK[LANG]) translateDom(root);
+       영어·일본어 화면에서 결제 시트가 한국어로 뜨던 문제를 여기서 막는다.
+       ⚠ 한 번에 #overlays 전체를 넘기면 독서 화면(책 전체)이 2만 노드를 넘어
+       뒤에 붙은 시트까지 번역기가 도달하지 못한다 → 겹친 것마다 따로 돌린다. */
+    if (!isKO() && PACK[LANG]) {
+      for (var oi = 0; oi < root.children.length; oi++) translateDom(root.children[oi]);
+    }
 
     var appbar = $('#appbar');
     if (ui.quiz || ui.reader || ui.flash || ui.tierQuiz || ui.duel || ui.duelIntro) appbar.style.visibility = 'hidden';
@@ -4899,7 +4903,8 @@
     }
     h += '</div>';
     h += '<div class="pass-freeline">' + esc(i18nTpl('정답·해설 미리보기와 내 기록은 열람권 없이도 계속 무료예요')) + '</div>';
-    if (canUp) h += '<div class="dl-note" style="text-align:center">이미 낸 ' + fmtNum(PRICE - up) + '원을 빼고 차액만 결제해요 · 전체 ' + fmtNum(PRICE) + '원</div>';
+    if (canUp) h += '<div class="dl-note" style="text-align:center">' +
+      esc(i18nTpl('이미 낸 {a}원을 빼고 차액만 결제해요 · 전체 {b}원', { a: fmtNum(PRICE - up), b: fmtNum(PRICE) })) + '</div>';
     h += '<p class="small muted" style="margin-top:10px;line-height:1.5;text-align:center">지금은 화면 동작을 확인하는 시뮬레이션입니다.</p>' +
       '<div class="acts" style="margin-top:10px"><button class="btn sec" data-act="sheet-close">닫기</button></div>' +
       '</div></div>';
@@ -4924,8 +4929,10 @@
       (canUp
         ? '<div class="pd-up"><div class="pd-t">' + (refill ? '한 번만 더 볼 때마다 다시 결제하는 대신' : '3회를 다 쓴 뒤에도 계속 보려면') + '</div>' +
           '<div class="pd-s">심화 챕터 전체를 계속 열람하는 소장판으로 바꿀 수 있어요.</div>' +
-          '<button class="btn block pd-buy" data-act="paydone-upgrade">차액 ' + fmtNum(up) + '원으로 소장하기</button>' +
-          '<div class="pd-note">이미 낸 ' + fmtNum(PRICE - up) + '원을 빼고 차액만 결제해요 · 전체 ' + fmtNum(PRICE) + '원</div></div>'
+          '<button class="btn block pd-buy" data-act="paydone-upgrade">' +
+          esc(i18nTpl('차액 {a}원으로 소장하기', { a: fmtNum(up) })) + '</button>' +
+          '<div class="pd-note">' +
+          esc(i18nTpl('이미 낸 {a}원을 빼고 차액만 결제해요 · 전체 {b}원', { a: fmtNum(PRICE - up), b: fmtNum(PRICE) })) + '</div></div>'
         : '') +
       '<div class="acts" style="margin-top:12px">' +
       '<button class="btn sec" data-act="ord-open">' + esc(i18nTpl('영수증 보기')) + '</button>' +
