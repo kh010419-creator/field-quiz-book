@@ -377,7 +377,7 @@
   var PACK_LOADING = {};
   var QDATA = {};             /* code → { seed-N: {q,o,e,a} } */
   var Q_LOADING = {};
-  var PACK_VERSION = 'i18n37-2026-12-09';
+  var PACK_VERSION = 'i18n38-2026-12-09';
   function fetchJson(path) {
     return fetch(path + '?v=' + PACK_VERSION, { cache: 'force-cache' })
       .then(function (r) { return r.ok ? r.json() : null; })
@@ -2334,6 +2334,7 @@
       var vs = [{ id: 'full', label: '전체 공장' }, { id: 'detail', label: '판넬 투입 도크' }];
       /* 차체 공장은 현장 리어플로워라인 메리지 존을 따로 보여 준다 */
       if (C.id === 'body') {
+        vs.push({ id: 'pnl', label: '판넬 조립·RTU 이송(PNL ASSY)' });
         vs.push({ id: 'marry', label: '리어 메리지(프레임·판넬)' });
         vs.push({ id: 'side', label: '사이드 합류' });
       }
@@ -2493,7 +2494,8 @@
   /* ---------- 3D 무대 (canvas는 화면을 다시 그려도 살아 있게 보관한다) ---------- */
   var WS3 = {
     canvas: null, ctl: null, mode: 'auto', view: 'full', tipTimer: 0,
-    alarmTimer: 0, trouble: null, trWrong: null, trWin: false
+    alarmTimer: 0, trouble: null, trWrong: null, trWin: false,
+    walk: false, near: null
   };
   function wsChapOk(id) {
     id = String(id == null ? '' : id);
@@ -2604,13 +2606,15 @@
     if (!pool.length) return null;
     return pool[Math.floor(Math.random() * pool.length)];
   }
-  function wsTroubleStart(force) {
+  function wsTroubleStart(force, cellId) {
     var ctl = WS3.ctl;
     if (!ctl || !ctl.cells) return false;
     var cells = [];
     try { cells = ctl.cells() || []; } catch (e) { cells = []; }
     if (!cells.length) return false;
-    var cell = cells[Math.floor(Math.random() * cells.length)];
+    var cell = null, ci;
+    if (cellId) for (ci = 0; ci < cells.length; ci++) if (cells[ci].id === cellId) cell = cells[ci];
+    if (!cell) cell = cells[Math.floor(Math.random() * cells.length)];
     WS3.trouble = { cell: cell.id, name: cell.name, q: wsTroublePick(cell) };
     WS3.trWrong = null; WS3.trWin = false;
     try { ctl.trouble(cell.id); } catch (e) { }
@@ -2668,6 +2672,82 @@
     WS_SLOTS.forEach(function (s) { var id = wsEquippedId(s.id); if (id) g[s.id] = id; });
     return g;
   }
+  /* ---------- 걷어다니기: 가상 스틱 · 가까운 공정 카드 ---------- */
+  function ws3Near(n) {
+    WS3.near = n || null;
+    var el = document.getElementById('ws3-near');
+    var nm = document.getElementById('ws3-near-name');
+    if (!el || !nm) return;
+    if (!n) { el.hidden = true; return; }
+    nm.textContent = n.name || '';
+    el.hidden = false;
+  }
+  function ws3Walk(on) {
+    WS3.walk = !!on;
+    if (WS3.ctl && WS3.ctl.setWalk) { try { WS3.ctl.setWalk(WS3.walk); } catch (e) { } }
+    var stg = document.querySelector('.ws3-stage');
+    if (stg) {
+      stg.classList.toggle('walking', WS3.walk);
+      /* 걸어다닐 때는 무대를 화면 가득 펼친다 — 조이스틱이 탭바에 가리지 않게 */
+      if (WS3.walk) {
+        WS3.wasBig = stg.classList.contains('big');
+        stg.classList.add('big');
+        document.body.classList.add('ws3-big');
+      } else if (!WS3.wasBig) {
+        stg.classList.remove('big');
+        document.body.classList.remove('ws3-big');
+      }
+      WS3.wasBig = false;
+    }
+    var ov = document.getElementById('ws3-walk');
+    if (ov) ov.hidden = !WS3.walk;
+    var btn = document.querySelector('.ws3-walkb');
+    if (btn) {
+      btn.classList.toggle('on', WS3.walk);
+      btn.setAttribute('aria-pressed', WS3.walk ? 'true' : 'false');
+      var lab = btn.querySelector('.wk-t');
+      if (lab) lab.textContent = i18nTpl(WS3.walk ? '걸어다니기 종료' : '걸어다니기', {});
+    }
+    if (!WS3.walk) ws3Near(null);
+    ws3BindStick();
+    if (WS3.ctl && WS3.ctl.resize) setTimeout(function () { try { WS3.ctl.resize(); } catch (e) { } }, 40);
+  }
+  function ws3BindStick() {
+    var el = document.getElementById('ws3-stick');
+    if (!el || el.__bound) return;
+    el.__bound = 1;
+    var knob = el.querySelector('i');
+    var pid = null;
+    function setFrom(e) {
+      var r = el.getBoundingClientRect();
+      var dx = (e.clientX - (r.left + r.width / 2)) / (r.width / 2);
+      var dy = (e.clientY - (r.top + r.height / 2)) / (r.height / 2);
+      var m = Math.hypot(dx, dy);
+      if (m > 1) { dx /= m; dy /= m; }
+      if (knob) knob.style.transform = 'translate(' + (dx * 30).toFixed(1) + 'px,' + (dy * 30).toFixed(1) + 'px)';
+      if (WS3.ctl && WS3.ctl.walkInput) WS3.ctl.walkInput(dx, dy);
+    }
+    el.addEventListener('pointerdown', function (e) {
+      pid = e.pointerId;
+      try { el.setPointerCapture(pid); } catch (err) { }
+      setFrom(e);
+      e.preventDefault();
+    });
+    el.addEventListener('pointermove', function (e) {
+      if (pid !== e.pointerId) return;
+      setFrom(e);
+      e.preventDefault();
+    });
+    function end(e) {
+      if (pid !== e.pointerId) return;
+      pid = null;
+      if (knob) knob.style.transform = '';
+      if (WS3.ctl && WS3.ctl.walkInput) WS3.ctl.walkInput(0, 0);
+    }
+    el.addEventListener('pointerup', end);
+    el.addEventListener('pointercancel', end);
+  }
+
   function ws3Mount() {
     var host = document.getElementById('ws3d-host');
     if (!host) { ws3Pause(); return; }
@@ -2684,7 +2764,9 @@
         look: { robot: wsTheme().color, env: wsEnv().id, activeFrac: wsLineFrac() },
         onItem: function (id) { ws3Tip(id); },
         onSlot: function (slot) { wsOpenSheet(slot); },
-        onTrouble: function () { wsTroubleOpen(); }
+        onTrouble: function () { wsTroubleOpen(); },
+        onNear: function (n) { ws3Near(n); },
+        onWalk: function (on) { WS3.walk = !!on; }
       });
       if (!WS3.ctl) { WS3.canvas = null; ws3Fallback(host); return; }
     }
@@ -2699,6 +2781,8 @@
     if (WS3.view && WS3.ctl.view) WS3.ctl.view(WS3.view);
     WS3.ctl.resize();
     WS3.ctl.resume();
+    if (WS3.walk && WS3.ctl.setWalk) WS3.ctl.setWalk(true);
+    ws3BindStick();
     ws3Hud();
     ws3ArmAlarm();
   }
@@ -2817,8 +2901,10 @@
       (wsLineDef().id === 'car' ? wsChapTabsHtml() : '') +
       (wsLineDef().id === 'car' && wsChapDef().id === 'body' ? wsBiwHtml() : '') +
       '<div class="ws-hint">👆 ' + esc(i18nTpl('라인을 고르고 공정 버튼으로 확대해 보세요 · 손가락으로 돌려 볼 수 있어요', {})) + '</div>' +
-      '<div class="ws3-stage">' +
+      '<div class="ws3-stage' + (WS3.walk ? ' walking' : '') + '">' +
       '<div class="ws3-host" id="ws3d-host"></div>' +
+      '<button class="ws3-walkb' + (WS3.walk ? ' on' : '') + '" data-act="ws-walk" aria-pressed="' + (WS3.walk ? 'true' : 'false') + '">' +
+      '<span aria-hidden="true">🚶</span><span class="wk-t">' + esc(i18nTpl(WS3.walk ? '걸어다니기 종료' : '걸어다니기', {})) + '</span></button>' +
       '<div class="ws3-hud" id="ws3-hud" hidden></div>' +
       '<div class="ws3-status auto" id="ws3-status"><i class="dot"></i>' + esc(wsStatusText()) + '</div>' +
       '<div class="ws3-tools">' +
@@ -2831,6 +2917,17 @@
         return '<button class="ws3-viewbtn' + (WS3.view === v.id ? ' on' : '') + '" data-act="ws-view" data-view="' + v.id + '">' + esc(i18nTpl(v.label, {})) + '</button>';
       }).join('') + '</div>' +
       '<div class="ws3-tip" id="ws3-tip" hidden></div>' +
+      '<div class="ws3-walk" id="ws3-walk"' + (WS3.walk ? '' : ' hidden') + '>' +
+      '<div class="wkw-stick" id="ws3-stick" role="application" aria-label="' + esc(i18nTpl('이동 조이스틱', {})) + '"><i></i></div>' +
+      '<div class="wkw-near" id="ws3-near" hidden>' +
+      '<span class="wn-k">' + esc(i18nTpl('지금 보는 공정', {})) + '</span>' +
+      '<b id="ws3-near-name"></b>' +
+      '<div class="wn-row">' +
+      '<button class="wn-b" data-act="ws-near-check">🔧 ' + esc(i18nTpl('점검', {})) + '</button>' +
+      '<button class="wn-b alarm" data-act="ws-near-alarm">🚨 ' + esc(i18nTpl('알람 해결', {})) + '</button>' +
+      '</div></div>' +
+      '<span class="wkw-hint">' + esc(i18nTpl('가상 스틱으로 걸어 다녀요 · 화면을 끌면 시야가 돌아가요', {})) + '</span>' +
+      '</div>' +
       '</div>' +
       '<div class="ws3-modes">' + WS_MODES.map(function (m) {
         return '<button class="ws3-mode' + (WS3.mode === m.id ? ' on' : '') + ' m-' + m.id + '" data-act="ws-mode" data-mode="' + m.id + '">' +
@@ -6589,6 +6686,24 @@
         wsLook().env = edef.id;
         save();
         render();
+        break;
+      }
+      case 'ws-walk':
+        ws3Walk(!WS3.walk);
+        break;
+      case 'ws-near-check': {
+        var nc = WS3.near;
+        if (!nc) { toast(i18nTpl('점검할 공정에 더 가까이 가 주세요.', {})); break; }
+        if (WS3.ctl && WS3.ctl.trouble) WS3.ctl.trouble(nc.id);
+        toast(i18nTpl('{a} 점검 — 로봇·클램프·안돈을 살펴보세요.', { a: nc.name }));
+        setTimeout(function () { try { if (WS3.ctl) WS3.ctl.clearTrouble(); } catch (e) { } }, 6000);
+        break;
+      }
+      case 'ws-near-alarm': {
+        var nc2 = WS3.near;
+        if (!nc2) { toast(i18nTpl('알람을 낼 공정에 더 가까이 가 주세요.', {})); break; }
+        wsTroubleStart(true, nc2.id);
+        wsTroubleOpen();
         break;
       }
       case 'ws-trouble':

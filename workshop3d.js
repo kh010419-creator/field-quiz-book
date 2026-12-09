@@ -36,7 +36,7 @@
     else T.ColorManagement.legacyMode = false;
   }
 
-  var VERSION = 'ws3d-3';
+  var VERSION = 'ws3d-4';
   var D2R = Math.PI / 180;
 
   /* ---------- WebGL 지원 확인 ---------- */
@@ -2377,6 +2377,28 @@
       m.cyl(0.012, 0.012, 0.22, 6, '#2f6fb5', -0.02, 0.06, -0.22, 1.3, 0, 0.18);
       return m;
     }
+    /* 대형 판넬 그리퍼 — 노란 프레임 + 빨간 공압 클램프 팁 (현장 핸들링 툴) */
+    function toolGrip() {
+      var m = new MB('metal');
+      m.box(0.30, 0.16, 0.30, dark, 0, 0.05, 0);
+      m.box(0.22, 0.10, 0.22, '#39414c', 0, 0.14, 0);
+      m.box(1.34, 0.10, 0.10, '#e8b420', 0, 0.30, 0.46);
+      m.box(1.34, 0.10, 0.10, '#e8b420', 0, 0.30, -0.46);
+      m.box(0.10, 0.10, 1.02, '#e8b420', -0.64, 0.30, 0);
+      m.box(0.10, 0.10, 1.02, '#e8b420', 0.64, 0.30, 0);
+      [-0.42, 0, 0.42].forEach(function (cx) { m.box(0.08, 0.08, 0.96, '#c9921a', cx, 0.30, 0); });
+      [[-0.58, 0.44], [0.58, 0.44], [-0.58, -0.44], [0.58, -0.44]].forEach(function (q) {
+        m.box(0.09, 0.22, 0.09, '#c8402f', q[0], 0.44, q[1]);
+        m.box(0.17, 0.05, 0.15, '#8d2b22', q[0], 0.55, q[1]);
+        m.box(0.05, 0.08, 0.05, '#cfd6df', q[0], 0.50, q[1] + 0.09);
+      });
+      [[-0.30, 0.20], [0.30, 0.20], [-0.30, -0.20], [0.30, -0.20]].forEach(function (q) {
+        m.cyl(0.05, 0.045, 0.07, 10, '#1b2028', q[0], 0.42, q[1]);
+      });
+      m.cyl(0.022, 0.022, 0.30, 6, '#15181d', 0.14, 0.28, -0.16, 0.9, 0, 0);
+      m.cyl(0.018, 0.018, 0.30, 6, '#2f6fb5', -0.14, 0.28, -0.16, 0.9, 0, 0);
+      return m;
+    }
     function toolNut() {
       var m = new MB('metal');
       m.box(0.15, 0.14, 0.15, dark, 0, 0.04, 0);
@@ -2393,7 +2415,7 @@
         spot: geoOf(toolSpot(false)), xgun: geoOf(toolSpot(true)), co2: geoOf(toolCo2()),
         hanger: geoOf(toolHanger()), clamp: geoOf(toolClamp()), spray: geoOf(toolSpray()),
         glass: geoOf(toolGlass()), nut: geoOf(toolNut()), stud: geoOf(toolStud()),
-        sealer: geoOf(toolSealer())
+        sealer: geoOf(toolSealer()), grip: geoOf(toolGrip())
       }
     };
   }
@@ -2413,7 +2435,7 @@
   var _mA = new T.Matrix4(), _mB = new T.Matrix4(), _mC = new T.Matrix4(), _mD = new T.Matrix4(), _mE = new T.Matrix4();
   var _mF = new T.Matrix4(), _mG = new T.Matrix4(), _mH = new T.Matrix4(), _tipV = new T.Vector3();
 
-  var TOOL_TIP = { spot: 0.46, xgun: 0.40, co2: 0.50, hanger: 0.14, clamp: 0.24, spray: 0.30, glass: 0.16, nut: 0.22, stud: 0.42, sealer: 0.50 };
+  var TOOL_TIP = { spot: 0.46, xgun: 0.40, co2: 0.50, hanger: 0.14, clamp: 0.24, spray: 0.30, glass: 0.16, nut: 0.22, stud: 0.42, sealer: 0.50, grip: 0.56 };
   var DWELL = [0.30, 0.26, 0.22];
 
   function smoothstep(t) { return t * t * (3 - 2 * t); }
@@ -4877,7 +4899,7 @@
         S.scene.add(bm);
         blanks.push(bm);
       }
-      feed = { pal: pal, blanks: blanks, home: blanks.map(function (b) { return b.position.clone(); }), lx: o.feed.lx, lz: o.feed.lz };
+      feed = { pal: pal, blanks: blanks, n: blanks.length, home: blanks.map(function (b) { return b.position.clone(); }), lx: o.feed.lx, lz: o.feed.lz };
     }
 
     /* ── 로봇 ── */
@@ -4910,9 +4932,10 @@
         pick: null, place: null };
       if (r.kind === 'handler' && o.feed) {
         var pickW = P(o.feed.lx, 0, o.feed.lz);
-        rob.pick = [pickW[0], 1.35, pickW[2]];
+        rob.pickW = pickW;
+        rob.pickXZ = [pickW[0], pickW[2]];
         var placeW = P(r.placeX != null ? r.placeX : 0, 0, r.placeZ != null ? r.placeZ : 0);
-        rob.place = [placeW[0], JY + 0.42, placeW[2]];
+        rob.placeW = [placeW[0], JY + 0.42, placeW[2]];
         rob.feed = true;
       }
       robs.push(rob);
@@ -4976,14 +4999,23 @@
         var cmd = rb.cmd;
         if (flag) { cmd.weld = false; continue; }
         if (rb.feed) {
-          /* 피더 로봇: 팔레트 → 지그 (투입 창에서만 움직인다) */
+          /* 피더 로봇: 파렛트 위 판넬을 실제로 내려가 물고 → 팔을 돌려 지그에 내려놓는다.
+             판넬은 무는 순간부터 놓는 순간까지 로봇 손끝(TCP)을 그대로 따라간다. */
           var t = p;
-          if (t < 0.075) cmd.pt = rb.home;
-          else if (t < 0.115) cmd.pt = rb.pick;
-          else if (t < 0.205) cmd.pt = rb.place;
+          var stackTop = 0.34 + Math.max(0, feed ? feed.n - 1 : 2) * 0.21;
+          var PX = rb.pickXZ ? rb.pickXZ[0] : rb.home[0], PZ = rb.pickXZ ? rb.pickXZ[1] : rb.home[2];
+          var PL = rb.placeW || rb.home;
+          if (t < 0.06) cmd.pt = rb.home;
+          else if (t < 0.095) cmd.pt = [PX, stackTop + 0.68, PZ];
+          else if (t < 0.12) cmd.pt = [PX, stackTop + 0.02, PZ];
+          else if (t < 0.145) cmd.pt = [PX, stackTop + 0.02, PZ];
+          else if (t < 0.175) cmd.pt = [PX, stackTop + 0.82, PZ];
+          else if (t < 0.195) cmd.pt = [PL[0], PL[1] + 0.62, PL[2]];
+          else if (t < 0.215) cmd.pt = PL;
+          else if (t < 0.235) cmd.pt = PL;
           else cmd.pt = rb.home;
-          cmd.weld = false; cmd.k = 1.1;
-          var carrying = t >= 0.115 && t < 0.205;
+          cmd.weld = false; cmd.k = 1.2;
+          var carrying = t >= 0.145 && t < 0.235;
           if (feed) {
             var top = feed.blanks[feed.blanks.length - 1];
             for (var bi2 = 0; bi2 < feed.blanks.length; bi2++) {
@@ -4996,7 +5028,7 @@
             }
             if (carrying && top && rb.robotRef && rb.robotRef.mFlange) {
               var e2 = rb.robotRef.mFlange.elements;
-              top.position.set(e2[12], e2[13] - 0.12, e2[14]);
+              top.position.set(e2[12], e2[13], e2[14]);
               top.rotation.set(0, o.ry || 0, 0);
             }
           }
@@ -5790,11 +5822,694 @@
   }
 
   /* =====================================================================
+     PNL ASSY — 판넬 조립 · 지그 안착 · 클램프 · 용접 · 7축 RTU 이송
+     ---------------------------------------------------------------------
+     현장 순서 그대로의 '물리 연속 공정'이다. 허공 스폰도, 순간 변신도 없다.
+       ① 파렛트(PLT)에 쌓인 판넬을 핸들링 로봇이 손끝(TCP)을 실제로 내려
+          빨간 공압 클램프 팁으로 물고, 팔을 돌려 지그 위에 내려놓는다.
+          판넬은 무는 순간부터 놓는 순간까지 로봇 손끝을 따라 움직인다.
+       ② 빨간 토글 클램프가 닫히고 스팟·스터드·실러 로봇이 타점과 비드를 찍는다.
+       ③ 가운데 7축 리니어 주행축(RTU) 캐리지가 차체를 들어 올려 다음
+          스테이션 지그로 실제로 운반해 안착시킨다 — 차체는 캐리지에 실려 간다.
+       ④ 차체는 판넬이 한 장씩 붙으면서 단계별로 완성된다(중간에 뚝딱 없음).
+     좌표: 라인 z ∈ [-7.4, 7.4], 로봇 손끝은 |z| ≤ 7.2, 사람은 펜스 밖.
+     ===================================================================== */
+  var PNL = {
+    x0: -298, pitch: 12.0, n: 4, z: 0,
+    jigY: 0.94, bodyY: 0.96, outX: -234, parkX: -292,
+    fence: 7.5, bayN: -7.9, bayS: 7.9
+  };
+  /* 스테이션별로 붙는 판넬 — 0:리어플로어 프레임·판넬, 1:사이드 멤버, 2:크로스·터널 */
+  var PNL_ADD = [['frame', 'panel'], ['sideL', 'sideR'], ['cross', 'tunnel'], []];
+  var PNL_SPEC = {
+    frame: { x: 0, y: 0.12, z: 0, w: 2.62, h: 0.24, d: 1.78 },
+    panel: { x: 0, y: 0.30, z: 0, w: 2.56, h: 0.20, d: 1.92 },
+    sideL: { x: 0, y: 0.50, z: -0.98, w: 3.04, h: 0.26, d: 0.30 },
+    sideR: { x: 0, y: 0.50, z: 0.98, w: 3.04, h: 0.26, d: 0.30 },
+    cross: { x: 0.98, y: 0.46, z: 0, w: 0.26, h: 0.22, d: 1.80 },
+    tunnel: { x: -0.34, y: 0.42, z: 0, w: 2.10, h: 0.18, d: 0.46 }
+  };
+  var PNL_PG = {};
+  function pnlPartGeo(kind) {
+    if (PNL_PG[kind]) return PNL_PG[kind];
+    var s = PNL_SPEC[kind], mb = new MB('metal');
+    if (kind === 'frame') {
+      [-1, 1].forEach(function (sd) { mb.box(s.w, 0.15, 0.19, '#7b8592', 0, 0, sd * 0.86); });
+      [-0.95, -0.18, 0.56, 1.14].forEach(function (cx) {
+        mb.box(0.16, 0.13, 1.72, '#7b8592', cx, 0.01, 0);
+        mb.box(0.20, 0.05, 1.74, '#a3adb9', cx, 0.10, 0);
+      });
+      [-1.12, 1.12].forEach(function (cx) {
+        [-1, 1].forEach(function (sd) { mb.box(0.26, 0.20, 0.24, '#6d7683', cx, 0, sd * 0.86); });
+      });
+      mb.cyl(0.075, 0.075, 0.26, 8, '#5d6673', -0.9, 0.10, 0.34, 0, 0, Math.PI / 2);
+    } else if (kind === 'panel') {
+      mb.box(s.w, 0.07, 1.90, '#c4ccd6', 0, 0.05, 0);
+      mb.cyl(0.28, 0.28, 2.44, 12, '#c6cdd7', 0, 0.11, 0.24, 0, 0, Math.PI / 2);
+      mb.box(2.50, 0.05, 0.82, '#c6cdd7', 0, 0.14, 0.24);
+      mb.cyl(0.44, 0.40, 0.11, 14, '#aeb6c1', -0.64, 0.03, -0.46);
+      mb.cyl(0.30, 0.26, 0.07, 12, '#98a2ae', -0.64, 0.08, -0.46);
+      [-0.12, 0.64, 1.04].forEach(function (cx) { mb.box(0.07, 0.05, 1.50, '#c6cdd7', cx, 0.10, -0.14); });
+      [-1, 1].forEach(function (sd) { mb.box(2.52, 0.05, 0.09, '#c6cdd7', 0, 0.06, sd * 0.92); });
+    } else if (kind === 'sideL' || kind === 'sideR') {
+      mb.box(s.w, 0.18, 0.22, '#7b8592', 0, 0.02, 0);
+      mb.box(s.w - 0.2, 0.06, 0.30, '#a3adb9', 0, 0.12, 0);
+      [-1.2, 0, 1.2].forEach(function (cx) { mb.box(0.22, 0.22, 0.30, '#6d7683', cx, 0, 0); });
+      [-1.05, 0.35, 1.05].forEach(function (cx) { mb.cyl(0.05, 0.05, 0.26, 8, '#5d6673', cx, 0.16, 0.06); });
+    } else if (kind === 'cross') {
+      mb.box(0.22, 0.16, s.d, '#7b8592', 0, 0, 0);
+      mb.box(0.30, 0.05, s.d - 0.1, '#a3adb9', 0, 0.09, 0);
+      [-1, 1].forEach(function (sd) { mb.box(0.26, 0.20, 0.22, '#6d7683', 0, 0, sd * 0.86); });
+      mb.cyl(0.055, 0.055, 0.12, 8, '#c9d2dc', 0, 0.13, 0.5);
+    } else {
+      mb.box(s.w, 0.12, s.d, '#c4ccd6', 0, 0, 0);
+      mb.box(s.w - 0.3, 0.06, 0.16, '#aeb6c1', 0, 0.07, 0);
+      [-0.85, 0.85].forEach(function (cx) { mb.box(0.10, 0.10, s.d + 0.06, '#98a2ae', cx, 0.02, 0); });
+    }
+    PNL_PG[kind] = geoOf(mb);
+    return PNL_PG[kind];
+  }
+
+  function pnlAssy(S, dyn, cfg) {
+    var mats = S.mats, scene = S.scene;
+    var X = PNL.x0, PITCH = PNL.pitch, N = PNL.n, JY = PNL.jigY, BY = PNL.bodyY;
+    var X1 = X + PITCH * N, FENCE = PNL.fence;
+
+    /* ---------- 바닥 · 구획 ---------- */
+    var q0 = new MB('matte');
+    q0.add(new T.PlaneGeometry(PITCH * N + 8, 17.0), '#3a5644', M((X + X1) / 2, 0.014, 0, -Math.PI / 2, 0, 0));
+    addMesh(scene, q0, mats);
+    var yd = new MB('markY');
+    [-1, 1].forEach(function (sd) {
+      yd.add(new T.PlaneGeometry(PITCH * N + 6, 0.12), null, M((X + X1) / 2, 0.02, sd * 6.6, -Math.PI / 2, 0, 0));
+    });
+    addMesh(scene, yd, mats);
+
+    /* ---------- 7축 리니어 주행축(RTU) — 레일 · 드래그체인 ---------- */
+    var railLen = (PNL.outX + 6) - (X - 4), railC = ((PNL.outX + 6) + (X - 4)) / 2;
+    var rl = new MB('metal'), ry2 = new MB('markY'), kk = new MB('markK');
+    kk.box(railLen + 1.6, 0.05, 3.1, '#2a3038', railC, 0.025, 0);
+    [-1, 1].forEach(function (sd) {
+      rl.box(railLen, 0.09, 0.17, '#8d97a3', railC, 0.10, sd * 1.06);
+      rl.box(railLen, 0.11, 0.24, '#5d6673', railC, 0.05, sd * 1.06);
+      for (var tx = X - 3; tx < PNL.outX + 5; tx += 0.42) {
+        rl.box(0.13, 0.035, 0.19, '#cfd6df', tx, 0.145, sd * 1.06);
+      }
+    });
+    /* 케이블 트로프 + 동력 케이블 */
+    rl.box(railLen, 0.06, 0.42, '#39414c', railC, 0.09, -1.86);
+    rl.box(railLen, 0.16, 0.05, '#4a525e', railC, 0.16, -2.06);
+    rl.box(railLen, 0.16, 0.05, '#4a525e', railC, 0.16, -1.66);
+    for (var ci = 0; ci < 3; ci++) {
+      rl.cyl(0.028, 0.028, railLen - 0.6, 6, ['#15181d', '#b8342c', '#2f6fb5'][ci], railC, 0.19, -1.80 + ci * 0.14, 0, 0, Math.PI / 2);
+    }
+    addMesh(scene, rl, mats); addMesh(scene, kk, mats); addMesh(scene, ry2, mats);
+
+    /* ---------- 스테이션 ---------- */
+    var stations = [], specs = [], cells = [];
+
+    function mkStation(k) {
+      var x = X + PITCH * (k + 0.5);
+      /* 체크 강판 데크 + 노란 지그 베이스 */
+      var deckG = new T.Mesh(new T.PlaneGeometry(9.4, 8.6), mats.deckPlate);
+      deckG.rotation.x = -Math.PI / 2;
+      deckG.position.set(x, 0.022, 0);
+      scene.add(deckG);
+      var jgG = new T.Group(); jgG.position.set(x, 0, 0); scene.add(jgG);
+      var jg = new MB('metal');
+      jg.box(6.0, 0.14, 2.9, '#8a7420', 0, JY - 0.12, 0);
+      jg.box(6.2, 0.05, 3.1, '#c9a227', 0, JY - 0.03, 0);
+      [-1, 1].forEach(function (sd) {
+        jg.box(6.0, 0.16, 0.16, '#5d6673', 0, 0.30, sd * 1.3);
+        jg.box(6.0, 0.05, 0.22, '#7c8695', 0, 0.40, sd * 1.3);
+      });
+      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (q) {
+        jg.box(0.22, JY - 0.14, 0.22, '#4a525e', q[0] * 2.8, (JY - 0.14) / 2 + 0.05, q[1] * 1.2);
+        jg.box(0.34, 0.05, 0.34, '#3f4a58', q[0] * 2.8, 0.03, q[1] * 1.2);
+      });
+      /* 로케이터 핀 · 서포트 블록 */
+      [[-1.7, -1.0], [-1.7, 1.0], [1.7, -1.0], [1.7, 1.0]].forEach(function (q) {
+        jg.cyl(0.06, 0.08, 0.34, 10, '#cfd6df', q[0], JY + 0.17, q[1]);
+        jg.box(0.22, 0.12, 0.22, '#2f6fb5', q[0] * 0.86, JY + 0.06, q[1] * 0.92);
+        jg.box(0.14, 0.20, 0.14, '#9ec9e8', q[0] * 1.05, JY + 0.10, q[1] * 1.02);
+      });
+      addMesh(jgG, jg, mats);
+      var jc = new MB('metal');
+      /* 빨간 공압 토글 클램프 6기 */
+      var cl = [];
+      for (var ci2 = 0; ci2 < 6; ci2++) {
+        var sd2 = ci2 % 2 ? 1 : -1, sl2 = Math.floor(ci2 / 2);
+        var cx2 = x + (-1.6 + sl2 * 1.6);
+        cl.push(S.bank.add(cx2, JY + 0.16, sd2 * 1.34, sd2 > 0 ? 0 : Math.PI));
+        jc.box(0.26, 0.26, 0.26, '#2b313a', cx2 - x, JY + 0.02, sd2 * 1.34);
+        jc.box(0.18, 0.07, 0.07, '#c8402f', cx2 - x, JY + 0.24, sd2 * 1.44);
+        jc.box(0.05, 0.05, 0.30, '#cfd6df', cx2 - x, JY + 0.30, sd2 * 1.20);
+      }
+      addMesh(jgG, jc, mats);
+
+      /* 로봇 — 핸들링 2대 + 스팟 2대 (+ 스터드/실러) */
+      var rob = [];
+      function addRob(lx, lz, scale, tool, kind, tag) {
+        var wx = x + lx, wz = lz;
+        specs.push({
+          x: wx, z: wz, y: 0, ry: lz > 0 ? Math.PI : 0, scale: scale,
+          kind: kind || 'handler', tool: tool, group: 'pnl', line: 'pnl', tag: tag,
+          cell: { x0: x - 8.5, x1: x + 8.5, z0: -7.2, z1: 7.2 }
+        });
+        rob.push(tag);
+        return tag;
+      }
+      var h0 = addRob(-1.2, -2.9, 2.10, 'grip', 'handler', 'PN' + k + 'H0');
+      var h1 = addRob(1.2, 2.9, 2.10, 'grip', 'handler', 'PN' + k + 'H1');
+      var w0 = addRob(1.6, -2.6, 2.10, 'spot', 'weld', 'PN' + k + 'W0');
+      var w1 = addRob(-1.6, 2.6, 2.10, 'spot', 'weld', 'PN' + k + 'W1');
+      var extra = [];
+      if (k === 1) extra.push(addRob(5.0, -3.6, 1.80, 'stud', 'weld', 'PN' + k + 'ST'));
+      if (k === 2) extra.push(addRob(-5.0, 3.6, 1.80, 'sealer', 'weld', 'PN' + k + 'SL'));
+
+      /* 파렛트 적재대 — 판넬 스택 + 라이트 커튼 + PLT 표찰 */
+      var pal = [];
+      (PNL_ADD[k] || []).forEach(function (kind, pi) {
+        var sd3 = pi % 2 ? 1 : -1;
+        var px = x + (pi % 2 ? 0.9 : -0.9) * 2.1, pz = sd3 * 5.3;
+        var pg = mkPalletMesh(mats);
+        pg.position.set(px, 0, pz);
+        pg.scale.set(2.30, 1, 1.95);
+        scene.add(pg);
+        var lc = new MB('markY'), lp = new MB('metal');
+        [-1, 1].forEach(function (sd4) {
+          lc.box(0.12, 2.10, 0.12, '#e8b420', px + sd4 * 1.55, 1.05, pz + 0.55);
+          lp.box(0.22, 0.06, 0.22, '#3f4a58', px + sd4 * 1.55, 0.03, pz + 0.55);
+          lc.box(0.10, 0.10, 0.12, '#2b313a', px + sd4 * 1.55, 2.06, pz + 0.55);
+        });
+        addMesh(scene, lc, mats); addMesh(scene, lp, mats);
+        mkLabel(scene, 'PLT', 'PNL · ' + kind.toUpperCase(), px, 1.05, pz - 1.05, 0, 0.86, 0.5, '#e8b420', '#1d222a');
+        pal.push({ kind: kind, x: px, z: pz, n: 6, cap: 6, y0: 0.30, step: PNL_SPEC[kind].h + 0.04 });
+      });
+
+      var st = {
+        k: k, x: x, state: k === 0 ? 'start' : 'empty', t: 0, body: null,
+        add: (PNL_ADD[k] || []).slice(), clamp: 0, weldU: 0,
+        cl: cl, pals: pal,
+        h: [
+          { tag: h0, slot: 0, robot: null, st: 'wait', t: 0, carry: '', done: true, want: false },
+          { tag: h1, slot: 1, robot: null, st: 'wait', t: 0, carry: '', done: true, want: false }
+        ],
+        welders: [w0, w1], extras: extra, rob: rob
+      };
+      stations.push(st);
+      cells.push({ id: 'PNL-S' + (k + 1), x: x, z: FENCE - 1.6, name: 'PNL ASSY ST-' + (k + 1), rooms: ['robot', 'welding', 'maintenance'] });
+      return st;
+    }
+    for (var k0 = 0; k0 < N; k0++) mkStation(k0);
+
+    /* ---------- 펜스 · 제어반 · 표찰 ---------- */
+    S.fenceRuns = S.fenceRuns || [];
+    S.fenceRuns.push({ x0: X - 3, x1: PNL.outX + 4, z: FENCE, gaps: [[X + 1, X + 3.6]] });
+    S.fenceRuns.push({ x0: X - 3, x1: PNL.outX + 4, z: -FENCE, gaps: [] });
+    S.fenceRuns.push({ x: X - 3, z0: -FENCE, z1: FENCE, gaps: [] });
+    S.fenceRuns.push({ x: PNL.outX + 4, z0: -FENCE, z1: FENCE, gaps: [] });
+    mkControlRow(S, { x0: X + 2, x1: X + 10, z: -9.6, ry: Math.PI, label: 'PNL ASSY CONTROL' });
+    mkControl(mats, scene, dyn, X + 3.5, 9.4, Math.PI);
+    mkLabel(scene, 'PNL ASSY', 'REAR FLOOR · RTU TRANSFER', (X + X1) / 2, 6.4, -6.2, 0, 7.6, 1.6, '#e8b420', '#1d222a');
+
+    /* ---------- 판넬 인스턴스(스택 · 로봇 손 · 차체 공용) ---------- */
+    var partMat = new T.MeshStandardMaterial({
+      vertexColors: true, metalness: 0.62, roughness: 0.40,
+      envMap: mats.metal.envMap, envMapIntensity: 0.85
+    });
+    var parts = {};
+    Object.keys(PNL_SPEC).forEach(function (kind) {
+      var im = new T.InstancedMesh(pnlPartGeo(kind), partMat, 40);
+      im.frustumCulled = false;
+      im.instanceMatrix.setUsage(T.DynamicDrawUsage);
+      im.count = 0;
+      scene.add(im);
+      parts[kind] = im;
+    });
+    var _pm = new T.Matrix4(), _pq = new T.Quaternion(), _pe = new T.Euler(), _pv = new T.Vector3(), _ps = new T.Vector3(1, 1, 1);
+
+    /* ---------- 스터드 · 실러 비드 ---------- */
+    var studMat = new T.MeshStandardMaterial({ color: '#c9d2dc', metalness: 0.85, roughness: 0.35 });
+    var studIM = new T.InstancedMesh(new T.CylinderGeometry(0.028, 0.034, 0.14, 8), studMat, 64);
+    studIM.frustumCulled = false; studIM.count = 0; scene.add(studIM);
+    var beadMat = new T.MeshStandardMaterial({ color: '#5c5f63', roughness: 0.45, metalness: 0.1 });
+    var beadIM = new T.InstancedMesh(new T.BoxGeometry(0.30, 0.055, 0.085), beadMat, 128);
+    beadIM.frustumCulled = false; beadIM.count = 0; scene.add(beadIM);
+
+    /* ---------- RTU 캐리지 ---------- */
+    var carG = new T.Group();
+    var cm = new MB('metal'), cy = new MB('markY'), cb = new MB('plastic');
+    cm.box(4.2, 0.18, 2.9, '#4a525e', 0, 0.09, 0);
+    cy.box(4.0, 0.06, 2.7, '#e8b420', 0, 0.21, 0);
+    cm.box(4.3, 0.07, 3.0, '#7c8695', 0, 0.28, 0);
+    [-1, 1].forEach(function (sd) {
+      [-1, 1].forEach(function (sx) {
+        cm.cyl(0.14, 0.14, 0.12, 14, '#2b313a', sx * 1.6, 0.10, sd * 1.06, Math.PI / 2, 0, 0);
+      });
+    });
+    cb.box(0.40, 0.34, 0.40, '#2b313a', 1.9, 0.24, 0);
+    cm.box(0.26, 0.20, 0.30, '#e8b420', -2.05, 0.24, 0.9);
+    addMesh(carG, cm, mats); addMesh(carG, cy, mats); addMesh(carG, cb, mats);
+    var claws = [];
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (q) {
+      var cg = new T.Group();
+      var clm = new MB('metal'), clr = new MB('markR');
+      clm.box(0.16, 0.16, 0.16, '#39414c', 0, 0.08, 0);
+      clr.box(0.10, 0.34, 0.10, '#c8402f', 0, 0.26, 0.10);
+      clr.box(0.26, 0.10, 0.12, '#c8402f', 0, 0.42, 0.16);
+      addMesh(cg, clm, mats); addMesh(cg, clr, mats);
+      cg.position.set(q[0] * 1.55, 0.28, q[1] * 1.15);
+      carG.add(cg);
+      claws.push(cg);
+    });
+    var domeMat = new T.MeshStandardMaterial({ color: '#ff8a2c', emissive: new T.Color('#ff8a2c'), emissiveIntensity: 1.9, roughness: 0.4 });
+    var dome = new T.Mesh(new T.SphereGeometry(0.10, 10, 8, 0, Math.PI * 2, 0, Math.PI / 2), domeMat);
+    dome.position.set(-2.05, 0.36, 0.9); carG.add(dome);
+    scene.add(carG);
+    var car = { x: PNL.parkX, st: 'idle', t: 0, task: null, lift: 0, claw: 0, body: null };
+
+    /* ---------- 차체(판넬이 한 장씩 붙는 조립체) ---------- */
+    var bodies = [];
+    function mkBody(x) {
+      var b = { x: x, y: BY, z: 0, parts: {}, studs: 0, bead: 0, hidden: false };
+      bodies.push(b);
+      return b;
+    }
+
+    /* ---------- 로봇 함대 ---------- */
+    var fleet = makeFleet(mats, specs, dyn.look);
+    dyn.fleets.push(fleet);
+    scene.add(fleet.group);
+    var byTag = {};
+    specs.forEach(function (s, i) { byTag[s.tag] = fleet.robots[i]; });
+    stations.forEach(function (st) {
+      st.h.forEach(function (h) { h.robot = byTag[h.tag]; });
+      st.welderR = st.welders.map(function (t) { return byTag[t]; });
+      st.extraR = st.extras.map(function (t) { return byTag[t]; });
+    });
+
+    var frame = 0;
+
+    function stackTop(p) {
+      return p.y0 + Math.max(0, p.n - 1) * p.step + PNL_SPEC[p.kind].h * 0.5;
+    }
+    function spOf(mode) { return mode === 'alarm' ? 0 : (mode === 'teach' ? 0.4 : 1); }
+
+    /* ---------- 핸들링 로봇: 파렛트 → 지그 (판넬이 손끝을 따라간다) ---------- */
+    function stepHandler(st, h, dt, mode) {
+      var r = h.robot;
+      if (!r) return;
+      var sp = spOf(mode);
+      h.t += dt * sp;
+      var pal = st.pals[h.slot];
+      var home = [st.x + (h.slot ? 1.3 : -1.3), 2.4, h.slot ? 3.2 : -3.2];
+      if (!pal) { r.hs = { tgt: home, pitch: 1.5 }; return; }
+      var kind = pal.kind, spec = PNL_SPEC[kind];
+      var top = stackTop(pal);
+      var bodyX = st.body ? st.body.x : st.x;
+      var bodyY = st.body ? st.body.y : BY;
+      var bodyZ = st.body ? st.body.z : 0;
+      var seat = [bodyX + spec.x, bodyY + spec.y, bodyZ + spec.z];
+      var over = [seat[0], seat[1] + 0.80, seat[2]];
+      var approach = [pal.x, top + 0.66, pal.z];
+      var grip = [pal.x, top + 0.03, pal.z];
+      if (mode === 'alarm') { r.hs = { tgt: home, pitch: 1.5 }; h.carry = ''; return; }
+      switch (h.st) {
+        case 'wait':
+          r.hs = { tgt: home, pitch: 1.5 };
+          if (h.want && pal.n > 0) { h.st = 'approach'; h.t = 0; h.want = false; }
+          break;
+        case 'approach':
+          r.hs = { tgt: approach, pitch: 3.02 };
+          if (r.tipErr < 0.10 || h.t > 2.2) { h.st = 'down'; h.t = 0; }
+          break;
+        case 'down':
+          r.hs = { tgt: grip, pitch: 3.06 };
+          if (r.tipErr < 0.06 || h.t > 1.6) { h.st = 'grip'; h.t = 0; }
+          break;
+        case 'grip':
+          r.hs = { tgt: grip, pitch: 3.06 };
+          if (h.t > 0.45) {
+            if (pal.n > 0) { pal.n--; h.carry = kind; }
+            h.st = 'lift'; h.t = 0;
+          }
+          break;
+        case 'lift':
+          r.hs = { tgt: [pal.x, top + 0.96, pal.z], pitch: 3.0 };
+          if (h.t > 0.65) { h.st = 'swing'; h.t = 0; }
+          break;
+        case 'swing':
+          r.hs = { tgt: over, pitch: 2.55 };
+          if (r.tipErr < 0.14 || h.t > 2.6) { h.st = 'place'; h.t = 0; }
+          break;
+        case 'place':
+          r.hs = { tgt: seat, pitch: 2.98 };
+          if (h.t > 0.9) { h.st = 'release'; h.t = 0; }
+          break;
+        case 'release':
+          r.hs = { tgt: seat, pitch: 2.98 };
+          if (h.t > 0.22) {
+            if (h.carry) {
+              if (!st.body) st.body = mkBody(st.x);
+              st.body.parts[h.carry] = 1;
+              h.carry = '';
+            }
+            h.st = 'up'; h.t = 0;
+          }
+          break;
+        case 'up':
+          r.hs = { tgt: over, pitch: 2.6 };
+          if (h.t > 0.7) {
+            h.st = 'wait'; h.t = 0; h.done = true;
+            if (pal.n <= 0) pal.n = pal.cap;   /* 빈 파렛트는 다음 사이클에 채워진다 */
+          }
+          break;
+      }
+    }
+
+    /* ---------- 스테이션 상태머신 ---------- */
+    function beginParts(st) {
+      st.h.forEach(function (h, i) {
+        h.done = !st.add[i];
+        h.st = 'wait'; h.t = 0; h.carry = ''; h.want = !!st.add[i];
+      });
+    }
+    function stepStation(st, dt, mode) {
+      var sp = spOf(mode);
+      st.t += dt * sp;
+      var welders = st.welderR || [];
+      function weldHome() {
+        welders.forEach(function (r, i) {
+          if (!r) return;
+          r.cmd = { pt: [st.x + (i ? -1.6 : 1.6), 2.8, i ? 2.6 : -2.6], pitch: 2.6, weld: false, k: 0.9 };
+        });
+        (st.extraR || []).forEach(function (r) {
+          if (r) r.cmd = { pt: [st.x, 2.8, 0], pitch: 2.5, weld: false, k: 0.8 };
+        });
+      }
+      if (mode === 'alarm') {
+        weldHome();
+        st.h.forEach(function (h) { stepHandler(st, h, dt, mode); });
+        return;
+      }
+      if (st.state === 'start' || st.state === 'empty') {
+        weldHome();
+        st.h.forEach(function (h) { stepHandler(st, h, dt, mode); });
+        /* 첫 스테이션은 캐리지가 떠난 뒤에 다음 차체를 새로 조립한다 */
+        if (st.k === 0 && (st.state === 'start' || (st.state === 'empty' && Math.abs(car.x - st.x) > 5.5))) {
+          st.state = 'place'; st.t = 0; beginParts(st);
+        }
+        return;
+      }
+      if (st.state === 'place') {
+        st.h.forEach(function (h) { stepHandler(st, h, dt, mode); });
+        if (st.h.every(function (h) { return h.done; })) { st.state = 'clamp'; st.t = 0; }
+        return;
+      }
+      if (st.state === 'clamp') {
+        st.clamp = Math.min(1, st.t / 0.9);
+        st.h.forEach(function (h) { stepHandler(st, h, dt, mode); });
+        if (st.t > 1.0) { st.state = 'weld'; st.t = 0; }
+        return;
+      }
+      if (st.state === 'weld') {
+        var u = Math.min(1, st.t / 6.6);
+        st.weldU = u;
+        welders.forEach(function (r, i) {
+          if (!r) return;
+          var side = i ? 1 : -1;
+          var pts = [[-1.2, 1.34, side * 0.98], [-0.4, 1.28, side * 1.06], [0.5, 1.30, side * 0.96], [1.2, 1.38, side * 1.05]];
+          var q = Math.min(pts.length - 1, Math.floor(u * pts.length));
+          var ext = Math.sin(Math.PI * clamp(u * 1.12, 0, 1));
+          var home = [st.x + (i ? -1.6 : 1.6), 2.8, side * 2.6];
+          var p2 = pts[q];
+          var byy = st.body ? st.body.y : BY;
+          r.cmd = {
+            pt: [lerp(home[0], st.x + p2[0], ext), lerp(home[1], byy + p2[1] - 0.62, ext), lerp(home[2], p2[2], ext)],
+            pitch: lerp(2.6, 3.02, ext), weld: ext > 0.72 && u > 0.10 && u < 0.94, k: 1.25
+          };
+        });
+        if (st.k === 1) {
+          var sn = Math.round(clamp((u - 0.22) / 0.5, 0, 1) * 8);
+          if (st.body) st.body.studs = sn;
+        }
+        if (st.k === 2) {
+          var bd = clamp((u - 0.32) / 0.52, 0, 1);
+          if (st.body) st.body.bead = bd;
+        }
+        (st.extraR || []).forEach(function (r) {
+          if (!r) return;
+          var side2 = st.k === 2 ? 1 : -1;
+          var ext2 = Math.sin(Math.PI * clamp((u - 0.06) * 1.1, 0, 1));
+          var byy2 = st.body ? st.body.y : BY;
+          r.cmd = { pt: [st.x + side2 * 0.5, byy2 + 1.44, side2 * 0.98], pitch: 3.0, weld: ext2 > 0.5, k: 1.0 };
+        });
+        if (st.t > 7.0) { st.state = 'open'; st.t = 0; }
+        return;
+      }
+      if (st.state === 'open') {
+        st.clamp = 1 - Math.min(1, st.t / 0.8);
+        weldHome();
+        if (st.t > 0.85) { st.state = 'ready'; st.t = 0; }
+        return;
+      }
+      if (st.state === 'ready') {
+        st.clamp = 0;
+        weldHome();
+        st.h.forEach(function (h) { stepHandler(st, h, dt, mode); });
+        return;
+      }
+      weldHome();
+    }
+
+    /* ---------- RTU 캐리지 상태머신 ---------- */
+    var SPEED = 4.4;
+    function stationX(k) { return X + PITCH * (k + 0.5); }
+    function stepCarriage(dt, mode) {
+      var sp = spOf(mode);
+      if (!sp) return;
+      car.t += dt * sp;
+      var tx;
+      if (car.st === 'idle') {
+        var task = null;
+        if (stations[3] && stations[3].state === 'ready') task = { from: 3, to: 'out' };
+        else {
+          for (var k = 2; k >= 0; k--) {
+            if (stations[k] && stations[k].state === 'ready' && stations[k + 1] && stations[k + 1].state === 'empty') {
+              task = { from: k, to: k + 1 }; break;
+            }
+          }
+        }
+        if (task) { car.task = task; car.st = 'goto'; car.t = 0; }
+        else { car.st = 'park'; car.t = 0; }
+        return;
+      }
+      if (car.st === 'park') {
+        var px = PNL.parkX;
+        car.x += clamp(px - car.x, -SPEED * dt * sp, SPEED * dt * sp);
+        if (Math.abs(car.x - px) < 0.25) car.st = 'idle';
+        return;
+      }
+      if (car.st === 'goto') {
+        tx = stationX(car.task.from);
+        car.x += clamp(tx - car.x, -SPEED * dt * sp, SPEED * dt * sp);
+        if (Math.abs(car.x - tx) < 0.08) { car.st = 'grip'; car.t = 0; }
+        return;
+      }
+      if (car.st === 'grip') {
+        car.claw = Math.min(1, car.t / 0.55);
+        if (car.t > 0.7) {
+          var st = stations[car.task.from];
+          car.body = st.body; st.body = null; st.state = 'empty'; st.t = 0;
+          st.clamp = 0; st.weldU = 0;
+          st.h.forEach(function (h) { h.done = true; h.want = false; h.st = 'wait'; h.carry = ''; });
+          car.st = 'lift'; car.t = 0;
+        }
+        return;
+      }
+      if (car.st === 'lift') {
+        car.lift = Math.min(0.34, car.lift + dt * sp * 0.60);
+        if (car.lift >= 0.34) { car.st = 'haul'; car.t = 0; }
+        return;
+      }
+      if (car.st === 'haul') {
+        tx = car.task.to === 'out' ? PNL.outX : stationX(car.task.to);
+        car.x += clamp(tx - car.x, -SPEED * dt * sp, SPEED * dt * sp);
+        if (Math.abs(car.x - tx) < 0.08) { car.st = 'lower'; car.t = 0; }
+        return;
+      }
+      if (car.st === 'lower') {
+        car.lift = Math.max(0, car.lift - dt * sp * 0.60);
+        if (car.lift <= 0.001) { car.st = 'release'; car.t = 0; }
+        return;
+      }
+      if (car.st === 'release') {
+        car.claw = Math.max(0, 1 - car.t / 0.45);
+        if (car.t > 0.6) {
+          if (car.task.to === 'out') { outfeed(car.body); car.body = null; }
+          else {
+            var dst = stations[car.task.to];
+            if (car.body) { car.body.x = dst.x; car.body.y = BY; car.body.z = 0; }
+            dst.body = car.body; car.body = null;
+            dst.state = 'place'; dst.t = 0; dst.clamp = 0; dst.weldU = 0;
+            beginParts(dst);
+          }
+          car.st = 'idle'; car.t = 0;
+        }
+        return;
+      }
+    }
+    var outBodies = [];
+    function outfeed(b) {
+      if (!b) return;
+      b.x = PNL.outX; b.y = 0.78; b.z = 0; b.hidden = false;
+      outBodies.unshift(b);
+      for (var i = 0; i < outBodies.length; i++) {
+        outBodies[i].x = PNL.outX + i * 3.3;
+        outBodies[i].hidden = i > 2;
+      }
+      while (outBodies.length > 4) {
+        var dead = outBodies.pop();
+        var ii = bodies.indexOf(dead);
+        if (ii >= 0) bodies.splice(ii, 1);
+      }
+    }
+
+    /* ---------- 판넬 인스턴스 갱신 ---------- */
+    function drawParts() {
+      var counts = {};
+      Object.keys(PNL_SPEC).forEach(function (k2) { counts[k2] = 0; });
+      stations.forEach(function (st) {
+        st.pals.forEach(function (p) {
+          for (var i = 0; i < p.n; i++) {
+            _pm.compose(_pv.set(p.x, p.y0 + i * p.step, p.z), _pq.setFromEuler(_pe.set(0, 0, 0)), _ps.set(1, 1, 1));
+            parts[p.kind].setMatrixAt(counts[p.kind]++, _pm);
+          }
+        });
+      });
+      stations.forEach(function (st) {
+        st.h.forEach(function (h) {
+          if (!h.carry || !h.robot) return;
+          var e = h.robot.mFlange.elements, tl = TOOL_TIP.grip * h.robot.s;
+          _pm.compose(_pv.set(e[12] + e[4] * tl, e[13] + e[5] * tl, e[14] + e[6] * tl),
+            _pq.setFromEuler(_pe.set(0, 0, 0)), _ps.set(1, 1, 1));
+          parts[h.carry].setMatrixAt(counts[h.carry]++, _pm);
+        });
+      });
+      if (car.body) {
+        Object.keys(car.body.parts).forEach(function (kind) {
+          var s = PNL_SPEC[kind], b = car.body;
+          _pm.compose(_pv.set(b.x + s.x, b.y + s.y, b.z + s.z), _pq.setFromEuler(_pe.set(0, 0, 0)), _ps.set(1, 1, 1));
+          parts[kind].setMatrixAt(counts[kind]++, _pm);
+        });
+      }
+      bodies.forEach(function (b) {
+        if (b.hidden) return;
+        Object.keys(b.parts).forEach(function (kind) {
+          if (!b.parts[kind]) return;
+          var s = PNL_SPEC[kind];
+          _pm.compose(_pv.set(b.x + s.x, b.y + s.y, b.z + s.z), _pq.setFromEuler(_pe.set(0, 0, 0)), _ps.set(1, 1, 1));
+          parts[kind].setMatrixAt(counts[kind]++, _pm);
+        });
+      });
+      Object.keys(parts).forEach(function (k2) {
+        parts[k2].count = counts[k2];
+        parts[k2].instanceMatrix.needsUpdate = true;
+      });
+      var sn = 0, bn = 0;
+      function putStuds(b) {
+        var n = b.studs || 0;
+        for (var i = 0; i < n; i++) {
+          _pm.compose(_pv.set(b.x - 1.35 + (i % 4) * 0.9, b.y + 0.46, b.z + (i < 4 ? -0.6 : 0.6)),
+            _pq.setFromEuler(_pe.set(0, 0, 0)), _ps.set(1, 1, 1));
+          if (sn < 64) studIM.setMatrixAt(sn++, _pm);
+        }
+      }
+      function putBead(b) {
+        var nb = Math.round((b.bead || 0) * 24);
+        for (var j = 0; j < nb && bn < 128; j++) {
+          _pm.compose(_pv.set(b.x - 1.95 + (j / 23) * 3.9, b.y + 0.34, b.z + 0.985),
+            _pq.setFromEuler(_pe.set(0, 0, 0)), _ps.set(1, 1, 1));
+          beadIM.setMatrixAt(bn++, _pm);
+        }
+        var nb2 = Math.round((b.bead || 0) * 10);
+        for (var j2 = 0; j2 < nb2 && bn < 128; j2++) {
+          _pm.compose(_pv.set(b.x + 0.99, b.y + 0.34, b.z - 0.9 + j2 * 0.2),
+            _pq.setFromEuler(_pe.set(0, 0, Math.PI / 2)), _ps.set(1, 1, 1));
+          beadIM.setMatrixAt(bn++, _pm);
+        }
+      }
+      if (car.body) { putStuds(car.body); putBead(car.body); }
+      bodies.forEach(function (b) { if (!b.hidden) { putStuds(b); putBead(b); } });
+      studIM.count = sn; studIM.instanceMatrix.needsUpdate = true;
+      beadIM.count = bn; beadIM.instanceMatrix.needsUpdate = true;
+    }
+
+    function update(t, dt, mode) {
+      frame++;
+      stations.forEach(function (st) { stepStation(st, dt, mode); });
+      stepCarriage(dt, mode);
+      carG.position.set(car.x, 0, 0);
+      claws.forEach(function (c, i) {
+        c.rotation.z = (i % 2 ? -1 : 1) * (1 - car.claw) * 0.6;
+        c.position.y = 0.28 + car.lift;
+      });
+      if (car.body) { car.body.x = car.x; car.body.y = BY + car.lift; car.body.z = 0; }
+      stations.forEach(function (st) {
+        st.cl.forEach(function (idx) { S.bank.set(idx, -1.02 * (1 - st.clamp)); });
+      });
+      if (S.bank.commit) S.bank.commit();
+      drawParts();
+    }
+
+    function audit() {
+      var bad = [];
+      stations.forEach(function (st) {
+        st.h.concat(st.welderR).concat(st.extraR || []).forEach(function (r) {
+          if (!r || !r.mFlange) return;
+          var e = r.mFlange.elements, tl = r.tipLen || 0.4;
+          var tx2 = e[12] + e[4] * tl, tz2 = e[14] + e[6] * tl;
+          if (Math.abs(tz2) > 7.25 || tx2 < st.x - 9.5 || tx2 > st.x + 9.5) bad.push('pnlTip ' + r.tag);
+        });
+      });
+      return bad.length;
+    }
+
+    return {
+      stations: stations, bodies: bodies, carriage: car, cells: cells,
+      update: update, audit: audit,
+      /* 시험용 빠른 감기 — 상태기계·캐리지 시간을 앞으로 돌린다 */
+      advance: function (sec) {
+        var n = Math.max(1, Math.round(sec / 0.05));
+        for (var i = 0; i < n; i++) update(0, 0.05, 'auto');
+      },
+      state: function () {
+        return {
+          stations: stations.map(function (st) {
+            return {
+              k: st.k, state: st.state, clamp: Math.round(st.clamp * 100) / 100,
+              weld: Math.round(st.weldU * 100) / 100, body: !!st.body,
+              held: st.h.map(function (h) { return h.carry || ''; }),
+              stacks: st.pals.map(function (p) { return p.kind + ':' + p.n; })
+            };
+          }),
+          carriage: { st: car.st, x: Math.round(car.x * 10) / 10, lift: Math.round(car.lift * 100) / 100, body: !!car.body },
+          bodies: bodies.filter(function (b) { return !b.hidden; }).map(function (b) {
+            return { x: Math.round(b.x), parts: Object.keys(b.parts) };
+          }),
+          out: outBodies.length
+        };
+      }
+    };
+  }
+
+  /* =====================================================================
      차체 공장 한 장면 — 5개 라인 스파인 + 분기 서브라인 + 물류 · 감사
      ===================================================================== */
   function bodyChapter(scene, mats, dyn, cfg) {
     var built = clamp(cfg.built || 1, 1, 5);
-    var X0 = -172, X1 = 148;
+    var X0 = PNL.x0 - 2, X1 = 148;
     var S = {
       scene: scene, mats: mats, specs: [], cells: [], dyn: dyn, fenceRuns: [],
       metal: new MB('metal'), plastic: new MB('plastic'), markY: new MB('markY'),
@@ -6237,6 +6952,10 @@
       }
     });
 
+    /* ---------- PNL ASSY — 판넬 조립·RTU 이송 (물리 연속 공정) ---------- */
+    var pnl = pnlAssy(S, dyn, cfg);
+    pnl.cells.forEach(function (c) { cells.push(c); });
+
     /* ---------- 펜스 · 사람 ---------- */
     fences = fences.concat(S.fenceRuns || []);
     scene.add(biwFence(S, fences));
@@ -6431,15 +7150,17 @@
         if (tr.part) tr.part.visible = true;
       }
       stepCars(p);
+      if (pnl) pnl.update(clock, dt, mode);
       stepCarriers(p);
       stepForks(clock);
       stepHangCars(p);
       stepPartMoves(p);
     }
     window.__biw.tick = function (dt) { dtLast = dt; step(dt || 0.5, 'auto'); return ((clock / takt) % 1 + 1) % 1; };
+    if (typeof window !== 'undefined') window.__pnl = pnl;
     return {
       cars: cars, docks: [], flow: { audit: audit, auditState: A, docks: [], lifts: forks },
-      cells: cells,
+      cells: cells, pnl: pnl,
       marry: marryM,
       update: function (t, dt, mode) {
         dtLast = dt;
@@ -7360,6 +8081,8 @@
       z3: { az: 0.86, polar: 0.82, dist: 70, t: [2, 2.0, 0] },
       z4: { az: 0.86, polar: 0.82, dist: 68, t: [66, 2.0, 0] },
       z5: { az: 0.86, polar: 0.82, dist: 68, t: [131, 2.0, 0] },
+      pnl: { az: 1.02, polar: 0.94, dist: 46, t: [-270, 2.0, 0] },
+      pnl1: { az: 1.58, polar: 1.02, dist: 15.5, t: [-287.8, 1.7, -1.0] },
       marry: { az: 1.05, polar: 0.95, dist: 30, t: [-141, 2.2, -8.6] },
       side: { az: 1.02, polar: 0.92, dist: 32, t: [-46, 2.2, 5.2] },
       detail: { az: 2.10, polar: 1.16, dist: 17, t: [-152, 1.7, -10.5] }
@@ -7951,6 +8674,68 @@
     };
   }
 
+  /* =====================================================================
+     👷 걷어다니기(3인칭 산책 모드) — 안전모 쓴 내 캐릭터
+     ---------------------------------------------------------------------
+     공장 녹색 보행로(안전 펜스 밖 통로)만 걸어 다닌다. 펜스·설비·지게차
+     차선은 막혀 있어 벽에 부딪히면 미끄러지듯 통로를 따라간다.
+     카메라는 동물의 숲처럼 캐릭터 뒤 위에서 부드럽게 따라오고, 드래그로
+     시야를 돌리고 핀치·휠로 당겨 볼 수 있다.
+     ===================================================================== */
+  function buildEngineer(mats) {
+    var g = new T.Group();
+    var m = new MB('metal');
+    /* 다리 · 안전화 */
+    var legs = new T.Group();
+    [-1, 1].forEach(function (sd) {
+      var lg = new T.Group();
+      var lm = new MB('plastic');
+      lm.box(0.20, 0.52, 0.22, '#2b3a63', sd * 0.13, -0.26, 0);
+      lm.box(0.22, 0.42, 0.24, '#33436e', sd * 0.13, -0.68, 0);
+      lm.box(0.24, 0.12, 0.36, '#1b1f26', sd * 0.13, -0.92, 0.05);
+      addMesh(lg, lm, mats);
+      lg.position.set(0, 0.92, 0);
+      legs.add(lg);
+    });
+    /* 몸통 — 형광 안전조끼 + 반사띠 */
+    var torso = new MB('plastic');
+    torso.box(0.44, 0.20, 0.26, '#33436e', 0, 1.02, 0);
+    torso.box(0.48, 0.46, 0.30, '#c8e21a', 0, 1.30, 0);
+    torso.box(0.50, 0.05, 0.32, '#d8dde4', 0, 1.20, 0);
+    torso.box(0.50, 0.05, 0.32, '#d8dde4', 0, 1.40, 0);
+    torso.box(0.46, 0.06, 0.31, '#8f9aa6', 0, 1.10, 0);
+    /* 팔 */
+    var arms = [];
+    [-1, 1].forEach(function (sd) {
+      var ag = new T.Group();
+      var am = new MB('plastic');
+      am.box(0.13, 0.42, 0.15, '#c8e21a', sd * 0.06, -0.20, 0);
+      am.box(0.12, 0.08, 0.14, '#d8dde4', sd * 0.06, -0.26, 0);
+      am.box(0.11, 0.34, 0.13, '#33436e', sd * 0.06, -0.56, 0);
+      am.box(0.11, 0.11, 0.13, '#e8b98a', sd * 0.06, -0.76, 0);
+      addMesh(ag, am, mats);
+      ag.position.set(sd * 0.29, 1.50, 0);
+      arms.push(ag);
+      g.add(ag);
+    });
+    /* 목 · 머리 · 안전모 */
+    var hd = new MB('plastic');
+    hd.cyl(0.06, 0.06, 0.08, 8, '#e8b98a', 0, 1.58, 0);
+    hd.sph(0.115, '#e8b98a', 0, 1.70, 0, 1, 1.05, 1);
+    hd.box(0.20, 0.11, 0.02, '#3b2b22', 0, 1.68, 0.10);
+    var helmet = new MB('markY');
+    helmet.sph(0.145, '#f2b705', 0, 1.76, 0, 1, 0.95, 1);
+    helmet.cyl(0.17, 0.17, 0.03, 12, '#e0a800', 0, 1.74, 0.02);
+    helmet.box(0.06, 0.03, 0.24, '#e0a800', 0, 1.86, 0);
+    addMesh(g, hd, mats);
+    addMesh(g, helmet, mats);
+    addMesh(g, torso, mats);
+    g.add(legs);
+    g.userData.legs = legs.children;
+    g.userData.arms = arms;
+    return { group: g, legs: legs.children, arms: arms };
+  }
+
   function mount(canvas, cfg) {
     if (!ok) return null;
     cfg = cfg || {};
@@ -8053,6 +8838,14 @@
       nf.setGear(g);
       setMode(mode);
       if (troubleCell) nf.raiseTrouble(troubleCell);
+      if (walker) { nf.scene.add(walker.group); }
+      if (WALK.on) {
+        var wsp = walkSpawn();
+        WALK.x = wsp[0]; WALK.z = wsp[1]; WALK.yaw = wsp[2]; WALK.speed = 0;
+        walker.group.position.set(WALK.x, 0, WALK.z);
+        want.target.set(WALK.x, 1.34, WALK.z);
+        cam.target.set(WALK.x, 1.34, WALK.z);
+      }
       if (old && old !== nf) disposeScene(old);
       api.view('full');
       return true;
@@ -8074,12 +8867,222 @@
       return chapter;
     }
     var troubleCell = null;
+    /* ---------------- 걷어다니기(3인칭 산책 모드) ---------------- */
+    var walker = null;
+    var WALK = {
+      on: false, x: 0, z: 0, yaw: Math.PI, speed: 0, phase: 0,
+      joy: { x: 0, y: 0 }, keys: { f: 0, b: 0, l: 0, r: 0 },
+      nearId: '', nearName: '', nearT: 0, idle: 0
+    };
+    function angDiff(a, b) {
+      var d = (b - a) % (Math.PI * 2);
+      if (d > Math.PI) d -= Math.PI * 2;
+      if (d < -Math.PI) d += Math.PI * 2;
+      return d;
+    }
+    function walkerNow() {
+      if (walker) return walker;
+      walker = buildEngineer(mats);
+      var sh = blob(1.05, 0.9, 0.44);
+      sh.position.y = 0.015;
+      walker.group.add(sh);
+      walker.group.visible = false;
+      walker.group.traverse(function (o) { if (o.isMesh) o.frustumCulled = false; });
+      factory.scene.add(walker.group);
+      return walker;
+    }
+    function walkZones() {
+      var zs = [], h;
+      if (lineId === 'car' && chapter === 'body') {
+        zs.push([-297.5, 146, 8.0, 20.4]);
+        zs.push([-297.5, 146, -20.4, -8.0]);
+        zs.push([132, 146, -20.4, 20.4]);
+        zs.push([-297.5, -284, -20.4, 20.4]);
+        return zs;
+      }
+      var L = LINES[lineId], C = (L.chapters && L.chapters[chapter]) || L;
+      h = C.hall || { x0: -14.3, x1: 14.3, z: 8 };
+      zs.push([h.x0 + 2, h.x1 - 2, 7.0, h.z - 1.6]);
+      zs.push([h.x0 + 2, h.x1 - 2, -h.z + 1.6, -7.0]);
+      zs.push([h.x0 + 2, h.x0 + 13, -h.z + 1.6, h.z - 1.6]);
+      zs.push([h.x1 - 13, h.x1 - 2, -h.z + 1.6, h.z - 1.6]);
+      return zs;
+    }
+    function walkBlocks() {
+      var b = [];
+      if (lineId === 'car' && chapter === 'body') {
+        b.push([-66, -30, 7.5, 16.2], [6, 22, 7.5, 16.2], [28, 97, 7.5, 16.2]);
+        b.push([-164, -129.5, -18.2, -7.5], [-66, -30, -18.2, -7.5], [-9, 4, -15.5, -7.5], [100, 126, -15.5, -7.5]);
+        b.push([PNL.x0 - 3, PNL.outX + 5, -7.8, 7.8]);
+        b.push([-168, -150, -10.1, -8.8], [-20, -2, -10.1, -8.8], [46, 62, -10.1, -8.8], [PNL.x0 + 2, PNL.x0 + 11, -10.3, -8.9]);
+        for (var li = 0; li < 5; li++) {
+          var lx1b = biwX0(li) + BIW_LEN;
+          b.push([lx1b - 17.0, lx1b - 7.0, 15.8, 21.2]);
+        }
+        return b;
+      }
+      var L = LINES[lineId], C = (L.chapters && L.chapters[chapter]) || L;
+      var h = C.hall || { x0: -14.3, x1: 14.3, z: 8 };
+      b.push([h.x0, h.x1, -7.2, 7.2]);
+      return b;
+    }
+    function walkFree(x, z) {
+      var m = 0.45, zs = walkZones(), bs = walkBlocks(), i, ok = false;
+      for (i = 0; i < zs.length; i++) {
+        var r = zs[i];
+        if (x > r[0] + m && x < r[1] - m && z > r[2] + m && z < r[3] - m) { ok = true; break; }
+      }
+      if (!ok) return false;
+      for (i = 0; i < bs.length; i++) {
+        var q = bs[i];
+        if (x > q[0] - m && x < q[1] + m && z > q[2] - m && z < q[3] + m) return false;
+      }
+      return true;
+    }
+    function walkSpawn() {
+      var zs = walkZones();
+      var tx = want.target.x, tz = want.target.z;
+      var best = null, bd = 1e9;
+      for (var i = 0; i < zs.length; i++) {
+        var r = zs[i];
+        var cx = clamp(tx, r[0] + 1.2, r[1] - 1.2);
+        var cz = clamp(tz, r[2] + 1.2, r[3] - 1.2);
+        if (!walkFree(cx, cz)) {
+          cz = (r[2] + r[3]) / 2;
+          if (!walkFree(cx, cz)) cx = clamp(cx, r[0] + 1.4, r[1] - 1.4);
+        }
+        var d = Math.hypot(cx - tx, cz - tz);
+        if (walkFree(cx, cz) && d < bd) { bd = d; best = [cx, cz]; }
+      }
+      if (!best) {
+        var z0 = zs[0];
+        best = [(z0[0] + z0[1]) / 2, (z0[2] + z0[3]) / 2];
+      }
+      var yaw = best[1] >= 0 ? Math.PI : 0;
+      return [best[0], best[1], yaw];
+    }
+    function walkStep(dt) {
+      if (!WALK.on) return;
+      var w = walkerNow();
+      var fx = -Math.sin(want.az), fz = -Math.cos(want.az);
+      var rx = -Math.cos(want.az), rz = Math.sin(want.az);
+      var ix = (WALK.keys.r ? 1 : 0) - (WALK.keys.l ? 1 : 0) + WALK.joy.x;
+      var iz = (WALK.keys.f ? 1 : 0) - (WALK.keys.b ? 1 : 0) - WALK.joy.y;
+      var mag = Math.hypot(ix, iz);
+      if (mag > 1) { ix /= mag; iz /= mag; mag = 1; }
+      var wantSpd = 3.7 * mag;
+      WALK.speed += (wantSpd - WALK.speed) * (1 - Math.exp(-dt * 9));
+      if (mag > 0.08) {
+        var dx = fx * iz + rx * ix, dz = fz * iz + rz * ix;
+        var yy = Math.atan2(dx, dz);
+        WALK.yaw += clamp(angDiff(WALK.yaw, yy), -dt * 7, dt * 7);
+        WALK.idle = 0;
+      } else WALK.idle += dt;
+      if (WALK.speed > 0.06) {
+        var mvx = Math.sin(WALK.yaw) * WALK.speed * dt, mvz = Math.cos(WALK.yaw) * WALK.speed * dt;
+        var nx = WALK.x + mvx, nz = WALK.z + mvz;
+        if (walkFree(nx, nz)) { WALK.x = nx; WALK.z = nz; }
+        else if (walkFree(nx, WALK.z)) { WALK.x = nx; }
+        else if (walkFree(WALK.x, nz)) { WALK.z = nz; }
+        WALK.phase += WALK.speed * dt * 2.6;
+      } else WALK.phase += dt * 0.8;
+      var sw = Math.sin(WALK.phase) * Math.min(0.60, WALK.speed * 0.17);
+      w.legs[0].rotation.x = sw; w.legs[1].rotation.x = -sw;
+      w.arms[0].rotation.x = -sw * 0.85; w.arms[1].rotation.x = sw * 0.85;
+      w.group.position.set(WALK.x, Math.abs(Math.cos(WALK.phase)) * 0.03 * Math.min(1, WALK.speed / 3), WALK.z);
+      w.group.rotation.y = WALK.yaw;
+      want.target.set(WALK.x, 1.34, WALK.z);
+      want.dist = clamp(want.dist, 2.4, 16);
+      want.polar = clamp(want.polar, 0.52, 1.36);
+      if (WALK.idle > 1.1) want.az += clamp(angDiff(want.az, WALK.yaw + Math.PI), -dt * 1.1, dt * 1.1);
+      WALK.nearT -= dt;
+      if (WALK.nearT <= 0) {
+        WALK.nearT = 0.35;
+        var cs = [];
+        try { cs = factory.cells ? (factory.cells() || []) : []; } catch (e) { cs = []; }
+        var best = null, bd = 14;
+        for (var i = 0; i < cs.length; i++) {
+          var c = cs[i];
+          if (!c || c.x == null) continue;
+          var d2 = Math.hypot(c.x - WALK.x, c.z - WALK.z);
+          if (d2 < bd) { bd = d2; best = c; }
+        }
+        var id = best ? best.id : '';
+        if (id !== WALK.nearId) {
+          WALK.nearId = id;
+          WALK.nearName = best ? best.name : '';
+          if (cfg.onNear) {
+            try { cfg.onNear(best ? { id: id, name: best.name, x: best.x, z: best.z, dist: Math.round(bd * 10) / 10 } : null); }
+            catch (e) { }
+          }
+        }
+      }
+    }
+    function walkKeys(on) {
+      if (on) {
+        window.addEventListener('keydown', onKeyDown, false);
+        window.addEventListener('keyup', onKeyUp, false);
+      } else {
+        window.removeEventListener('keydown', onKeyDown, false);
+        window.removeEventListener('keyup', onKeyUp, false);
+        WALK.keys.f = WALK.keys.b = WALK.keys.l = WALK.keys.r = 0;
+        WALK.joy.x = WALK.joy.y = 0;
+      }
+    }
+    function onKeyDown(e) {
+      if (!WALK.on) return;
+      var k = e.key.toLowerCase(), used = true;
+      if (k === 'w' || k === 'arrowup') WALK.keys.f = 1;
+      else if (k === 's' || k === 'arrowdown') WALK.keys.b = 1;
+      else if (k === 'a' || k === 'arrowleft') WALK.keys.l = 1;
+      else if (k === 'd' || k === 'arrowright') WALK.keys.r = 1;
+      else used = false;
+      if (used && e.preventDefault) e.preventDefault();
+    }
+    function onKeyUp(e) {
+      if (!WALK.on) return;
+      var k = e.key.toLowerCase();
+      if (k === 'w' || k === 'arrowup') WALK.keys.f = 0;
+      else if (k === 's' || k === 'arrowdown') WALK.keys.b = 0;
+      else if (k === 'a' || k === 'arrowleft') WALK.keys.l = 0;
+      else if (k === 'd' || k === 'arrowright') WALK.keys.r = 0;
+    }
+    function setWalk(on) {
+      on = !!on;
+      if (on === WALK.on) return WALK.on;
+      WALK.on = on;
+      var w = walkerNow();
+      w.group.visible = on;
+      if (on) {
+        var sp = walkSpawn();
+        WALK.x = sp[0]; WALK.z = sp[1]; WALK.yaw = sp[2];
+        WALK.speed = 0; WALK.idle = 0; WALK.nearId = ''; WALK.nearT = 0;
+        w.group.position.set(WALK.x, 0, WALK.z);
+        w.group.rotation.y = WALK.yaw;
+        want.az = WALK.yaw + Math.PI;
+        want.polar = 1.12;
+        want.dist = 8.6;
+        want.target.set(WALK.x, 1.34, WALK.z);
+        cam.az = want.az; cam.polar = want.polar; cam.dist = want.dist;
+        cam.target.set(WALK.x, 1.34, WALK.z);
+        walkKeys(true);
+        if (cfg.onWalk) { try { cfg.onWalk(true); } catch (e) { } }
+      } else {
+        walkKeys(false);
+        if (cfg.onWalk) { try { cfg.onWalk(false); } catch (e) { } }
+        if (cfg.onNear) { try { cfg.onNear(null); } catch (e) { } }
+        api.view(api.viewKey || 'full');
+      }
+      return WALK.on;
+    }
+
 
     function loop(now) {
       raf = requestAnimationFrame(loop);
       var dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016);
       last = now;
       t0 += dt;
+      try { walkStep(dt); } catch (e) { }
       applyCamera(dt);
       try { factory.update(t0, dt, mode); }
       catch (e) {
@@ -8255,6 +9258,7 @@
       built: function () { return built; },
       view: function (key) {
         key = VIEW_ALIAS[key] || key;
+        api.viewKey = key;
         var v = viewFor(key);
         want.az = v.az; want.polar = v.polar; want.dist = v.dist;
         want.target.fromArray(v.t);
@@ -8271,6 +9275,24 @@
       pop: function (slot) {
         var it = factory.dyn.items[slot];
         if (it) { it.g.userData.popT = 1; if (it.g.userData.robot) it.g.userData.robot.cycle(); }
+      },
+      /* 걷어다니기(3인칭 산책) */
+      setWalk: setWalk,
+      walk: function () { return WALK.on; },
+      walkInput: function (x, y) {
+        WALK.joy.x = clamp(Number(x) || 0, -1, 1);
+        WALK.joy.y = clamp(Number(y) || 0, -1, 1);
+      },
+      walkState: function () {
+        return {
+          on: WALK.on, x: Math.round(WALK.x * 10) / 10, z: Math.round(WALK.z * 10) / 10,
+          speed: Math.round(WALK.speed * 100) / 100, near: WALK.nearId, nearName: WALK.nearName,
+          free: walkFree(WALK.x, WALK.z)
+        };
+      },
+      walkPlace: function (x, z) {
+        if (walkFree(x, z)) { WALK.x = x; WALK.z = z; return true; }
+        return false;
       },
       /* 알람 셀 — 보전 출동 연출 */
       trouble: function (cellId) {

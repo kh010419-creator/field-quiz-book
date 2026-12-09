@@ -2924,7 +2924,7 @@ textarea.field { min-height: 84px; }
   -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
 }
 .ws3-viewbtn {
-  flex: 1 1 0; min-width: 0; padding: 6px 2px; border-radius: 9px; border: 0; background: none;
+  flex: 0 0 auto; min-width: 58px; padding: 6px 8px; border-radius: 9px; border: 0; background: none;
   color: rgba(232, 238, 246, .74); font-size: 10.6px; font-weight: 800; letter-spacing: -.02em;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
@@ -3456,3 +3456,61 @@ html[dir="rtl"] .sec-head h2, html[dir="rtl"] .room-name, html[dir="rtl"] .rl-na
 .ws3-stage.big .ws3-host { border-radius: 0; }
 .ws3-stage.big .ws3-viewbtn { font-size: 11px; }
 body.ws3-big { overflow: hidden; }
+
+/* ---------- 🚶 걷어다니기(3인칭 산책 모드) ---------- */
+.ws3-walkb {
+  position: absolute; left: 8px; top: 8px; z-index: 3;
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 7px 11px 7px 9px; border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .18);
+  background: rgba(9, 15, 23, .62); color: #e8eef6;
+  font-size: 11.5px; font-weight: 800; letter-spacing: -.02em;
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+}
+.ws3-walkb span[aria-hidden] { font-size: 14px; line-height: 1; }
+.ws3-walkb.on { background: #d8f000; border-color: #d8f000; color: #16210a; }
+.ws3-stage.walking .ws3-hud, .ws3-stage.walking .ws3-status { opacity: .55; }
+.ws3-stage.walking .ws3-views { display: none; }
+.ws3-stage.walking .ws3-tools { top: 52px; }
+
+.ws3-walk { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.ws3-walk[hidden] { display: none; }
+.wkw-stick {
+  position: absolute; left: 14px; bottom: 62px; width: 96px; height: 96px;
+  border-radius: 50%; pointer-events: auto; touch-action: none;
+  background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, .22), rgba(9, 15, 23, .42));
+  border: 1px solid rgba(255, 255, 255, .30);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .35);
+  display: grid; place-items: center;
+}
+.wkw-stick i {
+  width: 44px; height: 44px; border-radius: 50%;
+  background: rgba(240, 246, 255, .92);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .35);
+  transition: transform .06s linear;
+}
+.wkw-hint {
+  position: absolute; left: 122px; right: 10px; bottom: 64px; text-align: center;
+  padding: 5px 10px; border-radius: 12px; white-space: normal; line-height: 1.35;
+  background: rgba(9, 15, 23, .5); color: rgba(232, 238, 246, .85);
+  font-size: 10px; font-weight: 700; letter-spacing: -.02em;
+}
+.wkw-near {
+  position: absolute; left: 10px; right: 10px; top: 52px;
+  width: auto; pointer-events: auto;
+  padding: 10px 12px; border-radius: 14px;
+  background: rgba(9, 15, 23, .82); border: 1px solid rgba(216, 240, 0, .5);
+  color: #eef4ff; box-shadow: 0 10px 26px rgba(0, 0, 0, .45);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+}
+.wkw-near[hidden] { display: none; }
+.wkw-near .wn-k { display: block; font-size: 9.5px; font-weight: 800; letter-spacing: .04em; color: #d8f000; }
+.wkw-near b { display: block; margin-top: 2px; font-size: 13px; font-weight: 900; letter-spacing: -.02em; }
+.wn-row { display: flex; gap: 6px; margin-top: 8px; }
+.wn-b {
+  flex: 1 1 0; padding: 8px 4px; border-radius: 10px; border: 0;
+  background: rgba(255, 255, 255, .14); color: #eef4ff;
+  font-size: 11.5px; font-weight: 800;
+}
+.wn-b.alarm { background: #e0453a; color: #fff; }
+.wn-b:active { filter: brightness(1.15); }
