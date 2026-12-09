@@ -9299,6 +9299,15 @@
       } else {
         yaw = best[1] >= 0 ? Math.PI : 0;
       }
+      /* 그 방향으로 한 걸음도 못 나가면 돌아선다(벽·펜스 앞에서 시작하지 않게) */
+      function stepFree(y2) {
+        return walkFree(best[0] + Math.sin(y2) * 1.1, best[1] + Math.cos(y2) * 1.1);
+      }
+      if (!stepFree(yaw)) {
+        if (stepFree(yaw + Math.PI)) yaw = yaw + Math.PI;
+        else if (stepFree(Math.PI / 2)) yaw = Math.PI / 2;
+        else if (stepFree(-Math.PI / 2)) yaw = -Math.PI / 2;
+      }
       return [best[0], best[1], yaw];
     }
     function walkStep(dt) {
@@ -9319,12 +9328,18 @@
         WALK.idle = 0;
       } else WALK.idle += dt;
       if (WALK.speed > 0.06) {
-        var mvx = Math.sin(WALK.yaw) * WALK.speed * dt, mvz = Math.cos(WALK.yaw) * WALK.speed * dt;
-        var nx = WALK.x + mvx, nz = WALK.z + mvz;
-        if (walkFree(nx, nz)) { WALK.x = nx; WALK.z = nz; }
-        else if (walkFree(nx, WALK.z)) { WALK.x = nx; }
-        else if (walkFree(WALK.x, nz)) { WALK.z = nz; }
-        WALK.phase += WALK.speed * dt * 2.6;
+        var dist = WALK.speed * dt;
+        var nst = Math.max(1, Math.min(5, Math.ceil(dist / 0.28)));
+        var sd = dist / nst;
+        for (var si = 0; si < nst; si++) {
+          var mvx = Math.sin(WALK.yaw) * sd, mvz = Math.cos(WALK.yaw) * sd;
+          var nx = WALK.x + mvx, nz = WALK.z + mvz;
+          if (walkFree(nx, nz)) { WALK.x = nx; WALK.z = nz; }
+          else if (walkFree(nx, WALK.z)) { WALK.x = nx; }
+          else if (walkFree(WALK.x, nz)) { WALK.z = nz; }
+          else break;
+        }
+        WALK.phase += dist * 2.6;
       } else WALK.phase += dt * 0.8;
       /* 자연스러운 걷기 — 골반 스윙 · 무릎 굽힘 · 팔꿈치 스윙 · 상하 바운스 */
       var amp = Math.min(0.62, WALK.speed * 0.17);
@@ -9438,10 +9453,12 @@
 
     function loop(now) {
       raf = requestAnimationFrame(loop);
-      var dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016);
+      var raw = last ? (now - last) / 1000 : 0.016;
+      var dt = Math.min(0.05, raw);
       last = now;
       t0 += dt;
-      try { walkStep(dt); } catch (e) { }
+      /* 걷기는 실제 경과 시간으로 — 느린 기기에서도 발이 땅에 붙는다 */
+      try { walkStep(Math.min(0.2, raw)); } catch (e) { }
       applyCamera(dt);
       try { factory.update(t0, dt, mode); }
       catch (e) {
