@@ -2495,7 +2495,7 @@
   var WS3 = {
     canvas: null, ctl: null, mode: 'auto', view: 'full', tipTimer: 0,
     alarmTimer: 0, trouble: null, trWrong: null, trWin: false,
-    walk: false, near: null
+    walk: false, near: null, hintT: 0
   };
   function wsChapOk(id) {
     id = String(id == null ? '' : id);
@@ -2678,9 +2678,13 @@
     var el = document.getElementById('ws3-near');
     var nm = document.getElementById('ws3-near-name');
     if (!el || !nm) return;
-    if (!n) { el.hidden = true; return; }
-    nm.textContent = n.name || '';
-    el.hidden = false;
+    /* 가까운 공정이 없어도 필은 남는다 — 지금 서 있는 라인 이름을 보여 준다 */
+    var vname = '';
+    try { var vs = wsViews(); var cur = vs.filter(function (v) { return v.id === WS3.view; })[0]; vname = cur ? i18nTpl(cur.label, {}) : ''; } catch (e) { }
+    nm.textContent = (n && n.name) || vname || wsLineDef().name || 'LINE';
+    el.classList.toggle('off', !n);
+    var bs = el.querySelectorAll('.wp-b:not(.exit)');
+    for (var i = 0; i < bs.length; i++) bs[i].classList.toggle('dim', !n);
   }
   function ws3Walk(on) {
     WS3.walk = !!on;
@@ -2708,7 +2712,15 @@
       var lab = btn.querySelector('.wk-t');
       if (lab) lab.textContent = i18nTpl(WS3.walk ? '걸어다니기 종료' : '걸어다니기', {});
     }
-    if (!WS3.walk) ws3Near(null);
+    ws3Near(WS3.walk ? WS3.near : null);
+    var hint = document.getElementById('ws3-hint');
+    if (hint) {
+      if (WS3.walk) {
+        hint.hidden = false;
+        clearTimeout(WS3.hintT);
+        WS3.hintT = setTimeout(function () { if (hint) hint.hidden = true; }, 4200);
+      } else hint.hidden = true;
+    }
     ws3BindStick();
     if (WS3.ctl && WS3.ctl.resize) setTimeout(function () { try { WS3.ctl.resize(); } catch (e) { } }, 40);
   }
@@ -2919,14 +2931,15 @@
       '<div class="ws3-tip" id="ws3-tip" hidden></div>' +
       '<div class="ws3-walk" id="ws3-walk"' + (WS3.walk ? '' : ' hidden') + '>' +
       '<div class="wkw-stick" id="ws3-stick" role="application" aria-label="' + esc(i18nTpl('이동 조이스틱', {})) + '"><i></i></div>' +
-      '<div class="wkw-near" id="ws3-near" hidden>' +
-      '<span class="wn-k">' + esc(i18nTpl('지금 보는 공정', {})) + '</span>' +
+      /* 한 줄 플로팅 필 — 공정명 + 점검·알람 아이콘 + 나가기. 화면을 가리지 않는다 */
+      '<div class="wkw-pill" id="ws3-near">' +
+      '<i class="wp-dot" aria-hidden="true"></i>' +
       '<b id="ws3-near-name"></b>' +
-      '<div class="wn-row">' +
-      '<button class="wn-b" data-act="ws-near-check">🔧 ' + esc(i18nTpl('점검', {})) + '</button>' +
-      '<button class="wn-b alarm" data-act="ws-near-alarm">🚨 ' + esc(i18nTpl('알람 해결', {})) + '</button>' +
-      '</div></div>' +
-      '<span class="wkw-hint">' + esc(i18nTpl('가상 스틱으로 걸어 다녀요 · 화면을 끌면 시야가 돌아가요', {})) + '</span>' +
+      '<button class="wp-b" data-act="ws-near-check" aria-label="' + esc(i18nTpl('점검', {})) + '" title="' + esc(i18nTpl('점검', {})) + '">🔧</button>' +
+      '<button class="wp-b alarm" data-act="ws-near-alarm" aria-label="' + esc(i18nTpl('알람 해결', {})) + '" title="' + esc(i18nTpl('알람 해결', {})) + '">🚨</button>' +
+      '<button class="wp-b exit" data-act="ws-walk" aria-label="' + esc(i18nTpl('걸어다니기 종료', {})) + '" title="' + esc(i18nTpl('걸어다니기 종료', {})) + '">✕</button>' +
+      '</div>' +
+      '<span class="wkw-hint" id="ws3-hint">' + esc(i18nTpl('가상 스틱으로 걸어 다녀요 · 화면을 끌면 시야가 돌아가요', {})) + '</span>' +
       '</div>' +
       '</div>' +
       '<div class="ws3-modes">' + WS_MODES.map(function (m) {
