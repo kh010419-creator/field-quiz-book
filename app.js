@@ -12,6 +12,12 @@
      비싸지만 2,700원을 다시 내지 않아도 되게 한 선택지다. */
   var REFILL_PRICE = 2200;
   var REFILL_USES = 1;
+  /* 🎁 포인트 교환 — 500P를 1시간 긴급 열람 1회로 바꾼다. 출금 최소(5,000P)까지
+     기다리지 않고 쌓인 포인트를 바로 쓸 수 있게 한 보상이다. 현금 결제 누적
+     (passSpend)과는 완전히 분리한다: 포인트로 받은 열람권이 소장판 차액
+     (19,000 − 현금 결제액)을 깎으면 포인트를 현금처럼 쓰는 어뷰징이 된다. */
+  var PASS_POINTS = 500;
+  var EXCH_MAX = 30;       /* 기기에 남기는 교환 내역 최대 건수 */
   var MIN_WITHDRAW = 5000;
   /* 🧾 구매 영수증 — 낸 금액의 기록. 종류는 이 넷뿐이고(값은 번역 사전의 키),
      금액·시각·주문번호만 남긴다. 포인트·소장 권한과는 완전히 분리된 표시 전용 값이다. */
@@ -371,7 +377,7 @@
   var PACK_LOADING = {};
   var QDATA = {};             /* code → { seed-N: {q,o,e,a} } */
   var Q_LOADING = {};
-  var PACK_VERSION = 'i18n36-2026-12-09';
+  var PACK_VERSION = 'i18n37-2026-12-09';
   function fetchJson(path) {
     return fetch(path + '?v=' + PACK_VERSION, { cache: 'force-cache' })
       .then(function (r) { return r.ok ? r.json() : null; })
@@ -931,6 +937,9 @@
       attend: serverFirst ? { last: '', days: 0, passes: 0, freezes: 0, lastTs: 0 }
         : { last: ystKey, days: 4, passes: 0, freezes: 1, lastTs: now - 24 * HOUR },
       passes24: dict(), shortPass: dict(), shortUses: 0, passSpend: 0,
+      /* 500P로 바꾼 열람권 — exchangedP는 '서버 잔액에서 빼야 할 몫'(새로고침 때 500P가
+         되살아나지 않게), exchanges는 교환 내역(최대 30건, 표시 전용) */
+      exchangedP: 0, exchanges: [],
       usefulDay: { d: todayKey(), n: 0 }, reviewDay: { d: todayKey(), n: 0 }, reportDay: { d: todayKey(), n: 0 }, lastSeenTs: now,
       dailyDay: '', dailyIds: [], orders: [],
       roomStats: {}, combo: 0, bestCombo: 0, bestMs: null, answerLog: [], bestSet: { ok: 0, total: DAILY_SET, runs: 0, at: 0, day: '' },
@@ -1143,6 +1152,19 @@
           kind: o.kind,
           amt: Math.round(num(o.amt, 0, 0, PRICE)),
           at: num(o.at, 0, 0, now + 864e5)
+        };
+      });
+    /* 🎁 500P 교환 — 저장값을 고칠 수 있으므로 금액·시각·번호를 다시 자른다.
+       exchangedP는 서버 잔액에서 빼는 값이라 상한을 두고, 교환 내역은 표시 전용이다. */
+    s.exchangedP = Math.floor(num(s.exchangedP, 0, 0, 1e9));
+    s.exchanges = (Array.isArray(s.exchanges) ? s.exchanges : [])
+      .filter(function (e) { return e && typeof e === 'object'; })
+      .slice(-EXCH_MAX)
+      .map(function (e) {
+        return {
+          id: /^EX-\d{6}-[0-9A-Z]{4}$/.test(String(e.id || '')) ? String(e.id) : 'EX-000000-0000',
+          p: Math.round(num(e.p, 0, 0, PRICE)),
+          at: num(e.at, 0, 0, now + 864e5)
         };
       });
     s.picks = numMap(s.picks, -1, 3);
@@ -3292,6 +3314,36 @@
 
     var at = state.attend || { days: 0, passes: 0 };
     var inWeek = ((at.days - 1) % 7) + 1;
+    /* 🎁 500P → 1시간 열람권 — 출금 최소(5,000P)까지 기다리지 않고 바로 쓸 수 있는 보상.
+       500P 미만이면 남은 포인트를 숫자로 보여 주고 버튼을 잠근다. */
+    var exPts = Math.floor(num(state.points, 0, 0, 1e9));
+    var exLeft = Math.max(0, PASS_POINTS - exPts);
+    var exPct = Math.min(100, exPts / PASS_POINTS * 100);
+    var exN = (state.exchanges || []).length;
+    var exLast = exN ? state.exchanges[state.exchanges.length - 1] : null;
+    var exFull = (state.shortUses || 0) >= 99;
+    var exBtn = exLeft > 0
+      ? esc(i18nTpl('{a}P 더 모으면 교환 가능', { a: fmtNum(exLeft) }))
+      : (exFull
+        ? esc(i18nTpl('긴급 열람은 99회까지 보관할 수 있어요 · 먼저 사용해 주세요'))
+        : esc(i18nTpl('{a}P로 1시간 열람권 교환', { a: fmtNum(PASS_POINTS) })));
+    html += '<section class="sec"><div class="sec-head"><h2>🎁 ' + esc(i18nTpl('포인트로 열람권')) + '</h2>' +
+      '<span class="more">' + esc(i18nTpl('{a}P → 1시간', { a: fmtNum(PASS_POINTS) })) + '</span></div>' +
+      '<div class="card ex-card">' +
+      '<div class="ex-top"><span class="ex-art" aria-hidden="true">🎟</span>' +
+      '<span class="ex-tx"><b>' + esc(i18nTpl('긴급 열람권 · 1시간')) + '</b>' +
+      '<span>' + esc(i18nTpl('{a}P를 쓰면 잠긴 심화 챕터 하나를 1시간 열람합니다.', { a: fmtNum(PASS_POINTS) })) + '</span></span>' +
+      '<span class="ex-p">' + fmtNum(PASS_POINTS) + 'P</span></div>' +
+      '<div class="ex-bar"><i style="width:' + exPct.toFixed(1) + '%"></i></div>' +
+      '<div class="ex-meta"><span>' + esc(i18nTpl('보유 {a}P', { a: fmtNum(exPts) })) + '</span><span>' +
+      (exLeft > 0 ? Math.round(exPct) + '%' : esc(i18nTpl('지금 교환할 수 있어요'))) + '</span></div>' +
+      '<button class="btn block ex-btn" data-act="exchange-500"' + ((exLeft > 0 || exFull) ? ' disabled' : '') + '>' + exBtn + '</button>' +
+      '<div class="ex-count"><span>' + esc(i18nTpl('남은 긴급 열람 {n}회', { n: state.shortUses || 0 })) + '</span>' +
+      '<span>' + esc(i18nTpl('포인트 교환 {n}회', { n: exN })) + '</span></div>' +
+      (exLast ? '<div class="ex-note">' + esc(i18nTpl('마지막 교환 {d}', { d: ordWhen(exLast.at) })) + '</div>' : '') +
+      '<div class="ex-note">' + esc(i18nTpl('포인트로 받은 열람권은 소장판 차액(현금 결제)에서 빠지지 않아요.')) + '</div>' +
+      '</div></section>';
+
     html += '<section class="sec"><div class="sec-head"><h2>연속 출석</h2><span class="more">7일마다 열람권 1장</span></div>' +
       '<div class="card streakcard">' +
       '<div class="sh"><span class="fl">🔥</span><b>' + at.days + '일 연속</b>' +
@@ -3390,7 +3442,7 @@
     rows.forEach(function (e) {
       var sign = e.amount > 0 ? '+' : (e.amount < 0 ? '−' : '');
       var cls = e.status === 'pending' ? 'hold' : (e.status === 'rejected' ? 'cancel' : (e.amount > 0 ? 'plus' : 'minus'));
-      var iconMap = { solve: '✓', author: '✎', defense: '★', payout: '₩', seize: '!', withdraw: '↓', daily: '🔥', review: '↻' };
+      var iconMap = { solve: '✓', author: '✎', defense: '★', payout: '₩', seize: '!', withdraw: '↓', daily: '🔥', review: '↻', pass: '🎟' };
       var statusTxt = e.status === 'pending' ? ' · 검증 대기' : (e.status === 'rejected' ? ' · 운영자 회수' : '');
       html += '<div class="led-row"><span class="ic">' + (iconMap[e.kind] || '·') + '</span>' +
         '<span class="tx"><span class="l">' + esc(e.label) + '</span><span class="d">' + dayLabel(e.ts) + statusTxt + '</span></span>' +
@@ -6775,6 +6827,9 @@
       case 'review-sim':
         simulateApprove();
         break;
+      case 'exchange-500':
+        exchangePass500();
+        break;
       case 'use-pass': {
         var rid = t.getAttribute('data-room');
         if (!state.attend || !state.attend.passes) { toast('사용할 무료 열람권이 없어요.'); break; }
@@ -7405,6 +7460,38 @@
     render();
   }
 
+  /* 🎁 500P → 1시간 긴급 열람 1회 교환
+     - 검증: 보유 포인트가 500P 이상일 때만. 500P 미만·음수 차감은 실행하지 않는다.
+     - 차감: 포인트 −500P, 긴급 열람 +1회(전자책 잠금 챕터에서 1회 1시간 사용).
+     - 기록: 적립 내역에 −500P 한 줄 + 교환 내역(주문번호 EX-…)을 기기에 남긴다.
+     - 현금 누적(passSpend)은 건드리지 않는다 → 소장판 차액이 깎이지 않는다.
+       현금 결제 기록(state.orders)에도 '0원 주문'을 넣지 않는다(영수증 합계를 흐리지 않게). */
+  function exchangePass500() {
+    var pts = Math.floor(num(state.points, 0, 0, 1e9));
+    var need = PASS_POINTS - pts;
+    if (need > 0) {
+      toast(i18nTpl('포인트가 부족해요 · {a}P 더 모아 주세요', { a: fmtNum(need) }));
+      return false;
+    }
+    var uses = Math.floor(num(state.shortUses, 0, 0, 99));
+    if (uses >= 99) {
+      toast(i18nTpl('긴급 열람은 99회까지 보관할 수 있어요 · 먼저 사용해 주세요'));
+      return false;
+    }
+    var at = Date.now();
+    state.points = pts - PASS_POINTS;   /* 500P 이상일 때만 오므로 0 미만이 되지 않는다 */
+    state.shortUses = uses + 1;
+    state.exchangedP = Math.min(1e9, Math.floor(num(state.exchangedP, 0, 0, 1e9)) + PASS_POINTS);
+    var list = (state.exchanges || []).slice();
+    list.push({ id: 'EX-' + orderCode(at, list.length).slice(3), p: PASS_POINTS, at: at });
+    state.exchanges = list.slice(-EXCH_MAX);
+    addLedger(i18nTpl('긴급 열람권 1시간 교환 · {a}P', { a: fmtNum(PASS_POINTS) }), -PASS_POINTS, 'pass');
+    save();
+    render();
+    toast(i18nTpl('{a}P로 1시간 열람권 1장을 받았어요 · 남은 {n}회', { a: fmtNum(PASS_POINTS), n: state.shortUses }));
+    return true;
+  }
+
   function useShort(roomId) {
     if (chapterOpen(roomId) === 'paid') { toast('이미 소장 중인 챕터예요.'); return; }
     if ((state.shortUses || 0) <= 0) { toast('남은 긴급 열람이 없어요. 3회 묶음(2,700원)을 먼저 구매해 주세요.'); return; }
@@ -7595,7 +7682,11 @@
   function setServerBalance(bal) {
     if (typeof bal !== 'number' || !isFinite(bal)) return null;
     serverBal = Math.max(0, Math.round(bal));
-    if (state.points !== serverBal) state.points = serverBal;
+    /* 포인트로 이미 바꾼 열람권 몫은 서버 잔액에서 빼서 보여 준다. 교환은 아직
+       기기 안에서만 일어나 서버에 차감 기록이 없으므로, 그냥 서버 잔액을 쓰면
+       새로고침할 때마다 500P가 되살아나 열람권만 남는다(무한 교환). */
+    var shown = Math.max(0, serverBal - Math.floor(num(state.exchangedP, 0, 0, 1e9)));
+    if (state.points !== shown) state.points = shown;
     state.pointsAt = Date.now();
     return serverBal;
   }
@@ -7824,6 +7915,9 @@
   window.__app = {
     state: function () { return state; },
     saveNow: function () { save(); },
+    /* 동기화 계산을 테스트할 수 있게 노출 — 서버 잔액이 들어왔을 때 화면 포인트가
+       어떻게 되는지(500P 교환 몫 차감)를 실제 코드 경로로 확인한다. */
+    setServerBalance: function (b) { return setServerBalance(b); },
     ui: ui,
     demo: DEMO,
     owner: function () { return ownerOn(); },
