@@ -3469,7 +3469,8 @@ body.ws3-big { overflow: hidden; }
 }
 .ws3-walkb span[aria-hidden] { font-size: 14px; line-height: 1; }
 .ws3-walkb.on { background: #d8f000; border-color: #d8f000; color: #16210a; }
-.ws3-stage.walking .ws3-hud, .ws3-stage.walking .ws3-status { opacity: .55; }
+.ws3-stage.walking .ws3-hud { opacity: .6; }
+.ws3-stage.walking .ws3-status { display: none; }
 .ws3-stage.walking .ws3-views { display: none; }
 .ws3-stage.walking .ws3-tools { top: 52px; }
 
