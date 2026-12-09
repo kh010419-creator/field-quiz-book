@@ -3254,7 +3254,7 @@
 
   /* ---------- 공법 표지판 (천장에 매다는 배너) ---------- */
   function mkBanner(mats, scene, x, title, sub, color, z, sc) {
-    var key = 'bn' + title + (z || 0);
+    var key = 'bn' + title + '|' + (sub || '') + '|' + (z || 0);
     if (!TEX[key]) {
       var c = cv(512, 128), q = c.getContext('2d');
       q.fillStyle = '#12171f'; q.fillRect(0, 0, 512, 128);
