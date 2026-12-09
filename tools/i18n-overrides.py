@@ -22,6 +22,15 @@ ROOM_FIX = {
 }
 
 WORD_FIX = {
+    # 아랍어는 자리표시자 {a}·{n}의 라틴 글자까지 아랍 문자로 바꿔 버린다 → 숫자 틀은 고정한다
+    '{n}건 · 합계 {a}원': {'ar': '{n} · الإجمالي ₩{a}'},
+    '합계 {a}원 · {n}건': {'ar': 'الإجمالي ₩{a} · {n}'},
+    # '소장(collection)'을 'Erhebung(수집/징수)'·'collecte'로 옮긴 오역을 바로잡는다
+    '소장·열람권은 지금 이 기기(브라우저)에만 저장돼요. 기기를 바꾸거나 인터넷 기록을 지우면 풀릴 수 있으니, 영수증을 캡처해 두세요.': {
+        'de': 'Sammlung und Pässe werden nur auf diesem Gerät (Browser) gespeichert. Bei einem Gerätewechsel oder wenn Sie Browserdaten löschen, können sie verloren gehen – bewahren Sie deshalb eine Kopie dieses Belegs auf.',
+        'fr': "La collection et les laissez-passer sont enregistrés uniquement sur cet appareil (navigateur). Un changement d'appareil ou l'effacement des données de navigation peut les faire perdre : gardez une copie de ce reçu.",
+        'ar': 'يتم حفظ المجموعة والتصاريح على هذا الجهاز (المتصفح) فقط. قد يؤدي تبديل الجهاز أو مسح بيانات التصفح إلى فقدانها، لذا احتفظ بنسخة من هذا الإيصال.',
+    },
     '알림 닫기': {'ja': '閉じる', 'zh': '关闭', 'es': 'Cerrar', 'de': 'Schließen', 'fr': 'Fermer',
               'pt': 'Fechar', 'vi': 'Đóng', 'id': 'Tutup', 'hi': 'बंद करें', 'ar': 'إغلاق'},
     '실력 티어': {'ja': '実力ティア', 'zh': '实力段位', 'es': 'Nivel de habilidad', 'de': 'Könnensstufe',

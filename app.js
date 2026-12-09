@@ -13,6 +13,15 @@
   var REFILL_PRICE = 2200;
   var REFILL_USES = 1;
   var MIN_WITHDRAW = 5000;
+  /* 🧾 구매 영수증 — 낸 금액의 기록. 종류는 이 넷뿐이고(값은 번역 사전의 키),
+     금액·시각·주문번호만 남긴다. 포인트·소장 권한과는 완전히 분리된 표시 전용 값이다. */
+  var ORDER_KINDS = {
+    keep: '전체 소장판',
+    upgrade: '소장판 업그레이드 (차액)',
+    bundle: '긴급 열람 3회 묶음',
+    refill: '리필권 1회'
+  };
+  var ORDERS_MAX = 30;
   var DAILY_LIMIT = 3;
   var BLIND_MS = 10000;    /* 미해결 문제 열람 즉시 시작되는 10초 */
   var LS_KEY = 'fqb.state.v2';
@@ -362,7 +371,7 @@
   var PACK_LOADING = {};
   var QDATA = {};             /* code → { seed-N: {q,o,e,a} } */
   var Q_LOADING = {};
-  var PACK_VERSION = 'i18n34-2026-12-08';
+  var PACK_VERSION = 'i18n35-2026-12-09';
   function fetchJson(path) {
     return fetch(path + '?v=' + PACK_VERSION, { cache: 'force-cache' })
       .then(function (r) { return r.ok ? r.json() : null; })
@@ -923,7 +932,7 @@
         : { last: ystKey, days: 4, passes: 0, freezes: 1, lastTs: now - 24 * HOUR },
       passes24: dict(), shortPass: dict(), shortUses: 0, passSpend: 0,
       usefulDay: { d: todayKey(), n: 0 }, reviewDay: { d: todayKey(), n: 0 }, reportDay: { d: todayKey(), n: 0 }, lastSeenTs: now,
-      dailyDay: '', dailyIds: [],
+      dailyDay: '', dailyIds: [], orders: [],
       roomStats: {}, combo: 0, bestCombo: 0, bestMs: null, answerLog: [], bestSet: { ok: 0, total: DAILY_SET, runs: 0, at: 0, day: '' },
       reveals: {},
       /* 🔖 내 수첩(북마크) · 📊 실력 티어 (포인트와 무관한 재미 요소) */
@@ -1122,6 +1131,20 @@
         };
       });
     s.paid = boolMap(s.paid);
+    /* 🧾 구매 영수증 — 저장값을 고칠 수 있으므로 종류·금액·시각·주문번호를 다시 자른다.
+       이 값은 표시 전용이라 소장 권한(state.paid)·포인트에는 영향이 없고,
+       이상한 값이 들어오면 조용히 버린다(프로토타입 오염도 has()로 막는다). */
+    s.orders = (Array.isArray(s.orders) ? s.orders : [])
+      .filter(function (o) { return o && typeof o === 'object' && has(ORDER_KINDS, o.kind); })
+      .slice(-ORDERS_MAX)
+      .map(function (o) {
+        return {
+          id: /^OR-\d{6}-[0-9A-Z]{4}$/.test(String(o.id || '')) ? String(o.id) : 'OR-000000-0000',
+          kind: o.kind,
+          amt: Math.round(num(o.amt, 0, 0, PRICE)),
+          at: num(o.at, 0, 0, now + 864e5)
+        };
+      });
     s.picks = numMap(s.picks, -1, 3);
     /* 서버 쓰기 상태 — 오늘 이미 남긴 유입원 기록과, 서버에 올린 내 문제 */
     s.visitDay = txt(s.visitDay, 80);
@@ -3338,6 +3361,23 @@
       '<p class="small muted" style="margin-top:9px;line-height:1.5">실제 출금은 사업자등록과 결제사 심사 이후에 열립니다. 지금은 화면 동작을 확인하는 시뮬레이션입니다.</p>' +
       '</div></section>';
 
+    /* 🧾 구매 영수증 — 낸 돈의 기록. 결제 기록이 이 기기에만 남는다는 사실을 숨기지 않고
+       주문번호를 보여 준다(Drops 1순위 불만: 평생 구매가 사라졌는데 되살릴 곳이 없음). */
+    var ords = orderList();
+    var ordSum = 0;
+    ords.forEach(function (o) { ordSum += o.amt; });
+    var lastOrd = ords.length ? ords[ords.length - 1] : null;
+    html += '<section class="sec"><div class="sec-head"><h2>' + esc(i18nTpl('구매 영수증')) + '</h2>' +
+      '<span class="more">' + (ords.length ? i18nTpl('{n}건 · 합계 {a}원', { n: ords.length, a: fmtNum(ordSum) }) : esc(i18nTpl('기록 없음'))) + '</span></div>' +
+      '<div class="card" style="padding:14px 16px">' +
+      (lastOrd
+        ? '<div class="stat-line"><span>' + esc(i18nTpl('낸 금액 합계')) + '</span><b>' + wonText(ordSum) + '</b></div>' +
+          '<div class="stat-line"><span>' + esc(i18nTpl('마지막 결제')) + '</span><b>' + esc(i18nTpl(ORDER_KINDS[lastOrd.kind])) + ' · ' + esc(dayLabel(lastOrd.at)) + '</b></div>' +
+          '<div class="small muted" style="line-height:1.5">' + esc(i18nTpl('주문번호를 캡처해 두면 기기를 바꿔도 복원을 요청할 수 있어요.')) + '</div>'
+        : '<p class="small muted" style="line-height:1.55">' + esc(i18nTpl('열람권이나 소장판을 결제하면 여기에 영수증이 남아요.')) + '</p>') +
+      '<button class="btn block sec" style="margin-top:8px" data-act="ord-open">' + esc(i18nTpl('영수증 보기')) + '</button>' +
+      '</div></section>';
+
     html += '<section class="sec"><div class="sec-head"><h2>분야별 실력</h2><span class="more">약한 분야부터</span></div>' +
       '<div class="card" style="padding:12px 16px">' + skillRowsHtml() + '</div></section>';
 
@@ -4669,6 +4709,7 @@
     /* 완주 결과는 아래에 깔고, 구매 시트·결제 완료 시트는 그 위에 올린다 */
     if (ui.dailyResult) html += viewDailyResult();
     if (ui.sheet === 'withdraw') html += withdrawSheet();
+    else if (ui.sheet === 'orders') html += ordersSheet();
     else if (ui.sheet === 'report') html += reportSheet();
     else if (ui.sheet === 'paydone') html += payDoneSheet();
     else if (ui.sheet === 'pass') html += passSheet();
@@ -4681,6 +4722,9 @@
     if (ui.admin) html += adminSheet();
     if (ui.tierResult) html += viewTierResult();
     root.innerHTML = html;
+    /* 시트·오버레이는 render()를 거치지 않고 바로 그려진다(i18nTpl을 거치지 않은 글자가 남는다).
+       영어·일본어 화면에서 결제 시트·구매 시트가 한국어로 뜨던 문제를 여기서 막는다. */
+    if (!isKO() && PACK[LANG]) translateDom(root);
 
     var appbar = $('#appbar');
     if (ui.quiz || ui.reader || ui.flash || ui.tierQuiz || ui.duel || ui.duelIntro) appbar.style.visibility = 'hidden';
@@ -4874,14 +4918,18 @@
       '<div><h3>결제 완료</h3><div class="sub">' +
       (refill ? '긴급 열람 1회가 충전됐어요 · 1회 1시간' : '긴급 열람 3회가 충전됐어요 · 1회 1시간') + '</div></div></div>' +
       '<div class="rows"><div class="row"><span>결제 금액</span><b>' + fmtNum(refill ? REFILL_PRICE : PASS_PRICE) + '원</b></div>' +
-      '<div class="row"><span>남은 긴급 열람</span><b>' + fmtNum(state.shortUses || 0) + '회</b></div></div>' +
+      '<div class="row"><span>남은 긴급 열람</span><b>' + fmtNum(state.shortUses || 0) + '회</b></div>' +
+      (ui.pdOrd ? '<div class="row"><span>' + esc(i18nTpl('주문번호')) + '</span><b>' + esc(ui.pdOrd.id) + '</b></div>' : '') +
+      '</div>' +
       (canUp
         ? '<div class="pd-up"><div class="pd-t">' + (refill ? '한 번만 더 볼 때마다 다시 결제하는 대신' : '3회를 다 쓴 뒤에도 계속 보려면') + '</div>' +
           '<div class="pd-s">심화 챕터 전체를 계속 열람하는 소장판으로 바꿀 수 있어요.</div>' +
           '<button class="btn block pd-buy" data-act="paydone-upgrade">차액 ' + fmtNum(up) + '원으로 소장하기</button>' +
           '<div class="pd-note">이미 낸 ' + fmtNum(PRICE - up) + '원을 빼고 차액만 결제해요 · 전체 ' + fmtNum(PRICE) + '원</div></div>'
         : '') +
-      '<div class="acts" style="margin-top:12px"><button class="btn sec" data-act="sheet-close">' +
+      '<div class="acts" style="margin-top:12px">' +
+      '<button class="btn sec" data-act="ord-open">' + esc(i18nTpl('영수증 보기')) + '</button>' +
+      '<button class="btn sec" data-act="sheet-close">' +
       (refill ? '이번 한 번만 볼게요' : '일단 3회만 볼게요') + '</button></div>' +
       '<p class="small muted" style="margin-top:10px;line-height:1.5;text-align:center">지금은 화면 동작을 확인하는 시뮬레이션입니다.</p>' +
       '</div></div>';
@@ -6820,6 +6868,15 @@
         buyRoom(null);
         break;
       }
+      case 'ord-open':
+        ui.sheet = 'orders';
+        renderOverlay();
+        break;
+      case 'ord-copy':
+        copyText(ordersText()).then(function (ok) {
+          toast(ok ? '영수증을 복사했어요. 메모나 카톡에 붙여넣어 두세요.' : '복사가 막혔어요. 화면을 캡처해 주세요.');
+        });
+        break;
       case 'use-pass-from-sheet': {
         var freeRoom = t.getAttribute('data-room') || '';
         if (!state.attend || !state.attend.passes) { toast('사용할 무료 열람권이 없어요.'); break; }
@@ -7217,13 +7274,101 @@
     toast('방어 알림: ' + n + '명이 내 문제에 걸렸어요. +' + n + 'P');
   }
 
+  /* ---------- 🧾 구매 영수증 ----------
+     Drops 리뷰의 1순위 불만은 “평생 구매했는데 어느 날 프리미엄이 사라졌고 되살릴 버튼이 없다”였다.
+     우리 소장·열람권도 지금은 이 기기 저장소에만 남으므로, 낸 돈의 기록(주문번호·금액·시각)을
+     화면에 남겨 캡처·복사해 둘 수 있게 한다. 실제 결제(PG)가 붙으면 이 주문번호로 계정 복원을 건다. */
+  function ordWhen(ts) {
+    var d = new Date(ts);
+    return d.getFullYear() + '.' + pad(d.getMonth() + 1) + '.' + pad(d.getDate()) +
+      ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+  }
+  /* 금액 표기 — 한국어는 '2,700원', 다른 언어는 '₩2,700'(원화 기호는 그대로 쓴다) */
+  function wonText(amt) { return isKO() ? fmtNum(amt) + '원' : '₩' + fmtNum(amt); }
+  function orderList() {
+    return Array.isArray(state.orders)
+      ? state.orders.filter(function (o) { return o && has(ORDER_KINDS, o.kind); })
+      : [];
+  }
+  /* 주문번호 — 날짜 6자리 + 4자리 코드. 같은 사람이 같은 날 여러 번 사도 겹치지 않게
+     주문 순번을 섞는다. 서버가 없어도 사용자가 불러 줄 수 있는 식별자 역할만 한다. */
+  function orderCode(at, n) {
+    var d = new Date(at);
+    var day = String(d.getFullYear()).slice(2) + pad(d.getMonth() + 1) + pad(d.getDate());
+    var seedN = ((Math.floor(at / 1000) ^ ((n + 1) * 2654435761)) >>> 0);
+    var code = '';
+    for (var i = 0; i < 4; i++) {
+      code += '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ'[seedN % 36];
+      seedN = Math.floor(seedN / 36);
+    }
+    return 'OR-' + day + '-' + code;
+  }
+  function addOrder(kind, amt) {
+    if (!has(ORDER_KINDS, kind)) return null;
+    var at = Date.now();
+    var list = orderList().slice();
+    var o = {
+      id: orderCode(at, list.length),
+      kind: kind,
+      amt: Math.round(num(amt, 0, 0, PRICE)),
+      at: at
+    };
+    list.push(o);
+    state.orders = list.slice(-ORDERS_MAX);
+    save();
+    return o;
+  }
+  /* 복사용 영수증 본문 — 줄마다 문장 틀(사전 키)로 만들어 12개 언어에서도 섞이지 않는다. */
+  function ordersText() {
+    var ords = orderList();
+    var sum = 0;
+    ords.forEach(function (o) { sum += o.amt; });
+    var lines = [
+      i18nTpl('현장지식 퀴즈북 구매 영수증'),
+      i18nTpl('합계 {a}원 · {n}건', { a: fmtNum(sum), n: ords.length })
+    ];
+    ords.slice().reverse().forEach(function (o) {
+      lines.push('- ' + ordWhen(o.at) + ' ' + i18nTpl(ORDER_KINDS[o.kind]) + ' ' + wonText(o.amt) + ' (' + o.id + ')');
+    });
+    lines.push(i18nTpl('기기를 바꿀 때 이 영수증으로 복원을 요청할 수 있어요.'));
+    return lines.join('\n');
+  }
+  function ordersSheet() {
+    var ords = orderList();
+    var sum = 0;
+    ords.forEach(function (o) { sum += o.amt; });
+    var rows = ords.slice().reverse().map(function (o) {
+      var isKeep = (o.kind === 'keep' || o.kind === 'upgrade');
+      return '<div class="ord-row">' +
+        '<span class="or-ic" aria-hidden="true">' + (isKeep ? '📚' : '🎟') + '</span>' +
+        '<span class="or-tx"><b>' + esc(i18nTpl(ORDER_KINDS[o.kind])) + '</b>' +
+        '<em>' + esc(ordWhen(o.at)) + ' · ' + wonText(o.amt) + '</em>' +
+        '<code>' + esc(o.id) + '</code></span></div>';
+    }).join('');
+    return '<div class="sheet-wrap" data-act="sheet-close"><div class="sheet ord-sheet" data-stop="1" role="dialog" aria-modal="true" aria-label="구매 영수증">' +
+      '<h3>🧾 ' + esc(i18nTpl('구매 영수증')) + '</h3>' +
+      '<div class="sub">' + esc(i18nTpl('이 기기에 남은 결제 기록이에요 · {n}건 · 합계 {a}원', { n: ords.length, a: fmtNum(sum) })) + '</div>' +
+      (ords.length
+        ? '<div class="ord-list">' + rows + '</div>'
+        : '<div class="ord-empty">' + esc(i18nTpl('구매 기록이 아직 없어요.')) +
+          '<span>' + esc(i18nTpl('열람권이나 소장판을 결제하면 여기에 영수증이 남아요.')) + '</span></div>') +
+      '<div class="ord-note">' + esc(i18nTpl('소장·열람권은 지금 이 기기(브라우저)에만 저장돼요. 기기를 바꾸거나 인터넷 기록을 지우면 풀릴 수 있으니, 영수증을 캡처해 두세요.')) +
+      '<br>' + esc(i18nTpl('실제 결제가 열리면 계정에 남아 자동으로 복원됩니다.')) + '</div>' +
+      '<div class="acts" style="margin-top:12px">' +
+      (ords.length ? '<button class="btn sec" data-act="ord-copy">' + esc(i18nTpl('영수증 복사')) + '</button>' : '') +
+      '<button class="btn" data-act="sheet-close">' + esc(i18nTpl('닫기')) + '</button></div>' +
+      '</div></div>';
+  }
+
   function buyRoom(roomId) {
     if (chapterOpen(roomId) === 'paid') { toast('이미 소장 중인 챕터예요.'); return; }
     var up = upgradePrice();
+    var upNow = up > 0 && up < PRICE;
+    addOrder(upNow ? 'upgrade' : 'keep', upNow ? up : PRICE);
     ROOMS.forEach(function (r) { if (!r.free) state.paid[r.id] = true; });
     save();
     render();
-    toast((up > 0 && up < PRICE)
+    toast((upNow && up < PRICE)
       ? '소장판 업그레이드 결제(시뮬레이션) · ' + fmtNum(PRICE) + '원 − ' + fmtNum(PRICE - up) + '원 = ' + fmtNum(up) + '원. 모든 심화 챕터가 계속 열립니다.'
       : fmtNum(PRICE) + '원 전체 소장판 결제(시뮬레이션). 모든 심화 챕터가 계속 열립니다.');
   }
@@ -7232,8 +7377,10 @@
   function buyPassBundle() {
     state.shortUses = (state.shortUses || 0) + PASS_USES;
     state.passSpend = Math.min(PRICE, (state.passSpend || 0) + PASS_PRICE);
+    addOrder('bundle', PASS_PRICE);
     save();
     ui.pdKind = 'bundle';
+    ui.pdOrd = orderList().slice(-1)[0];
     ui.sheet = 'paydone';   /* 결제 완료 시트 — 여기서만 소장판 차액을 권한다 */
     render();
   }
@@ -7243,8 +7390,10 @@
   function buyRefill() {
     state.shortUses = (state.shortUses || 0) + REFILL_USES;
     state.passSpend = Math.min(PRICE, (state.passSpend || 0) + REFILL_PRICE);
+    addOrder('refill', REFILL_PRICE);
     save();
     ui.pdKind = 'refill';
+    ui.pdOrd = orderList().slice(-1)[0];
     ui.sheet = 'paydone';
     render();
   }
