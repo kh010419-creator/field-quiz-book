@@ -6175,7 +6175,7 @@
       var cl = [];
       for (var cb = 0; cb < 6; cb++) {
         var cbs = cb % 2 ? 1 : -1, cbl = Math.floor(cb / 2);
-        cl.push(S.bank.add(x + (-1.5 + cbl * 1.5), BY + 0.10, cbs * 0.70, cbs > 0 ? 0 : Math.PI));
+        cl.push(S.bank.add(x + (-1.5 + cbl * 1.5), BY + 0.30, cbs * 1.00, cbs > 0 ? Math.PI : 0));
       }
 
       /* 로봇 — 핸들링 2대 + 스팟 2대 (+ 스터드/실러) */
