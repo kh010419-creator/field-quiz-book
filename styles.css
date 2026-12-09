@@ -3514,3 +3514,7 @@ body.ws3-big { overflow: hidden; }
 }
 .wn-b.alarm { background: #e0453a; color: #fff; }
 .wn-b:active { filter: brightness(1.15); }
+@media (min-width: 700px) {
+  .wkw-near { left: 50%; right: auto; transform: translateX(-50%); width: min(520px, calc(100% - 24px)); }
+  .wkw-hint { left: 128px; right: 128px; }
+}
