@@ -9280,7 +9280,23 @@
         var z0 = zs[0];
         best = [(z0[0] + z0[1]) / 2, (z0[2] + z0[3]) / 2];
       }
-      var yaw = best[1] >= 0 ? Math.PI : 0;
+      /* 통로가 길게 뻗은 축을 바라보게 — 라인을 따라 시원하게 펼쳐진다 */
+      var yaw;
+      var zi = -1, zd = 1e9;
+      for (var j = 0; j < zs.length; j++) {
+        var r2 = zs[j];
+        if (best[0] > r2[0] && best[0] < r2[1] && best[1] > r2[2] && best[1] < r2[3]) {
+          var dd = Math.abs((r2[0] + r2[1]) / 2 - best[0]) + Math.abs((r2[2] + r2[3]) / 2 - best[1]);
+          if (dd < zd) { zd = dd; zi = j; }
+        }
+      }
+      var zr = zi >= 0 ? zs[zi] : zs[0];
+      if ((zr[1] - zr[0]) > (zr[3] - zr[2]) * 1.6) {
+        yaw = best[0] < (zr[0] + zr[1]) / 2 ? Math.PI / 2 : -Math.PI / 2;
+        if (Math.abs(want.target.x - best[0]) > 6) yaw = want.target.x > best[0] ? Math.PI / 2 : -Math.PI / 2;
+      } else {
+        yaw = best[1] >= 0 ? Math.PI : 0;
+      }
       return [best[0], best[1], yaw];
     }
     function walkStep(dt) {
