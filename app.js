@@ -377,7 +377,7 @@
   var PACK_LOADING = {};
   var QDATA = {};             /* code → { seed-N: {q,o,e,a} } */
   var Q_LOADING = {};
-  var PACK_VERSION = 'i18n38-2026-12-09';
+  var PACK_VERSION = 'i18n39-2026-12-10';
   function fetchJson(path) {
     return fetch(path + '?v=' + PACK_VERSION, { cache: 'force-cache' })
       .then(function (r) { return r.ok ? r.json() : null; })
@@ -1571,10 +1571,10 @@
   function firstSolverBadge(p, compact) {
     if (!p || !p.firstSolver) return '';
     if (compact) {
-      return '<span class="fs-chip" title="아무도 못 맞힌 문제를 처음 맞힌 사람">🏆 최초 해결자 ' + esc(p.firstSolver) + '</span>';
+      return '<span class="fs-chip" title="아무도 못 맞힌 문제를 처음 맞힌 사람">' + esc(i18nTpl('🏆 최초 해결자 {n}', { n: i18nTpl(p.firstSolver) })) + '</span>';
     }
     return '<div class="first-solver" role="note"><span class="fs-i" aria-hidden="true">🏆</span>' +
-      '<span class="fs-t">최초 해결자<b>' + esc(p.firstSolver) + '</b></span></div>';
+      '<span class="fs-t">최초 해결자<b>' + esc(i18nTpl(p.firstSolver)) + '</b></span></div>';
   }
 
   /* ---------- 📊 실력 티어 ---------- */
@@ -1925,7 +1925,7 @@
       var best = rankFor(roomId, 'correct').top[0];
       return '<button class="rankcard rank-collapsed" data-act="rank-open">' +
         '<span class="h">이번 주 랭킹</span>' +
-        '<span class="who">' + (best ? '정답왕 ' + esc(best.name) + ' · ' + best.correct + '정답' : '아직 기록 없음') + '</span>' +
+        '<span class="who">' + (best ? esc(i18nTpl('정답왕 {n} · {c}정답', { n: i18nTpl(best.name), c: best.correct })) : '아직 기록 없음') + '</span>' +
         '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>' +
         '</button>';
     }
@@ -2209,11 +2209,11 @@
     if (a.days % 7 === 0 && a.days > 0) toGo = 7;
     var streakHtml = '<button class="streakrow" data-act="tab" data-tab="points">' +
       '<span class="fl">🔥</span>' +
-      '<span class="sb"><b>' + a.days + '일 연속 출석</b>' +
+      '<span class="sb"><b>' + esc(i18nTpl('{n}일 연속 출석', { n: a.days })) + '</b>' +
       '<span>' + (a.passes > 0
-        ? '무료 열람권 ' + a.passes + '장 보유 · 유료 챕터 24시간'
-        : (toGo === 7 ? '오늘 달성! 내일부터 새로 시작' : toGo + '일 더 → 챕터 24시간 열람권')) +
-        ((a.freezes || 0) > 0 ? ' · 보호권 ' + a.freezes + '장' : '') + '</span></span>' +
+        ? esc(i18nTpl('무료 열람권 {n}장 보유 · 유료 챕터 24시간', { n: a.passes }))
+        : (toGo === 7 ? '오늘 달성! 내일부터 새로 시작' : esc(i18nTpl('{n}일 더 → 챕터 24시간 열람권', { n: toGo })))) +
+        ((a.freezes || 0) > 0 ? ' · ' + esc(i18nTpl('보호권 {n}장', { n: a.freezes })) : '') + '</span></span>' +
       '<span class="sdots">' + [1,2,3,4,5,6,7].map(function (i) {
         return '<i class="' + (i <= ((a.days - 1) % 7) + 1 ? 'on' : '') + '"></i>';
       }).join('') + '</span>' +
@@ -3082,7 +3082,7 @@
 
     if (un > 0) {
       html += '<div class="sim-line"><span>미해결 문제는 48시간 뒤 정답이 자동 공개됩니다.</span>' +
-        (DEMO ? '<button class="sim-btn" data-act="simulate48" data-room="' + r.id + '">48시간 경과 시뮬레이션</button>' : '') + '</div>';
+        (DEMO ? '<button class="sim-btn" data-act="simulate48" data-room="' + r.id + '">' + esc(i18nTpl('{h}시간 경과 시뮬레이션', { h: 48 })) + '</button>' : '') + '</div>';
     } else {
       html += '<div class="sim-line"><span>지금은 미해결 문제가 없어요. 새 문제를 내면 48시간 타이머가 걸립니다.</span>' +
         '<button class="sim-btn" data-act="go-add">출제</button></div>';
@@ -3104,7 +3104,7 @@
 
       var left = p.createdAt + REVEAL_MS - Date.now();
       var cd = (p.status === 'open' && p.solves === 0)
-        ? '<span class="cd" data-left="' + (p.createdAt + REVEAL_MS) + '">' + fmtHMS(left) + ' 후 자동 공개</span>'
+        ? '<span class="cd" data-left="' + (p.createdAt + REVEAL_MS) + '">' + esc(i18nTpl('{t} 후 자동 공개', { t: fmtHMS(left) })) + '</span>'
         : '';
 
       /* 가린 문제도 제작자 모드에서는 본문이 그대로 보인다는 것을 표시 */
@@ -3233,13 +3233,13 @@
     return '<div class="toc-chapter">' +
       '<div class="toc-ch-head"><span class="toc-no">' + pad(c.no) + '</span>' +
       '<span class="toc-ch-t">' + esc(c.room.emoji) + ' ' + esc(c.room.name) + '<small>' + esc(c.room.desc) + '</small></span>' +
-      '<span class="toc-ch-c">' + c.items.length + '문항' + (open === 'owner' ? ' · 🔓' : '') + '</span></div>' +
+      '<span class="toc-ch-c">' + esc(i18nTpl('{n}문항', { n: c.items.length })) + (open === 'owner' ? ' · 🔓' : '') + '</span></div>' +
       '<div class="toc-rows">' +
       '<button class="toc-item" data-act="open-chapter" data-room="' + esc(c.room.id) + '">' +
-      '<span class="n">본문</span><span class="t">' + c.items.length + '문항 무료 공개</span><span class="tag brand">공개</span>' + chev + '</button>' +
+      '<span class="n">본문</span><span class="t">' + esc(i18nTpl('{n}문항 무료 공개', { n: c.items.length })) + '</span><span class="tag brand">공개</span>' + chev + '</button>' +
       '<button class="toc-item" data-act="open-chapter" data-room="' + esc(c.room.id) + '" data-deep="1">' +
       '<span class="n">심화</span><span class="t">' + esc(c.room.deep || '심화 챕터') +
-      '<small>' + (c.deep.length ? '심화 ' + c.deep.length + '문항' : '심화 준비 중') + '</small></span>' +
+      '<small>' + (c.deep.length ? esc(i18nTpl('심화 {n}문항', { n: c.deep.length })) : '심화 준비 중') + '</small></span>' +
       '<span class="tag ' + (open ? 'ok' : 'warn') + '">' + stateTxt + '</span>' + chev + '</button>' +
       '</div></div>';
   }
@@ -3333,8 +3333,8 @@
         var blind = p.status === 'open' && (p.solves || 0) === 0;
         html += '<div class="toc-item"><span class="n">' + (p.useful >= 2 ? '공개' : '대기') + '</span>' +
           '<span class="t">' + (blind ? '가려진 문제 · 도전하면 열립니다' : esc(p.question.slice(0, 34)) + (p.question.length > 34 ? '…' : '')) +
-          '<small>' + esc(roomOf(p.roomId).name) + ' · 유익함 ' + p.useful + '/2' +
-          (need > 0 ? ' · ' + need + '개 더 필요' : '') + '</small></span>' +
+          '<small>' + esc(roomOf(p.roomId).name) + ' · ' + esc(i18nTpl('유익함 {n}/2', { n: p.useful })) +
+          (need > 0 ? ' · ' + esc(i18nTpl('{n}개 더 필요', { n: need })) : '') + '</small></span>' +
           '<span class="tag ' + (p.useful >= 2 ? 'brand' : 'warn') + '">' + (p.useful >= 2 ? '검증 통과' : '검증 대기') + '</span></div>';
       });
       html += '</div></section>';
@@ -3405,13 +3405,13 @@
       '<div class="k">출금 가능 포인트</div>' +
       '<div class="v">' + fmtNum(state.points) + '<small>P</small></div>' +
       '<div class="prog"><div class="bar"><div class="fill" style="width:' + pct.toFixed(1) + '%"></div></div>' +
-      '<div class="txt"><span>최소 출금 ' + fmtNum(MIN_WITHDRAW) + 'P</span><span>' +
-      (gap > 0 ? fmtNum(gap) + 'P 더 필요' : '출금 가능') + '</span></div></div>' +
-      '<div class="pending">검증 대기 <b>' + fmtNum(pendingP) + 'P</b> · 유익함 2개를 받으면 확정</div>' +
+      '<div class="txt"><span>' + esc(i18nTpl('최소 출금 {a}P', { a: fmtNum(MIN_WITHDRAW) })) + '</span><span>' +
+      (gap > 0 ? esc(i18nTpl('{a}P 더 필요', { a: fmtNum(gap) })) : '출금 가능') + '</span></div></div>' +
+      '<div class="pending">검증 대기 <b>' + fmtNum(pendingP) + 'P</b> · ' + esc(i18nTpl('유익함 {n}개를 받으면 확정', { n: 2 })) + '</div>' +
       (onServer ? '<div class="srcnote">☁️ 서버에 저장된 포인트가 기준입니다 · 이 기기의 저장값을 고쳐도 올라가지 않습니다</div>' : '') +
       ((state.bestMs || state.bestCombo || (state.bestSet && state.bestSet.runs)) ? '<div class="recline">' +
         (state.bestMs ? '<span>⚡ 개인 최고 <b>' + fmtSec(state.bestMs) + '</b></span>' : '') +
-        (state.bestCombo ? '<span>🔥 최고 <b>' + state.bestCombo + '연속</b></span>' : '') +
+        (state.bestCombo ? '<span>🔥 최고 <b>' + esc(i18nTpl('{n}연속', { n: state.bestCombo })) + '</b></span>' : '') +
         ((state.bestSet && state.bestSet.runs)
           ? '<span>🏅 ' + esc(i18nTpl('내 최고 {a}/{b}', { a: state.bestSet.ok, b: state.bestSet.total })) + '</span>' : '') + '</div>' : '') +
       '</div>';
@@ -3437,6 +3437,36 @@
       : (exFull
         ? esc(i18nTpl('긴급 열람은 99회까지 보관할 수 있어요 · 먼저 사용해 주세요'))
         : esc(i18nTpl('{a}P로 1시간 열람권 교환', { a: fmtNum(PASS_POINTS) })));
+    /* 🧭 다음 한 걸음 — Kinnu 리뷰(주제를 오가다 깊이가 안 쌓인다) 대응.
+       앱이 분야를 정해 주지 않고, 내 기록 중 가장 약한 분야 하나만 근거와 함께
+       먼저 보여 준다(누르면 그 분야로 바로 이동). 기록이 없으면 카드를 띄우지 않는다. */
+    var nextRow = null;
+    Object.keys(state.roomStats || {}).forEach(function (rid) {
+      var s = state.roomStats[rid];
+      if (!s || !s.a) return;
+      var acc = s.c / s.a;
+      if (!nextRow || acc < nextRow.acc) nextRow = { rid: rid, acc: acc, a: s.a, c: s.c };
+    });
+    if (nextRow) {
+      var nr = roomOf(nextRow.rid);
+      var nrLeft = state.problems.filter(function (p) {
+        return p.roomId === nr.id && !state.solved[p.id] && !isHidden(p);
+      }).length;
+      var nrPct = Math.round(nextRow.acc * 100);
+      html += '<section class="sec"><div class="sec-head"><h2>🧭 ' + esc(i18nTpl('다음 한 걸음')) + '</h2>' +
+        '<span class="more">' + esc(i18nTpl('가장 약한 분야')) + '</span></div>' +
+        '<div class="card next-step">' +
+        '<div class="ns-top"><span class="ns-n">' + esc(nr.emoji) + ' ' + esc(nr.name) + '</span>' +
+        '<span class="ns-acc">' + nrPct + '%</span></div>' +
+        '<div class="ns-bar"><i class="' + (nrPct < 50 ? 'low' : (nrPct >= 80 ? 'high' : '')) + '" style="width:' + nrPct + '%"></i></div>' +
+        '<p class="small muted" style="margin-top:8px;line-height:1.5">' +
+        (nrLeft > 0
+          ? esc(i18nTpl('{a}% 정답률 · 아직 안 푼 {n}문제', { a: nrPct, n: nrLeft }))
+          : esc(i18nTpl('이 분야는 다 풀었어요'))) + '</p>' +
+        '<button class="btn block ns-btn" data-act="open-room" data-room="' + esc(nr.id) + '">' + esc(i18nTpl('이 분야부터 풀기')) + '</button>' +
+        '</div></section>';
+    }
+
     html += '<section class="sec"><div class="sec-head"><h2>🎁 ' + esc(i18nTpl('포인트로 열람권')) + '</h2>' +
       '<span class="more">' + esc(i18nTpl('{a}P → 1시간', { a: fmtNum(PASS_POINTS) })) + '</span></div>' +
       '<div class="card ex-card">' +
@@ -3456,14 +3486,14 @@
 
     html += '<section class="sec"><div class="sec-head"><h2>연속 출석</h2><span class="more">7일마다 열람권 1장</span></div>' +
       '<div class="card streakcard">' +
-      '<div class="sh"><span class="fl">🔥</span><b>' + at.days + '일 연속</b>' +
-      '<span class="sm">' + (at.days >= 7 ? '이번 주 달성' : (7 - inWeek) + '일 남음') + '</span></div>' +
+      '<div class="sh"><span class="fl">🔥</span><b>' + esc(i18nTpl('{n}일 연속', { n: at.days })) + '</b>' +
+      '<span class="sm">' + (at.days >= 7 ? '이번 주 달성' : esc(i18nTpl('{n}일 남음', { n: 7 - inWeek }))) + '</span></div>' +
       '<div class="streak-dots">' + [1,2,3,4,5,6,7].map(function (i) {
         return '<i class="' + (i <= inWeek ? 'on' : '') + '"></i>';
       }).join('') + '</div>' +
       '<p class="small muted" style="margin-top:9px;line-height:1.55">7일 연속 출석하면 <b>유료 챕터 1개를 24시간 열람</b>할 수 있는 권한을 받습니다. 24시간이 지나면 다시 잠깁니다.</p>' +
-      '<div class="stat-line" style="margin-top:8px"><span>출석 보호권</span><b>' + (at.freezes || 0) + ' / ' + FREEZE_MAX + '장</b></div>' +
-      '<p class="small muted" style="margin-top:7px;line-height:1.5">연속 ' + FREEZE_EVERY + '일마다 보호권 1장이 쌓입니다. 하루를 빼먹어도 보호권이 있으면 연속 출석이 이어집니다(최대 ' + FREEZE_MAX + '장).</p>' +
+      '<div class="stat-line" style="margin-top:8px"><span>출석 보호권</span><b>' + esc(i18nTpl('{a} / {b}장', { a: at.freezes || 0, b: FREEZE_MAX })) + '</b></div>' +
+      '<p class="small muted" style="margin-top:7px;line-height:1.5">' + esc(i18nTpl('연속 {a}일마다 보호권 1장이 쌓입니다. 하루를 빼먹어도 보호권이 있으면 연속 출석이 이어집니다(최대 {b}장).', { a: FREEZE_EVERY, b: FREEZE_MAX })) + '</p>' +
       (at.passes > 0
         ? '<div class="passchip">무료 열람권 ' + at.passes + '장 보유 · 전자책 잠금 챕터에서 사용</div>'
         : '') +
@@ -3510,7 +3540,7 @@
           '<b>유익함 ' + p.useful + ' · 정답 ' + p.solves + '</b></div>';
       });
       html += '<div class="stat-line strong"><span>책에 실린 내 문제</span><b>' + myBook.length + '개</b></div>' +
-        '<div class="small muted" style="margin-top:6px;line-height:1.5">유익함을 받은 문제가 전자책에 실리고, 책에 ' + VBADGE_MIN + '개 이상 실리면 <b>검증 출제자</b> 배지가 붙습니다.</div>';
+        '<div class="small muted" style="margin-top:6px;line-height:1.5">' + i18nTpl('유익함을 받은 문제가 전자책에 실리고, 책에 {n}개 이상 실리면 <b>검증 출제자</b> 배지가 붙습니다.', { n: VBADGE_MIN }) + '</div>';
     }
     html += '</div></section>';
 
@@ -3563,12 +3593,12 @@
     /* 규칙은 핵심만 — 자세한 설명은 첫 방문 튜토리얼로 옮겼다 */
     html += '<section class="sec"><div class="sec-head"><h2>규칙</h2><button class="more" data-act="tut-open">자세히</button></div>' +
       '<div class="rules" style="margin-top:0"><ul>' +
-      '<li>전문 방 정답 <b>+5P</b> · 무료 방(상식·넌센스) <b>+1P</b> · 방어 <b>+1P</b></li>' +
-      '<li>출제 <b>+5P</b>는 <b>유익함 2개</b>를 받아야 확정됩니다. 출제는 하루 ' + DAILY_LIMIT + '문제까지.</li>' +
-      '<li>틀린 문제는 <b>하루 뒤</b> 복습 · 맞히면 사흘 뒤 한 번 더 보고 하루 ' + REVIEW_DAILY + '문제까지 <b>+' + REVIEW_POINT + 'P</b></li>' +
+      '<li>' + i18nTpl('전문 방 정답 <b>+5P</b> · 무료 방(상식·넌센스) <b>+1P</b> · 방어 <b>+1P</b>') + '</li>' +
+      '<li>' + i18nTpl('출제 <b>+5P</b>는 <b>유익함 {n}개</b>를 받아야 확정됩니다. 출제는 하루 {m}문제까지.', { n: 2, m: DAILY_LIMIT }) + '</li>' +
+      '<li>' + i18nTpl('틀린 문제는 <b>하루 뒤</b> 복습 · 맞히면 사흘 뒤 한 번 더 보고 하루 {n}문제까지 <b>+{p}P</b>', { n: REVIEW_DAILY, p: REVIEW_POINT }) + '</li>' +
       '<li>신고 3회가 쌓이면 문제는 자동 비공개(검토 대기)되고, 포인트 회수는 운영자 승인 후에 진행됩니다.</li>' +
-      '<li>유익함은 직접 푼 문제에만 하루 ' + USEFUL_DAILY + '개까지 · 미해결 문제는 <b>48시간</b> 뒤 정답 자동 공개</li>' +
-      '<li>최소 출금 ' + fmtNum(MIN_WITHDRAW) + 'P · 1P = 1원</li>' +
+      '<li>' + i18nTpl('유익함은 직접 푼 문제에만 하루 {n}개까지 · 미해결 문제는 <b>48시간</b> 뒤 정답 자동 공개', { n: USEFUL_DAILY }) + '</li>' +
+      '<li>' + i18nTpl('최소 출금 {a}P · 1P = 1원', { a: fmtNum(MIN_WITHDRAW) }) + '</li>' +
       '</ul></div>' +
       '<div style="text-align:center;margin-top:14px">' +
       '<button class="sim-btn" data-act="tut-open">이용 안내 다시 보기</button></div>' +
@@ -4594,7 +4624,7 @@
       '<p class="ex">' + esc(p.explain) + '</p>' + photoHtml(p, 'in-explain') + figHtml(p) +
       '<div class="field-note quiet">현장·브랜드마다 기준이 다를 수 있어요.</div>' +
       '<div class="by"><span class="qa-auth">' + (p.mine ? '내가 낸 문제' : esc(p.author)) + authorBadges(p.author, p.promo, p.mine ? 'me' : p.author) + (p.promo ? ' · ' + esc(p.promo) : '') + '</span>' +
-      ' · 유익함 ' + p.useful + firstSolverBadge(p, true) + starBtn(p, 'mini') + '</div></div>';
+      ' · ' + esc(i18nTpl('유익함 {n}', { n: p.useful })) + firstSolverBadge(p, true) + starBtn(p, 'mini') + '</div></div>';
   }
 
   /* ---------- 화면: 전자책 읽기 ----------
@@ -7644,7 +7674,7 @@
     for (var i = 0; i < els.length; i++) {
       var left = Number(els[i].getAttribute('data-left')) - now;
       if (left <= 0) { if (sweep()) render(); return; }
-      els[i].textContent = fmtHMS(left) + ' 후 자동 공개';
+      els[i].textContent = i18nTpl('{t} 후 자동 공개', { t: fmtHMS(left) });
     }
   }, 1000);
 

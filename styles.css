@@ -3541,3 +3541,15 @@ body.ws3-big { overflow: hidden; }
   .wkw-near { left: 50%; right: auto; transform: translateX(-50%); width: min(520px, calc(100% - 24px)); }
   .wkw-hint { left: 128px; right: 128px; }
 }
+
+/* ---------- 26일 차: 🧭 다음 한 걸음 (Kinnu 리뷰 — 주제를 오가다 깊이가 안 쌓인다) ---------- */
+.next-step { padding: 14px 15px; }
+.next-step .ns-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.next-step .ns-n { font-size: 13px; font-weight: 800; color: var(--ink); letter-spacing: -.01em;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.next-step .ns-acc { font-size: 15px; font-weight: 900; font-variant-numeric: tabular-nums; color: var(--ink); }
+.next-step .ns-bar { margin-top: 8px; height: 6px; border-radius: 99px; background: var(--line); overflow: hidden; }
+.next-step .ns-bar i { display: block; height: 100%; border-radius: 99px; background: #2b59ff; }
+.next-step .ns-bar i.low { background: #e2703a; }
+.next-step .ns-bar i.high { background: #0e9f6e; }
+.next-step .ns-btn { margin-top: 10px; }
