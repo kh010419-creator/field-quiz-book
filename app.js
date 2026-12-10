@@ -3491,11 +3491,11 @@
       '<div class="streak-dots">' + [1,2,3,4,5,6,7].map(function (i) {
         return '<i class="' + (i <= inWeek ? 'on' : '') + '"></i>';
       }).join('') + '</div>' +
-      '<p class="small muted" style="margin-top:9px;line-height:1.55">7일 연속 출석하면 <b>유료 챕터 1개를 24시간 열람</b>할 수 있는 권한을 받습니다. 24시간이 지나면 다시 잠깁니다.</p>' +
+      '<p class="small muted" style="margin-top:9px;line-height:1.55">' + i18nTpl('7일 연속 출석하면 <b>유료 챕터 1개를 24시간 열람</b>할 수 있는 권한을 받습니다. 24시간이 지나면 다시 잠깁니다.') + '</p>' +
       '<div class="stat-line" style="margin-top:8px"><span>출석 보호권</span><b>' + esc(i18nTpl('{a} / {b}장', { a: at.freezes || 0, b: FREEZE_MAX })) + '</b></div>' +
       '<p class="small muted" style="margin-top:7px;line-height:1.5">' + esc(i18nTpl('연속 {a}일마다 보호권 1장이 쌓입니다. 하루를 빼먹어도 보호권이 있으면 연속 출석이 이어집니다(최대 {b}장).', { a: FREEZE_EVERY, b: FREEZE_MAX })) + '</p>' +
       (at.passes > 0
-        ? '<div class="passchip">무료 열람권 ' + at.passes + '장 보유 · 전자책 잠금 챕터에서 사용</div>'
+        ? '<div class="passchip">' + esc(i18nTpl('무료 열람권 {n}장 보유 · 전자책 잠금 챕터에서 사용', { n: at.passes })) + '</div>'
         : '') +
       (DEMO ? '<div style="margin-top:11px"><button class="sim-btn" data-act="streak-sim">7일 연속 시뮬레이션</button></div>' : '') +
       '</div></section>';
