@@ -3374,7 +3374,7 @@
     rows.sort(function (x, y) { return x.acc - y.acc || y.a - x.a; });
     var totalA = 0, totalC = 0, h = '';
     rows.forEach(function (row) { totalA += row.a; totalC += row.c; });
-    h += '<div class="skill-top"><b>전체 정답률 ' + Math.round(totalC / totalA * 100) + '%</b><span>' + totalA + '문제 도전</span></div>';
+    h += '<div class="skill-top"><b>' + esc(i18nTpl('전체 정답률 {a}%', { a: Math.round(totalC / totalA * 100) })) + '</b><span>' + esc(i18nTpl('{n}문제 도전', { n: totalA })) + '</span></div>';
     h += '<div class="skill-list">';
     rows.slice(0, 6).forEach(function (row) {
       h += '<div class="skill-row">' +
@@ -3549,7 +3549,7 @@
       '<div class="stat-line"><span>출금 가능 금액</span><b>' + fmtNum(state.points) + 'P</b></div>' +
       '<div class="stat-line"><span>포인트 환산</span><b>1P = 1원</b></div>' +
       '<button class="btn block" style="margin-top:6px" data-act="withdraw"' + (gap > 0 ? ' disabled' : '') + '>' +
-      (gap > 0 ? fmtNum(gap) + 'P 더 모으면 출금 신청' : '출금 신청하기') + '</button>' +
+      (gap > 0 ? esc(i18nTpl('{a}P 더 모으면 출금 신청', { a: fmtNum(gap) })) : '출금 신청하기') + '</button>' +
       '<p class="small muted" style="margin-top:9px;line-height:1.5">실제 출금은 사업자등록과 결제사 심사 이후에 열립니다. 지금은 화면 동작을 확인하는 시뮬레이션입니다.</p>' +
       '</div></section>';
 
@@ -3573,12 +3573,13 @@
     html += '<section class="sec"><div class="sec-head"><h2>분야별 실력</h2><span class="more">약한 분야부터</span></div>' +
       '<div class="card" style="padding:12px 16px">' + skillRowsHtml() + '</div></section>';
 
-    html += '<section class="sec"><div class="sec-head"><h2>적립 내역</h2><span class="more">' + ledgerRows.length + '건' +
-      (onServer ? ' · 서버' : '') + '</span></div>' +
+    html += '<section class="sec"><div class="sec-head"><h2>적립 내역</h2><span class="more">' + (onServer
+      ? esc(i18nTpl('{n}건 · 서버', { n: ledgerRows.length }))
+      : esc(i18nTpl('{n}건', { n: ledgerRows.length }))) + '</span></div>' +
       '<div class="card" style="padding:2px 16px"><div class="ledger">';
     var rows = ledgerRows.slice().sort(function (a, b) { return b.ts - a.ts; });
     if (!rows.length) html += '<div class="empty-led">' + (onServer ? '서버에 쌓인 적립 내역이 아직 없습니다.' : '아직 내역이 없습니다.') +
-      '<span>문제를 하나 맞히면 <b>+5P</b>부터 쌓입니다. 오늘의 ' + DAILY_SET + '문제를 완주하면 <b>+' + DAILY_BONUS + 'P</b> 더.</span></div>';
+      '<span>' + i18nTpl('문제를 하나 맞히면 <b>+5P</b>부터 쌓입니다. 오늘의 {n}문제를 완주하면 <b>+{p}P</b> 더.', { n: DAILY_SET, p: DAILY_BONUS }) + '</span></div>';
     rows.forEach(function (e) {
       var sign = e.amount > 0 ? '+' : (e.amount < 0 ? '−' : '');
       var cls = e.status === 'pending' ? 'hold' : (e.status === 'rejected' ? 'cancel' : (e.amount > 0 ? 'plus' : 'minus'));
