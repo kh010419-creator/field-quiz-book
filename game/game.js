@@ -149,12 +149,61 @@
         { t: '로봇을 더 세게 눌러 판넬을 집는다.', ok: false, why: '판넬 변형과 컵 손상만 늘어납니다.' },
         { t: '픽업 속도를 두 배로 올려 빨리 지나간다.', ok: false, why: '흡착이 불안정한 상태에서 속도를 올리면 낙하 사고로 이어집니다.' }
       ]
+    },
+    {
+      id: 'motn023', cells: ['spot', 'stud', 'sealer', 'pick', 'jig'], reward: 230000,
+      title: '모션 감시 과부하 (MOTN-023)',
+      code: 'MOTN-023 · MOTION OVERLOAD',
+      symptom: [
+        'J2축에서 <b>MOTN-023</b> 과부하 알람이 반복됩니다.',
+        '가감속 구간에서만 발생하고, 등속 구간에서는 정상입니다.',
+        '암이 뻗은 자세에서 부하율이 <b>95%</b>까지 올라갑니다.',
+      ],
+      hint: 'FANUC 모션 감시\n· MOTN-023 = 축 토크/속도 감시 한계 초과\n· 티칭 포인트(특히 손목 자세) 확인\n· 부하율 80% 이하로 자세 재조정',
+      opts: [
+        { t: '티칭 포인트의 손목 자세와 접근 경로를 다시 잡아 부하율을 80% 이하로 낮춘다.', ok: true, why: '등속은 정상이고 가감속에서만 뜨는 과부하는 관성 부하 문제입니다. 자세·경로를 줄이는 것이 정답입니다.' },
+        { t: '감시 한계값을 올려 알람이 뜨지 않게 한다.', ok: false, why: '한계를 풀면 감속기와 서보에 실제 과부하가 누적되어 수명이 급격히 줄어듭니다.' },
+        { t: '속도를 50%로 고정해 생산한다.', ok: false, why: '택트만 두 배가 되고 원인은 남습니다.' },
+      ]
+    },
+    {
+      id: 'intp651', cells: ['plc', 'spot', 'jig', 'pick'], reward: 225000,
+      title: '프로그램 정지 · 인터럽트 (INTP-651)',
+      code: 'INTP-651 · PAUSE / INTERRUPT',
+      symptom: [
+        '사이클 중간에 로봇이 <b>일시정지</b> 상태로 멈춥니다.',
+        '펜던트에 <b>INTP-651</b>이 표시되고 재출발이 되지 않습니다.',
+        '같은 위치에서만 멈추고, 리셋하면 한 사이클은 정상입니다.',
+      ],
+      hint: '인터럽트/정지 입력\n· INTP-651 = 프로그램 일시정지(hold) 상태\n· 안전도어·라이트커튼·외부 hold 신호 확인\n· 정지 원인 해소 후 RESET → START',
+      opts: [
+        { t: '외부 HOLD 신호(안전도어·라이트커튼)와 펜던트 정지 입력을 확인하고 원인 해소 후 리셋한다.', ok: true, why: 'INTP-651은 정지 입력이 살아 있는 상태입니다. 입력 원인을 없애야 재출발이 됩니다.' },
+        { t: '전원을 껐다 켜서 강제로 초기화한다.', ok: false, why: '정지 입력이 남아 있으면 투입 직후 같은 위치에서 다시 멈춥니다.' },
+        { t: 'HOLD 신호를 점퍼로 묶어 무시한다.', ok: false, why: '안전 관련 정지 신호를 무력화하는 조치입니다.' },
+      ]
+    },
+    {
+      id: 'vision', cells: ['inspect'], reward: 240000,
+      title: '비전 검사 NG · 조명 열화',
+      code: 'VISION · INSPECT NG',
+      symptom: [
+        '비전 검사에서 <b>용접 너겟 위치 NG</b>가 15% 발생합니다.',
+        '같은 차체를 재검하면 <b>OK</b>로 나옵니다.',
+        '링 조명이 한쪽만 어둡고, 측정값 편차가 커졌습니다.',
+      ],
+      hint: '비전 검사 게이트\n· 조명 밝기·균일도 확인(링 조명 열화)\n· 카메라 초점·렌즈 오염\n· 마스터(기준) 이미지 재등록 후 GRR 확인',
+      opts: [
+        { t: '링 조명 밝기와 렌즈 오염을 확인하고 마스터 이미지를 재등록한 뒤 재검한다.', ok: true, why: '같은 차체가 재검에서 OK면 제품이 아니라 검사 조건(조명·기준)이 흔들린 것입니다. 조명·렌즈·마스터 순으로 잡습니다.' },
+        { t: 'NG 판정 기준(임계값)을 넓혀 불량을 통과시킨다.', ok: false, why: '검사 기준을 풀면 실제 불량이 출하로 흘러갑니다.' },
+        { t: '검사 공정을 건너뛰고 생산량을 맞춘다.', ok: false, why: '품질 게이트를 없애는 조치로, 클레임과 리콜로 이어집니다.' },
+      ]
     }
   ];
 
   var CELL_LABEL = {
     pick: '판넬 픽업 셀', jig: '지그 안착 셀', spot: '스폿 용접 셀',
-    stud: '스터드 용접 셀', sealer: '실러 도포 셀', hang: '행거 이송 셀', plc: '메인 PLC'
+    stud: '스터드 용접 셀', sealer: '실러 도포 셀', inspect: '비전 검사 셀',
+    hang: '행거 이송 셀', plc: '메인 PLC'
   };
   var LANE_LABEL = { A: 'A라인', B: 'B라인' };
 
@@ -162,12 +211,12 @@
   var SAVE_KEY = 'kroong.smartfactory.v1';
   var S = {
     money: 800000, produced: 0, combo: 1, bestCombo: 1,
-    rob: { stud: false, sealer: false, hanger: false, lineB: false },
+    rob: { stud: false, sealer: false, hanger: false, lineB: false, inspect: false },
     spd: 0, maint: 0, tuning: 0,
     muted: false, seen: false
   };
   var PRICE = {
-    stud: 900000, sealer: 1200000, hanger: 2000000, lineB: 5000000,
+    stud: 900000, sealer: 1200000, hanger: 2000000, lineB: 5000000, inspect: 1400000,
     spd: [600000, 1500000, 3500000],
     maint: [400000, 900000, 2000000],
     tune: 800000
@@ -179,6 +228,7 @@
     if (S.rob.stud) v += 70000;
     if (S.rob.sealer) v += 70000;
     if (S.rob.hanger) v += 90000;
+    if (S.rob.inspect) v += 60000;
     return Math.round(v * Math.pow(1.08, S.tuning));
   }
 
@@ -247,7 +297,7 @@
       S.produced = +d.produced || 0;
       S.combo = Math.max(1, +d.combo || 1);
       S.bestCombo = Math.max(1, +d.best || 1);
-      S.rob = { stud: !!(d.rob && d.rob.stud), sealer: !!(d.rob && d.rob.sealer), hanger: !!(d.rob && d.rob.hanger), lineB: !!(d.rob && d.rob.lineB) };
+      S.rob = { stud: !!(d.rob && d.rob.stud), sealer: !!(d.rob && d.rob.sealer), hanger: !!(d.rob && d.rob.hanger), lineB: !!(d.rob && d.rob.lineB), inspect: !!(d.rob && d.rob.inspect) };
       S.spd = Math.min(3, Math.max(0, +d.spd || 0));
       S.maint = Math.min(3, Math.max(0, +d.maint || 0));
       S.tuning = Math.max(0, +d.tuning || 0);
@@ -258,7 +308,7 @@
     if (!window.confirm('공장을 처음 상태로 되돌립니다.\n저장된 자금·설비·생산 기록이 모두 사라집니다.')) return;
     try { localStorage.removeItem(SAVE_KEY); } catch (e) { }
     S.money = 800000; S.produced = 0; S.combo = 1; S.bestCombo = 1;
-    S.rob = { stud: false, sealer: false, hanger: false, lineB: false };
+    S.rob = { stud: false, sealer: false, hanger: false, lineB: false, inspect: false };
     S.spd = 0; S.maint = 0; S.tuning = 0;
     applyCfg();
     syncHud();
@@ -304,7 +354,7 @@
     if (!sf) return;
     sf.setConfig({
       stud: S.rob.stud, sealer: S.rob.sealer, hanger: S.rob.hanger,
-      lineB: S.rob.lineB, taktMul: taktMul()
+      lineB: S.rob.lineB, inspect: S.rob.inspect, taktMul: taktMul()
     });
     sf.setSpeed(1);
     el.btnSpeed.querySelector('span').textContent = '1x';
@@ -347,8 +397,9 @@
     missionCell = pick.cell;
     window.__CURM = curMission;
     sf.setAlarm(pick.cell.key);
+    if (sf.setAlarmCode) sf.setAlarmCode(pick.mission.code);
     flash();
-    var shortName = (pick.cell.lane && pick.cell.lane !== 'A' || pick.cell.lane === 'A' ? LANE_LABEL[pick.cell.lane] + ' ' : '') + (CELL_LABEL[pick.cell.id] || pick.cell.name);
+    var shortName = (LANE_LABEL[pick.cell.lane] || '') + ' ' + (CELL_LABEL[pick.cell.id] || pick.cell.name);
     if (pick.cell.id === 'plc') shortName = '메인 PLC';
     el.alarmCell.textContent = shortName;
     el.alarmCode.textContent = pick.mission.code + ' · 라인 정지';
@@ -467,7 +518,7 @@
     el.alarmBar.hidden = true;
     curMission = null;
     missionCell = null;
-    if (sf) sf.clearAlarm();
+    if (sf) { sf.clearAlarm(); if (sf.setAlarmCode) sf.setAlarmCode(''); }
     alarmTimer = 0;
     alarmGap = 40 + 14 * S.maint + Math.random() * 12;
     flash();
@@ -483,7 +534,8 @@
       items: [
         { id: 'stud', ico: '🔩', name: '스터드 로봇 셀', desc: '스터드 용접 공정 추가 · 차체당 +₩70,000', price: function () { return PRICE.stud; }, owned: function () { return S.rob.stud; } },
         { id: 'sealer', ico: '🧴', name: '실러 로봇 셀', desc: '실러 도포 공정 추가 · 차체당 +₩70,000', price: function () { return PRICE.sealer; }, owned: function () { return S.rob.sealer; } },
-        { id: 'hanger', ico: '🏗️', name: '행거 이송 로봇', desc: '행거 이송 공정 추가 · 차체당 +₩90,000', price: function () { return PRICE.hanger; }, owned: function () { return S.rob.hanger; } }
+        { id: 'hanger', ico: '🏗️', name: '행거 이송 로봇', desc: '행거 이송 공정 추가 · 차체당 +₩90,000', price: function () { return PRICE.hanger; }, owned: function () { return S.rob.hanger; } },
+        { id: 'inspect', ico: '🔎', name: '비전 검사 게이트', desc: '출하 검사 공정 추가 · 차체당 +₩60,000', price: function () { return PRICE.inspect; }, owned: function () { return S.rob.inspect; } }
       ]
     },
     {
@@ -519,13 +571,13 @@
 
   function buy(id) {
     var price = 0, ok = false;
-    if (id === 'stud' || id === 'sealer' || id === 'hanger' || id === 'lineB') {
+    if (id === 'stud' || id === 'sealer' || id === 'hanger' || id === 'lineB' || id === 'inspect') {
       price = PRICE[id];
       if (S.money < price) { toast('자금이 부족합니다', 'bad'); return; }
       S.money -= price;
       if (id === 'lineB') S.rob.lineB = true; else S.rob[id] = true;
       ok = true;
-      toast((id === 'lineB' ? 'B라인 가동 시작' : '셀 가동 시작'), 'good');
+      toast((id === 'lineB' ? 'B라인 가동 시작' : (id === 'inspect' ? '비전 검사 게이트 가동' : '셀 가동 시작')), 'good');
     } else if (id === 'spd') {
       if (S.spd >= 3) return;
       price = PRICE.spd[S.spd];
@@ -731,6 +783,9 @@
       el.btnSpeed.querySelector('span').textContent = fast ? '2x' : '1x';
     });
     el.btnWalk.addEventListener('click', function () { setWalk(!sf.walkState().on); });
+    var zi = document.getElementById('btnZoomIn'), zo = document.getElementById('btnZoomOut');
+    if (zi) zi.addEventListener('click', function () { if (sf.zoomIn) sf.zoomIn(); });
+    if (zo) zo.addEventListener('click', function () { if (sf.zoomOut) sf.zoomOut(); });
     el.btnExitWalk.addEventListener('click', function () { setWalk(false); });
     el.alarmGo.addEventListener('click', function () { if (curMission) showMission(); });
     el.btnInteract.addEventListener('click', function () {

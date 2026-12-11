@@ -4,27 +4,27 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#070d17">
-<meta name="description" content="자동화 차체 공장을 키우고, 돌발 알람을 잡아내는 3D 스마트 팩토리 타이쿤. Kroong Studio.">
+<meta name="description" content="자동화 차체 공장을 키우고, 돌발 알람을 잡아내는 2.5D 스마트 팩토리 타이쿤. Kroong Studio.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="스마트 팩토리">
 <title>스마트 팩토리 타이쿤 · Kroong Studio</title>
 <link rel="manifest" href="./manifest.json">
 <link rel="apple-touch-icon" href="./icon-192.png">
-<link rel="stylesheet" href="./game.css?v=1.2">
+<link rel="stylesheet" href="./game.css?v=2.0">
 </head>
 <body>
 <div id="app">
-  <canvas id="scene" aria-label="3D 스마트 팩토리"></canvas>
+  <canvas id="scene" aria-label="2.5D 스마트 팩토리"></canvas>
 
   <!-- ───────── 상단 HUD ───────── -->
   <header id="hud">
-    <div class="hud-row">
+    <div class="hud-top">
       <div class="brand">
         <span class="brand-mark"></span>
         <div class="brand-txt">
           <b>SMART FACTORY</b>
-          <i>스마트 팩토리 타이쿤</i>
+          <i>Kroong Studio · v2.0</i>
         </div>
       </div>
       <div class="hud-tools">
@@ -32,18 +32,11 @@
         <button id="btnWalk" class="tool" type="button" aria-label="워킹 모드"><span>🚶</span></button>
       </div>
     </div>
-    <div class="hud-stats">
-      <div class="stat wide">
-        <label>보유 자금</label>
-        <b id="uiMoney">₩0</b>
-      </div>
-      <div class="stat">
-        <label>총 생산</label>
-        <b id="uiProduced">0<span class="unit">대</span></b>
-      </div>
-      <div class="stat">
-        <label>초당 수익</label>
-        <b id="uiPerSec" class="pos">₩0</b>
+    <div class="hud-bar">
+      <div class="money"><label>보유 자금</label><b id="uiMoney">₩0</b></div>
+      <div class="chips">
+        <span class="chip"><em>생산</em><b id="uiProduced">0<span class="unit">대</span></b></span>
+        <span class="chip pos"><em>수익</em><b id="uiPerSec">₩0</b></span>
       </div>
     </div>
     <div class="hud-status">
@@ -52,6 +45,12 @@
       <span class="pill ghost" id="uiTakt">택트 13.0초</span>
     </div>
   </header>
+
+  <!-- ───────── 줌 컨트롤 ───────── -->
+  <div id="zoomCtl">
+    <button id="btnZoomIn" type="button" aria-label="확대">＋</button>
+    <button id="btnZoomOut" type="button" aria-label="축소">－</button>
+  </div>
 
   <!-- ───────── 알람 배너 ───────── -->
   <div id="alarmBar" class="alarm-bar" hidden>
@@ -132,21 +131,23 @@
       <h1>스마트 팩토리<br><span>타이쿤</span></h1>
       <p>차체 라인을 세우고, 로봇을 붙이고,<br>새벽 3시 알람을 잡아내세요.</p>
       <ul class="intro-keys">
-        <li><b>🏭 증설</b> 로봇·라인·예지보전으로 공장을 키웁니다</li>
+        <li><b>🏭 증설</b> 로봇·공정·예지보전으로 라인을 키웁니다</li>
         <li><b>⚡ 알람</b> 돌발 고장의 조치를 골라 라인을 살립니다</li>
-        <li><b>🚶 워킹</b> 조이스틱으로 공장을 직접 걸어 다닙니다</li>
+        <li><b>🖐 둘러보기</b> 드래그로 이동 · 핀치/휠로 확대</li>
       </ul>
       <button id="btnStart" type="button">공장 가동 시작</button>
-      <span class="intro-foot">Kroong Studio · v1.0</span>
+      <span class="intro-foot">Kroong Studio · v2.0</span>
     </div>
   </div>
 
-  <div id="nogl" class="nogl" hidden>이 브라우저에서는 3D(WebGL)를 쓸 수 없습니다.</div>
+  <div id="nogl" class="nogl" hidden>이 브라우저에서는 캔버스를 쓸 수 없습니다.</div>
 </div>
 
-<script src="../vendor/three.min.js"></script>
-<script src="./game3d.js?v=1.2"></script>
-<script src="./game.js?v=1.2"></script>
+<script src="./iso.js?v=2.0"></script>
+<script src="./iso-art.js?v=2.0"></script>
+<script src="./iso-machines.js?v=2.0"></script>
+<script src="./iso-scene.js?v=2.0"></script>
+<script src="./game.js?v=2.0"></script>
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () {

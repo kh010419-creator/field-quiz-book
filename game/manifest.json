@@ -2,7 +2,7 @@
   "id": "./",
   "name": "스마트 팩토리 타이쿤",
   "short_name": "스마트팩토리",
-  "description": "자동화 차체 공장을 키우고 돌발 알람을 잡아내는 3D 타이쿤. Kroong Studio.",
+  "description": "자동화 차체 공장을 키우고 돌발 알람을 잡아내는 2.5D 쿼터뷰 타이쿤. Kroong Studio.",
   "lang": "ko",
   "dir": "ltr",
   "start_url": "./",
