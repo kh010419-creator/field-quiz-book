@@ -43,7 +43,7 @@
     var ENV = [], LANE_ST = [];
     var layer = null, layerCtx = null;
     var LU0 = -40, LU1 = 32, LV0 = -30, LV1 = 17;
-    var layerSC = 50;
+    var layerSC = 44;
 
     var lanes = {
       A: { id: 'A', z: LANE_Z.A, built: false, cars: [], stations: [] },
@@ -290,14 +290,14 @@
 
     function spawnCars(lane) {
       lane.cars = [];
-      var front = -6.0;
-      for (var i = 0; i < 3; i++) {
-        var cx = front - i * 6.9;
+      var front = -5.4;
+      for (var i = 0; i < 4; i++) {
+        var cx = front - i * 6.0;
         var stg = 0;
         for (var k = 0; k < STATIONS.length; k++) {
           var stt = STATIONS[k];
           if (stt.key && !STATE.cfg[stt.key]) continue;
-          if (stt.x < cx) stg = stageFor(stt.id);
+          if (stt.x + 0.55 < cx) stg = Math.max(stg, stageFor(stt.id));
         }
         lane.cars.push({
           x: cx, stage: stg, atStation: null, dwell: 0, done: false, moving: false, id: lane.id + i
@@ -397,31 +397,39 @@
 
     function workFn(st, z, idx, side) {
       var zc = z;
+      function cx() { return st.x; }
       if (st.id === 'pick') {
-        return function (t) {
-          var ph = (t * 0.42 + 0.15) % 1;
-          if (ph < 0.5) return [st.x - 1.6, 1.55, zc + 2.95];   /* 판넬 스택 */
-          if (ph < 0.64) return [st.x - 1.0, 1.9, zc + 1.9];    /* 들어올림 */
-          return [st.x, 0.95, zc];                              /* 스키드에 안착 */
+        return function (t, active, cell) {
+          var ph = (t * 0.5 + 0.15) % 1;
+          var carX = cell && cell.nearX != null ? Math.max(st.x - 1.9, Math.min(st.x + 1.9, cell.nearX)) : st.x;
+          if (ph < 0.42) return [st.x - 1.45, 1.55, zc + 2.95];   /* 판넬 스택 */
+          if (ph < 0.58) return [st.x - 1.0, 1.92, zc + 1.9];     /* 들어올림 */
+          return [carX, 0.98, zc];                                /* 스키드에 안착 */
         };
       }
       if (st.id === 'spot') {
-        return function (t) {
+        return function (t, active, cell) {
           var ph = (t * 0.7 + idx * 0.37) % 1;
-          var s = Math.sin(ph * Math.PI * 2);
-          return [st.x + (side > 0 ? 0.5 : -0.8) + s * 0.5, 1.02 + Math.cos(ph * Math.PI * 2) * 0.26, zc + side * 0.76];
+          var s2 = Math.sin(ph * Math.PI * 2);
+          var carX = cell && cell.nearX != null ? cell.nearX : st.x;
+          var tx = Math.max(st.x - 2.0, Math.min(st.x + 2.0, carX + (side > 0 ? 0.5 : -0.8) + s2 * 0.45));
+          return [tx, 1.02 + Math.cos(ph * Math.PI * 2) * 0.26, zc + side * 0.76];
         };
       }
       if (st.id === 'sealer') {
-        return function (t) {
+        return function (t, active, cell) {
           var ph = (t * 0.34) % 1;
-          return [st.x + 1.7 - ph * 3.4, 1.14, zc + 0.78];
+          var carX = cell && cell.nearX != null ? cell.nearX : st.x;
+          var tx = Math.max(st.x - 2.1, Math.min(st.x + 2.1, carX + 1.6 - ph * 3.2));
+          return [tx, 1.16, zc + 0.78];
         };
       }
       if (st.id === 'stud') {
-        return function (t) {
+        return function (t, active, cell) {
           var ph = (t * 0.62) % 1;
-          return [st.x - 1.2 + ph * 2.4, 1.5, zc + 0.3 * Math.sin(ph * Math.PI * 2)];
+          var carX = cell && cell.nearX != null ? cell.nearX : st.x;
+          var tx = Math.max(st.x - 2.0, Math.min(st.x + 2.0, carX - 1.2 + ph * 2.4));
+          return [tx, 1.52, zc + 0.3 * Math.sin(ph * Math.PI * 2)];
         };
       }
       return null;
@@ -490,7 +498,7 @@
     }
 
     /* ───────────────────────────── 업데이트 ───────────────────────────── */
-    function laneSpeed(lane) { return 2.15 / (STATE.cfg.taktMul || 1); }
+    function laneSpeed(lane) { return 1.45 / (STATE.cfg.taktMul || 1); }
 
     function updateLane(lane, dt) {
       if (!lane.built) return;
@@ -508,7 +516,7 @@
         }
         var stopX = next ? next.x : EXIT_X;
         var ahead = cars[i - 1];
-        var limit = ahead ? ahead.x - 6.5 : 1e9;
+        var limit = ahead ? ahead.x - 5.35 : 1e9;
         var target = Math.min(stopX, limit);
         var speed = laneSpeed(lane);
         var stopped = STATE.paused || !!STATE.alarm;
@@ -519,21 +527,17 @@
             c.moving = true;
           } else {
             c.moving = false;
-            if (next && Math.abs(c.x - next.x) < 0.18) {
-              c.atStation = next; c.dwell = 0;
-            }
           }
         }
-        if (c.atStation && !stopped) {
-          var stt = c.atStation;
-          c.dwell += dt;
-          var need = stt.dwell / (STATE.cfg.taktMul || 1);
-          if (c.dwell >= need) {
-            c.stage = Math.max(c.stage, stageFor(stt.id));
-            c.atStation = null; c.dwell = 0;
-          }
+        /* 스테이션 통과 구간 — 해당 셀 로봇이 작업한다 */
+        c.nearCell = null;
+        for (var sj = 0; sj < lane.stations.length; sj++) {
+          var stj = lane.stations[sj];
+          if (!stj.active) continue;
+          if (Math.abs(c.x - stj.x) < 2.5) { c.nearCell = stj; break; }
         }
-        if (c.x >= EXIT_X - 0.06 && !c.atStation) {
+        c.stage = Math.max(c.stage, stageAt(lane, c.x));
+        if (c.x >= EXIT_X - 0.06) {
           c.x = EXIT_X;
           c.done = true;
           STATE.produced++;
@@ -542,9 +546,20 @@
       }
       for (i = cars.length - 1; i >= 0; i--) if (cars[i].done) cars.splice(i, 1);
       var tail = cars[cars.length - 1];
-      if (cars.length < 4 && (!tail || tail.x > START_X + 6.6)) {
+      if (cars.length < 4 && (!tail || tail.x > START_X + 6.3)) {
         cars.push({ x: START_X, stage: 0, atStation: null, dwell: 0, done: false, moving: true });
       }
+    }
+
+    /* 위치 기반 조립 단계 — 스테이션을 지나면 단계가 올라간다(되돌아가지 않음) */
+    function stageAt(lane, x) {
+      var stg = 0;
+      for (var i = 0; i < lane.stations.length; i++) {
+        var st = lane.stations[i];
+        if (!st.active) continue;
+        if (x > st.x + 0.55) stg = Math.max(stg, stageFor(st.id));
+      }
+      return stg;
     }
 
     function stageFor(id) {
@@ -561,18 +576,25 @@
           var lane = lanes[cell.lane];
           for (var ci = 0; ci < lane.cars.length; ci++) {
             var c = lane.cars[ci];
-            if (c.atStation === cell && c.dwell > 0.25) { work = true; break; }
+            if (c.nearCell === cell) {
+              work = true;
+              cell.nearX = c.x;
+              cell.nearT = (cell.nearT || 0) + dt;
+              break;
+            }
           }
+          if (!work) { cell.nearX = null; cell.nearT = 0; }
         }
+        r.rb.cellRef = cell;
         r.rb.step(dt, t, work);
         if (r.rb.kind === 'pick') r.rb.carry = work && ((t * 0.42 + 0.15) % 1) > 0.5;
         if (work && (r.rb.kind === 'spot' || r.rb.kind === 'stud')) {
           r.sparkT -= dt;
           if (r.sparkT <= 0) {
-            r.sparkT = 0.05;
+            r.sparkT = 0.07;
             var tp = r.rb.tip();
-            fx.spark(tp[0], tp[1] - 0.1, tp[2], 3, { power: 0.9 });
-            fx.smoke(tp[0], tp[1] + 0.06, tp[2], 1, {});
+            fx.spark(tp[0], tp[1] - 0.12, tp[2], 2, { power: 1.05 });
+            if (Math.random() < 0.25) fx.smoke(tp[0], tp[1] + 0.1, tp[2], 1, {});
           }
         }
       }
@@ -646,7 +668,7 @@
         if (lanes2[li] === 'B' && !STATE.cfg.lineB) continue;
         for (i = 0; i < ln.cars.length; i++) {
           var cc = ln.cars[i];
-          if (cc.atStation && cc.atStation.id === 'inspect' && cc.dwell > 0.2) {
+          if (cc.nearCell && cc.nearCell.id === 'inspect' && Math.abs(cc.x - cc.nearCell.x) < 1.6) {
             var gl = new I.DL();
             gl.push(I.ellipseP(U(cc.x, ln.z), V(cc.x, 1.05, ln.z), 2.3 * I.KX, 1.3 * I.KY), I.alpha('#6fe4c0', 0.08));
             gl.draw(ctx);
@@ -915,7 +937,7 @@
         ['A', 'B'].forEach(function (lid) {
           if (lid === 'B' && !STATE.cfg.lineB) return;
           lanes[lid].cars.forEach(function (c) {
-            var score = (c.atStation ? -10 : 0) + Math.abs(c.x + 4);
+            var score = (c.nearCell ? -10 : 0) + Math.abs(c.x + 4);
             if (score < fd) { fd = score; focus = c; }
           });
         });
@@ -942,10 +964,9 @@
       cells: laneCells,
       cellInfo: cellInfo,
       cycleSeconds: function () {
-        var dwell = 0;
-        lanes.A.stations.forEach(function (c) { if (c.active) dwell += c.dwell; });
         var travel = (EXIT_X - START_X) / laneSpeed(lanes.A);
-        return Math.max(3.4, (dwell + travel) / 3.2);
+        var n = 4.0;
+        return Math.max(3.6, travel / n);
       },
       focusCell: function (key) {
         var c = cellByKey(key);
@@ -1025,7 +1046,7 @@
       },
       destroy: function () { running = false; cancelAnimationFrame(raf); },
       _flags: function (a, b) { STATE.skipLayer = !!a; STATE.skipDyn = !!b; },
-      _cars: function () { return lanes.A.cars.map(function (c) { return { x: Math.round(c.x*10)/10, stage: c.stage, at: c.atStation ? c.atStation.id : null }; }); },
+      _cars: function () { return lanes.A.cars.map(function (c) { return { x: Math.round(c.x*10)/10, stage: c.stage, at: c.nearCell ? c.nearCell.id : null }; }); },
       debug: function () {
         return {
           laneA: lanes.A.cars.length, laneB: lanes.B.cars.length, robots: robots.length,

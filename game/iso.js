@@ -457,7 +457,7 @@
     o = o || {};
     for (var i = 0; i < n; i++) {
       this.sm.push({
-        x: x + rnd(-0.1, 0.1), y: y, z: z + rnd(-0.1, 0.1),
+        x: x + rnd(-0.14, 0.14), y: y, z: z + rnd(-0.14, 0.14),
         vx: rnd(-0.14, 0.14), vy: rnd(0.35, 0.9), vz: rnd(-0.14, 0.14),
         r: rnd(0.1, 0.22), life: rnd(0.8, 1.7), t: 0
       });
@@ -480,14 +480,14 @@
       if (p.t > p.life) { this.sm.splice(i, 1); continue; }
       p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
       p.vx *= 0.99; p.vz *= 0.99; p.vy *= 0.995;
-      p.r += dt * 0.22;
+      p.r += dt * 0.3;
     }
   };
   FX.prototype.drawSmoke = function (dl) {
     var i, p, cu, cv, a;
     for (i = 0; i < this.sm.length; i++) {
       p = this.sm[i];
-      a = 0.16 * (1 - p.t / p.life);
+      a = 0.085 * (1 - p.t / p.life);
       cu = U(p.x, p.z); cv = V(p.x, p.y, p.z);
       dl.push(ellipseP(cu, cv, p.r * KX, p.r * KY), alpha('#c8ccd2', a));
     }

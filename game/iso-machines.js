@@ -475,7 +475,7 @@
     this.phase = o.phase || 0;
   }
   Robot.prototype.target = function (t, active) {
-    var wp = this.work ? this.work(t, active) : null;
+    var wp = this.work ? this.work(t, active, this.cellRef) : null;
     if (!active || !wp) {
       /* 대기 자세 — 살짝 흔들림 */
       return [this.yaw0 + Math.sin(t * 0.5 + this.seed) * 0.22, 0.42 + Math.sin(t * 0.7) * 0.04, -1.62, 0.55];
