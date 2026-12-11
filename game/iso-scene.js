@@ -42,7 +42,7 @@
     };
     var ENV = [], LANE_ST = [];
     var layer = null, layerCtx = null;
-    var LU0 = -40, LU1 = 32, LV0 = -30, LV1 = 17;
+    var LU0 = -44, LU1 = 34, LV0 = -32, LV1 = 19;
     var layerSC = 44;
 
     var lanes = {
@@ -94,7 +94,7 @@
       ENV = [];
       /* 바닥 */
       var g = new I.DL();
-      A.ground(g, { x0: -26, x1: 17, z0: -11.6, z1: 12.6, drainZ: -8.0, aisleZ: 0.4 });
+      A.ground(g, { x0: -28, x1: 19, z0: -11.6, z1: 15.0, drainZ: -8.0, aisleZ: 0.4 });
       ENV.push({ d: -99999, dl: g });
 
       /* 벽 */
@@ -102,7 +102,7 @@
       A.wallX(w, -23, 15, -11.6, 8.4, {
         signX: -6.4, signText: 'BIW LINE A', signSub: 'BODY-IN-WHITE · KROONG MFG.'
       });
-      A.wallZ(w, -11.6, 12.6, -23, 8.4, { door: 6.0, sign: '자재 입고', signZ: 6.0 });
+      A.wallZ(w, -11.6, 15.0, -23, 8.4, { door: 6.0, sign: '자재 입고', signZ: 6.0 });
       ENV.push({ d: -99990, dl: w });
 
       /* 천장 트러스 */
@@ -120,8 +120,8 @@
 
       /* 바닥 앞쪽 난간 — 화면 밖으로 새지 않게 */
       var rail = new I.DL();
-      A.fence(rail, -25.6, 12.4, 16.6, 12.4, { h: 1.05 });
-      A.fence(rail, 16.4, 12.4, 16.4, -8.0, { h: 1.05 });
+      A.fence(rail, -27.6, 14.8, 18.6, 14.8, { h: 1.05 });
+      A.fence(rail, 18.4, 14.8, 18.4, -8.0, { h: 1.05 });
       ENV.push({ d: 40000, dl: rail });
 
       /* 벽면 디테일 */
