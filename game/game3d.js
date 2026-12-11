@@ -296,7 +296,7 @@
     };
     m.markW = m.flat('#ccd6e4', 0.8, 0.02);
     m.markY = m.flat('#e8b420', 0.8, 0.02, '#e8b420', 0.18);
-    m.markG = m.flat('#37564c', 0.86, 0.03);
+    m.markG = m.flat('#2c4540', 0.88, 0.03);
     m.markK = m.flat('#333b47', 0.85, 0.05);
     m.markR = m.flat('#c8402f', 0.8, 0.02);
     m.lamp = new T.MeshBasicMaterial({ color: '#ffffff' });
@@ -1694,7 +1694,7 @@
       w.group.rotation.y = WALK.yaw;
       w.group.rotation.x = -Math.min(0.05, WALK.speed * 0.014);
 
-      want.target.set(WALK.x, 1.25, WALK.z);
+      want.target.set(WALK.x, 1.35, WALK.z);
       want.dist = clamp(want.dist, 3.0, 14);
       want.polar = clamp(want.polar, 0.55, 1.34);
       /* 가만히 있으면 캐릭터 뒤로 카메라가 따라온다 */
@@ -1934,8 +1934,8 @@
           eng.group.position.set(WALK.x, 0, WALK.z);
           camera.fov = 64; camera.updateProjectionMatrix();
           WALK.yaw = sp[2];
-          want.az = sp[2] + PI; want.polar = 1.03; want.dist = 7.6;
-          want.target.set(WALK.x, 1.25, WALK.z);
+          want.az = sp[2] + PI; want.polar = 0.98; want.dist = 8.4;
+          want.target.set(WALK.x, 1.35, WALK.z);
           cam.az = want.az; cam.polar = want.polar; cam.dist = want.dist;
           cam.target.set(WALK.x, 1.45, WALK.z);
           applyCamera(0, true);

@@ -5,14 +5,14 @@
  */
 'use strict';
 
-var VERSION = 'sft-v1.1-2026-12-11';
+var VERSION = 'sft-v1.2-2026-12-11';
 var CACHE = VERSION;
 var ASSETS = [
   './',
   './index.html',
-  './game.css?v=1.1',
-  './game3d.js?v=1.1',
-  './game.js?v=1.1',
+  './game.css?v=1.2',
+  './game3d.js?v=1.2',
+  './game.js?v=1.2',
   './manifest.json',
   '../vendor/three.min.js',
   './icon-192.png',
