@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#070d17">
+<meta name="description" content="자동화 차체 공장을 키우고, 돌발 알람을 잡아내는 3D 스마트 팩토리 타이쿤. Kroong Studio.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="스마트 팩토리">
+<title>스마트 팩토리 타이쿤 · Kroong Studio</title>
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="stylesheet" href="./game.css?v=1.1">
+</head>
+<body>
+<div id="app">
+  <canvas id="scene" aria-label="3D 스마트 팩토리"></canvas>
+
+  <!-- ───────── 상단 HUD ───────── -->
+  <header id="hud">
+    <div class="hud-row">
+      <div class="brand">
+        <span class="brand-mark"></span>
+        <div class="brand-txt">
+          <b>SMART FACTORY</b>
+          <i>스마트 팩토리 타이쿤</i>
+        </div>
+      </div>
+      <div class="hud-tools">
+        <button id="btnSpeed" class="tool" type="button" aria-label="배속 전환"><span>1x</span></button>
+        <button id="btnWalk" class="tool" type="button" aria-label="워킹 모드"><span>🚶</span></button>
+      </div>
+    </div>
+    <div class="hud-stats">
+      <div class="stat wide">
+        <label>보유 자금</label>
+        <b id="uiMoney">₩0</b>
+      </div>
+      <div class="stat">
+        <label>총 생산</label>
+        <b id="uiProduced">0<span class="unit">대</span></b>
+      </div>
+      <div class="stat">
+        <label>초당 수익</label>
+        <b id="uiPerSec" class="pos">₩0</b>
+      </div>
+    </div>
+    <div class="hud-status">
+      <span class="pill" id="uiStatusPill"><i class="led"></i><span id="uiStatus">정상 가동</span></span>
+      <span class="pill ghost" id="uiCombo">콤보 ×1</span>
+      <span class="pill ghost" id="uiTakt">택트 13.0초</span>
+    </div>
+  </header>
+
+  <!-- ───────── 알람 배너 ───────── -->
+  <div id="alarmBar" class="alarm-bar" hidden>
+    <span class="alarm-ico">⚠</span>
+    <div class="alarm-txt"><b id="alarmCell">00 셀</b><span id="alarmCode">라인 정지</span></div>
+    <button id="alarmGo" type="button">점검</button>
+  </div>
+
+  <!-- ───────── 워킹 모드 UI ───────── -->
+  <div id="walkUI" hidden>
+    <div class="joy" id="joy"><div class="joy-knob" id="joyKnob"></div><span class="joy-lbl">이동</span></div>
+    <div class="walk-side">
+      <button id="btnInteract" class="interact" type="button" hidden>
+        <span class="ico">🔧</span><span class="txt" id="interactTxt">점검</span>
+      </button>
+      <button id="btnExitWalk" class="tiny" type="button">나가기</button>
+    </div>
+  </div>
+
+  <!-- ───────── 하단 독 ───────── -->
+  <nav id="dock">
+    <button id="btnShop" class="dock-main" type="button">
+      <span class="ico">🏗️</span>
+      <span class="lbl">증설 · 업그레이드<em id="dockHint">살 수 있는 것 2</em></span>
+    </button>
+    <button id="btnAlarm" class="dock-sub" type="button" aria-label="돌발 미션 즉시 발생"><span>⚡</span><em>돌발</em></button>
+    <button id="btnReset" class="dock-sub ghost" type="button" aria-label="공장 초기화"><span>↻</span><em>리셋</em></button>
+  </nav>
+
+  <!-- ───────── 토스트 · 팝업 ───────── -->
+  <div id="toast" class="toast" hidden></div>
+  <div id="popLayer" class="pop-layer"></div>
+  <div id="flash" class="flash"></div>
+
+  <!-- ───────── 상점 시트 ───────── -->
+  <div id="shop" class="sheet" hidden>
+    <div class="sheet-bg" data-close="shop"></div>
+    <div class="sheet-body">
+      <div class="sheet-head">
+        <div>
+          <b>증설 · 업그레이드</b>
+          <span id="shopMoney">보유 ₩0</span>
+        </div>
+        <button class="x" data-close="shop" type="button" aria-label="닫기">✕</button>
+      </div>
+      <div class="sheet-scroll" id="shopList"></div>
+    </div>
+  </div>
+
+  <!-- ───────── 돌발 미션 모달 ───────── -->
+  <div id="mission" class="modal" hidden>
+    <div class="modal-bg"></div>
+    <div class="modal-card" id="missionCard">
+      <div class="m-head">
+        <div class="m-tag"><span class="dot"></span><span id="mCell">00 셀</span></div>
+        <div class="m-code" id="mCode">ALARM</div>
+      </div>
+      <h2 id="mTitle">알람</h2>
+      <div class="m-symptom">
+        <h3>증상</h3>
+        <ul id="mSymptoms"></ul>
+      </div>
+      <div class="m-hint">
+        <h3>현장 힌트</h3>
+        <pre id="mHint"></pre>
+      </div>
+      <div class="m-ask">조치를 선택하세요</div>
+      <div class="m-opts" id="mOpts"></div>
+      <div class="m-result" id="mResult" hidden></div>
+      <button class="m-close" id="mClose" type="button" hidden>라인 재가동</button>
+    </div>
+  </div>
+
+  <!-- ───────── 인트로 ───────── -->
+  <div id="intro" class="intro">
+    <div class="intro-card">
+      <div class="intro-badge">KROONG STUDIO</div>
+      <h1>스마트 팩토리<br><span>타이쿤</span></h1>
+      <p>차체 라인을 세우고, 로봇을 붙이고,<br>새벽 3시 알람을 잡아내세요.</p>
+      <ul class="intro-keys">
+        <li><b>🏭 증설</b> 로봇·라인·예지보전으로 공장을 키웁니다</li>
+        <li><b>⚡ 알람</b> 돌발 고장의 조치를 골라 라인을 살립니다</li>
+        <li><b>🚶 워킹</b> 조이스틱으로 공장을 직접 걸어 다닙니다</li>
+      </ul>
+      <button id="btnStart" type="button">공장 가동 시작</button>
+      <span class="intro-foot">Kroong Studio · v1.0</span>
+    </div>
+  </div>
+
+  <div id="nogl" class="nogl" hidden>이 브라우저에서는 3D(WebGL)를 쓸 수 없습니다.</div>
+</div>
+
+<script src="../vendor/three.min.js"></script>
+<script src="./game3d.js?v=1.1"></script>
+<script src="./game.js?v=1.1"></script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function () { });
+  });
+}
+</script>
+</body>
+</html>
