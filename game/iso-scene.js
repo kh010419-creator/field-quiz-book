@@ -593,8 +593,21 @@
       }
       ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * ox, dpr * oy);
 
-      DYN.length = 0;
+      /* 차체 접지 그림자 — 바닥 패스에서 먼저 */
+      var shDL = new I.DL();
       var i;
+      for (var sl in lanes) {
+        if (sl === 'B' && !STATE.cfg.lineB) continue;
+        var ln0 = lanes[sl];
+        for (i = 0; i < ln0.cars.length; i++) {
+          var c0 = ln0.cars[i];
+          if (c0.x < LINE_X0 - 1.4) continue;
+          I.shadow(shDL, c0.x, ln0.z, c0.stage >= 1 ? 2.35 : 2.2, 1.15, c0.stage >= 1 ? 0.75 : 0.4);
+        }
+      }
+      shDL.draw(ctx);
+
+      DYN.length = 0;
       for (i = 0; i < robots.length; i++) {
         var r = robots[i];
         if (r.cell.lane === 'B' && !STATE.cfg.lineB) continue;

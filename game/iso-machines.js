@@ -68,7 +68,6 @@
   /* 스키드 (차체 캐리어) */
   A.skid = function (dl, x, zc, y) {
     var y0 = y || 0.16;
-    shadow(dl, x, zc, 2.4, 1.2, 0.85);
     box(dl, x - 1.9, y0 + 0.14, zc - 0.42, x + 1.9, y0 + 0.3, zc + 0.42, '#3a4048', { topK: 0.08, fx: -0.12, fz: -0.06 });
     box(dl, x - 2.25, y0, zc - 0.95, x + 2.25, y0 + 0.14, zc - 0.72, '#6b727c', { topK: 0.26, rim: true, rimA: 0.2 });
     box(dl, x - 2.25, y0, zc + 0.72, x + 2.25, y0 + 0.14, zc + 0.95, '#5d646d', { topK: 0.22, rim: true, rimA: 0.14 });
