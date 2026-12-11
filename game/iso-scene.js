@@ -232,10 +232,10 @@
       var xs = [-16.4, -12.6, -8.8, -5.0, -1.2, 2.6, 6.4, 10.2];
       for (var i = 0; i < xs.length; i++) {
         var x = xs[i];
-        if (i % 2 === 0) A.rack(d, x, 6.1, 2.4, 2.6 + (i % 3) * 0.2, 2);
-        else A.panelStack(d, x, 6.2, 7 + (i % 4) * 2);
-        A.pallet(d, x + 1.2, 8.7, 0.6, i % 2 ? 'sheet' : 'box');
-        A.bin(d, x - 0.9, 8.9, 0.9, 0.62, 0.7, i % 3 ? '#2f6bb5' : '#276b52');
+        if (i % 2 === 0) A.rack(d, x, 4.9, 2.4, 2.6 + (i % 3) * 0.2, 2);
+        else A.panelStack(d, x, 5.0, 7 + (i % 4) * 2);
+        A.pallet(d, x + 1.2, 7.9, 0.6, i % 2 ? 'sheet' : 'box');
+        A.bin(d, x - 0.9, 8.1, 0.9, 0.62, 0.7, i % 3 ? '#2f6bb5' : '#276b52');
       }
       A.drum(d, 4.2, 8.6, '#2f6bb5');
       A.drum(d, 4.9, 9.0, '#8d3a2a');
@@ -247,7 +247,7 @@
       A.signPost(d, -19.0, 7.0, '자재 대기', 'STAGING');
       A.floorText(d, 'KROONG STUDIO', -12.0, 3.5, 7.0, '#d8b04a', 0.15);
       A.floorText(d, 'BIW LINE A', 1.0, 4.4, 4.6, '#cfd6de', 0.14);
-      LANE_ST.push({ d: 6.1 * 3 + -12, dl: d });
+      LANE_ST.push({ d: 4.9 * 3 + -12, dl: d });
     }
 
     function buildLaneStatics(lane) {
@@ -937,7 +937,7 @@
         ['A', 'B'].forEach(function (lid) {
           if (lid === 'B' && !STATE.cfg.lineB) return;
           lanes[lid].cars.forEach(function (c) {
-            var score = (c.nearCell ? -10 : 0) + Math.abs(c.x + 4);
+            var score = (c.nearCell ? (c.nearCell.robots.length ? -22 : -10) : 0) + Math.abs(c.x + 3);
             if (score < fd) { fd = score; focus = c; }
           });
         });
