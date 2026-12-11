@@ -1,0 +1,13 @@
+{
+ "en": {"약 {n}분": "about {n} min", "{n}문항 + 심화 {d} · {state} · {t}": "{n} questions + {d} deep · {state} · {t}", "{n}문항 · {state} · {t}": "{n} questions · {state} · {t}"},
+ "ja": {"약 {n}분": "約{n}分", "{n}문항 + 심화 {d} · {state} · {t}": "{n}問 + 深掘り {d} · {state} · {t}", "{n}문항 · {state} · {t}": "{n}問 · {state} · {t}"},
+ "zh": {"약 {n}분": "约 {n} 分钟", "{n}문항 + 심화 {d} · {state} · {t}": "{n} 题 + 深入 {d} · {state} · {t}", "{n}문항 · {state} · {t}": "{n} 道题 · {state} · {t}"},
+ "es": {"약 {n}분": "unos {n} min", "{n}문항 + 심화 {d} · {state} · {t}": "{n} preguntas + {d} a fondo · {state} · {t}", "{n}문항 · {state} · {t}": "{n} preguntas · {state} · {t}"},
+ "de": {"약 {n}분": "ca. {n} Min.", "{n}문항 + 심화 {d} · {state} · {t}": "{n} Fragen + {d} vertieft · {state} · {t}", "{n}문항 · {state} · {t}": "{n} Fragen · {state} · {t}"},
+ "fr": {"약 {n}분": "env. {n} min", "{n}문항 + 심화 {d} · {state} · {t}": "{n} questions + {d} approfondies · {state} · {t}", "{n}문항 · {state} · {t}": "{n} questions · {state} · {t}"},
+ "pt": {"약 {n}분": "cerca de {n} min", "{n}문항 + 심화 {d} · {state} · {t}": "{n} perguntas + {d} aprofundadas · {state} · {t}", "{n}문항 · {state} · {t}": "{n} perguntas · {state} · {t}"},
+ "vi": {"약 {n}분": "khoảng {n} phút", "{n}문항 + 심화 {d} · {state} · {t}": "{n} câu hỏi + {d} chuyên sâu · {state} · {t}", "{n}문항 · {state} · {t}": "{n} câu · {state} · {t}"},
+ "id": {"약 {n}분": "sekitar {n} menit", "{n}문항 + 심화 {d} · {state} · {t}": "{n} pertanyaan + {d} mendalam · {state} · {t}", "{n}문항 · {state} · {t}": "{n} soal · {state} · {t}"},
+ "hi": {"약 {n}분": "लगभग {n} मिनट", "{n}문항 + 심화 {d} · {state} · {t}": "{n} प्रश्न + {d} गहन · {state} · {t}", "{n}문항 · {state} · {t}": "{n} सवाल · {state} · {t}"},
+ "ar": {"약 {n}분": "حوالي {n} دقيقة", "{n}문항 + 심화 {d} · {state} · {t}": "{n} سؤال + {d} متقدم · {state} · {t}", "{n}문항 · {state} · {t}": "{n} سؤال · {state} · {t}"}
+}

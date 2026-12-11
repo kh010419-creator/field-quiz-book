@@ -377,7 +377,7 @@
   var PACK_LOADING = {};
   var QDATA = {};             /* code → { seed-N: {q,o,e,a} } */
   var Q_LOADING = {};
-  var PACK_VERSION = 'i18n39-2026-12-10';
+  var PACK_VERSION = 'i18n40-2026-12-11';
   function fetchJson(path) {
     return fetch(path + '?v=' + PACK_VERSION, { cache: 'force-cache' })
       .then(function (r) { return r.ok ? r.json() : null; })
@@ -516,7 +516,7 @@
     if (!host) return;
     var walker = document.createTreeWalker(host, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, null);
     var n = walker.currentNode, guard = 0;
-    while (n && guard++ < 20000) {
+    while (n && guard++ < 40000) {   /* 전자책 리더는 노드가 2만4천 개라 2만 상한에서 뒤쪽 챕터가 한국어로 남았다 */
       if (n.nodeType === 3) {
         var raw = n.nodeValue;
         var hostEl = n.parentElement;
@@ -679,6 +679,10 @@
     if (/블로그|blog|티스토리|네이버/i.test(s)) return { cls: 'bg', label: '블로그' };
     if (/가게|식당|국수|정비|상회|마트|카페|베이커리|미용|스튜디오/.test(s)) return { cls: 'shop', label: '가게' };
     return null;
+  }
+  /* 출제자 한 줄 홍보 — '인스타 @...' 처럼 채널 이름이 앞에 붙는다. 채널 이름만 번역한다. */
+  function promoText(t) {
+    return String(t || '').replace(/^(인스타|유튜브|블로그|가게)/, function (m) { return i18nTpl(m, {}); });
   }
   function authorBadges(name, promo, authorKey) {
     var out = '';
@@ -1910,7 +1914,7 @@
         : '<p class="top1-q">' + esc(p.question) + '</p>') +
       '<span class="top1-meta">' + esc(r.emoji) + ' ' + esc(r.name) + ' · ' + (p.mine ? '내가 낸 문제' : esc(p.author) + authorBadges(p.author, p.promo, p.author)) +
       (p.defenses ? ' · <b>방어 ' + p.defenses + '회</b>' : '') + '</span>' +
-      (p.promo ? '<span class="top1-promo">' + esc(p.promo) + '</span>' : '') +
+      (p.promo ? '<span class="top1-promo">' + esc(promoText(p.promo)) + '</span>' : '') +
       '<span class="top1-cta">' + (blind ? '가려진 문제 · 도전하면 열립니다 →' : '10초 도전하기 →') + '</span>' +
       '</button>';
   }
@@ -3233,7 +3237,8 @@
     return '<div class="toc-chapter">' +
       '<div class="toc-ch-head"><span class="toc-no">' + pad(c.no) + '</span>' +
       '<span class="toc-ch-t">' + esc(c.room.emoji) + ' ' + esc(c.room.name) + '<small>' + esc(c.room.desc) + '</small></span>' +
-      '<span class="toc-ch-c">' + esc(i18nTpl('{n}문항', { n: c.items.length })) + (open === 'owner' ? ' · 🔓' : '') + '</span></div>' +
+      '<span class="toc-ch-c">' + esc(i18nTpl('{n}문항', { n: c.items.length })) + (open === 'owner' ? ' · 🔓' : '') +
+        '<small>' + esc(i18nTpl('약 {n}분', { n: readMin(c.items) })) + '</small></span></div>' +
       '<div class="toc-rows">' +
       '<button class="toc-item" data-act="open-chapter" data-room="' + esc(c.room.id) + '">' +
       '<span class="n">본문</span><span class="t">' + esc(i18nTpl('{n}문항 무료 공개', { n: c.items.length })) + '</span><span class="tag brand">공개</span>' + chev + '</button>' +
@@ -3703,8 +3708,8 @@
       '<span class="g-tx"><b>로봇 시운전·티칭 현장 가이드</b>' +
       '<span>0~1년 차가 화면 순서대로 따라 하는 252쪽 · 목차와 기초 점검 퀴즈 3문항은 무료</span></span></div>' +
       '<div class="g-acts">' +
-      '<a class="g-btn" href="' + GUIDE_URL + '" target="_blank" rel="noopener noreferrer">무료로 보기</a>' +
-      '<a class="g-link" href="' + GUIDE_SAMPLE_URL + '" target="_blank" rel="noopener noreferrer">영문 맛보기 PDF 14쪽</a>' +
+      '<a class="g-btn" href="' + GUIDE_URL + '" target="_blank" rel="noopener noreferrer">' + esc(i18nTpl('무료로 보기', {})) + '</a>' +
+      '<a class="g-link" href="' + GUIDE_SAMPLE_URL + '" target="_blank" rel="noopener noreferrer">' + esc(i18nTpl('영문 맛보기 PDF 14쪽', {})) + '</a>' +
       '</div></div>';
   }
 
@@ -4371,7 +4376,7 @@
       html += '<h1 class="q-big" style="margin-top:10px">' + esc(p.question) + '</h1>';
       html += '<div class="qmeta"><span>출제 ' + (p.mine ? '내가 낸 문제' : esc(p.author) + authorBadges(p.author, p.promo, p.author)) + '</span>' +
         '<span>유익함 ' + p.useful + '</span><span>푼 사람 ' + p.solves + '</span><span>방어 ' + (p.defenses || 0) + '회</span></div>';
-      if (p.promo) html += '<div class="qpromo">' + esc(p.promo) + '</div>';
+      if (p.promo) html += '<div class="qpromo">' + esc(promoText(p.promo)) + '</div>';
       html += photoHtml(p, 'in-quiz');
       html += '<div class="opts">';
       p.options.forEach(function (o, i) {
@@ -4395,7 +4400,7 @@
 
       html += '<h1 class="q-big">' + esc(p.question) + '</h1>';
       html += '<div class="qmeta"><span>출제 ' + (p.mine ? '내가 낸 문제' : esc(p.author) + authorBadges(p.author, p.promo, p.author)) + '</span><span>유익함 ' + p.useful + '</span><span>푼 사람 ' + p.solves + '</span></div>';
-      if (p.promo) html += '<div class="qpromo">' + esc(p.promo) + '</div>';
+      if (p.promo) html += '<div class="qpromo">' + esc(promoText(p.promo)) + '</div>';
       /* 현장 사진 — 도전 게이트를 지난 뒤에만 본문과 함께 보인다 */
       html += photoHtml(p, 'in-quiz');
       html += '<div class="quiz-fill"></div>';
@@ -4529,11 +4534,12 @@
      캐션은 esc()를 거치므로 <img>로 들어가는 값에 태그가 삼킬 여지가 없다. */
   function figHtml(p) {
     if (!p || !imgOk(p.img)) return '';
-    var cap = p.imgCaption ? '<figcaption>' + esc(p.imgCaption) + '</figcaption>' : '';
+    var tcap = p.imgCaption ? i18nTpl(p.imgCaption, {}) : '';
+    var cap = tcap ? '<figcaption>' + esc(tcap) + '</figcaption>' : '';
     return '<figure class="qfig">' +
       '<button type="button" class="qfig-btn" data-act="zoom-img" data-src="' + esc(p.img) +
       '" data-cap="' + esc(p.imgCaption || '') + '" aria-label="실전해설 도해 크게 보기">' +
-      '<img src="' + esc(p.img) + '" alt="' + esc(p.imgCaption || '실전해설 도해') + '" loading="lazy" decoding="async">' +
+      '<img src="' + esc(p.img) + '" alt="' + esc(tcap || '실전해설 도해') + '" loading="lazy" decoding="async">' +
       '<span class="qfig-zoom" aria-hidden="true">크게 보기</span></button>' + cap + '</figure>';
   }
 
@@ -4624,7 +4630,7 @@
       '<div class="a">' + esc(p.options[p.answer]) + '</div>' +
       '<p class="ex">' + esc(p.explain) + '</p>' + photoHtml(p, 'in-explain') + figHtml(p) +
       '<div class="field-note quiet">현장·브랜드마다 기준이 다를 수 있어요.</div>' +
-      '<div class="by"><span class="qa-auth">' + (p.mine ? '내가 낸 문제' : esc(p.author)) + authorBadges(p.author, p.promo, p.mine ? 'me' : p.author) + (p.promo ? ' · ' + esc(p.promo) : '') + '</span>' +
+      '<div class="by"><span class="qa-auth">' + (p.mine ? '내가 낸 문제' : esc(p.author)) + authorBadges(p.author, p.promo, p.mine ? 'me' : p.author) + (p.promo ? ' · ' + esc(promoText(p.promo)) : '') + '</span>' +
       ' · ' + esc(i18nTpl('유익함 {n}', { n: p.useful })) + firstSolverBadge(p, true) + starBtn(p, 'mini') + '</div></div>';
   }
 
@@ -4679,7 +4685,8 @@
 
     chapters.forEach(function (c, ci) {
       html += '<section class="chapter" id="rch-' + esc(c.room.id) + '" data-room="' + esc(c.room.id) + '">' +
-        '<div class="chead"><div class="cnum">CHAPTER ' + pad(c.no) + ' / ' + pad(chapters.length) + ' · ' + esc(catLabel(c.room.category)) + '</div>' +
+        '<div class="chead"><div class="cnum">CHAPTER ' + pad(c.no) + ' / ' + pad(chapters.length) + ' · ' + esc(catLabel(c.room.category)) +
+        ' · ' + esc(i18nTpl('약 {n}분', { n: readMin(c.items) })) + '</div>' +
         '<h2>' + esc(c.room.emoji) + ' ' + esc(c.room.name) + '</h2>' +
         '<div class="csub">' + esc(c.room.intro) + '</div></div>';
       c.items.forEach(function (p, qi) {
@@ -4795,7 +4802,7 @@
     }).join('');
     return '<div class="pv" data-pv="1" data-pid="' + esc(p.id) + '">' +
       '<div class="pv-head"><span class="pv-k">무료 맛보기</span>' +
-      '<span class="pv-t">이 분야 심화 ' + list.length + '문항 중 1문항</span></div>' +
+      '<span class="pv-t">' + esc(i18nTpl('이 분야 심화 {n}문항 중 1문항', { n: list.length })) + '</span></div>' +
       '<div class="pv-q">' + esc(p.question) + '</div>' +
       '<ul class="pv-opts">' + opts + '</ul>' +
       '<p class="pv-ex"><b>해설</b> ' + esc(p.explain) + '</p>' +
@@ -4808,12 +4815,12 @@
     var bundle7 = PASS_PRICE * 7;
     return '<div class="pv-cmp">' +
       '<div class="pv-cmp-row">' +
-      '<div class="pv-cmp-o"><span class="k">열람권</span><b>' + fmtNum(PASS_PRICE) + '원</b><span>3회 · 회당 900원</span></div>' +
+      '<div class="pv-cmp-o"><span class="k">열람권</span><b>' + fmtNum(PASS_PRICE) + '원</b><span>' + esc(i18nTpl('3회 · 회당 {p}원', { p: fmtNum(Math.round(PASS_PRICE / PASS_USES)) })) + '</span></div>' +
       '<span class="vs">vs</span>' +
       '<div class="pv-cmp-o best"><span class="k">소장 (추천)</span><b>' + fmtNum(PRICE) + '원</b><span>모든 분야 심화 계속</span></div>' +
       '</div>' +
       '<div class="pv-cmp-tip"><b>묶음 7번 이상이면 소장이 이득</b>' +
-      '<span>2,700원 × 7 = ' + fmtNum(bundle7) + '원(21회)이 소장값과 맞먹고, 그보다 더 보면 소장이 더 쌉니다.</span></div>' +
+      '<span>' + esc(i18nTpl('{a}원 × 7 = {b}원({c}회)이 소장값과 맞먹고, 그보다 더 보면 소장이 더 쌉니다.', { a: fmtNum(PASS_PRICE), b: fmtNum(bundle7), c: PASS_USES * 7 })) + '</span></div>' +
       '</div>';
   }
 
@@ -4823,9 +4830,23 @@
     var st = open === 'owner' ? '🔓 제작자 전체 열람'
       : (state.paid[c.room.id] ? '심화 포함'
         : (open === 'pass1h' || open === 'pass24' ? '1시간 열람 중' : '심화 챕터 잠금'));
+    var mins = i18nTpl('약 {n}분', { n: readMin(c.items) });
     return c.deep.length
-      ? i18nTpl('{n}문항 + 심화 {d} · {state}', { n: c.items.length, d: c.deep.length, state: i18nTpl(st, {}) })
-      : i18nTpl('{n}문항 · {state}', { n: c.items.length, state: i18nTpl(st, {}) });
+      ? i18nTpl('{n}문항 + 심화 {d} · {state} · {t}', { n: c.items.length, d: c.deep.length, state: i18nTpl(st, {}), t: mins })
+      : i18nTpl('{n}문항 · {state} · {t}', { n: c.items.length, state: i18nTpl(st, {}), t: mins });
+  }
+
+  /* 읽는 데 걸리는 시간 — 읽기 전에 '얼마나 걸리는지' 먼저 보여 달라는 해외 리뷰(Imprint) 반영.
+     본문·보기·해설 글자 수를 450자/분으로 나눈 어림값(최소 1분). 표시 전용이다. */
+  function readMin(items) {
+    var chars = 0;
+    (items || []).forEach(function (p) {
+      chars += String(p.q || '').length + String(p.explain || '').length;
+      (p.opts || []).forEach(function (o) { chars += String(o || '').length; });
+    });
+    /* 글자 수 기준(450자/분)과 문항 수 기준(1문항 0.5분) 중 큰 쪽 — 한자·가나처럼 글자당 뜻이
+       많은 언어에서 시간이 절반으로 깎여 보이지 않게 한다 */
+    return Math.max(1, Math.round(Math.max(chars / 450, (items || []).length * 0.5)));
   }
 
   function lockedBlock(room, deepItems) {
@@ -4838,7 +4859,7 @@
     var body = list.map(function (p, i) { return qaHtml(p, from + i); }).join('');
     var head = '<div class="deep-head"><span class="dh-k">심화</span>' +
       '<span class="dh-t">' + esc(String(room.deep || '').replace(/^심화\s*·\s*/, '')) + '</span>' +
-      '<span class="dh-n">' + list.length + '문항</span></div>';
+      '<span class="dh-n">' + esc(i18nTpl('{n}문항', { n: list.length })) + '</span></div>';
     var wrapOpen = '<div id="rdeep-' + esc(room.id) + '" class="locked unlocked">';
 
     if (open === 'owner') {
@@ -4863,26 +4884,26 @@
       '<div class="veil plain"><div class="lockic">🔒</div>' +
       '<div class="lt">' + esc(String(room.deep || '').replace(/^심화\s*·\s*/, '')) + '</div>' +
       '<div class="ls">' + (list.length
-        ? '이 분야 심화 ' + list.length + '문항 중 1문항만 무료 · 나머지 ' + (list.length - 1) + '문항은 열람권 필요'
-        : '심화 문항을 준비 중입니다.') +
-      '<br>긴급 열람 1회=1시간 · 3회 ' + fmtNum(PASS_PRICE) + '원</div>' +
+        ? esc(i18nTpl('이 분야 심화 {n}문항 중 1문항만 무료 · 나머지 {m}문항은 열람권 필요', { n: list.length, m: list.length - 1 }))
+        : esc(i18nTpl('심화 문항을 준비 중입니다.', {}))) +
+      '<br>' + esc(i18nTpl('긴급 열람 1회=1시간 · 3회 {p}원', { p: fmtNum(PASS_PRICE) })) + '</div>' +
       passCompareHtml() +
       '<div class="buy-opts">' +
       (uses > 0
-        ? '<button class="buy" data-act="use-1h" data-room="' + room.id + '">긴급 열람 1회 사용 · 남은 ' + uses + '회</button>'
-        : '<button class="buy" data-act="buy-1h" data-room="' + room.id + '">긴급 열람 3회 묶음 · ' + fmtNum(PASS_PRICE) + '원</button>') +
+        ? '<button class="buy" data-act="use-1h" data-room="' + room.id + '">' + esc(i18nTpl('긴급 열람 1회 사용 · 남은 {n}회', { n: uses })) + '</button>'
+        : '<button class="buy" data-act="buy-1h" data-room="' + room.id + '">' + esc(i18nTpl('긴급 열람 3회 묶음 · {p}원', { p: fmtNum(PASS_PRICE) })) + '</button>') +
       (refillEligible()
-        ? '<button class="buy ghost refill" data-act="pass-sheet" data-room="' + room.id + '">리필권 1회 · ' + fmtNum(REFILL_PRICE) + '원 <span class="small muted">(다른 구성 보기)</span></button>'
+        ? '<button class="buy ghost refill" data-act="pass-sheet" data-room="' + room.id + '">' + esc(i18nTpl('리필권 1회 · {p}원 (다른 구성 보기)', { p: fmtNum(REFILL_PRICE) })) + '</button>'
         : '') +
       '<button class="buy ghost" data-act="buy" data-room="' + room.id + '">' +
       (function () {
         var up = upgradePrice();
         return (up > 0 && up < PRICE)
-          ? '소장판 업그레이드 · 나머지 ' + fmtNum(up) + '원 <span class="small muted">(이미 낸 ' + fmtNum(PRICE - up) + '원 차감)</span>'
-          : '전체 소장판 · ' + fmtNum(PRICE) + '원';
+          ? esc(i18nTpl('소장판 업그레이드 · 나머지 {a}원 (이미 낸 {b}원 차감)', { a: fmtNum(up), b: fmtNum(PRICE - up) }))
+          : esc(i18nTpl('전체 소장판 · {p}원', { p: fmtNum(PRICE) }));
       })() + '</button>' +
       ((state.attend && state.attend.passes > 0)
-        ? '<button class="buy pass-buy" data-act="use-pass" data-room="' + room.id + '">무료 열람권 사용 · 24시간</button>'
+        ? '<button class="buy pass-buy" data-act="use-pass" data-room="' + room.id + '">' + esc(i18nTpl('무료 열람권 사용 · 24시간', {})) + '</button>'
         : '') +
       '</div></div>';
   }
@@ -5264,7 +5285,7 @@
       '<div class="zoom-inner" data-stop="1">' +
       '<img class="zoom-img" src="' + esc(z.src) + '" alt="' + esc(z.cap || (isPhoto ? '현장 사진' : '실전해설 도해')) + '" data-act="zoom-toggle">' +
       '</div></div>' +
-      '<div class="zoom-cap">' + (z.cap ? esc(z.cap) : '') +
+      '<div class="zoom-cap">' + (z.cap ? esc(i18nTpl(z.cap, {})) : '') +
       '<span class="zoom-hint">한 번 누르면 더 크게 볼 수 있어요</span></div>' +
       '</div>';
   }

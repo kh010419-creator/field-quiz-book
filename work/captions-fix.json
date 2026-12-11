@@ -1,0 +1,52 @@
+{
+ "ja": {
+  "A급은 물·분말·포말, B급은 포말·분말·CO2, C급은 CO2·분말을 쓴다.": "クラスA火災には水・粉末・泡、クラスB火災には泡・粉末・CO2、クラスC火災にはCO2・粉末を使います。",
+  "반복성은 같은 사람의 변동, 재현성은 사람과 조건이 바뀔 때의 변동이다.": "繰り返し性（Repeatability）は同じ人が同じ測定を繰り返したときのばらつき、再現性（Reproducibility）は人や条件が変わったときのばらつきです。",
+  "압축기 → 응축기 → 팽창밸브 → 증발기 순서. 응축기에서 열을 버리고 증발기에서 열을 흡수합니다.": "圧縮機 → 凝縮器 → 膨張弁 → 蒸発器の順です。凝縮器で熱を捨て、蒸発器で熱を吸収します。"
+ },
+ "zh": {
+  "A급은 물·분말·포말, B급은 포말·분말·CO2, C급은 CO2·분말을 쓴다.": "A类火灾用水、干粉或泡沫，B类火灾用泡沫、干粉或CO2，C类火灾用CO2或干粉。",
+  "반복성은 같은 사람의 변동, 재현성은 사람과 조건이 바뀔 때의 변동이다.": "重复性是同一个人反复测量的离散程度，再现性是人员或条件变化时的离散程度。",
+  "배기 쪽을 조이면 부하가 변해도 속도가 비교적 일정하다. 공급 쪽 조임(미터인)은 흔들리기 쉽다.": "排气节流（meter-out）在负载变化时速度较稳定，进气节流（meter-in）容易抖动。"
+ },
+ "es": {
+  "A급은 물·분말·포말, B급은 포말·분말·CO2, C급은 CO2·분말을 쓴다.": "Los fuegos de clase A se apagan con agua, polvo o espuma; los de clase B, con espuma, polvo o CO2; los de clase C, con CO2 o polvo.",
+  "반복성은 같은 사람의 변동, 재현성은 사람과 조건이 바뀔 때의 변동이다.": "La repetibilidad es la dispersión de una misma persona al repetir la medición; la reproducibilidad es la dispersión cuando cambian las personas o las condiciones.",
+  "수율 18~22%가 균형 구간. 낮으면 신맛, 높으면 쓴맛·떫은맛이 두드러집니다.": "Una extracción del 18-22% es la franja equilibrada. Por debajo, la taza sale ácida; por encima, dominan el amargor y la astringencia.",
+  "배기 쪽을 조이면 부하가 변해도 속도가 비교적 일정하다. 공급 쪽 조임(미터인)은 흔들리기 쉽다.": "Estrangular el escape (meter-out) mantiene la velocidad bastante estable cuando cambia la carga; estrangular el suministro (meter-in) tiende a dar tirones."
+ },
+ "de": {
+  "A급은 물·분말·포말, B급은 포말·분말·CO2, C급은 CO2·분말을 쓴다.": "Klasse-A-Brände: Wasser, Pulver oder Schaum. Klasse-B-Brände: Schaum, Pulver oder CO2. Klasse-C-Brände: CO2 oder Pulver.",
+  "반복성은 같은 사람의 변동, 재현성은 사람과 조건이 바뀔 때의 변동이다.": "Wiederholbarkeit ist die Streuung derselben Person bei wiederholter Messung; Reproduzierbarkeit ist die Streuung, wenn Personen oder Bedingungen wechseln.",
+  "배기 쪽을 조이면 부하가 변해도 속도가 비교적 일정하다. 공급 쪽 조임(미터인)은 흔들리기 쉽다.": "Abflussdrosselung (Meter-out) hält die Geschwindigkeit bei wechselnder Last recht konstant; Zulaufdrosselung (Meter-in) neigt zum Ruckeln."
+ },
+ "fr": {
+  "반복성은 같은 사람의 변동, 재현성은 사람과 조건이 바뀔 때의 변동이다.": "La répétabilité est la dispersion d'une même personne qui répète la mesure ; la reproductibilité est la dispersion lorsque les personnes ou les conditions changent.",
+  "배기 쪽을 조이면 부하가 변해도 속도가 비교적 일정하다. 공급 쪽 조임(미터인)은 흔들리기 쉽다.": "Étrangler l'échappement (meter-out) garde une vitesse assez stable quand la charge change ; étrangler l'alimentation (meter-in) a tendance à saccader."
+ },
+ "pt": {
+  "A급은 물·분말·포말, B급은 포말·분말·CO2, C급은 CO2·분말을 쓴다.": "Incêndios classe A: água, pó ou espuma. Classe B: espuma, pó ou CO2. Classe C: CO2 ou pó.",
+  "반복성은 같은 사람의 변동, 재현성은 사람과 조건이 바뀔 때의 변동이다.": "A repetibilidade é a dispersão de uma mesma pessoa ao repetir a medição; a reprodutibilidade é a dispersão quando as pessoas ou as condições mudam.",
+  "배기 쪽을 조이면 부하가 변해도 속도가 비교적 일정하다. 공급 쪽 조임(미터인)은 흔들리기 쉽다.": "Estrangular a saída (meter-out) mantém a velocidade estável quando a carga muda; estrangular a alimentação (meter-in) tende a tremer."
+ },
+ "vi": {
+  "반복성은 같은 사람의 변동, 재현성은 사람과 조건이 바뀔 때의 변동이다.": "Độ lặp lại là độ phân tán khi cùng một người đo lặp lại; độ tái lập là độ phân tán khi người hoặc điều kiện thay đổi.",
+  "배기 쪽을 조이면 부하가 변해도 속도가 비교적 일정하다. 공급 쪽 조임(미터인)은 흔들리기 쉽다.": "Tiết lưu phía xả (meter-out) giữ tốc độ khá ổn định khi tải thay đổi; tiết lưu phía cấp (meter-in) dễ bị rung giật."
+ },
+ "id": {
+  "A급은 물·분말·포말, B급은 포말·분말·CO2, C급은 CO2·분말을 쓴다.": "Kebakaran kelas A dipadamkan dengan air, bubuk atau busa; kelas B dengan busa, bubuk atau CO2; kelas C dengan CO2 atau bubuk.",
+  "반복성은 같은 사람의 변동, 재현성은 사람과 조건이 바뀔 때의 변동이다.": "Pengulangan (repeatability) adalah sebaran ketika orang yang sama mengulang pengukuran; reproduksibilitas adalah sebaran ketika orang atau kondisinya berubah.",
+  "수율 18~22%가 균형 구간. 낮으면 신맛, 높으면 쓴맛·떫은맛이 두드러집니다.": "Ekstraksi 18-22% adalah kisaran seimbang. Di bawahnya cangkir terasa asam; di atasnya rasa pahit dan sepat mendominasi.",
+  "배기 쪽을 조이면 부하가 변해도 속도가 비교적 일정하다. 공급 쪽 조임(미터인)은 흔들리기 쉽다.": "Pencekikan pada jalur buang (meter-out) menjaga kecepatan cukup stabil saat beban berubah; pencekikan pada jalur pasok (meter-in) mudah bergetar.",
+  "기준 25.00에서 위아래 0.05씩, 24.95~25.05가 합격입니다. 이 밖은 불합격입니다.": "Toleransi plus minus 0,05 di sekitar 25,00 berarti 24,95 sampai 25,05 lolos. Di luar rentang itu tidak lolos."
+ },
+ "hi": {
+  "반복성은 같은 사람의 변동, 재현성은 사람과 조건이 바뀔 때의 변동이다.": "पुनरावृत्तता एक ही व्यक्ति द्वारा माप दोहराने पर होने वाला फैलाव है; पुनरुत्पादनीयता तब का फैलाव है जब लोग या परिस्थितियाँ बदलती हैं।",
+  "배기 쪽을 조이면 부하가 변해도 속도가 비교적 일정하다. 공급 쪽 조임(미터인)은 흔들리기 쉽다.": "निकास को थ्रॉटल करने (मीटर-आउट) से भार बदलने पर भी गति काफी स्थिर रहती है; आपूर्ति को थ्रॉटल करने (मीटर-इन) से कंपन होता है।"
+ },
+ "ar": {
+  "A급은 물·분말·포말, B급은 포말·분말·CO2, C급은 CO2·분말을 쓴다.": "حرائق الفئة A تُطَفأ بالماء أو المسحوق أو الرغوة، والفئة B بالرغوة أو المسحوق أو CO2، والفئة C بـ CO2 أو المسحوق.",
+  "반복성은 같은 사람의 변동, 재현성은 사람과 조건이 바뀔 때의 변동이다.": "التكرارية هي تشتت الشخص نفسه عند إعادة القياس، وإعادة الإنتاجية هي التشتت عند تغيّر الأشخاص أو الظروف.",
+  "배기 쪽을 조이면 부하가 변해도 속도가 비교적 일정하다. 공급 쪽 조임(미터인)은 흔들리기 쉽다.": "خنق مسار العادم (meter-out) يحافظ على سرعة ثابتة نسبيًا عند تغير الحمل، وخنق مسار الإمداد (meter-in) يميل إلى الاهتزاز."
+ }
+}

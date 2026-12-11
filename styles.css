@@ -1053,6 +1053,7 @@ textarea.field { min-height: 84px; }
 .toc-ch-t { flex: 1 1 auto; min-width: 0; font-size: 13.5px; font-weight: 700; letter-spacing: -0.02em; }
 .toc-ch-t small { display: block; margin-top: 1px; font-size: 11px; font-weight: 500; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .toc-ch-c { flex: 0 0 auto; padding-top: 3px; font-size: 10.5px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+.toc-ch-c small { display: block; margin-top: 2px; font-size: 10px; font-weight: 600; color: #94a3b8; }
 .toc-rows { display: flex; flex-direction: column; gap: 5px; margin: 7px 0 0 33px; }
 .toc-rows .toc-item { gap: 8px; padding: 8px 9px; border-bottom: 0; border-radius: 10px; background: #f7f8fa; }
 .toc-rows .toc-item:active { background: #eef1f7; }
