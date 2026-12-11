@@ -473,6 +473,11 @@
       }
       STATE.alarm = key;
       c.alarmed = true;
+      /* 알람이 난 셀로 카메라를 옮겨 배지가 바로 보이게 */
+      cam.zoom = Math.max(cam.zoom, 1.12);
+      cam.tx = c.x + 0.4; cam.tz = c.z;
+      cam.recalc();
+      STATE.followT = performance.now() + 9000;
       return true;
     }
     function clearAlarm() {
