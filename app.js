@@ -4812,7 +4812,7 @@
       var c = null;
       bookChapters().forEach(function (x) { if (x.room.id === id) c = x; });
       var n = readStats();
-      cloudEvent('reader_done', { meta: { room: id, min: c ? readMin(c.items) : 0, done: n.done, total: n.total } });
+      if (READER_EVENTS_READY) cloudEvent('reader_done', { meta: { room: id, min: c ? readMin(c.items) : 0, done: n.done, total: n.total } });
       save();
     }
     sc.addEventListener('scroll', function () {
@@ -4982,10 +4982,16 @@
     state.read.at[roomId] = now;
     state.read.last = { room: roomId, y: Math.max(0, Math.min(5e4, Math.floor(y || 0))) };
   }
+  /* reader_open·reader_done은 서버 events.type 허용 목록에 아직 없다 — 지금 보내면
+     fn_log_event가 400을 돌려주고 브라우저 콘솔에 오류가 남는다(실측). schema.sql의
+     마이그레이션(events_type_check + fn_log_event 허용 목록)을 DB에 적응한 뒤 이 값을
+     true로 바꾸면 바로 계측이 시작된다. 그전까지는 기기 저장(state.read)만 쌓인다. */
+  var READER_EVENTS_READY = false;
   /* reader_open 이벤트 — 어느 장을 열었고 몇 분짜리인지 남긴다(완독률의 분모).
      같은 장을 30초 안에 다시 연 것은 도배로 보고 한 번만 남긴다(이벤트 테이블 보호). */
   var readerEvAt = { room: '', ts: 0 };
   function readerOpenEvent(roomId, from, resume) {
+    if (!READER_EVENTS_READY) return;
     var now = Date.now();
     if (roomId && readerEvAt.room === roomId && now - readerEvAt.ts < 30000) return;
     readerEvAt = { room: roomId || '', ts: now };
