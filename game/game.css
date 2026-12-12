@@ -348,9 +348,12 @@ body{overflow:hidden}
 
 /* ───────── 인트로 ───────── */
 .intro{position:absolute;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:18px;
-  background:radial-gradient(120% 90% at 50% 10%,#16294a 0%,#070d17 66%);
+  background:radial-gradient(120% 90% at 50% 10%,rgba(22,41,74,.82) 0%,rgba(7,13,23,.93) 66%,rgba(5,9,15,.97) 100%);
+  backdrop-filter:blur(1.5px);
   transition:opacity .38s ease,visibility .38s}
 .intro.out{opacity:0;visibility:hidden}
+#app.intro-open #hud,#app.intro-open #dock,#app.intro-open #zoomCtl,#app.intro-open #alarmBar{opacity:0;pointer-events:none}
+#hud,#dock,#zoomCtl{transition:opacity .3s ease}
 .intro-card{width:100%;max-width:400px;text-align:center}
 .intro-badge{display:inline-block;font-size:9.5px;letter-spacing:.24em;color:#8fb4ff;
   padding:5px 11px;border-radius:999px;border:1px solid rgba(90,150,255,.32);background:rgba(43,123,255,.1)}

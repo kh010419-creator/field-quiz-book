@@ -1136,6 +1136,8 @@
   /* ───────────────────────────── 시작 ───────────────────────────── */
   function boot() {
     load();
+    var appEl = document.getElementById('app');
+    if (appEl && !S.seen) appEl.classList.add('intro-open');
     sf = window.SF3D && window.SF3D.create ? window.SF3D.create(document.getElementById('scene'), {
       onProduce: function (laneId, kind) {
         var v = kind === 'biw' ? bodyValue() : partValue();
@@ -1195,6 +1197,8 @@
     }
 
     function beginGame(first) {
+      var ap = document.getElementById('app');
+      if (ap) ap.classList.remove('intro-open');
       el.intro.classList.add('out');
       setTimeout(function () { el.intro.style.display = 'none'; }, 520);
       if (started) return;
