@@ -1012,6 +1012,15 @@ textarea.field { min-height: 84px; }
   font-weight: 800;
 }
 .book .read:active { transform: scale(.99); }
+/* 읽기 진행 — 어디까지 읽었는지 막대로 보이고, 다음에 볼 장을 한 줄로 알려 준다 */
+.book .readprog { margin-top: 15px; }
+.book .rp-bar { height: 6px; border-radius: 99px; background: rgba(255,255,255,.16); overflow: hidden; }
+.book .rp-bar i { display: block; height: 100%; border-radius: 99px; background: #5eead4; transition: width .2s ease; }
+.book .rp-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-top: 7px; }
+.book .rp-row b { font-size: 11.5px; color: #cfd6f5; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.book .rp-row span { font-size: 11px; color: #9aa5cc; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.book .read-again { display: block; width: 100%; margin-top: 8px; padding: 9px; background: transparent; border: 1px solid rgba(255,255,255,.22); border-radius: 11px; color: #cfd6f5; font-size: 12.5px; font-weight: 700; }
+.book .read-again:active { transform: scale(.99); }
 
 .toc { margin-top: 12px; }
 .toc-item {
@@ -1052,6 +1061,9 @@ textarea.field { min-height: 84px; }
 .toc-no { flex: 0 0 auto; width: 24px; padding-top: 2px; font-size: 10.5px; font-weight: 800; color: #b3b9c4; font-variant-numeric: tabular-nums; }
 .toc-ch-t { flex: 1 1 auto; min-width: 0; font-size: 13.5px; font-weight: 700; letter-spacing: -0.02em; }
 .toc-ch-t small { display: block; margin-top: 1px; font-size: 11px; font-weight: 500; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.toc-ch-t .rdtag { display: inline-block; margin-left: 5px; padding: 1px 5px; border-radius: 5px; font-style: normal; font-size: 9.5px; font-weight: 800; vertical-align: 1px; letter-spacing: -0.01em; }
+.toc-ch-t .rdtag.done { background: #e8f6ef; color: #0b7d57; }
+.toc-ch-t .rdtag.now { background: #fff3e2; color: #9a5b12; }
 .toc-ch-c { flex: 0 0 auto; padding-top: 3px; font-size: 10.5px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
 .toc-ch-c small { display: block; margin-top: 2px; font-size: 10px; font-weight: 600; color: #94a3b8; }
 .toc-rows { display: flex; flex-direction: column; gap: 5px; margin: 7px 0 0 33px; }
@@ -1096,6 +1108,10 @@ textarea.field { min-height: 84px; }
 .rchip.on { background: var(--brand); border-color: var(--brand); color: #fff; box-shadow: 0 3px 10px rgba(43, 89, 255, .2); }
 .rchip.on .rn { color: rgba(255, 255, 255, .75); }
 .rchip:active { transform: scale(.97); }
+.rchip.done { border-color: #bfe8d4; background: #f2fbf6; color: #0b7d57; }
+.rchip.done.on { border-color: var(--brand); background: var(--brand); color: #fff; }
+.rchip .rck { font-size: 9.5px; font-weight: 800; color: #12a06f; }
+.rchip.on .rck { color: #d9ffe9; }
 .rtoc { display: flex; flex: 1 1 auto; gap: 10px; min-width: 0; text-align: left; font-size: 13.5px; line-height: 1.45; color: inherit; }
 .chapter { scroll-margin-top: 8px; }
 .chnav { display: flex; gap: 7px; margin-top: 4px; }
@@ -1114,7 +1130,9 @@ textarea.field { min-height: 84px; }
 .r-cover .rule { width: 40px; height: 2px; background: #d9dde6; margin: 18px auto; }
 
 .r-toc { margin-top: 8px; }
-.r-toc h3 { font-size: 12px; letter-spacing: .06em; color: var(--muted); font-weight: 800; margin: 0 0 10px; }
+.r-toc h3 { font-size: 12px; letter-spacing: .06em; color: var(--muted); font-weight: 800; margin: 0 0 10px; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.r-toc h3 .rtoc-prog { font-size: 11px; letter-spacing: 0; font-weight: 700; color: #8b93a1; font-variant-numeric: tabular-nums; }
+.rtoc .rdck { flex: 0 0 auto; align-self: center; font-size: 11px; font-weight: 800; color: #0b7d57; }
 .r-toc ol { list-style: none; margin: 0; padding: 0; }
 .r-toc li {
   display: flex;
@@ -3323,6 +3341,7 @@ textarea.field { min-height: 84px; }
 .pb-free { color: #1f5a45; background: var(--ok-tint); }
 .pb-pass { color: #7a5a20; background: #fdf4e6; }
 .pass-freeline { font-size: 10.8px; color: var(--muted); text-align: center; margin-top: 8px; line-height: 1.45; }
+.pass-oneshot { font-size: 10.8px; color: #0b7d57; text-align: center; margin-top: 6px; line-height: 1.45; font-weight: 700; }
 .pass-opts { display: flex; flex-direction: column; gap: 7px; margin: 14px 0 4px; }
 .pass-opt {
   display: flex; align-items: center; gap: 10px; width: 100%; text-align: left;

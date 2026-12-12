@@ -377,7 +377,7 @@
   var PACK_LOADING = {};
   var QDATA = {};             /* code → { seed-N: {q,o,e,a} } */
   var Q_LOADING = {};
-  var PACK_VERSION = 'i18n40-2026-12-11';
+  var PACK_VERSION = 'i18n41-2026-12-12';
   function fetchJson(path) {
     return fetch(path + '?v=' + PACK_VERSION, { cache: 'force-cache' })
       .then(function (r) { return r.ok ? r.json() : null; })
@@ -948,6 +948,9 @@
       dailyDay: '', dailyIds: [], orders: [],
       roomStats: {}, combo: 0, bestCombo: 0, bestMs: null, answerLog: [], bestSet: { ok: 0, total: DAILY_SET, runs: 0, at: 0, day: '' },
       reveals: {},
+      /* 📖 전자책 읽기 진행 — 완독한 장(done)·마지막으로 본 장과 위치(last). 표시 전용이라
+         권한·결제와 무관하고, 서버 잔액·포인트에도 손대지 않는다. */
+      read: { at: dict(), done: dict(), last: { room: '', y: 0 } },
       /* 🔖 내 수첩(북마크) · 📊 실력 티어 (포인트와 무관한 재미 요소) */
       bookmarks: dict(),
       tier: { i: 0, xp: 0, placed: false, tries: 0 },
@@ -1174,6 +1177,24 @@
     s.picks = numMap(s.picks, -1, 3);
     /* 서버 쓰기 상태 — 오늘 이미 남긴 유입원 기록과, 서버에 올린 내 문제 */
     s.visitDay = txt(s.visitDay, 80);
+    /* 📖 읽기 진행 — 저장값을 고칠 수 있으므로 방은 실재하는 분야만, 시각은 범위를 자른다. */
+    var rdIn = (s.read && typeof s.read === 'object') ? s.read : {};
+    s.read = { at: dict(), done: dict(), last: { room: '', y: 0 } };
+    ['at', 'done'].forEach(function (k) {
+      var src = (rdIn[k] && typeof rdIn[k] === 'object') ? rdIn[k] : {};
+      Object.keys(src).slice(0, 40).forEach(function (rid) {
+        var rdRoom = findRoom(rid);
+        if (!rdRoom || rdRoom.free) return;
+        var ts = num(src[rid], 0, 0, now + 864e5);
+        if (ts > 0) s.read[k][rid] = ts;
+      });
+    });
+    var lastIn = (rdIn.last && typeof rdIn.last === 'object') ? rdIn.last : {};
+    var lastRoom = txt(lastIn.room, 20);
+    s.read.last = {
+      room: has(s.read.at, lastRoom) ? lastRoom : '',
+      y: Math.floor(num(lastIn.y, 0, 0, 5e4))
+    };
     s.cloudPushed = numMap(s.cloudPushed, 0, now + 864e5);
     s.cloudUser = /^[0-9a-f-]{36}$/i.test(String(s.cloudUser || '')) ? String(s.cloudUser).toLowerCase() : '';
     /* 서버 포인트 화면 상태 — 온라인일 때만 채워진다 */
@@ -1475,7 +1496,7 @@
     } catch (e) { /* file:// 등 — 주소는 그대로 둔다 */ }
   }
 
-  ui = { tab: 'rooms', roomId: null, quiz: null, reader: null, sheet: null, addRoom: 'robot', correct: -1, rankKind: 'correct', rankOpen: false, reportPid: null, reportReason: '', reportNote: '', tut: null, admin: false, zoom: null, roomCat: 'all', roomQuery: '', bookCat: 'all', bookQuery: '', readerJump: null, readerDeep: false, daily: null, dailyResult: null, addPhoto: '', sosPhoto: '', sosRoom: 'robot', sosWrite: false, sosOpen: null, duel: null, duelIntro: null, duelResult: null, wsSheet: null, nbTab: 'save' };
+  ui = { tab: 'rooms', roomId: null, quiz: null, reader: null, sheet: null, addRoom: 'robot', correct: -1, rankKind: 'correct', rankOpen: false, reportPid: null, reportReason: '', reportNote: '', tut: null, admin: false, zoom: null, roomCat: 'all', roomQuery: '', bookCat: 'all', bookQuery: '', readerJump: null, readerDeep: false, readerResume: false, daily: null, dailyResult: null, addPhoto: '', sosPhoto: '', sosRoom: 'robot', sosWrite: false, sosOpen: null, duel: null, duelIntro: null, duelResult: null, wsSheet: null, nbTab: 'save' };
   state = load();
   ensureDaily();
 
@@ -3232,11 +3253,15 @@
   }
   function tocChapterHtml(c) {
     var open = chapterOpen(c.room.id);
+    var dn = readDone(c.room.id);
+    var reading = !dn && !!readBucket('at')[c.room.id];
     var stateTxt = open === 'owner' ? '🔓 제작자' : (open === 'paid' ? '소장' : (open === 'pass24' ? '24시간' : (open === 'pass1h' ? '1시간' : '잠금')));
     var chev = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
     return '<div class="toc-chapter">' +
       '<div class="toc-ch-head"><span class="toc-no">' + pad(c.no) + '</span>' +
-      '<span class="toc-ch-t">' + esc(c.room.emoji) + ' ' + esc(c.room.name) + '<small>' + esc(c.room.desc) + '</small></span>' +
+      '<span class="toc-ch-t">' + esc(c.room.emoji) + ' ' + esc(c.room.name) +
+      ((dn || reading) ? ' <em class="rdtag ' + (dn ? 'done' : 'now') + '">' + esc(i18nTpl(dn ? '완독' : '읽는 중', {})) + '</em>' : '') +
+      '<small>' + esc(c.room.desc) + '</small></span>' +
       '<span class="toc-ch-c">' + esc(i18nTpl('{n}문항', { n: c.items.length })) + (open === 'owner' ? ' · 🔓' : '') +
         '<small>' + esc(i18nTpl('약 {n}분', { n: readMin(c.items) })) + '</small></span></div>' +
       '<div class="toc-rows">' +
@@ -3299,6 +3324,9 @@
       return p.mine && !isHidden(p) && !roomOf(p.roomId).free && !isVerified(p);
     });
     var chapters = bookChapters();
+    var rs = readStats();
+    var started = readStarted();
+    var resume = readResumeChapter();
 
     var html = ownerBar('심화 챕터 전체가 열려 있습니다 · 결제·열람권과 무관') +
       '<div class="book">' +
@@ -3307,7 +3335,16 @@
       '<div class="vol">' + chapters.length + '개 분야 · ' + verified.length + '문항 · 실시간 편찬</div>' +
       '<div class="bline"></div>' +
       '<div class="bmeta"><div><b>' + verified.length + '</b>검증 문항</div><div><b>' + fmtNum(PASS_PRICE) + '원</b>긴급 3회</div><div><b>' + fmtNum(19000) + '원</b>전체 소장</div></div>' +
-      '<button class="read" data-act="open-reader">전자책 읽기 (미리보기)</button>' +
+      /* 읽기 진행 — 어디까지 읽었는지 보이고, 다음에 볼 장을 화면이 정해 준다 */
+      '<div class="readprog">' +
+      '<div class="rp-bar"><i style="width:' + Math.round(rs.done / Math.max(1, rs.total) * 100) + '%"></i></div>' +
+      '<div class="rp-row"><b>' + esc(i18nTpl('{n}/{m} 완독', { n: rs.done, m: rs.total })) + '</b>' +
+      (started && resume ? '<span>' + esc(i18nTpl('이어 읽기 · CHAPTER {n}', { n: pad(resume.no) })) + ' ' +
+        esc(resume.room.emoji + ' ' + resume.room.name) + '</span>' : '') +
+      '</div></div>' +
+      '<button class="read" data-act="open-reader"' + (started ? ' data-resume="1"' : '') + '>' +
+      esc(started ? i18nTpl('이어 읽기', {}) : '전자책 읽기 (미리보기)') + '</button>' +
+      (started ? '<button class="read-again" data-act="open-reader">' + esc(i18nTpl('처음부터 읽기', {})) + '</button>' : '') +
       ((state.shortUses || 0) > 0
         ? '<div class="passchip" style="margin-top:10px">긴급 열람 ' + state.shortUses + '회 남음 · 챕터에서 사용</div>'
         : '') +
@@ -4652,6 +4689,7 @@
     var verified = state.problems.filter(isBookProblem);
     var chapters = bookChapters();
     var first = chapters[0];
+    var rs = readStats();
 
     var html = '<div class="reader"><div class="reader-top">' +
       '<button class="icon-btn" data-act="close-reader" aria-label="닫기">' +
@@ -4661,9 +4699,11 @@
       '<span class="pg">' + verified.length + '문항</span></div>' +
       '<div class="reader-rail" role="tablist" aria-label="분야 전환">' +
       chapters.map(function (c) {
-        return '<button class="rchip" role="tab" data-act="reader-jump" data-room="' + esc(c.room.id) + '" ' +
+        var dn = readDone(c.room.id);
+        return '<button class="rchip' + (dn ? ' done' : '') + '" role="tab" data-act="reader-jump" data-room="' + esc(c.room.id) + '" ' +
           'data-no="' + pad(c.no) + '" data-name="' + esc(c.room.emoji + ' ' + c.room.name) + '">' +
-          '<span class="rn">' + c.no + '</span>' + esc(c.room.emoji) + ' ' + esc(c.room.name) + '</button>';
+          '<span class="rn">' + c.no + '</span>' + esc(c.room.emoji) + ' ' + esc(c.room.name) +
+          (dn ? '<span class="rck" aria-hidden="true">✓</span>' : '') + '</button>';
       }).join('') +
       '</div>' +
       '<div class="reader-scroll">';
@@ -4675,11 +4715,13 @@
       '<div class="small muted">' + esc(i18nTpl('유익함 검증을 통과한 문제만 실시간으로 편찬됩니다.', {})) +
       '<br>' + esc(i18nTpl('마지막 갱신 {d}', { d: dayLabel(Date.now()) })) + '</div></div>';
 
-    html += '<div class="r-toc"><h3>목차</h3><ol>';
+    html += '<div class="r-toc"><h3>목차<span class="rtoc-prog">' + esc(i18nTpl('{n}/{m} 완독', { n: rs.done, m: rs.total })) + '</span></h3><ol>';
     chapters.forEach(function (c) {
-      html += '<li><button class="rtoc" data-act="reader-jump" data-room="' + esc(c.room.id) + '">' +
+      var dn = readDone(c.room.id);
+      html += '<li><button class="rtoc' + (dn ? ' done' : '') + '" data-act="reader-jump" data-room="' + esc(c.room.id) + '">' +
         '<span class="i">' + pad(c.no) + '</span><span>' + esc(c.room.name) +
-        '<span class="s">' + esc(tocSub(c)) + '</span></span></button></li>';
+        '<span class="s">' + esc(tocSub(c)) + '</span></span>' +
+        (dn ? '<span class="rdck" aria-hidden="true">✓</span>' : '') + '</button></li>';
     });
     html += '</ol></div>';
 
@@ -4738,7 +4780,7 @@
     if (!sc) return;
     var secs = Array.prototype.slice.call(sc.querySelectorAll('.chapter[data-room]'));
     if (!secs.length) return;
-    var raf = 0, last = '';
+    var raf = 0, last = '', saveAt = 0;
     function currentId() {
       var top = sc.getBoundingClientRect().top;
       var idx = 0;
@@ -4747,12 +4789,46 @@
       }
       return secs[idx].getAttribute('data-room');
     }
+    /* 스크롤할 때마다 저장하면 문제 1,216개 상태를 통째로 다시 쓰게 된다 — 4초에 한 번만 */
+    function saveSoon() {
+      var now = Date.now();
+      if (now - saveAt < 4000) return;
+      saveAt = now;
+      save();
+    }
+    /* 지금 장의 끝이 화면 안에 들어오면 완독으로 남긴다. 레일로 건너뛴 앞 장은 치지 않는다. */
+    function markDone(id) {
+      if (!id || readDone(id)) return;
+      state.read.done[id] = Date.now();
+      var chip = document.querySelector('.reader-rail .rchip[data-room="' + id + '"]');
+      if (chip && !chip.querySelector('.rck')) {
+        chip.classList.add('done');
+        var ck = document.createElement('span');
+        ck.className = 'rck';
+        ck.setAttribute('aria-hidden', 'true');
+        ck.textContent = '✓';
+        chip.appendChild(ck);
+      }
+      var c = null;
+      bookChapters().forEach(function (x) { if (x.room.id === id) c = x; });
+      var n = readStats();
+      cloudEvent('reader_done', { meta: { room: id, min: c ? readMin(c.items) : 0, done: n.done, total: n.total } });
+      save();
+    }
     sc.addEventListener('scroll', function () {
       if (raf) return;
       raf = requestAnimationFrame(function () {
         raf = 0;
         var id = currentId();
         if (id !== last) { last = id; readerSetNow(id); }
+        readMark(last, sc.scrollTop);
+        for (var i = 0; i < secs.length; i++) {
+          if (secs[i].getAttribute('data-room') !== last) continue;
+          var r = secs[i].getBoundingClientRect();
+          if (r.bottom - sc.getBoundingClientRect().top <= sc.clientHeight - 24) markDone(last);
+          break;
+        }
+        saveSoon();
       });
     }, { passive: true });
 
@@ -4765,6 +4841,22 @@
       if (el) sc.scrollTop = Math.max(0, el.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - 8);
       last = target;
       readerSetNow(target);
+    } else if (ui.readerResume) {
+      /* 이어 읽기 — 마지막으로 보던 장의 위치로. 다른 기기·다른 판에서 저장된 값이면
+         장 범위 밖일 수 있으므로 장 안으로 잘라 넣는다. */
+      var rid = (state.read && state.read.last && state.read.last.room) || '';
+      var rel = rid ? document.getElementById('rch-' + rid) : null;
+      ui.readerResume = false;
+      if (rel) {
+        var stop = rel.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - 8;
+        var want = Number(state.read.last.y) || stop;
+        sc.scrollTop = Math.max(0, Math.min(stop + rel.offsetHeight - sc.clientHeight, Math.max(stop, want)));
+        last = rid;
+        readerSetNow(rid);
+      } else {
+        last = currentId();
+        readerSetNow(last);
+      }
     } else {
       last = currentId();
       readerSetNow(last);
@@ -4847,6 +4939,59 @@
     /* 글자 수 기준(450자/분)과 문항 수 기준(1문항 0.5분) 중 큰 쪽 — 한자·가나처럼 글자당 뜻이
        많은 언어에서 시간이 절반으로 깎여 보이지 않게 한다 */
     return Math.max(1, Math.round(Math.max(chars / 450, (items || []).length * 0.5)));
+  }
+
+  /* ---------- 📖 읽기 진행 — 완독·이어 읽기 ----------
+     Blinkist 리뷰(150건 중 19건이 결제·해지 불만)와 Anki 리뷰(낮은 별 75건 중 21건이
+     '어디서 시작해야 할지 모르겠다')의 공통 교훈은 하나다 — 읽는 앱은 '다음에 어디를 볼지'를
+     화면이 정해 줘야 한다. 완독·마지막 자리는 이 기기에만 저장하고, 서버에는 reader_open·
+     reader_done 이벤트만 남겨 완독률을 볼 수 있게 한다. 표시 전용이라 권한·결제와 무관하다. */
+  function readBucket(k) {
+    var r = state.read;
+    return (r && r[k] && typeof r[k] === 'object') ? r[k] : dict();
+  }
+  function readDone(roomId) { return !!readBucket('done')[roomId]; }
+  function readStats() {
+    var chs = bookChapters();
+    var done = 0;
+    var bk = readBucket('done');
+    chs.forEach(function (c) { if (bk[c.room.id]) done++; });
+    return { total: chs.length, done: done };
+  }
+  /* 이어 읽을 장 — 마지막으로 본 장이 아직 완독 전이면 그 장, 아니면 첫 미완독 장 */
+  function readResumeChapter() {
+    var chs = bookChapters();
+    if (!chs.length) return null;
+    var lastId = (state.read && state.read.last && state.read.last.room) || '';
+    var last = null, i;
+    for (i = 0; i < chs.length; i++) if (chs[i].room.id === lastId) last = chs[i];
+    if (last && !readDone(last.room.id)) return last;
+    for (i = 0; i < chs.length; i++) if (!readDone(chs[i].room.id)) return chs[i];
+    return last || chs[0];
+  }
+  /* 한 번이라도 읽기 화면을 열었는지 — 이어 읽기 버튼을 보일지 정한다 */
+  function readStarted() {
+    var r = state.read;
+    if (!r) return false;
+    var at = readBucket('at');
+    return !!(r.last && r.last.room) || Object.keys(at).length > 0;
+  }
+  function readMark(roomId, y) {
+    if (!roomId) return;
+    var now = Date.now();
+    state.read.at[roomId] = now;
+    state.read.last = { room: roomId, y: Math.max(0, Math.min(5e4, Math.floor(y || 0))) };
+  }
+  /* reader_open 이벤트 — 어느 장을 열었고 몇 분짜리인지 남긴다(완독률의 분모).
+     같은 장을 30초 안에 다시 연 것은 도배로 보고 한 번만 남긴다(이벤트 테이블 보호). */
+  var readerEvAt = { room: '', ts: 0 };
+  function readerOpenEvent(roomId, from, resume) {
+    var now = Date.now();
+    if (roomId && readerEvAt.room === roomId && now - readerEvAt.ts < 30000) return;
+    readerEvAt = { room: roomId || '', ts: now };
+    var c = null;
+    bookChapters().forEach(function (x) { if (x.room.id === roomId) c = x; });
+    cloudEvent('reader_open', { meta: { room: roomId || '', min: c ? readMin(c.items) : 0, from: from || '', resume: resume ? 1 : 0 } });
   }
 
   function lockedBlock(room, deepItems) {
@@ -5090,7 +5235,8 @@
     bookChapters().forEach(function (c) { if (room && c.room.id === room.id) deepN += c.deep.length; });
     var h = '<div class="sheet-wrap" data-act="sheet-close"><div class="sheet pass-sheet" data-stop="1">' +
       '<h3>긴급 열람권</h3>' +
-      '<div class="sub">' + (room ? esc(room.emoji) + ' ' + esc(room.name) + ' 심화 챕터 · ' : '') + '1회 = 1시간 열람' + '</div>' +
+      '<div class="sub">' + (room ? esc(room.emoji) + ' ' + esc(room.name) + ' · ' : '') +
+      esc(i18nTpl('심화 챕터 · 1회 = 1시간 열람', {})) + '</div>' +
       '<div class="pass-bound">' +
       '<div class="pb-row"><b class="pb-free">' + esc(i18nTpl('무료')) + '</b><span>' +
       esc(i18nTpl('오늘의 5문제 · 분야별 3문제 · 오답 복습 · 심화 1문항')) + '</span></div>' +
@@ -5116,7 +5262,10 @@
         '<span class="po-p">0원</span></button>';
     }
     h += '</div>';
-    h += '<div class="pass-freeline">' + esc(i18nTpl('정답·해설 미리보기와 내 기록은 열람권 없이도 계속 무료예요')) + '</div>';
+    h += '<div class="pass-freeline">' + esc(i18nTpl('정답·해설 미리보기와 내 기록은 열람권 없이도 계속 무료예요')) + '</div>' +
+      /* Blinkist 리뷰 150건 중 19건·별 1점 31건 중 17건이 '결제·갱신·해지' 불만이었다.
+         우리는 구독이 아니라 1회 결제라는 사실을 결제 직전 화면에 적어 둔다(돈을 내는 자리). */
+      '<div class="pass-oneshot">' + esc(i18nTpl('1회 결제 · 구독 아님 · 자동으로 다시 결제되지 않아요', {})) + '</div>';
     if (canUp) h += '<div class="dl-note" style="text-align:center">' +
       esc(i18nTpl('이미 낸 {a}원을 빼고 차액만 결제해요 · 전체 {b}원', { a: fmtNum(PRICE - up), b: fmtNum(PRICE) })) + '</div>';
     h += '<p class="small muted" style="margin-top:10px;line-height:1.5;text-align:center">지금은 화면 동작을 확인하는 시뮬레이션입니다.</p>' +
@@ -5152,6 +5301,7 @@
       '<button class="btn sec" data-act="ord-open">' + esc(i18nTpl('영수증 보기')) + '</button>' +
       '<button class="btn sec" data-act="sheet-close">' +
       (refill ? '이번 한 번만 볼게요' : '일단 3회만 볼게요') + '</button></div>' +
+      '<div class="pass-oneshot">' + esc(i18nTpl('1회 결제 · 구독 아님 · 자동으로 다시 결제되지 않아요', {})) + '</div>' +
       '<p class="small muted" style="margin-top:10px;line-height:1.5;text-align:center">지금은 화면 동작을 확인하는 시뮬레이션입니다.</p>' +
       '</div></div>';
   }
@@ -7035,12 +7185,20 @@
         ui.reader = true;
         ui.readerJump = null;
         ui.readerDeep = false;
+        ui.readerResume = !!t.getAttribute('data-resume');
+        (function () {
+          var c = readResumeChapter();
+          var first = bookChapters()[0];
+          readerOpenEvent(ui.readerResume && c ? c.room.id : (first ? first.room.id : ''), ui.readerResume ? 'resume' : 'cover', ui.readerResume);
+        })();
         renderOverlay();
         break;
       case 'open-chapter':
         ui.reader = true;
         ui.readerJump = t.getAttribute('data-room') || null;
         ui.readerDeep = !!t.getAttribute('data-deep');
+        ui.readerResume = false;
+        readerOpenEvent(ui.readerJump || '', 'toc', false);
         renderOverlay();
         break;
       case 'reader-jump':
@@ -7065,8 +7223,14 @@
         render();
         break;
       case 'close-reader':
+        (function () {
+          var rsc = document.querySelector('.reader-scroll');
+          if (rsc && state.read.last && state.read.last.room) readMark(state.read.last.room, rsc.scrollTop);
+        })();
         ui.reader = null;
-        renderOverlay();
+        ui.readerResume = false;
+        save();
+        render();
         break;
       case 'buy':
         buyRoom(t.getAttribute('data-room'));
