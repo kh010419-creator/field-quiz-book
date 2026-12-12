@@ -15,9 +15,9 @@
 
   /* ── 라인 정의 ─────────────────────────────────────────────────────────── */
   var LANE = {
-    P: { z: 7.6, x0: -17.6, x1: 8.2, exitX: 8.8, startX: -19.0, gap: 4.9, speed: 1.55, max: 5 },
-    A: { z: -4.6, x0: -17.6, x1: 13.9, exitX: 14.5, startX: -18.8, gap: 4.35, speed: 0.46, max: 4 },
-    B: { z: 2.3, x0: -17.6, x1: 13.9, exitX: 14.5, startX: -18.8, gap: 4.35, speed: 0.46, max: 4 }
+    P: { z: 7.6, x0: -17.6, x1: 8.2, exitX: 8.8, startX: -19.2, gap: 5.6, speed: 1.55, max: 5 },
+    A: { z: -4.6, x0: -17.6, x1: 13.9, exitX: 14.5, startX: -19.0, gap: 4.6, speed: 0.46, max: 4 },
+    B: { z: 2.3, x0: -17.6, x1: 13.9, exitX: 14.5, startX: -19.0, gap: 4.6, speed: 0.46, max: 4 }
   };
 
   /* 단품 라인 스테이션 */
@@ -686,7 +686,14 @@
     /* ───────────────────────────── 업데이트 ───────────────────────────── */
     function laneSpeed(lane) { return (lane.def.speed || 1.4) / (STATE.cfg.taktMul || 1); }
     function laneCycle(lane) {
+      /* 이론값 = 유닛 간격 통과시간 + 가장 긴 스테이션 정지(작업) 시간 */
       var theory = lane.def.gap / laneSpeed(lane);
+      var maxD = 0;
+      for (var i = 0; i < lane.stations.length; i++) {
+        var st = lane.stations[i];
+        if (st.active && st.dwell > maxD) maxD = st.dwell;
+      }
+      theory += maxD;
       return lane.ema ? Math.max(0.6, lane.ema) : theory;
     }
 

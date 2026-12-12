@@ -385,7 +385,7 @@
   function taktMul() { return Math.pow(0.9, S.spd); }
 
   function partValue() {
-    var v = 12000;
+    var v = 16000;
     if (S.lines.hem) v += 9000;
     if (S.lines.pweld) v += 7000;
     if (S.lines.pqc) v += 5000;
