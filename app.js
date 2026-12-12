@@ -4842,14 +4842,16 @@
       last = target;
       readerSetNow(target);
     } else if (ui.readerResume) {
-      /* 이어 읽기 — 마지막으로 보던 장의 위치로. 다른 기기·다른 판에서 저장된 값이면
-         장 범위 밖일 수 있으므로 장 안으로 잘라 넣는다. */
-      var rid = (state.read && state.read.last && state.read.last.room) || '';
+      /* 이어 읽기 — 카드에 적힌 장과 같은 장으로 간다(완독한 장이면 다음 장 처음부터).
+         다른 기기·다른 판에서 저장된 값이면 장 범위 밖일 수 있으므로 장 안으로 잘라 넣는다. */
+      var rc = readResumeChapter();
+      var rid = rc ? rc.room.id : '';
       var rel = rid ? document.getElementById('rch-' + rid) : null;
+      var lastRoom = (state.read && state.read.last && state.read.last.room) || '';
       ui.readerResume = false;
       if (rel) {
         var stop = rel.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - 8;
-        var want = Number(state.read.last.y) || stop;
+        var want = lastRoom === rid ? (Number(state.read.last.y) || stop) : stop;
         sc.scrollTop = Math.max(0, Math.min(stop + rel.offsetHeight - sc.clientHeight, Math.max(stop, want)));
         last = rid;
         readerSetNow(rid);
