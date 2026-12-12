@@ -1227,10 +1227,11 @@
 
     /* ───────────────────────────── API ───────────────────────────── */
     function homeView() {
-      return {
-        tx: STATE.cfg.biw ? -7.0 : -9.2,
-        tz: STATE.cfg.biw ? (STATE.cfg.lineB ? 1.4 : -0.6) : LANE.P.z - 2.2
-      };
+      var wide = cam.w > 900;
+      if (STATE.cfg.biw) {
+        return { tx: wide ? -4.0 : -7.0, tz: wide ? -1.0 : (STATE.cfg.lineB ? 1.4 : -0.6) };
+      }
+      return { tx: wide ? -4.0 : -9.2, tz: wide ? 2.0 : (LANE.P.z - 2.2) };
     }
     function defaultView() {
       var h = homeView();
