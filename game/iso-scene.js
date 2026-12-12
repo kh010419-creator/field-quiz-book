@@ -1,59 +1,84 @@
 /* =============================================================================
-   스마트 팩토리 타이쿤 v2 — 2.5D 쿼터뷰 공장 씬 (Kroong Studio)
+   스마트 팩토리 타이쿤 v2.1 — 2.5D 쿼터뷰 공장 씬 (Kroong Studio)
    -----------------------------------------------------------------------------
    · 고정 아이소 시점 + 드래그 팬 / 휠·핀치 줌
-   · 정적 레이어(바닥·벽·설비)는 한 번만 그려 비트맵 캐시 → 디테일 대비 초경량
-   · 동적 레이어(6축 로봇·차체·엔지니어·스파크)는 매 프레임 벡터로 선명하게
-   · 타이쿤 루프: 차체가 스테이션마다 정지 → 로봇 작업 → 조립 단계가 실제로 진행
+   · 1단계: 단품 라인(P) — 블랭크 → 프레스 성형 → 헴밍·스폿 → 치수검사 → 납품
+   · 2단계: BIW 차체 라인(A·B) — 판넬 투입 → 지그 → 스폿 → 실러 → 스터드 →
+            비전 → 행거 출하. 판넬은 단품 라인에서 브리지 컨베이어로 공급된다.
+   · 정적 레이어(바닥·벽·설비)는 한 번만 그려 비트맵 캐시, 동적 레이어(로봇·
+     단품·차체·프레스 램·엔지니어·스파크)만 매 프레임 벡터로 그린다.
    ============================================================================= */
 (function () {
   'use strict';
   var I = window.ISO, A = window.ART, C = I.C;
   var U = I.U, V = I.V, clamp = I.clamp, lerp = I.lerp;
 
-  var LANE_Z = { A: -4.6, B: 5.4 };
-  var LINE_X0 = -17.4, LINE_X1 = 12.6;
-  var EXIT_X = 13.1;
-  var START_X = -18.6;
+  /* ── 라인 정의 ─────────────────────────────────────────────────────────── */
+  var LANE = {
+    P: { z: 7.6, x0: -17.6, x1: 8.2, exitX: 8.8, startX: -19.0, gap: 4.9, speed: 1.55, max: 5 },
+    A: { z: -4.6, x0: -17.6, x1: 13.9, exitX: 14.5, startX: -18.8, gap: 4.35, speed: 0.46, max: 4 },
+    B: { z: 2.3, x0: -17.6, x1: 13.9, exitX: 14.5, startX: -18.8, gap: 4.35, speed: 0.46, max: 4 }
+  };
 
-  var STATIONS = [
-    { id: 'pick', x: -14.8, dwell: 2.9, tag: 'A-01' },
-    { id: 'jig', x: -10.8, dwell: 2.9, tag: 'A-02' },
-    { id: 'spot', x: -6.8, dwell: 3.4, tag: 'A-03' },
-    { id: 'sealer', x: -2.8, dwell: 2.7, tag: 'A-04', key: 'sealer' },
-    { id: 'stud', x: 1.2, dwell: 2.5, tag: 'A-05', key: 'stud' },
-    { id: 'inspect', x: 5.0, dwell: 1.9, tag: 'A-06', key: 'inspect' },
-    { id: 'hang', x: 8.8, dwell: 2.4, tag: 'A-07', key: 'hanger' }
+  /* 단품 라인 스테이션 */
+  var P_ST = [
+    { id: 'ds', x: -16.4, dwell: 1.2, tag: 'P-01', label: '블랭크 공급' },
+    { id: 'press', x: -10.8, dwell: 1.8, tag: 'P-02', label: '프레스 성형' },
+    { id: 'hem', x: -5.2, dwell: 1.5, tag: 'P-03', label: '헴밍·도어 조립', key: 'hem' },
+    { id: 'pweld', x: 0.4, dwell: 1.4, tag: 'P-04', label: '도어 스폿 용접', key: 'pweld' },
+    { id: 'pqc', x: 6.0, dwell: 1.1, tag: 'P-05', label: '치수·비전 검사', key: 'pqc' }
+  ];
+  /* BIW 라인 스테이션 */
+  var A_ST = [
+    { id: 'biw_in', x: -15.6, dwell: 2.2, tag: 'A-01', label: '판넬 투입', key: 'biw' },
+    { id: 'jig', x: -11.0, dwell: 2.6, tag: 'A-02', label: '지그 안착', key: 'biw' },
+    { id: 'spot', x: -6.4, dwell: 3.0, tag: 'A-03', label: '스폿 용접', key: 'spot' },
+    { id: 'sealer', x: -1.8, dwell: 2.5, tag: 'A-04', label: '실러 도포', key: 'sealer' },
+    { id: 'stud', x: 2.8, dwell: 2.3, tag: 'A-05', label: '스터드 용접', key: 'stud' },
+    { id: 'inspect', x: 7.4, dwell: 1.8, tag: 'A-06', label: '비전 검사', key: 'inspect' },
+    { id: 'hang', x: 12.0, dwell: 2.2, tag: 'A-07', label: '행거 이송', key: 'hang' }
   ];
 
   var CELL_NAME = {
-    pick: '판넬 픽업 셀', jig: '지그 안착 셀', spot: '스폿 용접 셀', sealer: '실러 도포 셀',
-    stud: '스터드 용접 셀', inspect: '비전 검사 셀', hang: '행거 이송 셀', plc: '메인 PLC'
+    ds: '블랭크 공급 셀', press: '프레스 성형 셀', hem: '헴밍·도어 조립 셀',
+    pweld: '도어 스폿 용접 셀', pqc: '치수·비전 검사 셀',
+    biw_in: '판넬 투입 셀', jig: '지그 안착 셀', spot: '스폿 용접 셀',
+    sealer: '실러 도포 셀', stud: '스터드 용접 셀', inspect: '비전 검사 셀', hang: '행거 이송 셀'
   };
+  function stageFor(id) {
+    return ({ ds: 0, press: 1, hem: 2, pweld: 2, pqc: 3,
+      biw_in: 1, jig: 3, spot: 3, sealer: 4, stud: 5, inspect: 6, hang: 6 })[id] || 0;
+  }
 
   function create(canvas, opts) {
     opts = opts || {};
     var ctx = canvas.getContext('2d', { alpha: true });
     var cam = new I.Camera();
     var STATE = {
-      started: false, paused: false, speed: 1, alarm: null, alarmCode: '',
-      cfg: { stud: false, sealer: false, hanger: false, inspect: false, lineB: false, taktMul: 1 },
-      produced: 0, calls: 0, clock: 0, followT: 0, skipLayer: false, skipDyn: false
+      started: false, paused: false, speed: 1, alarm: null, alarmLane: null, alarmCode: '',
+      cfg: {
+        hem: false, pweld: false, pqc: false,
+        biw: false, spot: false, sealer: false, stud: false, inspect: false, hang: false,
+        lineB: false, taktMul: 1
+      },
+      produced: 0, bodies: 0, calls: 0, clock: 0, followT: 0,
+      skipLayer: false, skipDyn: false
     };
     var ENV = [], LANE_ST = [];
     var layer = null, layerCtx = null;
     var LU0 = -44, LU1 = 34, LV0 = -32, LV1 = 19;
     var layerSC = 44;
-
     var lanes = {
-      A: { id: 'A', z: LANE_Z.A, built: false, cars: [], stations: [] },
-      B: { id: 'B', z: LANE_Z.B, built: false, cars: [], stations: [] }
+      P: { id: 'P', z: LANE.P.z, kind: 'part', built: false, cars: [], stations: [], def: LANE.P },
+      A: { id: 'A', z: LANE.A.z, kind: 'biw', built: false, cars: [], stations: [], def: LANE.A },
+      B: { id: 'B', z: LANE.B.z, kind: 'biw', built: false, cars: [], stations: [], def: LANE.B }
     };
-    var WALK = { on: false, x: -12, z: 1.2, yaw: Math.PI / 4, speed: 0, phase: 0, keys: {}, joy: { x: 0, y: 0 }, near: '' };
-    var engineer = { x: -12, z: 1.2, yaw: Math.PI / 4, phase: 0, moving: false };
+    var WALK = { on: false, x: -12, z: 4.2, yaw: Math.PI / 4, speed: 0, phase: 0, keys: {}, joy: { x: 0, y: 0 }, near: '' };
+    var engineer = { x: -12, z: 4.2, yaw: Math.PI / 4, phase: 0, moving: false };
     var fx = new I.FX();
     var bgCanvas = null, vigCanvas = null;
     var robots = [];
+    var presses = [];
     var DYN = [];
 
     /* ───────────────────────────── 크기 ───────────────────────────── */
@@ -70,7 +95,6 @@
       buildBackdrops();
     }
 
-    /* 배경 · 비네트는 화면 크기가 바뀔 때만 한 번 그린다 */
     function buildBackdrops() {
       var w = Math.max(1, Math.round(cam.w)), h = Math.max(1, Math.round(cam.h));
       bgCanvas = document.createElement('canvas');
@@ -92,39 +116,36 @@
     /* ───────────────────────────── 환경(정적) ───────────────────────────── */
     function buildEnv() {
       ENV = [];
-      /* 바닥 */
       var g = new I.DL();
-      A.ground(g, { x0: -28, x1: 19, z0: -11.6, z1: 15.0, drainZ: -8.0, aisleZ: 0.4 });
+      A.ground(g, { x0: -28, x1: 19, z0: -11.6, z1: 13.8, drainZ: -8.0, aisleZ: 12.0 });
       ENV.push({ d: -99999, dl: g });
 
-      /* 벽 */
       var w = new I.DL();
       A.wallX(w, -23, 15, -11.6, 8.4, {
-        signX: -6.4, signText: 'BIW LINE A', signSub: 'BODY-IN-WHITE · KROONG MFG.'
+        signX: -6.4, signText: 'SMART FACTORY', signSub: 'KROONG MFG. · PRESS / BIW'
       });
       A.wallZ(w, -11.6, 15.0, -23, 8.4, { door: 6.0, sign: '자재 입고', signZ: 6.0 });
       ENV.push({ d: -99990, dl: w });
 
-      /* 천장 트러스 */
       var t = new I.DL();
       A.truss(t, -23, 15, -11.6, -8.2, 7.3);
       ENV.push({ d: -99980, dl: t });
 
-      /* 조명 */
       var lx = [-16, -10, -4, 2, 8, 12];
       for (var i = 0; i < lx.length; i++) {
         var l = new I.DL();
         A.lamp(l, lx[i], -4.6, 6.35, true);
         ENV.push({ d: -90000, dl: l });
+        var l2 = new I.DL();
+        A.lamp(l2, lx[i] + 1.4, 7.6, 6.35, true);
+        ENV.push({ d: -90000, dl: l2 });
       }
 
-      /* 바닥 앞쪽 난간 — 화면 밖으로 새지 않게 */
       var rail = new I.DL();
-      A.fence(rail, -27.6, 14.8, 18.6, 14.8, { h: 1.05 });
-      A.fence(rail, 18.4, 14.8, 18.4, -8.0, { h: 1.05 });
+      A.fence(rail, -27.6, 13.6, 18.6, 13.6, { h: 1.05 });
+      A.fence(rail, 18.4, 13.6, 18.4, -8.0, { h: 1.05 });
       ENV.push({ d: 40000, dl: rail });
 
-      /* 벽면 디테일 */
       var wd = new I.DL();
       A.wallPanel(wd, -21.0, -11.5, 3.2);
       A.wallPanel(wd, -1.2, -11.5, 3.4);
@@ -133,23 +154,17 @@
       A.fireBox(wd, -13.4, -11.4);
       A.fireBox(wd, 3.2, -11.4);
       A.signBoard(wd, 2.0, 5.2, -11.42, 'SAFETY FIRST', '안전이 생산이다', 3.0, 0.9);
-      A.signBoard(wd, -18.6, 5.4, -11.42, 'KROONG STUDIO', 'SMART FACTORY v2.0', 3.2, 0.9);
+      A.signBoard(wd, -18.6, 5.4, -11.42, 'KROONG STUDIO', 'SMART FACTORY v2.1', 3.2, 0.9);
       ENV.push({ d: -99970, dl: wd });
 
-      /* 메인 PLC */
       var plc = new I.DL();
       A.cabinets(plc, -21.6, -9.4, 3);
       A.stackLight(plc, -20.3, 2.1, -9.4, 'work');
       ENV.push({ d: -9.4 * 3 + -20.6, dl: plc });
 
-      var signStart = new I.DL();
-      A.signBoard(signStart, -18.4, 3.2, -10.4, 'LINE START', '판넬 투입', 3.0, 1.0);
-      ENV.push({ d: -10.4 * 3 + -18.4, dl: signStart });
-
-      /* 자재 창고 (뒤쪽) */
       var p = new I.DL();
-      A.panelStack(p, -15.6, -9.4, 9);
-      A.panelStack(p, -11.4, -9.5, 13);
+      A.panelStack(p, -17.4, -9.4, 9);
+      A.panelStack(p, -13.2, -9.5, 13);
       A.pallet(p, -19.4, -9.5, 0.7, 'sheet');
       A.pallet(p, -20.8, -10.0, 0.6, 'box');
       A.pallet(p, 6.6, -9.5, 0.8, 'box');
@@ -161,38 +176,36 @@
       A.rack(p, 4.2, -9.9, 2.6, 2.6, 2);
       ENV.push({ d: -9.4 * 3 + -15.6, dl: p });
 
-      /* 2층 메자닌 */
       var mz = new I.DL();
       A.mezzanine(mz, -23, -7.6, -11.6, -9.2, 4.35);
       ENV.push({ d: -9.2 * 3 + -16, dl: mz });
 
-      /* 앞쪽 스테이징 · 통로 소품 */
+      /* 앞쪽(보행 통로 · 스테이징) */
       var f = new I.DL();
-      A.toolCart(f, -17.9, 2.6);
-      A.cableReel(f, -3.2, 8.6);
-      A.cableReel(f, -1.2, 8.9, 0.5);
-      A.rack(f, 7.4, 8.7, 2.4, 2.4, 2);
-      A.pallet(f, 3.4, 8.9, 0.6, 'box');
-      A.bin(f, 1.0, 9.0, 1.0, 0.7, 0.8, '#276b52');
-      A.drum(f, -8.4, 8.7, '#2f6bb5');
-      A.drum(f, -7.6, 9.0, '#8d3a2a');
-      A.cone(f, -12.4, 2.0); A.cone(f, -11.8, 2.4);
-      A.signPost(f, -18.6, 3.4, '보행자 통로', 'SAFE WALK');
-      A.ladder(f, -21.0, 3.2);
-      A.forklift(f, 11.6, 7.6, 0.2);
-      A.floorText(f, 'KROONG STUDIO', -13.5, 4.2, 5.0, '#d8b04a', 0.30);
+      A.toolCart(f, -20.4, 11.6);
+      A.cableReel(f, -6.2, 12.2);
+      A.cableReel(f, -4.4, 12.5, 0.5);
+      A.rack(f, 10.4, 12.0, 2.4, 2.4, 2);
+      A.pallet(f, 4.6, 12.4, 0.6, 'box');
+      A.bin(f, 1.4, 12.5, 1.0, 0.7, 0.8, '#276b52');
+      A.drum(f, -11.4, 12.2, '#2f6bb5');
+      A.drum(f, -10.6, 12.5, '#8d3a2a');
+      A.cone(f, -17.4, 10.9); A.cone(f, -16.8, 11.3);
+      A.signPost(f, -18.8, 12.2, '보행자 통로', 'SAFE WALK');
+      A.ladder(f, -21.6, 11.8);
+      A.forklift(f, 13.6, 11.2, 0.2);
+      A.floorText(f, 'KROONG STUDIO', -13.5, 12.2, 5.0, '#d8b04a', 0.26);
       [-16.5, -9.4, -2.3, 4.8, 11.9].forEach(function (cx2) {
-        A.crosswalk(f, cx2, 1.0, 4.8, 2.0);
+        A.crosswalk(f, cx2, 11.2, 12.9, 2.0);
       });
-      A.hoseReel(f, -14.0, 2.4);
-      A.hoseReel(f, -1.0, 2.7);
-      A.hoseReel(f, 9.2, 2.5);
-      A.palletJack(f, -12.0, 3.2, 0.5);
-      A.palletJack(f, -3.6, 3.4, 0.2);
-      A.palletJack(f, 6.2, 3.0, 0.7);
-      A.signPost(f, -6.2, 4.2, '보행 통로', 'KEEP CLEAR');
-      A.floorText(f, 'BIW LINE A', -7.0, 3.6, 4.2, '#cfd6de', 0.22);
-      ENV.push({ d: 8.6 * 3 + -2, dl: f });
+      A.hoseReel(f, -14.0, 11.0);
+      A.hoseReel(f, -1.0, 11.3);
+      A.hoseReel(f, 9.2, 11.1);
+      A.palletJack(f, -12.0, 11.8, 0.5);
+      A.palletJack(f, -3.6, 12.0, 0.2);
+      A.palletJack(f, 6.2, 11.6, 0.7);
+      A.signPost(f, -6.2, 10.8, '보행 통로', 'KEEP CLEAR');
+      ENV.push({ d: 12.2 * 3 + -2, dl: f });
     }
 
     /* 정적 레이어 렌더 */
@@ -200,6 +213,8 @@
       if (!layer) {
         layer = document.createElement('canvas');
         layerCtx = layer.getContext('2d');
+        A.build(layerCtx);
+        I.ctx = layerCtx;
       }
       var wpx = Math.round((LU1 - LU0) * layerSC);
       var hpx = Math.round((LV1 - LV0) * layerSC);
@@ -210,6 +225,7 @@
       layerCtx.clearRect(0, 0, layer.width, layer.height);
       layerCtx.setTransform(sx, 0, 0, sy, -LU0 * sx, -LV0 * sy);
       layerCtx.imageSmoothingEnabled = true;
+      I.ctx = layerCtx;
       var list = ENV.concat(LANE_ST).sort(function (a, b) { return a.d - b.d; });
       for (var i = 0; i < list.length; i++) {
         try { list[i].dl.draw(layerCtx); } catch (e) { }
@@ -218,111 +234,227 @@
       layer.sx = sx; layer.sy = sy;
     }
 
-    /* ───────────────────────────── 레인 ───────────────────────────── */
+    /* ───────────────────────────── 라인 구성 ───────────────────────────── */
     function rebuildLanes() {
       LANE_ST = [];
       robots = [];
-      if (!STATE.cfg.lineB) buildStaging();
-      ['A', 'B'].forEach(function (lid) {
-        var lane = lanes[lid];
-        if (lid === 'B' && !STATE.cfg.lineB) { lane.built = false; lane.cars = []; lane.stations = []; return; }
-        buildLaneStatics(lane);
-        if (!lane.cars.length) spawnCars(lane);
-        lane.built = true;
-      });
-    }
-
-    /* B라인 자리 — 아직 증설 전이면 자재 스테이징 구역으로 채운다 */
-    function buildStaging() {
-      var d = new I.DL();
-      var xs = [-16.4, -12.6, -8.8, -5.0, -1.2, 2.6, 6.4, 10.2];
-      for (var i = 0; i < xs.length; i++) {
-        var x = xs[i];
-        if (i % 2 === 0) A.rack(d, x, 4.9, 2.4, 2.6 + (i % 3) * 0.2, 2);
-        else A.panelStack(d, x, 5.0, 7 + (i % 4) * 2);
-        A.pallet(d, x + 1.2, 7.9, 0.6, i % 2 ? 'sheet' : 'box');
-        A.bin(d, x - 0.9, 8.1, 0.9, 0.62, 0.7, i % 3 ? '#2f6bb5' : '#276b52');
+      presses = [];
+      I.ctx = layerCtx || ctx;
+      buildPartLane();
+      if (STATE.cfg.biw) buildBiwLane(lanes.A); else buildBiwSite();
+      if (STATE.cfg.lineB) buildBiwLane(lanes.B); else buildBLot();
+      if (STATE.cfg.biw) {
+        var br = new I.DL();
+        A.bridge(br, -16.9, LANE.P.z - 0.2, LANE.A.z + 2.4, 3.05);
+        LANE_ST.push({ d: -16.9 * 3 + 10, dl: br });
       }
-      A.drum(d, 4.2, 8.6, '#2f6bb5');
-      A.drum(d, 4.9, 9.0, '#8d3a2a');
-      A.cableReel(d, 8.2, 8.8);
-      A.cableReel(d, 9.6, 9.2, 0.5);
-      A.toolCart(d, 12.8, 7.0);
-      A.cone(d, -18.4, 5.2);
-      A.cone(d, -17.8, 5.8);
-      A.signPost(d, -19.0, 7.0, '자재 대기', 'STAGING');
-      A.floorText(d, 'KROONG STUDIO', -12.0, 3.5, 7.0, '#d8b04a', 0.15);
-      A.floorText(d, 'BIW LINE A', 1.0, 4.4, 4.6, '#cfd6de', 0.14);
-      LANE_ST.push({ d: 4.9 * 3 + -12, dl: d });
     }
 
-    function buildLaneStatics(lane) {
+    /* ── 단품 라인 (블랭크 → 프레스 → 헴밍 → 스폿 → 검사 → 납품) ── */
+    function buildPartLane() {
+      var lane = lanes.P;
       lane.stations = [];
-      var x;
-      /* 컨베이어 */
-      for (x = LINE_X0; x < LINE_X1 - 0.01; x += 3.0) {
-        var dl = new I.DL();
-        A.conveyor(dl, x, Math.min(LINE_X1, x + 3.05), lane.z, { sensor: (x > -4 && x < -1 ? x + 2.1 : null) });
-        LANE_ST.push({ d: lane.z * 3 + x + 1.5, dl: dl });
+      lane.built = true;
+      var d, x;
+
+      /* 컨베이어 — 프레스 자리는 끊는다 */
+      var segs = [[LANE.P.x0, -13.15], [-8.45, LANE.P.x1]];
+      for (var s = 0; s < segs.length; s++) {
+        for (x = segs[s][0]; x < segs[s][1] - 0.01; x += 2.8) {
+          d = new I.DL();
+          A.conveyor(d, x, Math.min(segs[s][1], x + 2.85), lane.z, { sensor: (x > 1.4 && x < 4.2 ? x + 1.6 : null) });
+          LANE_ST.push({ d: lane.z * 3 + x + 1.4, dl: d });
+        }
       }
-      /* 바닥 마킹 */
       var mk = new I.DL();
-      A.laneMarks(mk, { z: lane.z, x0: LINE_X0, x1: LINE_X1 });
+      A.laneMarks(mk, { z: lane.z, x0: LANE.P.x0, x1: LANE.P.x1 });
       LANE_ST.push({ d: -99960, dl: mk });
 
-      /* 스테이션 */
-      STATIONS.forEach(function (st) {
+      /* 단품 라인 위 작업 조명 풀 — 시작 화면에서 시선이 라인으로 */
+      var gl = new I.DL();
+      [-13.5, -8.0, -2.6, 2.6].forEach(function (gx) { I.glow(gl, gx, lane.z, 6.0, 4.0, 0.5); });
+      LANE_ST.push({ d: -99958, dl: gl });
+
+      P_ST.forEach(function (st) {
         var cell = {
-          key: lane.id + ':' + st.id, id: st.id, name: CELL_NAME[st.id],
-          x: st.x, z: lane.z, lane: lane.id, dwell: st.dwell,
+          key: 'P:' + st.id, id: st.id, name: CELL_NAME[st.id], x: st.x, z: lane.z,
+          lane: 'P', kind: 'part', dwell: st.dwell, tag: st.tag,
           active: st.key ? !!STATE.cfg[st.key] : true,
           alarmed: false, robots: [], dl: new I.DL()
         };
-        buildStation(cell, lane, st);
+        buildPartStation(cell, st);
         lane.stations.push(cell);
       });
 
-      /* 라인 뒤 펜스 (스테이션마다) */
-      STATIONS.forEach(function (st) {
+      /* 스테이션 뒤 펜스 */
+      P_ST.forEach(function (st) {
         var f = new I.DL();
         A.fence(f, st.x - 1.95, lane.z - 2.95, st.x + 1.95, lane.z - 2.95, {});
         LANE_ST.push({ d: (lane.z - 2.95) * 3 + st.x, dl: f });
       });
-      /* 출구 표지 */
-      var ex = new I.DL();
-      A.signBoard(ex, EXIT_X - 0.4, 3.3, lane.z - 2.2, 'FINISH', '검사 완료', 2.4, 0.8);
-      LANE_ST.push({ d: (lane.z - 2.2) * 3 + EXIT_X, dl: ex });
+
+      /* 납품장 */
+      var ship = new I.DL();
+      A.shipStack(ship, 9.0, lane.z + 2.9, 6);
+      A.shipStack(ship, 11.3, lane.z + 3.0, 4);
+      A.signBoard(ship, 10.3, 2.6, lane.z - 2.6, 'PARTS DOCK', '단품 납품', 2.8, 0.9);
+      LANE_ST.push({ d: (lane.z + 3.0) * 3 + 10, dl: ship });
+
+      spawnUnits(lane);
     }
 
-    function spawnCars(lane) {
-      lane.cars = [];
-      var front = -5.4;
-      for (var i = 0; i < 4; i++) {
-        var cx = front - i * 6.0;
-        var stg = 0;
-        for (var k = 0; k < STATIONS.length; k++) {
-          var stt = STATIONS[k];
-          if (stt.key && !STATE.cfg[stt.key]) continue;
-          if (stt.x + 0.55 < cx) stg = Math.max(stg, stageFor(stt.id));
-        }
-        lane.cars.push({
-          x: cx, stage: stg, atStation: null, dwell: 0, done: false, moving: false, id: lane.id + i
-        });
-      }
-    }
-
-    /* ───────────────────────────── 스테이션 ───────────────────────────── */
-    function buildStation(cell, lane, st) {
-      var dl = cell.dl, x = st.x, z = lane.z;
-      var nearZ = z + 2.1;
-
-      /* 위험 구역 마킹 */
+    function buildPartStation(cell, st) {
+      var dl = cell.dl, x = st.x, z = cell.z;
       var zone = new I.DL();
-      A.cellZone(zone, x, z, 4.8, 4.4, cell.active ? (lane.id + '-' + st.tag) : '');
+      A.cellZone(zone, x, z, 4.6, 4.3, cell.active ? ('P-' + st.tag.split('-')[1]) : '');
       LANE_ST.push({ d: -99950, dl: zone });
 
       if (!cell.active) {
-        /* 잠긴 셀 — 빈 부지 + 공사 표지 */
+        var empty = new I.DL();
+        A.cone(empty, x - 1.6, z + 2.3);
+        A.cone(empty, x + 1.6, z + 2.3);
+        A.signPost(empty, x + 2.1, z + 2.5, '증설 슬롯', 'UPGRADE');
+        LANE_ST.push({ d: z * 3 + x + 0.2, dl: empty });
+      } else if (st.id === 'ds') {
+        A.blankPallet(dl, x - 1.9, z + 2.5, 14);
+        A.blankPallet(dl, x + 1.9, z + 2.5, 10);
+        A.hmiStand(dl, x + 3.0, z + 1.7, 'BLANK', true);
+      } else if (st.id === 'press') {
+        A.pressFrame(dl, x, z);
+        presses.push({ cell: cell, x: x, z: z, wasDown: false });
+      } else if (st.id === 'hem') {
+        A.hemUnit(dl, x, z);
+        A.drum(dl, x + 2.6, z + 2.6, '#2f6bb5');
+      } else if (st.id === 'pweld') {
+        A.weldController(dl, x - 2.3, z + 2.5);
+        A.bin(dl, x - 2.8, z + 3.1, 0.7, 0.55, 0.6, '#8d3a2a');
+        A.hmiStand(dl, x + 3.0, z + 1.6, 'SPOT', true);
+      } else if (st.id === 'pqc') {
+        A.visionGate(dl, x, z, true);
+      }
+
+      var lc = new I.DL();
+      A.lightCurtain(lc, x - 1.75, z + 2.55, true);
+      A.lightCurtain(lc, x + 1.75, z + 2.55, true);
+      LANE_ST.push({ d: (z + 2.55) * 3 + x, dl: lc });
+
+      var hs = new I.DL();
+      A.hangSign(hs, x, 5.7, z, st.tag, st.label, st.id === 'pweld');
+      LANE_ST.push({ d: 70000 + x, dl: hs });
+
+      var post = new I.DL();
+      A.stackLight(post, x + 2.55, 0, z + 2.9, 'work');
+      A.bollard(post, x - 2.35, z + 2.55);
+      A.bollard(post, x + 2.35, z + 2.55);
+      LANE_ST.push({ d: (z + 2.9) * 3 + x + 2.55, dl: post });
+      LANE_ST.push({ d: z * 3 + x, dl: dl });
+
+      if (!cell.active) return;
+
+      /* 로봇 배치 */
+      var list = [];
+      if (st.id === 'ds') list.push({ x: x + 0.3, z: z + 2.05, kind: 'pick', side: 1 });
+      else if (st.id === 'press') {
+        list.push({ x: x - 2.55, z: z + 2.05, kind: 'pick', side: 1 });
+      } else if (st.id === 'hem') list.push({ x: x + 0.1, z: z + 2.05, kind: 'spot', side: 1 });
+      else if (st.id === 'pweld') list.push({ x: x, z: z + 2.05, kind: 'spot', side: 1 });
+      list.forEach(function (r, idx) {
+        var rb = new A.Robot({
+          x: r.x, z: r.z, kind: r.kind, baseH: 0.55,
+          yaw: -Math.PI / 2, phase: idx * 2.1 + st.x,
+          work: partWork(st, r)
+        });
+        cell.robots.push(rb);
+        robots.push({ cell: cell, rb: rb, sparkT: 0 });
+      });
+    }
+
+    function partWork(st, r) {
+      var z = LANE.P.z;
+      if (st.id === 'ds') {
+        return function (t, active, cell) {
+          var ph = (t * 0.42) % 1;
+          if (ph < 0.45) return [st.x - 1.9, 1.32, z + 2.5];
+          if (ph < 0.6) return [st.x - 1.0, 1.5, z + 1.6];
+          return [st.x, 0.82, z];
+        };
+      }
+      if (st.id === 'press') {
+        return function (t, active, cell) {
+          var ph = (t * 0.5 + 0.2) % 1;
+          if (ph < 0.3) return [st.x - 2.15, 0.86, z];
+          if (ph < 0.5) return [st.x - 1.2, 1.12, z + 0.2];
+          return [st.x, 1.18, z];
+        };
+      }
+      if (st.id === 'hem') {
+        return function (t, active, cell) {
+          var ph = (t * 0.36) % 1;
+          var carX = cell && cell.nearX != null ? cell.nearX : st.x;
+          var tx = Math.max(st.x - 1.4, Math.min(st.x + 1.4, carX + 1.3 - ph * 2.6));
+          return [tx, 1.06, z + 0.62];
+        };
+      }
+      if (st.id === 'pweld') {
+        return function (t, active, cell) {
+          var ph = (t * 0.66) % 1;
+          var s2 = Math.sin(ph * Math.PI * 2);
+          var carX = cell && cell.nearX != null ? cell.nearX : st.x;
+          var tx = Math.max(st.x - 1.5, Math.min(st.x + 1.5, carX + 0.5 + s2 * 0.4));
+          return [tx, 1.0 + Math.cos(ph * Math.PI * 2) * 0.16, z + 0.66];
+        };
+      }
+      return null;
+    }
+
+    /* ── BIW 차체 라인 ── */
+    function buildBiwLane(lane) {
+      lane.stations = [];
+      lane.built = true;
+      var x;
+      for (x = LANE.A.x0; x < LANE.A.x1 - 0.01; x += 3.0) {
+        var dl = new I.DL();
+        A.conveyor(dl, x, Math.min(LANE.A.x1, x + 3.05), lane.z, { sensor: (x > -4 && x < -1 ? x + 2.1 : null) });
+        LANE_ST.push({ d: lane.z * 3 + x + 1.5, dl: dl });
+      }
+      var mk = new I.DL();
+      A.laneMarks(mk, { z: lane.z, x0: LANE.A.x0, x1: LANE.A.x1 });
+      LANE_ST.push({ d: -99960, dl: mk });
+      var gl = new I.DL();
+      [-13.0, -6.0, 1.0, 8.0].forEach(function (gx) { I.glow(gl, gx, lane.z, 6.0, 4.0, 0.42); });
+      LANE_ST.push({ d: -99958, dl: gl });
+
+      A_ST.forEach(function (st) {
+        var cell = {
+          key: lane.id + ':' + st.id, id: st.id, name: CELL_NAME[st.id],
+          x: st.x, z: lane.z, lane: lane.id, kind: 'biw', dwell: st.dwell, tag: st.tag,
+          active: st.key ? !!STATE.cfg[st.key] : true,
+          alarmed: false, robots: [], dl: new I.DL()
+        };
+        buildBiwStation(cell, lane, st);
+        lane.stations.push(cell);
+      });
+
+      A_ST.forEach(function (st) {
+        var f = new I.DL();
+        A.fence(f, st.x - 1.95, lane.z - 2.95, st.x + 1.95, lane.z - 2.95, {});
+        LANE_ST.push({ d: (lane.z - 2.95) * 3 + st.x, dl: f });
+      });
+      var ex = new I.DL();
+      A.signBoard(ex, LANE.A.exitX - 0.4, 3.3, lane.z - 2.2, 'FINISH', '완성차 출하', 2.4, 0.8);
+      LANE_ST.push({ d: (lane.z - 2.2) * 3 + LANE.A.exitX, dl: ex });
+
+      spawnUnits(lane);
+    }
+
+    function buildBiwStation(cell, lane, st) {
+      var dl = cell.dl, x = st.x, z = lane.z;
+      var nearZ = z + 2.1;
+      var zone = new I.DL();
+      A.cellZone(zone, x, z, 4.8, 4.4, cell.active ? (lane.id + '-' + st.tag.split('-')[1]) : '');
+      LANE_ST.push({ d: -99950, dl: zone });
+
+      if (!cell.active) {
         var empty = new I.DL();
         A.cone(empty, x - 1.7, z + 2.4);
         A.cone(empty, x + 1.7, z + 2.4);
@@ -331,9 +463,9 @@
         return;
       }
 
-      if (st.id === 'pick') {
+      if (st.id === 'biw_in') {
         A.destacker(dl, x - 1.6, z + 2.95);
-        A.hmiStand(dl, x + 2.4, nearZ + 0.4, 'PICK', true);
+        A.hmiStand(dl, x + 2.4, nearZ + 0.4, 'PANEL', true);
       } else if (st.id === 'jig') {
         A.jig(dl, x, z);
         A.hmiStand(dl, x + 2.9, nearZ + 0.6, 'JIG', true);
@@ -353,7 +485,6 @@
         A.hangGantry(dl, x, z);
       }
 
-      /* 로봇 셀 부속 — 용접 컨트롤러 · 라이트커튼 */
       if (st.id === 'spot' || st.id === 'stud' || st.id === 'sealer') {
         A.weldController(dl, x - 2.2, z + 2.55);
       }
@@ -362,30 +493,26 @@
       A.lightCurtain(lc, x + 1.75, z + 2.62, true);
       LANE_ST.push({ d: (z + 2.62) * 3 + x, dl: lc });
 
-      /* 매달린 스테이션 표지 */
       var hs = new I.DL();
-      A.hangSign(hs, x, 5.7, z, lane.id + '-' + st.tag.replace('A-', ''), st.label, st.id === 'hang');
+      A.hangSign(hs, x, 5.7, z, lane.id + '-' + st.tag.split('-')[1], st.label, st.id === 'hang');
       LANE_ST.push({ d: 70000 + x, dl: hs });
 
-      /* 스택 라이트 · 볼라드 */
       var post = new I.DL();
       A.stackLight(post, x + 2.75, 0, z + 3.0, 'work');
       A.bollard(post, x - 2.35, z + 2.62);
       A.bollard(post, x + 2.35, z + 2.62);
       LANE_ST.push({ d: (z + 3.0) * 3 + x + 2.75, dl: post });
-
       LANE_ST.push({ d: z * 3 + x, dl: dl });
 
-      /* 로봇 */
-      if (st.id === 'pick' || st.id === 'sealer' || st.id === 'stud' || st.id === 'spot') {
+      if (st.id === 'biw_in' || st.id === 'sealer' || st.id === 'stud' || st.id === 'spot') {
         var list = [];
         if (st.id === 'spot') {
           list.push({ x: x - 0.95, z: z + 2.0, kind: 'spot', side: 1 });
           list.push({ x: x + 0.95, z: z - 2.0, kind: 'spot', side: -1 });
         } else {
           list.push({
-            x: x + (st.id === 'pick' ? 0.2 : 0), z: z + 2.0,
-            kind: st.id === 'pick' ? 'pick' : st.id, side: 1
+            x: x + (st.id === 'biw_in' ? 0.2 : 0), z: z + 2.0,
+            kind: st.id === 'biw_in' ? 'pick' : st.id, side: 1
           });
         }
         list.forEach(function (r, idx) {
@@ -393,7 +520,7 @@
             x: r.x, z: r.z, kind: r.kind, baseH: 0.55,
             yaw: r.side > 0 ? -Math.PI / 2 : Math.PI / 2,
             phase: idx * 2.1 + st.x,
-            work: workFn(st, z, idx, r.side)
+            work: biwWork(st, z, idx, r.side)
           });
           cell.robots.push(rb);
           robots.push({ cell: cell, rb: rb, sparkT: 0 });
@@ -401,16 +528,15 @@
       }
     }
 
-    function workFn(st, z, idx, side) {
+    function biwWork(st, z, idx, side) {
       var zc = z;
-      function cx() { return st.x; }
-      if (st.id === 'pick') {
+      if (st.id === 'biw_in') {
         return function (t, active, cell) {
           var ph = (t * 0.5 + 0.15) % 1;
           var carX = cell && cell.nearX != null ? Math.max(st.x - 1.9, Math.min(st.x + 1.9, cell.nearX)) : st.x;
-          if (ph < 0.42) return [st.x - 1.45, 1.55, zc + 2.95];   /* 판넬 스택 */
-          if (ph < 0.58) return [st.x - 1.0, 1.92, zc + 1.9];     /* 들어올림 */
-          return [carX, 0.98, zc];                                /* 스키드에 안착 */
+          if (ph < 0.42) return [st.x - 1.45, 1.55, zc + 2.95];
+          if (ph < 0.58) return [st.x - 1.0, 1.92, zc + 1.9];
+          return [carX, 0.98, zc];
         };
       }
       if (st.id === 'spot') {
@@ -441,6 +567,50 @@
       return null;
     }
 
+    /* BIW 라인 착공 전 부지 */
+    function buildBiwSite() {
+      var lane = lanes.A;
+      lane.built = false;
+      lane.cars = [];
+      lane.stations = [];
+      var d = new I.DL();
+      A.constructSite(d, -17.0, 12.0, lane.z);
+      LANE_ST.push({ d: lane.z * 3 - 4, dl: d });
+    }
+    /* B라인 예정 부지 */
+    function buildBLot() {
+      var lane = lanes.B;
+      lane.built = false;
+      lane.cars = [];
+      lane.stations = [];
+      var d = new I.DL();
+      A.hatchFrame(d, -16.4, 11.4, lane.z - 2.0, lane.z + 2.0, 0.18);
+      A.signPost(d, 9.6, lane.z + 2.2, 'B라인 예정', 'EXPANSION');
+      A.rack(d, -15.0, lane.z, 2.4, 2.4, 2);
+      A.pallet(d, -11.2, lane.z + 0.4, 0.6, 'sheet');
+      A.pallet(d, -9.6, lane.z - 0.5, 0.5, 'box');
+      LANE_ST.push({ d: lane.z * 3 - 3, dl: d });
+    }
+
+    /* ───────────────────────────── 단위(제품) ───────────────────────────── */
+    function spawnUnits(lane) {
+      lane.cars = [];
+      var front = -6.0;
+      for (var i = 0; i < lane.def.max; i++) {
+        var ux = front - i * lane.def.gap;
+        var stg = 0;
+        for (var k = 0; k < lane.stations.length; k++) {
+          var stt = lane.stations[k];
+          if (!stt.active) continue;
+          if (stt.x + 0.55 < ux) stg = Math.max(stg, stageFor(stt.id));
+        }
+        lane.cars.push({
+          x: ux, stage: stg, served: {}, dwell: 0, done: false, moving: false,
+          nearCell: null, working: false, id: lane.id + i
+        });
+      }
+    }
+
     /* ───────────────────────────── 알람 ───────────────────────────── */
     function cellByKey(key) {
       for (var l in lanes) {
@@ -451,10 +621,14 @@
     }
     function laneCells() {
       var out = [];
-      ['A', 'B'].forEach(function (lid) {
-        if (lid === 'B' && !STATE.cfg.lineB) return;
-        lanes[lid].stations.forEach(function (c) {
-          if (c.active) out.push({ key: c.key, id: c.id, name: c.name, x: c.x, z: c.z, active: true });
+      ['P', 'A', 'B'].forEach(function (lid) {
+        var lane = lanes[lid];
+        if (!lane.built) return;
+        lane.stations.forEach(function (c) {
+          if (c.active) out.push({
+            key: c.key, id: c.id, name: c.name, x: c.x, z: c.z,
+            lane: c.lane, kind: c.kind, active: true
+          });
         });
       });
       return out;
@@ -472,8 +646,8 @@
         if (prev) prev.alarmed = false;
       }
       STATE.alarm = key;
+      STATE.alarmLane = c.lane;
       c.alarmed = true;
-      /* 알람이 난 셀로 카메라를 옮겨 배지가 바로 보이게 */
       cam.zoom = Math.max(cam.zoom, 1.12);
       cam.tx = c.x + 0.4; cam.tz = c.z;
       cam.recalc();
@@ -486,21 +660,22 @@
         if (c) c.alarmed = false;
       }
       STATE.alarm = null;
+      STATE.alarmLane = null;
+    }
+    /* 알람은 해당 라인만 세운다 — 다른 라인은 계속 돈다 */
+    function laneStopped(laneId) {
+      return STATE.paused || (!!STATE.alarm && STATE.alarmLane === laneId);
     }
 
     /* ───────────────────────────── 설정 ───────────────────────────── */
     function setConfig(cfg) {
+      cfg = cfg || {};
+      var keys = ['hem', 'pweld', 'pqc', 'biw', 'spot', 'sealer', 'stud', 'inspect', 'hang', 'lineB'];
       var changed = false;
-      ['stud', 'sealer', 'hanger', 'inspect', 'lineB'].forEach(function (k) {
-        if (!!cfg[k] !== !!STATE.cfg[k]) changed = true;
-      });
+      keys.forEach(function (k) { if (!!cfg[k] !== !!STATE.cfg[k]) changed = true; });
       var takt = cfg.taktMul || 1;
       if (takt !== STATE.cfg.taktMul) changed = true;
-      STATE.cfg.stud = !!cfg.stud;
-      STATE.cfg.sealer = !!cfg.sealer;
-      STATE.cfg.hanger = !!cfg.hanger;
-      STATE.cfg.inspect = !!cfg.inspect;
-      STATE.cfg.lineB = !!cfg.lineB;
+      keys.forEach(function (k) { STATE.cfg[k] = !!cfg[k]; });
       STATE.cfg.taktMul = takt;
       if (changed) {
         rebuildLanes();
@@ -509,60 +684,98 @@
     }
 
     /* ───────────────────────────── 업데이트 ───────────────────────────── */
-    function laneSpeed(lane) { return 1.45 / (STATE.cfg.taktMul || 1); }
+    function laneSpeed(lane) { return (lane.def.speed || 1.4) / (STATE.cfg.taktMul || 1); }
+    function laneCycle(lane) {
+      var theory = lane.def.gap / laneSpeed(lane);
+      return lane.ema ? Math.max(0.6, lane.ema) : theory;
+    }
 
     function updateLane(lane, dt) {
       if (!lane.built) return;
       var cars = lane.cars;
       cars.sort(function (a, b) { return b.x - a.x; });
+      var stopped = laneStopped(lane.id);
       var i, c;
+
       for (i = 0; i < cars.length; i++) {
         c = cars[i];
         if (c.done) continue;
         var next = null;
         for (var si = 0; si < lane.stations.length; si++) {
           var st = lane.stations[si];
-          if (!st.active) continue;
-          if (st.x > c.x + 0.12) { next = st; break; }
+          if (!st.active || c.served[st.key]) continue;
+          if (st.x > c.x - 0.05) { next = st; break; }
         }
-        var stopX = next ? next.x : EXIT_X;
         var ahead = cars[i - 1];
-        var limit = ahead ? ahead.x - 5.35 : 1e9;
+        var limit = ahead ? ahead.x - lane.def.gap : 1e9;
+        var stopX = next ? next.x : lane.def.exitX;
         var target = Math.min(stopX, limit);
         var speed = laneSpeed(lane);
-        var stopped = STATE.paused || !!STATE.alarm;
 
-        if (!stopped && !c.atStation) {
-          if (c.x < target - 0.03) {
+        /* 스테이션 정지 = 로봇 작업 시간 */
+        if (c.dwell > 0 && !stopped) {
+          c.dwell -= dt;
+          c.nearCell = next || c.nearCell;
+          c.working = true;
+          c.stage = Math.max(c.stage, stageFor(c.nearCell ? c.nearCell.id : ''));
+          if (c.dwell <= 0) {
+            c.dwell = 0;
+            c.served[c.nearCell ? c.nearCell.key : key] = 1;
+            c.nearCell = null; c.working = false;
+          }
+          continue;
+        }
+
+        c.working = false;
+        c.moving = false;
+        if (!stopped) {
+          if (c.x < target - 0.02) {
             c.x = Math.min(target, c.x + speed * dt);
             c.moving = true;
-          } else {
-            c.moving = false;
+          } else if (next && Math.abs(c.x - next.x) < 0.06) {
+            c.served[next.key] = 1;
+            c.dwell = next.dwell;
+            c.nearCell = next;
+            c.working = true;
           }
         }
-        /* 스테이션 통과 구간 — 해당 셀 로봇이 작업한다 */
+        if (c.working) continue;
+
+        /* 이동 중 근접 셀 (로봇 팔이 따라가는 구간) */
         c.nearCell = null;
         for (var sj = 0; sj < lane.stations.length; sj++) {
           var stj = lane.stations[sj];
           if (!stj.active) continue;
-          if (Math.abs(c.x - stj.x) < 2.5) { c.nearCell = stj; break; }
+          if (Math.abs(c.x - stj.x) < 2.2) { c.nearCell = stj; break; }
         }
         c.stage = Math.max(c.stage, stageAt(lane, c.x));
-        if (c.x >= EXIT_X - 0.06) {
-          c.x = EXIT_X;
+
+        if (c.x >= lane.def.exitX - 0.06) {
+          c.x = lane.def.exitX;
           c.done = true;
+          /* 실제 배출 간격을 재서 택트 표시에 쓴다 (이론값 아님) */
+          if (lane.lastExit && STATE.clock > lane.lastExit) {
+            var iv = STATE.clock - lane.lastExit;
+            if (iv > 0.25 && iv < 180) lane.ema = lane.ema ? (lane.ema * 0.65 + iv * 0.35) : iv;
+          }
+          lane.lastExit = STATE.clock;
           STATE.produced++;
-          if (opts.onProduce) { try { opts.onProduce(lane.id); } catch (e) { } }
+          if (lane.kind === 'biw') STATE.bodies++;
+          if (opts.onProduce) { try { opts.onProduce(lane.id, lane.kind); } catch (e) { } }
         }
       }
       for (i = cars.length - 1; i >= 0; i--) if (cars[i].done) cars.splice(i, 1);
+
       var tail = cars[cars.length - 1];
-      if (cars.length < 4 && (!tail || tail.x > START_X + 6.3)) {
-        cars.push({ x: START_X, stage: 0, atStation: null, dwell: 0, done: false, moving: true });
+      if (cars.length < lane.def.max && (!tail || tail.x > lane.def.startX + lane.def.gap)) {
+        cars.push({
+          x: lane.def.startX, stage: 0, served: {}, dwell: 0, done: false,
+          moving: true, nearCell: null, working: false
+        });
       }
     }
+    var key = '';
 
-    /* 위치 기반 조립 단계 — 스테이션을 지나면 단계가 올라간다(되돌아가지 않음) */
     function stageAt(lane, x) {
       var stg = 0;
       for (var i = 0; i < lane.stations.length; i++) {
@@ -573,17 +786,13 @@
       return stg;
     }
 
-    function stageFor(id) {
-      return ({ pick: 1, jig: 3, spot: 3, sealer: 4, stud: 5, inspect: 6, hang: 6 })[id] || 0;
-    }
-
     function updateRobots(dt) {
       var t = STATE.clock;
       for (var i = 0; i < robots.length; i++) {
         var r = robots[i];
         var cell = r.cell;
         var work = false;
-        if (STATE.started && !STATE.paused && !STATE.alarm) {
+        if (STATE.started && !laneStopped(cell.lane)) {
           var lane = lanes[cell.lane];
           for (var ci = 0; ci < lane.cars.length; ci++) {
             var c = lane.cars[ci];
@@ -612,6 +821,29 @@
       fx.update(dt);
     }
 
+    /* 프레스 램 — 하사점에서 '쿵' (비트 콜백) */
+    function updatePress(dt) {
+      if (!presses.length) return;
+      var beat = false;
+      for (var i = 0; i < presses.length; i++) {
+        var p = presses[i];
+        if (!STATE.started || laneStopped('P')) continue;
+        var ph = (STATE.clock * 0.52 + i * 0.3) % 1;
+        var down = ph < 0.16 ? ph / 0.16 : (ph < 0.42 ? 1 : Math.max(0, 1 - (ph - 0.42) / 0.58));
+        p.y = 1.09 + 0.55 * (1 - down);
+        var isDown = down > 0.92;
+        if (isDown && !p.wasDown) {
+          beat = true;
+          var c = p.cell;
+          if (c.nearCell && Math.abs(c.nearCell.x - p.x) < 1.6) {
+            fx.spark(p.x, 1.0, p.z, 3, { power: 0.5 });
+          }
+        }
+        p.wasDown = isDown;
+      }
+      if (beat && opts.onBeat) { try { opts.onBeat('press'); } catch (e) { } }
+    }
+
     /* ───────────────────────────── 그리기 ───────────────────────────── */
     function drawFrame(now) {
       var dpr = cam.dpr, s = cam.s, ox = cam.ox, oy = cam.oy;
@@ -625,17 +857,18 @@
         ctx.drawImage(layer, 0, 0);
       }
       ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * ox, dpr * oy);
+      I.ctx = ctx;
 
-      /* 차체 접지 그림자 — 바닥 패스에서 먼저 */
+      var i, lid;
       var shDL = new I.DL();
-      var i;
-      for (var sl in lanes) {
-        if (sl === 'B' && !STATE.cfg.lineB) continue;
-        var ln0 = lanes[sl];
-        for (i = 0; i < ln0.cars.length; i++) {
-          var c0 = ln0.cars[i];
-          if (c0.x < LINE_X0 - 1.4) continue;
-          I.shadow(shDL, c0.x, ln0.z, c0.stage >= 1 ? 2.35 : 2.2, 1.15, c0.stage >= 1 ? 0.75 : 0.4);
+      for (lid in lanes) {
+        var ln = lanes[lid];
+        if (!ln.built) continue;
+        for (i = 0; i < ln.cars.length; i++) {
+          var c0 = ln.cars[i];
+          if (c0.x < ln.def.x0 - 1.4) continue;
+          if (ln.kind === 'biw') I.shadow(shDL, c0.x, ln.z, c0.stage >= 1 ? 2.35 : 2.2, 1.15, c0.stage >= 1 ? 0.75 : 0.4);
+          else I.shadow(shDL, c0.x, ln.z, 1.35, 0.7, 0.55);
         }
       }
       shDL.draw(ctx);
@@ -647,13 +880,23 @@
         r.d = r.rb.z * 3 + r.rb.x;
         DYN.push(r);
       }
-      for (var lid in lanes) {
+      for (lid in lanes) {
         var lane = lanes[lid];
-        if (lid === 'B' && !STATE.cfg.lineB) continue;
+        if (!lane.built) continue;
         for (i = 0; i < lane.cars.length; i++) {
           var c = lane.cars[i];
-          if (c.x < LINE_X0 - 1.4) continue;
+          if (c.x < lane.def.x0 - 1.4) continue;
           DYN.push({ d: lane.z * 3 + c.x + 2.1, car: c, lane: lane });
+        }
+      }
+      for (i = 0; i < presses.length; i++) {
+        var pr = presses[i];
+        DYN.push({ d: pr.z * 3 + pr.x + 0.2, press: pr });
+      }
+      if (STATE.cfg.biw) {
+        for (i = 0; i < 4; i++) {
+          var bz = LANE.P.z - 0.2 - ((STATE.clock * 0.9 + i * 3.3) % 12.6);
+          DYN.push({ d: bz * 3 + -16.9, bridge: bz });
         }
       }
       if (WALK.on) DYN.push({ d: engineer.z * 3 + engineer.x, eng: true });
@@ -661,11 +904,24 @@
 
       STATE.calls = 0;
       if (STATE.skipDyn) DYN.length = 0;
+      var tmp = new I.DL();
       for (i = 0; i < DYN.length; i++) {
         var o = DYN[i];
+        if (o.car) { drawUnit(ctx, o.car, o.lane); continue; }
+        if (o.press) {
+          tmp.a.length = 0; tmp.img = null;
+          A.pressRam(tmp, o.press.x, o.press.z, o.press.y == null ? 1.6 : o.press.y);
+          tmp.draw(ctx);
+          continue;
+        }
+        if (o.bridge != null) {
+          tmp.a.length = 0; tmp.img = null;
+          A.bridgePanel(tmp, -16.9, o.bridge, 3.05);
+          tmp.draw(ctx);
+          continue;
+        }
         var dl;
-        if (o.car) { drawCar(ctx, o.car, o.lane); continue; }
-        else if (o.eng) { dl = new I.DL(); A.engineer(dl, engineer.x, engineer.z, engineer.yaw, engineer.phase, engineer.moving); }
+        if (o.eng) { dl = new I.DL(); A.engineer(dl, engineer.x, engineer.z, engineer.yaw, engineer.phase, engineer.moving); }
         else if (o.rb) { dl = new I.DL(); o.rb.draw(dl); }
         else continue;
         dl.draw(ctx);
@@ -673,19 +929,18 @@
       }
 
       /* 비전 검사 하이라이트 */
-      var lanes2 = ['A', 'B'];
-      for (var li = 0; li < lanes2.length; li++) {
-        var ln = lanes[lanes2[li]];
-        if (lanes2[li] === 'B' && !STATE.cfg.lineB) continue;
-        for (i = 0; i < ln.cars.length; i++) {
-          var cc = ln.cars[i];
-          if (cc.nearCell && cc.nearCell.id === 'inspect' && Math.abs(cc.x - cc.nearCell.x) < 1.6) {
+      ['A', 'B'].forEach(function (l2) {
+        var ln2 = lanes[l2];
+        if (!ln2.built) return;
+        for (var k = 0; k < ln2.cars.length; k++) {
+          var cc = ln2.cars[k];
+          if (cc.nearCell && (cc.nearCell.id === 'inspect' || cc.nearCell.id === 'pqc') && Math.abs(cc.x - cc.nearCell.x) < 1.8) {
             var gl = new I.DL();
-            gl.push(I.ellipseP(U(cc.x, ln.z), V(cc.x, 1.05, ln.z), 2.3 * I.KX, 1.3 * I.KY), I.alpha('#6fe4c0', 0.08));
+            gl.push(I.ellipseP(U(cc.x, ln2.z), V(cc.x, 1.05, ln2.z), 2.3 * I.KX, 1.3 * I.KY), I.alpha('#6fe4c0', 0.09));
             gl.draw(ctx);
           }
         }
-      }
+      });
 
       var pd = new I.DL();
       fx.drawSmoke(pd);
@@ -705,27 +960,38 @@
       if (vigCanvas) ctx.drawImage(vigCanvas, 0, 0, cam.w, cam.h);
     }
 
-    /* 차체 · 스키드 지오메트리 캐시 — 단계별로 한 번만 만들어 재사용 */
-    var CAR_CACHE = {}, SKID_DL = null;
+    /* 제품 지오메트리 캐시 */
+    var UNIT_CACHE = {}, SKID_DL = null;
     function carDL(stage, lod) {
-      var key = stage + '_' + (lod ? 1 : 0);
-      if (CAR_CACHE[key]) return CAR_CACHE[key];
+      var k = stage + '_' + (lod ? 1 : 0);
+      if (UNIT_CACHE[k]) return UNIT_CACHE[k];
       var dl = new I.DL();
       A.body(dl, 0, 0, stage, { lod: lod });
-      CAR_CACHE[key] = dl;
+      UNIT_CACHE[k] = dl;
+      return dl;
+    }
+    function partDL(stage) {
+      var k = 'p' + stage;
+      if (UNIT_CACHE[k]) return UNIT_CACHE[k];
+      var dl = new I.DL();
+      A.partUnit(dl, stage, {});
+      UNIT_CACHE[k] = dl;
       return dl;
     }
     function skidDL() {
       if (!SKID_DL) { SKID_DL = new I.DL(); A.skid(SKID_DL, 0, 0, 0.16); }
       return SKID_DL;
     }
-    function drawCar(ctx, car, lane) {
-      var x = car.x, z = lane.z;
-      var tx = U(x, z), ty = V(x, 0, z);
+    function drawUnit(ctx, car, lane) {
+      var tx = U(car.x, lane.z), ty = V(car.x, 0, lane.z);
       ctx.save();
       ctx.translate(tx, ty);
-      skidDL().draw(ctx);
-      if (car.stage >= 1) carDL(car.stage, cam.zoom > 0.7).draw(ctx);
+      if (lane.kind === 'biw') {
+        skidDL().draw(ctx);
+        if (car.stage >= 1) carDL(car.stage, cam.zoom > 0.7).draw(ctx);
+      } else {
+        partDL(Math.max(1, car.stage)).draw(ctx);
+      }
       ctx.restore();
       STATE.calls += 40;
     }
@@ -786,8 +1052,8 @@
 
     /* ───────────────────────────── 입력 ───────────────────────────── */
     function clampCam() {
-      cam.tx = clamp(cam.tx, -22, 14);
-      cam.tz = clamp(cam.tz, -11, 11);
+      cam.tx = clamp(cam.tx, -22, 15);
+      cam.tz = clamp(cam.tz, -11, 12.6);
       cam.recalc();
     }
     var ptrs = {}, drag = null, pinch = 0;
@@ -860,12 +1126,14 @@
         var c = list[i];
         var p = cam.toScreen(c.x, 1.1, c.z);
         var d = Math.hypot(p[0] - cx, p[1] - cy);
-        if (d < 74 && d < bd) { bd = d; best = c; }
+        if (d < 78 && d < bd) { bd = d; best = c; }
       }
       if (!best) return;
       var cell = cellByKey(best.key);
       if (opts.onCellTap) {
-        try { opts.onCellTap({ key: best.key, name: best.name, id: best.id, alarmed: !!(cell && cell.alarmed) }); } catch (e) { }
+        try {
+          opts.onCellTap({ key: best.key, name: best.name, id: best.id, lane: best.lane, alarmed: !!(cell && cell.alarmed) });
+        } catch (e) { }
       }
     }
 
@@ -884,7 +1152,7 @@
       WALK.keys[m] = 0;
     });
 
-    function walkFree(x, z) { return x > -21.4 && x < 13.6 && z > -12.6 && z < 12.6; }
+    function walkFree(x, z) { return x > -21.4 && x < 13.6 && z > -10.2 && z < 12.8; }
 
     function stepWalk(dt) {
       var jx = WALK.joy.x, jy = WALK.joy.y;
@@ -894,7 +1162,7 @@
       if (WALK.keys.b) jy += 1;
       var mag = Math.hypot(jx, jy);
       if (mag > 1) { jx /= mag; jy /= mag; mag = 1; }
-      var sp = 3.4;
+      var sp = 3.6;
       var dx = (jx + jy) * 0.7071, dz = (jy - jx) * 0.7071;
       var moving = mag > 0.08;
       if (moving) {
@@ -915,12 +1183,14 @@
         var d = Math.hypot(list[i].x - WALK.x, list[i].z - WALK.z);
         if (d < bd) { bd = d; best = list[i]; }
       }
-      var key = best ? best.key : '';
-      if (key !== WALK.near) {
-        WALK.near = key;
-        var cell = best ? cellByKey(key) : null;
+      var k = best ? best.key : '';
+      if (k !== WALK.near) {
+        WALK.near = k;
+        var cell = best ? cellByKey(k) : null;
         if (opts.onNear) {
-          try { opts.onNear(best ? { key: best.key, name: best.name, id: best.id, alarmed: !!(cell && cell.alarmed) } : null); } catch (e) { }
+          try {
+            opts.onNear(best ? { key: best.key, name: best.name, id: best.id, lane: best.lane, alarmed: !!(cell && cell.alarmed) } : null);
+          } catch (e) { }
         }
       }
     }
@@ -934,53 +1204,62 @@
       var dt = Math.min(0.06, raw) * STATE.speed;
       if (STATE.started && !STATE.paused) {
         STATE.clock += dt;
-        updateLane(lanes.A, dt);
+        updateLane(lanes.P, dt);
+        if (STATE.cfg.biw) updateLane(lanes.A, dt);
         if (STATE.cfg.lineB) updateLane(lanes.B, dt);
         updateRobots(dt);
+        updatePress(dt);
       } else {
         updateRobots(0);
         fx.update(Math.min(0.06, raw));
       }
       if (WALK.on) stepWalk(Math.min(0.06, raw));
       if (!WALK.on && now > STATE.followT) {
-        var tx = cam.tx;
-        var focus = null, fd = 1e9;
-        ['A', 'B'].forEach(function (lid) {
-          if (lid === 'B' && !STATE.cfg.lineB) return;
-          lanes[lid].cars.forEach(function (c) {
-            var score = (c.nearCell ? (c.nearCell.robots.length ? -22 : -10) : 0) + Math.abs(c.x + 3);
-            if (score < fd) { fd = score; focus = c; }
-          });
-        });
-        if (focus) tx = focus.x + 0.6;
-        var tz = STATE.cfg.lineB ? 0.2 : -4.2;
-        var k = 1 - Math.exp(-dt * 0.5);
-        cam.tx += (tx - cam.tx) * k;
-        cam.tz += (tz - cam.tz) * k;
+        /* 자동 추적 대신 기본 구도로 천천히 돌아온다 (구도가 흔들리지 않게) */
+        var home = homeView();
+        var kk = 1 - Math.exp(-dt * 0.9);
+        cam.tx += (home.tx - cam.tx) * kk;
+        cam.tz += (home.tz - cam.tz) * kk;
         cam.recalc();
       }
       drawFrame(now);
     }
 
     /* ───────────────────────────── API ───────────────────────────── */
+    function homeView() {
+      return {
+        tx: STATE.cfg.biw ? -7.0 : -9.2,
+        tz: STATE.cfg.biw ? (STATE.cfg.lineB ? 1.4 : -0.6) : LANE.P.z - 2.2
+      };
+    }
+    function defaultView() {
+      var h = homeView();
+      cam.tx = h.tx; cam.tz = h.tz;
+      cam.ty = 1; cam.zoom = 1;
+      cam.recalc();
+    }
+
     var api = {
       available: true,
       start: function () { STATE.started = true; STATE.paused = false; },
       setPaused: function (p) { STATE.paused = !!p; },
       setSpeed: function (s) { STATE.speed = s === 2 ? 2 : 1; },
       setConfig: function (cfg) { setConfig(cfg || {}); },
-      setAlarm: function (key) { return setAlarm(key); },
+      setAlarm: function (k2) { return setAlarm(k2); },
       setAlarmCode: function (code) { STATE.alarmCode = code || ''; },
       clearAlarm: clearAlarm,
       cells: laneCells,
       cellInfo: cellInfo,
+      /* 실제 시뮬레이션과 같은 처리량 기준 택트(초/개) */
       cycleSeconds: function () {
-        var travel = (EXIT_X - START_X) / laneSpeed(lanes.A);
-        var n = 4.0;
-        return Math.max(3.6, travel / n);
+        var lane = STATE.cfg.biw ? lanes.A : lanes.P;
+        return laneCycle(lane);
       },
-      focusCell: function (key) {
-        var c = cellByKey(key);
+      partCycle: function () { return laneCycle(lanes.P); },
+      bodyCycle: function () { return laneCycle(lanes.A); },
+      lineB: function () { return !!STATE.cfg.lineB; },
+      focusCell: function (k2) {
+        var c = cellByKey(k2);
         if (!c) return false;
         cam.zoom = Math.max(cam.zoom, 1.3);
         cam.tx = c.x; cam.tz = c.z;
@@ -988,11 +1267,7 @@
         STATE.followT = performance.now() + 7000;
         return true;
       },
-      resetView: function () {
-        cam.tx = -6.2; cam.tz = STATE.cfg.lineB ? 0.2 : -4.4; cam.ty = 1; cam.zoom = 1;
-        cam.recalc();
-        STATE.followT = 0;
-      },
+      resetView: function () { defaultView(); STATE.followT = 0; },
       zoomIn: function () { cam.zoomBy(1.18); clampCam(); STATE.followT = performance.now() + 5000; },
       zoomOut: function () { cam.zoomBy(0.85); clampCam(); STATE.followT = performance.now() + 5000; },
       setWalk: function (on) {
@@ -1001,7 +1276,7 @@
         WALK.on = on;
         if (on) {
           WALK.x = clamp(cam.tx, -20, 12);
-          WALK.z = clamp(cam.tz + 3.6, -10, 10);
+          WALK.z = clamp(cam.tz + 3.2, -9, 11);
           WALK.yaw = Math.PI / 4; WALK.phase = 0; WALK.near = '';
           engineer.x = WALK.x; engineer.z = WALK.z;
           cam.zoom = 1.35; cam.tx = WALK.x; cam.tz = WALK.z; cam.recalc();
@@ -1034,18 +1309,23 @@
       },
       camera: function () { return { az: Math.PI / 4, polar: 0.9, dist: 20 / cam.zoom, x: cam.tx, y: cam.ty, z: cam.tz }; },
       stats: function () {
-        var lead = lanes.A.cars[0] ? lanes.A.cars[0].x : 0;
-        return { calls: STATE.calls, tris: STATE.calls * 2, produced: STATE.produced, laneT: 0, total: api.cycleSeconds(), x: lead };
+        var lead = lanes.A.cars[0] ? lanes.A.cars[0].x : (lanes.P.cars[0] ? lanes.P.cars[0].x : 0);
+        return {
+          calls: STATE.calls, tris: STATE.calls * 2, produced: STATE.produced,
+          bodies: STATE.bodies, laneT: 0, total: api.cycleSeconds(), x: lead
+        };
       },
       simStep: function (sec) {
-        var left = Math.min(1200, +sec || 0);
+        var left = Math.min(2400, +sec || 0);
         while (left > 0) {
           var d = Math.min(0.05, left); left -= d;
           if (STATE.started && !STATE.paused) {
             STATE.clock += d;
-            updateLane(lanes.A, d);
+            updateLane(lanes.P, d);
+            if (STATE.cfg.biw) updateLane(lanes.A, d);
             if (STATE.cfg.lineB) updateLane(lanes.B, d);
             updateRobots(d);
+            updatePress(d);
           }
         }
         return STATE.produced;
@@ -1053,28 +1333,33 @@
       resize: resize,
       _demoCar: function (x, stage) {
         lanes.A.cars.length = 0;
-        lanes.A.cars.push({ x: x, stage: stage == null ? 3 : stage, atStation: null, dwell: 0, done: false });
+        lanes.A.cars.push({ x: x, stage: stage == null ? 3 : stage, served: {}, dwell: 0, done: false, nearCell: null });
       },
       destroy: function () { running = false; cancelAnimationFrame(raf); },
       _flags: function (a, b) { STATE.skipLayer = !!a; STATE.skipDyn = !!b; },
-      _cars: function () { return lanes.A.cars.map(function (c) { return { x: Math.round(c.x*10)/10, stage: c.stage, at: c.nearCell ? c.nearCell.id : null }; }); },
+      _cars: function () {
+        return lanes.P.cars.concat(lanes.A.cars).map(function (c) {
+          return { x: Math.round(c.x * 10) / 10, stage: c.stage, at: c.nearCell ? c.nearCell.id : null };
+        });
+      },
       debug: function () {
         return {
-          laneA: lanes.A.cars.length, laneB: lanes.B.cars.length, robots: robots.length,
-          statics: ENV.length + LANE_ST.length, w: cam.w, h: cam.h, zoom: cam.zoom, s: cam.s
+          laneP: lanes.P.cars.length, laneA: lanes.A.cars.length, laneB: lanes.B.cars.length,
+          robots: robots.length, statics: ENV.length + LANE_ST.length,
+          w: cam.w, h: cam.h, zoom: cam.zoom, s: cam.s, biw: !!STATE.cfg.biw
         };
       }
     };
 
     resize();
+    buildLayer();
     buildEnv();
     rebuildLanes();
     buildLayer();
-    cam.tx = -6.2; cam.tz = STATE.cfg.lineB ? 0.2 : -4.4; cam.ty = 1; cam.zoom = 1;
-    cam.recalc();
+    defaultView();
     requestAnimationFrame(frame);
     return api;
   }
 
-  window.SF3D = { available: true, create: create, version: '2.0' };
+  window.SF3D = { available: true, create: create, version: '2.1' };
 })();

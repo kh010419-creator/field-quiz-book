@@ -515,14 +515,15 @@
   Camera.prototype.setView = function (w, h, dpr) {
     this.w = Math.max(1, w); this.h = Math.max(1, h); this.dpr = dpr || 1;
     var short = Math.min(w, h);
-    this.base = clamp(short / 11.0, 22, 48);
-    if (w > 900) this.base = clamp(h / 24, 26, 42);
+    /* 라인 전체가 한눈에 들어오도록 아이소 단위를 조금 낮춘다 (v2.1) */
+    this.base = clamp(short / 20.5, 13, 30);
+    if (w > 900) this.base = clamp(h / 29, 16, 30);
     this.recalc();
   };
   Camera.prototype.recalc = function () {
     this.s = this.base * this.zoom;
     this.ox = this.w * 0.5 - U(this.tx, this.tz) * this.s;
-    this.oy = this.h * (this.w > 700 ? 0.55 : 0.53) - V(this.tx, this.ty, this.tz) * this.s;
+    this.oy = this.h * (this.w > 700 ? 0.535 : 0.55) - V(this.tx, this.ty, this.tz) * this.s;
   };
   Camera.prototype.toScreen = function (x, y, z) {
     return [this.ox + U(x, z) * this.s, this.oy + V(x, y, z) * this.s];

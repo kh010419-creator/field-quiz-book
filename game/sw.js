@@ -5,17 +5,18 @@
  */
 'use strict';
 
-var VERSION = 'sft-v2.0-2026-12-12';
+var VERSION = 'sft-v2.1-2026-12-12';
 var CACHE = VERSION;
 var ASSETS = [
   './',
   './index.html',
-  './game.css?v=2.0',
-  './iso.js?v=2.0',
-  './iso-art.js?v=2.0',
-  './iso-machines.js?v=2.0',
-  './iso-scene.js?v=2.0',
-  './game.js?v=2.0',
+  './game.css?v=2.1',
+  './iso.js?v=2.1',
+  './iso-art.js?v=2.1',
+  './iso-machines.js?v=2.1',
+  './iso-parts.js?v=2.1',
+  './iso-scene.js?v=2.1',
+  './game.js?v=2.1',
   './manifest.json',
   './icon-192.png',
   './icon-512.png'

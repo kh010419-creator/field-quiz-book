@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#070d17">
-<meta name="description" content="자동화 차체 공장을 키우고, 돌발 알람을 잡아내는 2.5D 스마트 팩토리 타이쿤. Kroong Studio.">
+<meta name="description" content="프레스 단품 라인에서 시작해 도어·차체(BIW) 라인까지 키우고, 돌발 알람을 잡아내는 2.5D 스마트 팩토리 타이쿤. Kroong Studio.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="스마트 팩토리">
 <title>스마트 팩토리 타이쿤 · Kroong Studio</title>
 <link rel="manifest" href="./manifest.json">
 <link rel="apple-touch-icon" href="./icon-192.png">
-<link rel="stylesheet" href="./game.css?v=2.0">
+<link rel="stylesheet" href="./game.css?v=2.1">
 </head>
 <body>
 <div id="app">
@@ -24,10 +24,11 @@
         <span class="brand-mark"></span>
         <div class="brand-txt">
           <b>SMART FACTORY</b>
-          <i>Kroong Studio · v2.0</i>
+          <i>Kroong Studio · v2.1</i>
         </div>
       </div>
       <div class="hud-tools">
+        <button id="btnSound" class="tool" type="button" aria-label="소리 켜기/끄기"><span>🔊</span></button>
         <button id="btnSpeed" class="tool" type="button" aria-label="배속 전환"><span>1x</span></button>
         <button id="btnWalk" class="tool" type="button" aria-label="워킹 모드"><span>🚶</span></button>
       </div>
@@ -35,15 +36,25 @@
     <div class="hud-bar">
       <div class="money"><label>보유 자금</label><b id="uiMoney">₩0</b></div>
       <div class="chips">
-        <span class="chip"><em>생산</em><b id="uiProduced">0<span class="unit">대</span></b></span>
-        <span class="chip pos"><em>수익</em><b id="uiPerSec">₩0</b></span>
+        <span class="chip pos"><em>수익</em><b id="uiPerSec">₩0</b><span class="unit">/초</span></span>
       </div>
     </div>
     <div class="hud-status">
       <span class="pill" id="uiStatusPill"><i class="led"></i><span id="uiStatus">정상 가동</span></span>
+      <span class="chip sm"><em>단품</em><b id="uiParts">0</b><span class="unit">EA</span></span>
+      <span class="chip sm"><em>차체</em><b id="uiBodies">0</b><span class="unit">대</span></span>
       <span class="pill ghost" id="uiCombo">콤보 ×1</span>
-      <span class="pill ghost" id="uiTakt">택트 13.0초</span>
+      <span class="pill ghost" id="uiPhase">1단계 · 프레스 단품</span>
     </div>
+    <button id="quest" class="quest" type="button">
+      <span class="q-ico">🎯</span>
+      <span class="q-body">
+        <b id="questTitle">다음 목표</b>
+        <i id="questDesc">프레스 라인으로 단품을 납품하세요</i>
+        <span class="q-bar"><i id="questBar"></i></span>
+      </span>
+      <span class="q-go" id="questGo">증설</span>
+    </button>
   </header>
 
   <!-- ───────── 줌 컨트롤 ───────── -->
@@ -74,9 +85,9 @@
   <nav id="dock">
     <button id="btnShop" class="dock-main" type="button">
       <span class="ico">🏗️</span>
-      <span class="lbl">증설 · 업그레이드<em id="dockHint">살 수 있는 것 2</em></span>
+      <span class="lbl">증설 · 업그레이드<em id="dockHint">살 수 있는 것 0</em></span>
     </button>
-    <button id="btnAlarm" class="dock-sub" type="button" aria-label="돌발 미션 즉시 발생"><span>⚡</span><em>돌발</em></button>
+    <button id="btnAlarm" class="dock-sub" type="button" aria-label="돌발 미션 즉시 발생"><span>⚡</span><em id="alarmBtnTxt">돌발</em></button>
     <button id="btnReset" class="dock-sub ghost" type="button" aria-label="공장 초기화"><span>↻</span><em>리셋</em></button>
   </nav>
 
@@ -108,6 +119,10 @@
         <div class="m-tag"><span class="dot"></span><span id="mCell">00 셀</span></div>
         <div class="m-code" id="mCode">ALARM</div>
       </div>
+      <div class="m-meta">
+        <span>남은 보상</span><b id="mReward">₩0</b>
+        <span class="m-loss" id="mLoss">정지 손실 ₩0/초</span>
+      </div>
       <h2 id="mTitle">알람</h2>
       <div class="m-symptom">
         <h3>증상</h3>
@@ -124,30 +139,44 @@
     </div>
   </div>
 
+  <!-- ───────── 초기화 확인 ───────── -->
+  <div id="confirm" class="modal" hidden>
+    <div class="modal-bg" data-close="confirm"></div>
+    <div class="modal-card confirm-card">
+      <h2>공장을 처음부터?</h2>
+      <p class="c-desc">저장된 자금·설비·생산 기록이 모두 사라집니다.<br>프레스 단품 라인에서 다시 시작합니다.</p>
+      <div class="c-row">
+        <button id="cCancel" class="c-btn ghost" type="button">취소</button>
+        <button id="cOk" class="c-btn danger" type="button">초기화</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ───────── 인트로 ───────── -->
   <div id="intro" class="intro">
     <div class="intro-card">
       <div class="intro-badge">KROONG STUDIO</div>
       <h1>스마트 팩토리<br><span>타이쿤</span></h1>
-      <p>차체 라인을 세우고, 로봇을 붙이고,<br>새벽 3시 알람을 잡아내세요.</p>
+      <p>프레스로 단품을 찍어 납품하고,<br>도어 라인을 세우고, 마침내 차체(BIW)까지.</p>
       <ul class="intro-keys">
-        <li><b>🏭 증설</b> 로봇·공정·예지보전으로 라인을 키웁니다</li>
+        <li><b>🏭 증설</b> 단품 → 도어 → 차체 순서로 공정을 키웁니다</li>
         <li><b>⚡ 알람</b> 돌발 고장의 조치를 골라 라인을 살립니다</li>
-        <li><b>🖐 둘러보기</b> 드래그로 이동 · 핀치/휠로 확대</li>
+        <li><b>🖐 시점</b> 드래그로 이동 · 핀치/휠로 확대</li>
       </ul>
       <button id="btnStart" type="button">공장 가동 시작</button>
-      <span class="intro-foot">Kroong Studio · v2.0</span>
+      <span class="intro-foot" id="introFoot">Kroong Studio · v2.1</span>
     </div>
   </div>
 
   <div id="nogl" class="nogl" hidden>이 브라우저에서는 캔버스를 쓸 수 없습니다.</div>
 </div>
 
-<script src="./iso.js?v=2.0"></script>
-<script src="./iso-art.js?v=2.0"></script>
-<script src="./iso-machines.js?v=2.0"></script>
-<script src="./iso-scene.js?v=2.0"></script>
-<script src="./game.js?v=2.0"></script>
+<script src="./iso.js?v=2.1"></script>
+<script src="./iso-art.js?v=2.1"></script>
+<script src="./iso-machines.js?v=2.1"></script>
+<script src="./iso-parts.js?v=2.1"></script>
+<script src="./iso-scene.js?v=2.1"></script>
+<script src="./game.js?v=2.1"></script>
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () {
