@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#070d17">
+<meta name="description" content="프레스 단품 라인에서 시작해 도어·차체(BIW) 라인까지 키우고, 돌발 알람을 잡아내는 2.5D 스마트 팩토리 타이쿤. Kroong Studio.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="스마트 팩토리">
+<title>스마트 팩토리 타이쿤 · Kroong Studio</title>
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="stylesheet" href="./game.css?v=2.2">
+</head>
+<body>
+<div id="app">
+  <canvas id="scene" aria-label="2.5D 스마트 팩토리"></canvas>
+
+  <!-- ───────── 상단 HUD ───────── -->
+  <header id="hud">
+    <div class="hud-top">
+      <div class="brand">
+        <span class="brand-mark"></span>
+        <div class="brand-txt">
+          <b>SMART FACTORY</b>
+          <i>Kroong Studio · v2.2</i>
+        </div>
+      </div>
+      <div class="hud-tools">
+        <button id="btnReport" class="tool" type="button" aria-label="공장 리포트"><span>📊</span></button>
+        <button id="btnSettings" class="tool" type="button" aria-label="설정"><span>⚙</span></button>
+        <button id="btnSound" class="tool" type="button" aria-label="소리 켜기/끄기"><span>🔊</span></button>
+        <button id="btnSpeed" class="tool" type="button" aria-label="배속 전환"><span>1x</span></button>
+        <button id="btnWalk" class="tool" type="button" aria-label="워킹 모드"><span>🚶</span></button>
+      </div>
+    </div>
+    <div class="hud-bar">
+      <div class="money"><label>보유 자금</label><b id="uiMoney">₩0</b></div>
+      <div class="chips">
+        <span class="chip pos"><em>수익</em><b id="uiPerSec">₩0</b><span class="unit">/초</span></span>
+      </div>
+    </div>
+    <div class="hud-status">
+      <span class="pill" id="uiStatusPill"><i class="led"></i><span id="uiStatus">정상 가동</span></span>
+      <span class="chip sm"><em>단품</em><b id="uiParts">0</b><span class="unit">EA</span></span>
+      <span class="chip sm"><em>차체</em><b id="uiBodies">0</b><span class="unit">대</span></span>
+      <span class="pill ghost" id="uiCombo">콤보 ×1</span>
+      <span class="pill ghost" id="uiPhase">1단계 · 프레스 단품</span>
+      <span class="pill ghost" id="uiDie">금형 도어</span>
+      <span class="pill ghost" id="uiWear" hidden>정비 필요</span>
+    </div>
+    <button id="quest" class="quest" type="button">
+      <span class="q-ico">🎯</span>
+      <span class="q-body">
+        <b id="questTitle">다음 목표</b>
+        <i id="questDesc">프레스 라인으로 단품을 납품하세요</i>
+        <span class="q-bar"><i id="questBar"></i></span>
+      </span>
+      <span class="q-go" id="questGo">증설</span>
+    </button>
+    <div id="shiftStrip" class="shift-strip">
+      <span class="s-ico" id="shiftIco">☀️</span>
+      <b id="shiftName">교대 1 · 주간</b>
+      <span class="s-bar"><i id="shiftBar"></i></span>
+      <em id="shiftTxt">0 / 18</em>
+    </div>
+  </header>
+
+  <!-- ───────── 미니맵 · 줌 컨트롤 ───────── -->
+  <canvas id="mini" class="mini" width="216" height="128" aria-label="공장 미니맵"></canvas>
+  <div id="zoomCtl">
+    <button id="btnZoomIn" type="button" aria-label="확대">＋</button>
+    <button id="btnZoomOut" type="button" aria-label="축소">－</button>
+  </div>
+
+  <!-- ───────── 알람 배너 ───────── -->
+  <div id="alarmBar" class="alarm-bar" hidden>
+    <span class="alarm-ico">⚠</span>
+    <div class="alarm-txt"><b id="alarmCell">00 셀</b><span id="alarmCode">라인 정지</span></div>
+    <button id="alarmGo" type="button">점검</button>
+  </div>
+
+  <!-- ───────── 금형 교체 진행 ───────── -->
+  <div id="dieBar" class="die-bar" hidden>
+    <span class="d-ico">🔧</span>
+    <div class="d-txt"><b>금형 교체 중</b><span id="dieTxt">도어 아우터</span></div>
+    <span class="d-bar"><i id="dieFill"></i></span>
+  </div>
+
+  <!-- ───────── 워킹 모드 UI ───────── -->
+  <div id="walkUI" hidden>
+    <div class="joy" id="joy"><div class="joy-knob" id="joyKnob"></div><span class="joy-lbl">이동</span></div>
+    <div class="walk-side">
+      <button id="btnInteract" class="interact" type="button" hidden>
+        <span class="ico">🔧</span><span class="txt" id="interactTxt">점검</span>
+      </button>
+      <button id="btnExitWalk" class="tiny" type="button">나가기</button>
+    </div>
+  </div>
+
+  <!-- ───────── 하단 독 ───────── -->
+  <nav id="dock">
+    <button id="btnShop" class="dock-main" type="button">
+      <span class="ico">🏗️</span>
+      <span class="lbl">증설 · 업그레이드<em id="dockHint">살 수 있는 것 0</em></span>
+    </button>
+    <button id="btnAlarm" class="dock-sub" type="button" aria-label="돌발 미션 즉시 발생"><span>⚡</span><em id="alarmBtnTxt">돌발</em></button>
+    <button id="btnReset" class="dock-sub ghost" type="button" aria-label="공장 초기화"><span>↻</span><em>리셋</em></button>
+  </nav>
+
+  <!-- ───────── 토스트 · 팝업 ───────── -->
+  <div id="toast" class="toast" hidden></div>
+  <div id="popLayer" class="pop-layer"></div>
+  <div id="flash" class="flash"></div>
+
+  <!-- ───────── 상점 시트 ───────── -->
+  <div id="shop" class="sheet" hidden>
+    <div class="sheet-bg" data-close="shop"></div>
+    <div class="sheet-body">
+      <div class="sheet-head">
+        <div>
+          <b>증설 · 업그레이드</b>
+          <span id="shopMoney">보유 ₩0</span>
+        </div>
+        <button class="x" data-close="shop" type="button" aria-label="닫기">✕</button>
+      </div>
+      <div class="sheet-scroll" id="shopList"></div>
+    </div>
+  </div>
+
+  <!-- ───────── 돌발 미션 모달 ───────── -->
+  <div id="mission" class="modal" hidden>
+    <div class="modal-bg"></div>
+    <div class="modal-card" id="missionCard">
+      <div class="m-head">
+        <div class="m-tag"><span class="dot"></span><span id="mCell">00 셀</span></div>
+        <div class="m-code" id="mCode">ALARM</div>
+        <button class="m-later" id="mLater" type="button">나중에</button>
+      </div>
+      <div class="m-meta">
+        <span>남은 보상</span><b id="mReward">₩0</b>
+        <span class="m-loss" id="mLoss">정지 손실 ₩0/초</span>
+      </div>
+      <h2 id="mTitle">알람</h2>
+      <div class="m-symptom">
+        <h3>증상</h3>
+        <ul id="mSymptoms"></ul>
+      </div>
+      <div class="m-hint">
+        <h3>현장 힌트</h3>
+        <pre id="mHint"></pre>
+      </div>
+      <div class="m-ask">조치를 선택하세요</div>
+      <div class="m-opts" id="mOpts"></div>
+      <div class="m-result" id="mResult" hidden></div>
+      <button class="m-close" id="mClose" type="button" hidden>라인 재가동</button>
+    </div>
+  </div>
+
+  <!-- ───────── 설정 시트 ───────── -->
+  <div id="settings" class="sheet" hidden>
+    <div class="sheet-bg" data-close="settings"></div>
+    <div class="sheet-body">
+      <div class="sheet-head">
+        <div><b>설정</b><span>소리 · 진동 · 화면</span></div>
+        <button class="x" data-close="settings" type="button" aria-label="닫기">✕</button>
+      </div>
+      <div class="sheet-scroll">
+        <div class="set-row">
+          <label for="volSfx">효과음 볼륨</label>
+          <input id="volSfx" type="range" min="0" max="100" step="5" value="85">
+          <b id="volSfxVal">85</b>
+        </div>
+        <div class="set-row">
+          <label for="volAmb">환경음 볼륨</label>
+          <input id="volAmb" type="range" min="0" max="100" step="5" value="55">
+          <b id="volAmbVal">55</b>
+        </div>
+        <button class="set-toggle" id="optHaptic" type="button"><span>진동</span><em>켜짐</em></button>
+        <button class="set-toggle" id="optZoom" type="button"><span>알람 시 자동 화면 이동</span><em>켜짐</em></button>
+        <p class="set-note">환경음은 프레스 유압·컨베이어 소리를 합성한 공장 소리입니다. 이어폰으로 들으면 현장감이 살아납니다.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ───────── 공장 리포트 시트 ───────── -->
+  <div id="report" class="sheet" hidden>
+    <div class="sheet-bg" data-close="report"></div>
+    <div class="sheet-body">
+      <div class="sheet-head">
+        <div><b>공장 리포트</b><span id="reportSub">오늘의 가동 현황</span></div>
+        <button class="x" data-close="report" type="button" aria-label="닫기">✕</button>
+      </div>
+      <div class="sheet-scroll" id="reportBody"></div>
+    </div>
+  </div>
+
+  <!-- ───────── 복귀 보상 ───────── -->
+  <div id="offline" class="modal" hidden>
+    <div class="modal-bg"></div>
+    <div class="modal-card offline-card">
+      <div class="off-badge">🌙</div>
+      <h2>자리를 비운 사이</h2>
+      <p class="c-desc" id="offTxt"></p>
+      <button id="offBtn" class="m-close" type="button">확인</button>
+    </div>
+  </div>
+
+  <!-- ───────── 공장 인증(프레스티지) ───────── -->
+  <div id="prestige" class="modal" hidden>
+    <div class="modal-bg" data-close="prestige"></div>
+    <div class="modal-card confirm-card">
+      <h2>공장 인증을 받을까요?</h2>
+      <p class="c-desc" id="pTxt">라인·자금·생산 기록을 초기화하고 <b>명예 포인트</b>와 <b>영구 단가 보너스</b>를 받습니다. 금형 세트와 설정은 그대로 남습니다.</p>
+      <div class="c-row">
+        <button id="pCancel" class="c-btn ghost" type="button">취소</button>
+        <button id="pOk" class="c-btn" type="button">인증</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ───────── 초기화 확인 ───────── -->
+  <div id="confirm" class="modal" hidden>
+    <div class="modal-bg" data-close="confirm"></div>
+    <div class="modal-card confirm-card">
+      <h2>공장을 처음부터?</h2>
+      <p class="c-desc">저장된 자금·설비·생산 기록이 모두 사라집니다.<br>프레스 단품 라인에서 다시 시작합니다.</p>
+      <div class="c-row">
+        <button id="cCancel" class="c-btn ghost" type="button">취소</button>
+        <button id="cOk" class="c-btn danger" type="button">초기화</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ───────── 인트로 ───────── -->
+  <div id="intro" class="intro">
+    <div class="intro-card">
+      <div class="intro-badge">KROONG STUDIO</div>
+      <h1>스마트 팩토리<br><span>타이쿤</span></h1>
+      <p>프레스로 단품을 찍어 납품하고,<br>도어 라인을 세우고, 마침내 차체(BIW)까지.</p>
+      <ul class="intro-keys">
+        <li><b>🏭 증설</b> 단품 → 도어 → 차체 순서로 공정을 키웁니다</li>
+        <li><b>⚡ 알람</b> 돌발 고장의 조치를 골라 라인을 살립니다</li>
+        <li><b>🖐 시점</b> 드래그로 이동 · 핀치/휠로 확대</li>
+      </ul>
+      <button id="btnStart" type="button">공장 가동 시작</button>
+      <span class="intro-foot" id="introFoot">Kroong Studio · v2.2</span>
+    </div>
+  </div>
+
+  <div id="nogl" class="nogl" hidden>이 브라우저에서는 캔버스를 쓸 수 없습니다.</div>
+</div>
+
+<script src="./iso.js?v=2.2"></script>
+<script src="./iso-art.js?v=2.2"></script>
+<script src="./iso-machines.js?v=2.2"></script>
+<script src="./iso-parts.js?v=2.2"></script>
+<script src="./iso-scene.js?v=2.2"></script>
+<script src="./game.js?v=2.2"></script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function () { });
+  });
+}
+</script>
+</body>
+</html>
