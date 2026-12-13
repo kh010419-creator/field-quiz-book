@@ -22,6 +22,10 @@ body{overflow:hidden}
 #app{position:fixed;inset:0;height:100vh;height:100dvh;overflow:hidden;background:
   radial-gradient(120% 80% at 50% 0%,#12203a 0%,#070d17 62%)}
 #scene{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+/* 시네마틱 비네트 — 화면 가장자리를 눌러 공장 가운데로 시선을 모은다 */
+#vignette{position:absolute;inset:0;z-index:3;pointer-events:none;
+  background:radial-gradient(128% 92% at 50% 44%,rgba(0,0,0,0) 42%,rgba(2,5,9,.34) 76%,rgba(2,5,9,.68) 100%)}
+#app.intro-open #vignette{opacity:.65;transition:opacity .3s}
 
 /* ───────── 상단 HUD (슬림) ───────── */
 #hud{

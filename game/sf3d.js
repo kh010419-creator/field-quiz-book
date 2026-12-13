@@ -69,13 +69,13 @@ window.SF3D = (function () {
     renderer.shadowMap.type = T.PCFSoftShadowMap;
     renderer.outputEncoding = T.sRGBEncoding;
     renderer.toneMapping = T.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 0.94;
+    renderer.toneMappingExposure = 1.0;
 
     var scene = new T.Scene();
-    scene.background = new T.Color(0x0a1016);
-    scene.fog = new T.Fog(0x0d141c, 85, 230);
+    scene.background = new T.Color(0x080c11);
+    scene.fog = new T.Fog(0x0b1117, 70, 210);
 
-    var camera = new T.PerspectiveCamera(34, 1, 0.5, 220);
+    var camera = new T.PerspectiveCamera(34, 1, 0.4, 220);
     camera.position.set(12, 22, 28);
 
     /* 환경맵 */
@@ -84,34 +84,36 @@ window.SF3D = (function () {
     L.setEnv(envTex);
 
     /* ── 조명 ── */
-    var hemi = new T.HemisphereLight(0xa8c6ea, 0x26292d, 0.26);
+    /* 개념 렌더처럼 위에서 비스듬히 떨어지는 강한 키 + 차가운 하늘 반사광 */
+    var hemi = new T.HemisphereLight(0x9dbde4, 0x1a1c20, 0.19);
     scene.add(hemi);
-    var key = new T.DirectionalLight(0xf4f7ff, 2.15);
-    key.position.set(11, 34, 15);
+    var key = new T.DirectionalLight(0xfffaf3, 3.1);
+    key.position.set(13, 32, 14);
     key.castShadow = true;
     key.shadow.mapSize.set(2048, 2048);
     key.shadow.camera.left = -30; key.shadow.camera.right = 30;
     key.shadow.camera.top = 26; key.shadow.camera.bottom = -26;
     key.shadow.camera.near = 2; key.shadow.camera.far = 90;
     key.shadow.bias = -0.0006;
-    key.shadow.normalBias = 0.035;
+    key.shadow.normalBias = 0.03;
     scene.add(key);
     scene.add(key.target);
     key.target.position.set(-4, 0, 1);
 
-    var rim = new T.DirectionalLight(0x7aa8ff, 0.30);
-    rim.position.set(-26, 16, -22);
+    var rim = new T.DirectionalLight(0x86aaff, 0.34);
+    rim.position.set(-26, 15, -20);
     scene.add(rim);
 
-    var fill = new T.DirectionalLight(0xffe2b8, 0.06);
-    fill.position.set(-10, 8, 30);
+    var fill = new T.DirectionalLight(0xffd7a8, 0.14);
+    fill.position.set(-12, 7, 30);
     scene.add(fill);
 
-    /* 셀 스포트 (그림자 없이 밝기만) */
+
+    /* 셀 스포트 (그림자 없이 밝기만) — 바닥을 태우지 않도록 낮고 좁게 */
     var CELL_LIGHTS = [];
     [[-16.4, 7.6], [-5.2, 7.6], [0.4, 7.6], [-11, -6.2], [-11, 4.0], [-1.8, -2.8], [2.8, -2.8], [-1.8, 4.5], [2.8, 4.5]].forEach(function (p) {
-      var pl = new T.PointLight(0xffeedd, 9, 13, 2);
-      pl.position.set(p[0], 5.2, p[1]);
+      var pl = new T.PointLight(0xffe7c8, 2.4, 9.0, 2);
+      pl.position.set(p[0], 5.8, p[1]);
       scene.add(pl);
       CELL_LIGHTS.push(pl);
     });
@@ -120,19 +122,61 @@ window.SF3D = (function () {
     var world = new T.Group();
     scene.add(world);
 
+    /* ── 바닥: 노후 콘크리트 (골재·균열·오일얼룩·타설 이음매) ── */
     var floorMat = new T.MeshStandardMaterial({
-      map: L.tex('concrete'), color: 0xbcc0c3, roughness: 0.94, metalness: 0.05
+      map: L.tex('concreteA'), color: 0xc6c8c7, roughness: 1.0, metalness: 0.05,
+      roughnessMap: L.tex('concreteR'), normalMap: L.tex('concreteN'), envMapIntensity: 0.14
     });
+    floorMat.normalScale = new T.Vector2(0.9, 0.9);
     var floor = new T.Mesh(new T.PlaneGeometry(76, 52), floorMat);
     floor.rotation.x = -Math.PI / 2;
     floor.position.set(-3.5, 0, 4.2);
     floor.receiveShadow = true;
     world.add(floor);
 
-    /* 바닥 안전 라인 · 구획 */
+    /* ── 바닥 데칼: 대형 오염 · 기름 얼룩 · 타이어 자국 · 배수 그레이팅 ── */
+    world.add(L.decal(L.tex('macroA'), 76, 52, { x: -3.5, z: 4.2, opacity: 0.55, y: 0.008, order: 1 }));
+    var stainTex = L.tex('stainA');
+    [[-11.9, 10.7, 4.6, 3.0, 0.2], [-5.4, 10.3, 3.6, 2.4, 1.1], [0.6, 10.1, 3.0, 2.1, 2.2],
+     [-11.2, 4.3, 3.8, 2.5, 0.6], [-1.4, 4.1, 3.2, 2.1, 1.7], [7.4, 4.0, 2.6, 1.7, 0.9],
+     [-6.6, 6.5, 2.2, 1.5, 2.4], [3.6, 6.3, 2.0, 1.4, 0.4], [-16.6, 8.4, 3.0, 2.0, 1.2]
+    ].forEach(function (s) {
+      world.add(L.decal(stainTex, s[2], s[3], { x: s[0], z: s[1], rot: s[4], opacity: 0.55, color: 0x8a8074, y: 0.0105 }));
+    });
+    /* 지게차·AGV가 다니는 통로의 타이어 자국 */
+    var trackTex = L.texRep('trackA', 6, 1);
+    [[-4.0, 5.05, 30, 1.9, 0.34], [2.0, 12.2, 26, 1.9, 0.26]].forEach(function (t) {
+      world.add(L.decal(trackTex, t[2], t[3], { x: t[0], z: t[1], opacity: t[4], y: 0.0095 }));
+    });
+    /* 배수 그레이팅 — 개념 렌더의 바닥 채널 */
+    function grate(x, z, len, rot) {
+      var g = new T.Group();
+      var chan = new T.Mesh(new T.PlaneGeometry(len, 0.66), new T.MeshBasicMaterial({ color: 0x1b2026 }));
+      chan.rotation.x = -Math.PI / 2; chan.position.y = 0.006;
+      g.add(chan);
+      var gm = new T.MeshStandardMaterial({
+        map: L.texRep('grateA', len / 2.4, 1), metalness: 0.92, roughness: 0.42,
+        normalMap: L.texRep('grateN', len / 2.4, 1), envMapIntensity: 1.0
+      });
+      gm.normalScale = new T.Vector2(0.85, 0.85);
+      var gr = new T.Mesh(new T.PlaneGeometry(len, 0.62), gm);
+      gr.rotation.x = -Math.PI / 2; gr.position.y = 0.0145;
+      g.add(gr);
+      g.position.set(x, 0, z);
+      if (rot) g.rotation.y = rot;
+      world.add(g);
+      return g;
+    }
+    grate(-2.6, 13.9, 12.4, 0);
+    grate(11.2, -7.4, 10.5, 0);
+    grate(-13.2, 1.2, 8.4, 0);
+
+    /* 바닥 안전 라인 · 구획 (도장이 벗겨진 황색) */
     function mark(w, d, x, z, texName, rot, rep) {
-      var mat = new T.MeshBasicMaterial({
-        map: L.tex(texName), transparent: true, opacity: 0.95, depthWrite: false
+      var t = L.texRep(texName, rep ? rep[0] : Math.max(1, Math.round(w / 1.2)), rep ? rep[1] : 1);
+      var mat = new T.MeshStandardMaterial({
+        map: t, transparent: true, opacity: 0.86, depthWrite: false,
+        roughness: 0.68, metalness: 0.06, envMapIntensity: 0.25
       });
       var m = new T.Mesh(new T.PlaneGeometry(w, d), mat);
       m.rotation.x = -Math.PI / 2;
@@ -143,9 +187,13 @@ window.SF3D = (function () {
       return m;
     }
     /* 노란 통행 경계선 */
-    function lineMark(w, d, x, z) {
-      var m = new T.Mesh(new T.PlaneGeometry(w, d), new T.MeshStandardMaterial({ color: 0xd8a716, roughness: 0.8 }));
-      m.rotation.x = -Math.PI / 2; m.position.set(x, 0.014, z); m.receiveShadow = true;
+    function lineMark(w, d, x, z, color) {
+      var t = L.texRep('wornA', Math.max(1, w / 1.8), 1);
+      var m = new T.Mesh(new T.PlaneGeometry(w, d), new T.MeshStandardMaterial({
+        map: t, color: color == null ? 0xd8a716 : color, transparent: true, opacity: 0.9,
+        roughness: 0.62, metalness: 0.05, depthWrite: false, envMapIntensity: 0.3
+      }));
+      m.rotation.x = -Math.PI / 2; m.position.set(x, 0.014, z); m.renderOrder = 2;
       world.add(m);
     }
     lineMark(34.5, 0.12, -2.4, 4.95);
@@ -206,6 +254,76 @@ window.SF3D = (function () {
     cabinet(-20.5, 10.6, 0, 1.2, 1.6, 0.6);
     cabinet(-20.5, 9.0, 0, 1.2, 1.6, 0.6, 'paintYellow');
     cabinet(14.6, 9.2, -1.2, 1.0, 1.5, 0.55);
+
+    /* 유압 밸브 블록 — 프레스 앞 유지보수 구역 (개념 렌더 전경의 매니폴드) */
+    function valveBlock(x, z, rot) {
+      var g = new T.Group();
+      var iron = L.mat('castIron'), st = L.mat('steel'), hose = L.mat('hoseBlue');
+      g.add(L.box(1.10, 0.62, 0.72, 0.05, L.mat('paintWhite'), [0, 0.31, 0]));
+      g.add(L.box(1.14, 0.06, 0.76, 0.02, st, [0, 0.62, 0]));
+      g.add(L.box(0.98, 0.10, 0.58, 0.02, iron, [0, 0.69, 0]));
+      /* 밸브 솔레노이드 · 조절 핸들 */
+      for (var i = 0; i < 5; i++) {
+        var vx = -0.40 + i * 0.20;
+        g.add(L.box(0.10, 0.30, 0.12, 0.02, L.mat('blackOxide'), [vx, 0.80, 0.10]));
+        g.add(L.cylMesh(0.035, 0.035, 0.06, L.mat('red'), [vx, 0.98, 0.10], null, 8));
+        g.add(L.cylMesh(0.016, 0.016, 0.30, hose, [vx, 0.72, -0.20], [0.5, 0, 0], 6));
+        g.add(L.cylMesh(0.020, 0.020, 0.26, st, [vx, 0.60, 0.34], [Math.PI / 2, 0, 0], 6));
+      }
+      /* 압력계 */
+      g.add(L.cylMesh(0.075, 0.075, 0.05, st, [0.46, 0.86, 0.06], [Math.PI / 2, 0, 0], 12));
+      g.add(L.cylMesh(0.062, 0.062, 0.02, L.mat('glassLens'), [0.46, 0.86, 0.10], [Math.PI / 2, 0, 0], 12));
+      /* 바닥 배관 */
+      g.add(L.mesh(L.tube([[-0.5, 0.10, -0.34], [-0.6, 0.06, -0.6], [-0.55, 0.05, -1.0]], 0.035, 14, 6), hose));
+      g.position.set(x, 0, z);
+      g.rotation.y = rot || 0;
+      world.add(g);
+      return g;
+    }
+    valveBlock(-8.3, 11.4, 0.18);
+    valveBlock(-6.5, 12.1, -0.35);
+
+    /* 제어반 뱅크 + 케이블 트레이 — 프레스 뒤 설비 */
+    function cabinetBank(x, z, rot) {
+      var g = new T.Group();
+      var body = L.mat('paintWhite'), st = L.mat('steelDark'), iron = L.mat('castIron');
+      for (var i = 0; i < 3; i++) {
+        var cx = -1.05 + i * 1.05;
+        g.add(L.box(0.98, 1.95, 0.60, 0.04, body, [cx, 0.98, 0]));
+        g.add(L.box(0.90, 0.26, 0.02, 0.01, L.mat('monitor'), [cx, 1.62, 0.31]));
+        g.add(L.box(0.86, 0.04, 0.03, 0.01, st, [cx, 1.02, 0.315]));
+        g.add(L.box(0.10, 0.03, 0.03, 0.01, st, [cx + 0.36, 1.18, 0.32]));
+        /* 통풍 루버 */
+        for (var k = 0; k < 6; k++) {
+          g.add(L.box(0.74, 0.012, 0.02, 0.004, L.mat('blackOxide'), [cx, 0.52 + k * 0.05, 0.312]));
+        }
+        g.add(L.box(1.00, 0.05, 0.62, 0.01, iron, [cx, 1.98, 0]));
+      }
+      /* 상단 케이블 트레이 */
+      g.add(L.box(3.10, 0.05, 0.36, 0.02, st, [0, 2.12, 0]));
+      g.add(L.box(3.10, 0.16, 0.03, 0.01, st, [0, 2.20, 0.17]));
+      g.add(L.box(3.10, 0.16, 0.03, 0.01, st, [0, 2.20, -0.17]));
+      for (var c = 0; c < 5; c++) {
+        g.add(L.cylMesh(0.05, 0.05, 2.9, L.mat('rubber'), [-1.4 + c * 0.03, 2.20, -0.10 + c * 0.05], [0, 0, Math.PI / 2], 8));
+      }
+      g.position.set(x, 0, z);
+      g.rotation.y = rot || 0;
+      world.add(g);
+      return g;
+    }
+    cabinetBank(-15.2, 4.05, 0);
+    cabinetBank(12.9, 5.6, Math.PI);
+
+    /* 바닥 케이블 트레이 (프레스 → 벽) */
+    var tray = new T.Group();
+    tray.add(L.box(0.52, 0.06, 6.0, 0.02, L.mat('steelDark'), [0, 0.03, 0]));
+    tray.add(L.box(0.04, 0.10, 6.0, 0.01, L.mat('steelDark'), [0.26, 0.09, 0]));
+    tray.add(L.box(0.04, 0.10, 6.0, 0.01, L.mat('steelDark'), [-0.26, 0.09, 0]));
+    for (var cb = 0; cb < 4; cb++) {
+      tray.add(L.cylMesh(0.045, 0.045, 5.6, L.mat('rubber'), [-0.12 + cb * 0.08, 0.10, 0], [Math.PI / 2, 0, 0], 8));
+    }
+    tray.position.set(-13.6, 0, 1.9);
+    world.add(tray);
     /* 소화기 */
     var ext = new T.Group();
     ext.add(L.cylMesh(0.11, 0.11, 0.55, L.mat('red'), [0, 0.3, 0], null, 12));
@@ -256,6 +374,29 @@ window.SF3D = (function () {
     var reel = L.cableReel();
     reel.position.set(-21.6, 0.46, 6.8); reel.rotation.y = 0.4;
     world.add(reel);
+
+    /* ── 접지 그림자 — 모든 설비가 바닥에 무겁게 앉도록 ── */
+    var worldShadow = L.shadowBatch(0.58), worldSoft = L.shadowBatch(0.26);
+    [
+      [-10.8, 7.6, 5.2, 4.2], [-16.4, 9.65, 2.6, 2.1],
+      [-20.5, 10.6, 1.7, 1.1], [-20.5, 9.0, 1.7, 1.1], [14.6, 9.2, 1.4, 1.0],
+      [6.5, 13.4, 2.4, 1.9], [-21.6, 6.8, 1.2, 1.0],
+      [-8.3, 11.4, 1.6, 1.2], [-6.5, 12.1, 1.6, 1.2],
+      [-15.2, 4.05, 3.5, 0.95], [12.9, 5.6, 3.5, 0.95], [-13.6, 1.9, 0.9, 6.2],
+      [-22.5, 11.5, 1.6, 1.4], [-20.9, 9.3, 1.6, 1.4], [-21.0, 7.1, 1.6, 1.4]
+    ].forEach(function (s) { worldShadow.add(s[0], s[1], s[2], s[3]); });
+    [[-19.2, 8.6], [-18.6, 8.6], [-18.9, 9.3], [10.8, 11.0], [11.5, 11.2], [13.2, 12.6]].forEach(function (p) {
+      worldShadow.add(p[0], p[1], 0.82, 0.82);
+    });
+    [[-13.4, 11.4], [-12.6, 11.9], [5.4, 11.4], [6.2, 12.0], [14.2, 10.4]].forEach(function (p) {
+      worldShadow.add(p[0], p[1], 0.44, 0.44);
+    });
+    /* 프레스·지그 주변의 넓고 옅은 환경 그림자 */
+    [[-10.8, 7.6, 9.0, 7.0], [-5.2, 7.6, 6.0, 4.6], [0.4, 7.6, 6.0, 4.6], [-16.4, 9.4, 5.0, 4.4]].forEach(function (s) {
+      worldSoft.add(s[0], s[1], s[2], s[3]);
+    });
+    worldShadow.build(world);
+    worldSoft.build(world);
 
     /* 지게차 · 통행 인원 */
     L.mergeByMaterial(world);
@@ -320,6 +461,10 @@ window.SF3D = (function () {
     function makeRobot(spec) {
       var rig = L.robot({ kind: spec.kind, x: spec.x, z: spec.z, yaw: spec.yaw, main: spec.main });
       rig.group.userData.robotId = spec.id;
+      /* 주물 페데스탈이 바닥에 닿는 접지 그림자 */
+      var rsh = L.shadowDecal(1.75, 1.75, 0.55);
+      rsh.userData.robotId = spec.id;
+      rig.group.add(rsh);
       world.add(rig.group);
       var rb = {
         id: spec.id, label: spec.label, kind: spec.kind, cellKey: spec.cellKey,
@@ -411,6 +556,14 @@ window.SF3D = (function () {
       }
 
       var lastRobots = {};
+      /* 셀·지그·컨베이어 접지 그림자 (라인별로 병합 → 드로우콜 2회) */
+      var laneShadow = L.shadowBatch(0.52), laneSoft = L.shadowBatch(0.24);
+      if (isP) {
+        laneSoft.add(-15.9, def.z, 6.6, 1.7);
+        laneSoft.add(2.3, def.z, 22.6, 1.7);
+      } else {
+        laneSoft.add(-2.6, def.z, 33.2, 1.9);
+      }
 
       STATIONS[id].forEach(function (st, si) {
         var cell = {
@@ -424,6 +577,15 @@ window.SF3D = (function () {
         if (!cell.active) return;
 
         var sx = st.x, sz = def.z;
+        /* 스테이션 접지 그림자 */
+        if (st.id === 'press') laneShadow.add(sx, sz, 4.6, 3.4);
+        else if (st.id === 'ds') laneShadow.add(sx, sz + 2.05, 1.6, 2.4);
+        else if (st.id === 'hem' || st.id === 'pweld') laneShadow.add(sx, sz, 3.0, 2.2);
+        else if (st.id === 'jig' || st.id === 'spot') laneShadow.add(sx, sz, 3.4, 2.5);
+        else if (st.id === 'sealer') laneShadow.add(sx, sz, 3.1, 2.2);
+        else if (st.id === 'stud') laneShadow.add(sx, sz, 2.8, 2.1);
+        else if (st.id === 'pqc' || st.id === 'inspect') laneShadow.add(sx, sz, 1.8, 2.3);
+        else laneShadow.add(sx, sz, 2.6, 2.0);
         /* 스테이션별 설비 */
         if (isP) {
           if (st.id === 'ds') {
@@ -552,6 +714,8 @@ window.SF3D = (function () {
         }
       });
       L.mergeByMaterial(g);
+      laneShadow.build(g);
+      laneSoft.build(g);
       lanes[id].built = true;
     }
 
@@ -583,9 +747,9 @@ window.SF3D = (function () {
     }
 
     function addSign(parent, text, x, y, z) {
-      var s = new T.Mesh(new T.PlaneGeometry(1.9, 0.42), new T.MeshBasicMaterial({
-        map: L.labelTex(text, { w: 512, h: 112, size: 56, color: '#dfe8f5', bg: '#111820' }),
-        transparent: true
+      var s = new T.Mesh(new T.PlaneGeometry(1.5, 0.33), new T.MeshBasicMaterial({
+        map: L.labelTex(text, { w: 512, h: 112, size: 56, color: '#c8d6e6', bg: '#0e161f' }),
+        transparent: true, opacity: 0.88
       }));
       s.position.set(x, y, z);
       s.userData.tag = 'sign';
@@ -1098,44 +1262,58 @@ window.SF3D = (function () {
     }
 
     /* ═════════════════════════ 카메라 · 입력 ═════════════════════════ */
+    /* 화면 비율에 따른 기본 앵글 — 개념 렌더처럼 낮은 ¾ 시점 */
+    function homeEl() { return cam.aspect < 0.82 ? 0.80 : 0.74; }
     function homeView() {
+      var portrait = cam.aspect < 0.82;
+      var el = homeEl();
       var xs = [], zs = [], built = false;
       ['P', 'A', 'B'].forEach(function (id) {
         if (!lanes[id].built) return;
         activeStations(id).forEach(function (c) { xs.push(c.x); zs.push(c.z); built = true; });
       });
-      if (!built) return { tx: -8, tz: 4.0, dist: 30 };
-      var min = Math.min.apply(null, xs) - 4, max = Math.max.apply(null, xs) + 4.5;
-      var zmin = Math.min.apply(null, zs) - 3.4, zmax = Math.max.apply(null, zs) + 3.6;
-      /* 최소 구도 — 초반에도 공장이 적당히 보이게 (세로 화면은 더 타이트하게) */
-      var minSpan = cam.aspect < 0.82 ? 20 : 26;
-      var minZ = cam.aspect < 0.82 ? 12 : 12.5;
-      if (max - min < minSpan) { var mc = (min + max) / 2; min = mc - minSpan / 2; max = mc + minSpan / 2; }
-      if (zmax - zmin < minZ) { var zc = (zmin + zmax) / 2; zmin = zc - minZ / 2; zmax = zc + minZ / 2; }
+      if (!built) return { tx: -10.8, tz: 7.2, dist: portrait ? 20 : 28, az: portrait ? 1.12 : 0.62 };
+      var min, max, zmin, zmax;
+      if (portrait) {
+        /* 세로 화면: 프레스 셀 + 헴/스폿 셀만 크게 담는다.
+           라인 전체를 담으면 원경이 돼서 로봇·PBR 질감이 안 보인다. */
+        var pxs = [], pzs = [];
+        activeStations('P').forEach(function (c) { pxs.push(c.x); pzs.push(c.z); });
+        if (!pxs.length) { pxs = xs; pzs = zs; }
+        var focusX = -10.8, half = 5.0;              /* 800톤 프레스 중심 */
+        var pxmin = Math.min.apply(null, pxs), pxmax = Math.max.apply(null, pxs);
+        min = Math.max(pxmin - 1.6, focusX - half);
+        max = Math.min(pxmax + 1.6, focusX + half);
+        if (max - min < 8) { min = focusX - 4.4; max = focusX + 4.4; }
+        zmin = Math.min.apply(null, pzs) - 3.8;
+        zmax = Math.max.apply(null, pzs) + 4.2;
+      } else {
+        min = Math.min.apply(null, xs) - 4; max = Math.max.apply(null, xs) + 4.5;
+        zmin = Math.min.apply(null, zs) - 3.4; zmax = Math.max.apply(null, zs) + 3.6;
+        var minSpan = 22, minZ = 11.0;
+        if (max - min < minSpan) { var mc0 = (min + max) / 2; min = mc0 - minSpan / 2; max = mc0 + minSpan / 2; }
+        if (zmax - zmin < minZ) { var zc0 = (zmin + zmax) / 2; zmin = zc0 - minZ / 2; zmax = zc0 + minZ / 2; }
+      }
       var cx = (min + max) / 2, cz = (zmin + zmax) / 2;
-      var portrait = cam.aspect < 0.82;
-      var az = portrait ? 1.30 : 0.62;
+      var az = portrait ? 1.12 : 0.62;
       /* 바운딩 박스 8개 꼭짓점을 카메라 화면축에 투영해 필요한 거리 계산 */
       var tanV = Math.tan(cam.fov * Math.PI / 360);
       var tanH = tanV * cam.aspect;
-      var ca = Math.cos(az), sa = Math.sin(az), ce = Math.cos(0.80), se = Math.sin(0.80);
-      /* 카메라 기저: forward = -(sin az*ce, se, cos az*ce) */
+      var ca = Math.cos(az), sa = Math.sin(az), ce = Math.cos(el), se = Math.sin(el);
       var fx = -sa * ce, fy = -se, fz = -ca * ce;
       var rx = ca, ry = 0, rz = -sa;
-      var ux = -sa * se * -1, uy = ce, uz = -ca * se * -1;
-      /* up = right × forward */
-      ux = ry * fz - rz * fy; uy = rz * fx - rx * fz; uz = rx * fy - ry * fx;
+      var ux = ry * fz - rz * fy, uy = rz * fx - rx * fz, uz = rx * fy - ry * fx;
       var need = 0;
       for (var i = 0; i < 8; i++) {
         var px = (i & 1 ? max : min) - cx;
-        var py = (i & 2 ? 4.8 : 0) - 1.2;
+        var py = (i & 2 ? 4.6 : 0) - 1.25;
         var pz = (i & 4 ? zmax : zmin) - cz;
         var dx = px * rx + py * ry + pz * rz;
         var dy = px * ux + py * uy + pz * uz;
         var df = -(px * fx + py * fy + pz * fz);
         need = Math.max(need, Math.abs(dx) / tanH + df, Math.abs(dy) / tanV + df);
       }
-      return { tx: cx, tz: cz, dist: clamp(need * 0.92, 22, 64), az: az };
+      return { tx: cx, tz: cz, dist: clamp(need * 0.90, portrait ? 13 : 18, 64), az: az };
     }
     var HOME = { tx: -8, tz: 4, dist: 34 };
     function resetView() {
@@ -1639,7 +1817,7 @@ window.SF3D = (function () {
         cam.dist += (h.dist - cam.dist) * (1 - Math.exp(-raw * 0.5));
         camTarget.tx = cam.tx; camTarget.tz = cam.tz; camTarget.dist = cam.dist;
       }
-      cam.el = WALK.on ? 0.42 : (cam.aspect < 0.82 ? 0.94 : 0.80);
+      cam.el = WALK.on ? 0.42 : homeEl();
       shake = Math.max(0, shake - raw * 1.4);
       applyCam();
 
@@ -1788,7 +1966,7 @@ window.SF3D = (function () {
       loadPreset: loadPreset, resetAlarm: resetAlarm, fixInterlock: fixInterlock, collision: function () { return STATE.collision; },
       setOverride: function (id, v) { var r = ROBOT_BY_ID[id]; if (r) r.override = v; },
       destroy: function () { running = false; cancelAnimationFrame(raf); renderer.dispose(); },
-      _debug: { groups: laneGroups, world: world, dbg: DBG, camera: cam, state: STATE, robots: ROBOT_BY_ID, ik: ikSolve, preset: presetProgram, lane: LANES(), scene: scene, renderer: renderer, lights: { key: key, hemi: hemi, rim: rim, fill: fill, cells: CELL_LIGHTS }, floor: floor }
+      _debug: { groups: laneGroups, world: world, dbg: DBG, camera: cam, cam3: camera, state: STATE, robots: ROBOT_BY_ID, ik: ikSolve, preset: presetProgram, lane: LANES(), scene: scene, renderer: renderer, lights: { key: key, hemi: hemi, rim: rim, fill: fill, cells: CELL_LIGHTS }, floor: floor }
     };
     function LANES() { return lanes; }
 
@@ -1805,5 +1983,5 @@ window.SF3D = (function () {
     return api;
   }
 
-  return { available: true, create: create, version: '3.0' };
+  return { available: true, create: create, version: '3.1' };
 })();

@@ -84,6 +84,18 @@
     var cab = grp(2.35, 0, 1.7);
     add(cab, L.box(0.72, 1.5, 0.5, 0.05, paint, [0, 0.75, 0]));
     add(cab, L.box(0.62, 0.46, 0.04, 0.01, L.mat('monitor'), [0, 1.18, 0.26]));
+    /* 점등된 HMI 화면 */
+    var scr = new T.Mesh(new T.PlaneGeometry(0.56, 0.40), new T.MeshBasicMaterial({
+      map: L.hmiTex([
+        { t: 'PRESS 800T', c: '#7fc4ff' },
+        { t: 'STROKE 148/150' },
+        { t: 'DIE  D-01', c: '#9fe6b6' },
+        { t: 'SPM  22' }
+      ], { title: 'CELL P-02' }),
+      transparent: true
+    }));
+    scr.position.set(0, 1.18, 0.283);
+    cab.add(scr);
     add(cab, L.box(0.5, 0.06, 0.3, 0.02, steel, [0, 0.92, 0.28]));
     add(cab, L.cylMesh(0.06, 0.06, 0.03, L.mat('red'), [0.22, 1.02, 0.28], [Math.PI / 2, 0, 0], 12));
     var lamp = L.stackLight(true);
@@ -222,14 +234,10 @@
     var yel = L.mat('safetyYellow'), st = L.mat('steelDark');
     h = h || 1.6;
     [-1, 1].forEach(function (s) {
-      add(g, L.box(0.10, h, 0.10, 0.02, yel, [0, h / 2, s * 0.55]));
-      add(g, L.box(0.08, h * 0.86, 0.03, 0.01, L.mat('curtainGlow'), [0, h / 2, s * 0.55 + (s > 0 ? -0.055 : 0.055)]));
+      add(g, L.box(0.085, h, 0.085, 0.02, st, [0, h / 2, s * 0.55]));
+      add(g, L.box(0.045, h * 0.72, 0.02, 0.008, L.mat('curtainGlow'), [0, h * 0.52, s * 0.55 + (s > 0 ? -0.046 : 0.046)]));
       add(g, L.box(0.26, 0.03, 0.26, 0.01, st, [0, 0.015, s * 0.55]));
     });
-    var beam = new T.Mesh(new T.PlaneGeometry(1.1, h * 0.9), L.mat('curtainBeam'));
-    beam.position.set(0, h / 2, 0);
-    beam.rotation.y = Math.PI / 2;
-    g.add(beam);
     g.userData.keep = true;
     return g;
   };
@@ -255,6 +263,7 @@
     g.add(led);
     /* 적재물 */
     add(g, L.box(1.2, 0.5, 0.8, 0.03, L.mat('panelDark'), [0, 0.7, 0]));
+    g.add(L.shadowDecal(1.9, 1.35, 0.5));
     g.userData.keep = true;
     return g;
   };

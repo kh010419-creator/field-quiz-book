@@ -76,6 +76,14 @@
     addM(b2, L.box(0.95, 0.26, 0.30, 0.09, main, [0.52, 0, 0]));
     addM(b2, L.box(0.30, 0.22, 0.24, 0.07, main, [0.12, 0, 0]));
     addM(b2, L.box(0.16, 0.30, 0.26, 0.06, main, [0.96, 0, 0]));
+    /* 판넬 이음매 · 볼트 라인 (도장면이 한 덩어리로 보이지 않게) */
+    addM(b2, L.box(0.008, 0.24, 0.008, 0.002, cDark, [0.36, 0, 0.152]));
+    addM(b2, L.box(0.008, 0.24, 0.008, 0.002, cDark, [0.68, 0, 0.152]));
+    addM(b2, L.box(0.008, 0.24, 0.008, 0.002, cDark, [0.36, 0, -0.152]));
+    addM(b2, L.box(0.008, 0.24, 0.008, 0.002, cDark, [0.68, 0, -0.152]));
+    for (var sb = 0; sb < 4; sb++) {
+      addM(b2, L.cylMesh(0.012, 0.012, 0.012, L.mat('steel'), [0.30 + sb * 0.16, 0.115, 0], null, 6));
+    }
     /* 감속기 커버 */
     addM(b2, L.cylMesh(0.12, 0.12, 0.06, L.mat('steelDark'), [0.98, 0, 0.16], [Math.PI / 2, 0, 0], 14));
     L.mergeRigidColored(b2);
@@ -389,6 +397,8 @@
     head.add(L.mesh(L.cyl(0.075, 0.09, 0.07, 12), L.mat('denim'), [0, 0.02, 0]));
 
     g.userData.parts = { hips: hips, torso: torso, head: head, legL: legL, legR: legR, armL: armL, armR: armR };
+    /* 발밑 접지 그림자 — 사람이 바닥에 딛고 서 있게 */
+    g.add(L.shadowDecal(0.66, 0.56, 0.5));
     var ph = 0;
     g.userData.walk = function (t, moving, speed) {
       var p = g.userData.parts;
@@ -423,7 +433,9 @@
       }));
       pl.position.set(0.09, 0.30, 0.122); torso.add(pl);
     }
-    g.traverse(function (o) { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    g.traverse(function (o) {
+      if (o.isMesh && (!o.material || !o.material.transparent)) { o.castShadow = true; o.receiveShadow = true; }
+    });
     return g;
   };
 
