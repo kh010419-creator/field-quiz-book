@@ -820,6 +820,9 @@
     if (curMission) {
       setText(st, '알람 정지');
       if (pill) pill.className = 'pill alarm';
+    } else if (S.dieT > 0) {
+      setText(st, '금형 교체');
+      if (pill) pill.className = 'pill combo';
     } else {
       setText(st, '정상 가동');
       if (pill) pill.className = 'pill';
@@ -828,7 +831,7 @@
     var afford = affordableCount();
     setText(el.dockHint, afford > 0 ? '살 수 있는 것 ' + afford : '자금을 모으세요');
     if (curMission) {
-      setText(el.mReward, won(missionReward()));
+      if (!curMission.done) setText(el.mReward, won(missionReward()));
       setText(el.mLoss, '정지 손실 ' + wonShort(laneRate()) + '/초');
     }
     /* 금형 · 마모 */
@@ -1276,9 +1279,9 @@
       '<div class="rep-kpi"><label>단품 생산</label><b>' + S.parts.toLocaleString('ko-KR') + '<small>EA</small></b></div>' +
       '<div class="rep-kpi"><label>차체 생산</label><b>' + S.bodies.toLocaleString('ko-KR') + '<small>대</small></b></div>' +
       '<div class="rep-kpi"><label>초당 수익</label><b>' + wonShort(r.total) + '</b></div>' +
-      '<div class="rep-kpi"><label>현재 금형</label><b>' + dieDef().name + '<small>' + dieDef().code + '</small></b></div>' +
-      '<div class="rep-kpi"><label>단품 단가</label><b>' + wonShort(partValue()) + '<small>A급</small></b></div>' +
-      '<div class="rep-kpi"><label>공장 인증</label><b>Lv.' + S.cert + '<small>+' + (8 * S.cert) + '%</small></b></div>' +
+      '<div class="rep-kpi"><label>현재 금형</label><b>' + dieDef().name + ' <small>' + dieDef().code + '</small></b></div>' +
+      '<div class="rep-kpi"><label>단품 단가</label><b>' + won(partValue()) + ' <small>A급</small></b></div>' +
+      '<div class="rep-kpi"><label>공장 인증</label><b>Lv.' + S.cert + ' <small>+' + (8 * S.cert) + '%</small></b></div>' +
       '</div>');
 
     h.push('<div class="rep-sec"><h3>품질 등급</h3>' +
@@ -1444,6 +1447,10 @@
     if (S.spd < 3 && S.money >= SPD_PRICE[S.spd]) n++;
     if (S.maint < 3 && S.money >= MAINT_PRICE[S.maint]) n++;
     if (S.money >= tuneCost()) n++;
+    DIE_KEYS.forEach(function (id) {
+      if (!S.dies[id] && S.money >= DIES[id].price) n++;
+    });
+    if (wearMax() > 20 && S.money >= kitCost()) n++;
     return n;
   }
   function reqOk(id) {
@@ -1535,7 +1542,6 @@
     secWear.innerHTML = '<h3>4 · 정비 · 소모품</h3>';
     var wcard = document.createElement('div');
     wcard.className = 'card' + (wearMax() < 2 ? ' max' : '');
-    var wsum = '<span class="w"></span>';
     var wrows = wearRow('프레스 금형', S.wear.press || 0) + wearRow('헴 다이 R', S.wear.hem) +
       wearRow('스폿 팁', S.wear.pweld) + wearRow('실러 노즐', S.wear.sealer);
     wcard.innerHTML =
@@ -1943,7 +1949,11 @@
       S.dieT = Math.max(0, S.dieT - gdt);
       if (el.dieFill) el.dieFill.style.width = (100 - (S.dieT / DIE_SWAP_SEC) * 100).toFixed(1) + '%';
       if (S.dieT === 0) {
-        if (sf) { sf.setDieChange(false); if (sf.resetCycle) sf.resetCycle('P'); }
+        if (sf) {
+          sf.setDieChange(false);
+          if (sf.resetCycle) sf.resetCycle('P');
+          if (sf.resumeCycle) sf.resumeCycle('P');
+        }
         toast(dieDef().name + ' 금형 장착 완료 · 단품 라인 재가동', 'good', 2800);
         sfx('ok');
         syncHud(); save();

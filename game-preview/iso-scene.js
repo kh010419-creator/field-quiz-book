@@ -1298,6 +1298,10 @@
       clearAlarm: clearAlarm,
       setDieChange: function (on) { STATE.cfg.dieStop = !!on; },
       resetCycle: function (id) { var l = lanes[id || 'P']; if (l) l.ema = 0; },
+      resumeCycle: function (id) {
+        var l = lanes[id || 'P'];
+        if (l) { l.ema = 0; l.lastExit = STATE.clock; }
+      },
       laneStatus: function () {
         var out = [];
         ['P', 'A', 'B'].forEach(function (id) {

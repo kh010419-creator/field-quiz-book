@@ -389,7 +389,7 @@ body{overflow:hidden}
    HUD는 좌상단에 붙이고, 독은 화면 하단 중앙에 띄운다. */
 @media (min-width:760px){
   #hud{padding-left:16px;padding-right:16px}
-  .hud-top,.hud-bar,.hud-status,.quest{max-width:470px}
+  .hud-top,.hud-bar,.hud-status,.quest,.shift-strip{max-width:470px}
   #dock{left:50%;right:auto;transform:translateX(-50%);width:min(600px,92vw);
     border-radius:16px;bottom:6px;padding-bottom:10px}
   #zoomCtl{right:18px}
@@ -439,11 +439,12 @@ body{overflow:hidden}
 .die-bar .d-bar i{display:block;height:5px;width:0%;background:linear-gradient(90deg,#ffb020,#ffd166);transition:width .18s linear}
 
 .m-later{
-  margin-left:auto;height:24px;padding:0 9px;border-radius:8px;border:1px solid rgba(120,158,215,.3);
+  margin-left:8px;height:24px;padding:0 9px;border-radius:8px;border:1px solid rgba(120,158,215,.3);
   background:rgba(20,32,54,.8);color:#a9bcd8;font-size:10.5px;font-weight:800
 }
 .m-head{gap:6px}
 .m-code{margin-left:auto}
+.rep-kpi b small{margin-left:3px}
 
 /* 설정 */
 .set-row{display:flex;align-items:center;gap:12px;padding:13px 6px;border-bottom:1px solid rgba(120,158,215,.12)}
