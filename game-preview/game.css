@@ -439,11 +439,14 @@ body{overflow:hidden}
 .die-bar .d-bar i{display:block;height:5px;width:0%;background:linear-gradient(90deg,#ffb020,#ffd166);transition:width .18s linear}
 
 .m-later{
-  margin-left:8px;height:24px;padding:0 9px;border-radius:8px;border:1px solid rgba(120,158,215,.3);
+  order:2;margin-left:auto;flex:none;white-space:nowrap;
+  height:24px;padding:0 9px;border-radius:8px;border:1px solid rgba(120,158,215,.3);
   background:rgba(20,32,54,.8);color:#a9bcd8;font-size:10.5px;font-weight:800
 }
-.m-head{gap:6px}
-.m-code{margin-left:auto}
+.m-head{gap:6px;flex-wrap:wrap;row-gap:4px}
+.m-tag{flex:1 1 auto;min-width:0;max-width:calc(100% - 70px)}
+.m-tag #mCell{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.m-code{order:3;width:100%;margin-left:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:9.5px}
 .rep-kpi b small{margin-left:3px}
 
 /* 설정 */

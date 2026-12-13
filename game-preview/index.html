@@ -2,6 +2,20 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<script>
+/* QA 전용: 콘솔 오류 수집 (미리보기 빌드에만 존재) */
+window.__QA_ERRORS = [];
+window.addEventListener('error', function (e) { window.__QA_ERRORS.push('error: ' + (e.message || e)); });
+window.addEventListener('unhandledrejection', function (e) { window.__QA_ERRORS.push('reject: ' + e.reason); });
+(function () {
+  var oe = console.error.bind(console);
+  console.error = function () {
+    try { window.__QA_ERRORS.push('console: ' + Array.prototype.join.call(arguments, ' ')); } catch (x) { }
+    oe.apply(null, arguments);
+  };
+})();
+</script>
+
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#070d17">
 <meta name="description" content="프레스 단품 라인에서 시작해 도어·차체(BIW) 라인까지 키우고, 돌발 알람을 잡아내는 2.5D 스마트 팩토리 타이쿤. Kroong Studio.">
