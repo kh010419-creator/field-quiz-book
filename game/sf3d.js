@@ -336,6 +336,7 @@ window.SF3D = (function () {
       ROBOT_BY_ID[rb.id] = rb;
       robots.push(rb);
       loadProgram(rb);
+      restoreAuto(rb);
       return rb;
     }
 
@@ -353,6 +354,17 @@ window.SF3D = (function () {
     function saveProgram(rb) {
       try {
         localStorage.setItem('kroong.sf3d.prog.' + rb.id, JSON.stringify(rb.program));
+        localStorage.setItem('kroong.sf3d.auto.' + rb.id, rb.mode === 'AUTO' && rb.auto.running ? '1' : '0');
+        localStorage.setItem('kroong.sf3d.il.' + rb.id, rb.interlock ? '1' : '0');
+      } catch (e) { }
+    }
+    function restoreAuto(rb) {
+      try {
+        if (localStorage.getItem('kroong.sf3d.il.' + rb.id) === '1') rb.interlock = true;
+        if (localStorage.getItem('kroong.sf3d.auto.' + rb.id) === '1' && rb.program.length >= 2) {
+          rb.mode = 'AUTO'; rb.servo = true;
+          startAuto(rb);
+        }
       } catch (e) { }
     }
 
@@ -1508,6 +1520,7 @@ window.SF3D = (function () {
     function setMode(id, mode) {
       var rb = ROBOT_BY_ID[id]; if (!rb) return;
       rb.mode = mode === 'AUTO' ? 'AUTO' : 'T1';
+      saveProgram(rb);
       if (rb.mode === 'AUTO') {
         rb.servo = rb.servo || true;
         if (rb.program.length >= 2) startAuto(rb);
@@ -1525,10 +1538,12 @@ window.SF3D = (function () {
       var rb = ROBOT_BY_ID[id]; if (!rb) return;
       if (run) { rb.servo = true; startAuto(rb); }
       else rb.auto.running = false;
+      saveProgram(rb);
     }
     function setInterlock(id, on) {
       var rb = ROBOT_BY_ID[id]; if (!rb) return;
       rb.interlock = !!on;
+      saveProgram(rb);
     }
     function loadPreset(id) {
       var rb = ROBOT_BY_ID[id]; if (!rb) return null;
