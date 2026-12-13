@@ -418,7 +418,7 @@ body{overflow:hidden}
 
 #zoomCtl{right:10px;bottom:calc(84px + var(--safe-b))}
 .mini{
-  position:absolute;right:10px;bottom:calc(132px + var(--safe-b));z-index:11;
+  position:absolute;right:10px;bottom:calc(172px + var(--safe-b));z-index:11;
   width:108px;height:64px;border-radius:11px;
   background:rgba(8,14,24,.78);border:1px solid rgba(120,158,215,.24);
   box-shadow:0 4px 14px rgba(0,0,0,.4);backdrop-filter:blur(3px)

@@ -1358,31 +1358,40 @@
     ctx.clearRect(0, 0, w, h);
     function mx(x) { return 9 + (x - MINI.X0) / (MINI.X1 - MINI.X0) * (w - 18); }
     function mz(z) { return 9 + (z - MINI.Z0) / (MINI.Z1 - MINI.Z0) * (h - 18); }
-    /* 바닥 */
-    ctx.fillStyle = 'rgba(40,60,92,.5)';
+    /* 공장 바닥 */
+    ctx.fillStyle = 'rgba(46,68,104,.55)';
     ctx.fillRect(mx(-21.5), mz(-10.5), mx(14) - mx(-21.5), mz(12.6) - mz(-10.5));
+    ctx.strokeStyle = 'rgba(120,158,215,.35)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(mx(-21.5) + 0.5, mz(-10.5) + 0.5, mx(14) - mx(-21.5) - 1, mz(12.6) - mz(-10.5) - 1);
     var st = sf.mapState();
     var color = { P: '#ffb020', A: '#4a8fff', B: '#4fd4d0' };
     var laneZ = { P: 7.6, A: -4.6, B: 2.3 };
     var built = {};
     st.cells.forEach(function (c) { built[c.lane] = true; });
     ['P', 'A', 'B'].forEach(function (id) {
-      ctx.strokeStyle = built[id] ? color[id] : 'rgba(120,140,170,.3)';
-      ctx.lineWidth = built[id] ? 2 : 1;
+      ctx.strokeStyle = built[id] ? color[id] : 'rgba(120,140,170,.28)';
+      ctx.lineWidth = built[id] ? 2.6 : 1;
       ctx.setLineDash(built[id] ? [] : [3, 3]);
       ctx.beginPath();
       ctx.moveTo(mx(-19), mz(laneZ[id]));
       ctx.lineTo(mx(13.5), mz(laneZ[id]));
       ctx.stroke();
+      if (built[id]) {
+        ctx.setLineDash([]);
+        ctx.fillStyle = color[id];
+        ctx.font = 'bold 9px ui-monospace,Menlo,monospace';
+        ctx.fillText(id, mx(-21.0), mz(laneZ[id]) + 3);
+      }
     });
     ctx.setLineDash([]);
     st.cells.forEach(function (c) {
-      ctx.fillStyle = c.alarmed ? '#ff5f5f' : 'rgba(200,220,245,.55)';
-      ctx.fillRect(mx(c.x) - 1.2, mz(c.z) - 1.2, 2.4, 2.4);
+      ctx.fillStyle = c.alarmed ? '#ff5f5f' : 'rgba(210,228,250,.6)';
+      ctx.fillRect(mx(c.x) - 1.4, mz(c.z) - 1.4, 2.8, 2.8);
     });
     st.cars.forEach(function (c) {
       ctx.fillStyle = c.biw ? '#9fd3ff' : '#ffd166';
-      ctx.fillRect(mx(c.x) - 1.6, mz(c.z) - 1.6, 3.2, 3.2);
+      ctx.fillRect(mx(c.x) - 2, mz(c.z) - 2, 4, 4);
     });
     if (st.alarm) {
       var a = st.alarm;
