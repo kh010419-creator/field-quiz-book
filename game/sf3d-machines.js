@@ -383,6 +383,33 @@
     return { group: g, trolley: tr };
   };
 
+  /* 드럼통 · 라바콘 · 케이블 릴 */
+  L.drum = function (color) {
+    var g = new T.Group();
+    var m = L.mat(color || 'drumBlue');
+    g.add(L.cylMesh(0.29, 0.29, 0.86, m, [0, 0.43, 0], null, 16));
+    g.add(L.cylMesh(0.305, 0.305, 0.05, L.mat('steelDark'), [0, 0.28, 0], null, 16));
+    g.add(L.cylMesh(0.305, 0.305, 0.05, L.mat('steelDark'), [0, 0.58, 0], null, 16));
+    g.add(L.cylMesh(0.30, 0.30, 0.03, L.mat('steelDark'), [0, 0.87, 0], null, 16));
+    return g;
+  };
+  L.cone = function () {
+    var g = new T.Group();
+    g.add(L.box(0.26, 0.03, 0.26, 0.01, L.mat('blackOxide'), [0, 0.015, 0]));
+    g.add(L.cylMesh(0.02, 0.10, 0.52, L.mat('coneOrange'), [0, 0.28, 0], null, 10));
+    g.add(L.cylMesh(0.062, 0.075, 0.10, L.mat('reflective'), [0, 0.34, 0], null, 10));
+    return g;
+  };
+  L.cableReel = function () {
+    var g = new T.Group();
+    [-1, 1].forEach(function (s) {
+      g.add(L.cylMesh(0.42, 0.42, 0.06, L.mat('wood'), [0, 0, s * 0.26], [Math.PI / 2, 0, 0], 18));
+    });
+    g.add(L.cylMesh(0.30, 0.30, 0.46, L.mat('rubber'), [0, 0, 0], [Math.PI / 2, 0, 0], 16));
+    g.add(L.box(0.9, 0.06, 0.06, 0.02, L.mat('steelDark'), [0, -0.44, 0]));
+    return g;
+  };
+
   /* ───────────────────────── 바닥 · 마킹 ───────────────────────── */
   L.floorMark = function (w, d, matName) {
     var m = new T.Mesh(new T.PlaneGeometry(w, d), L.mat(matName));

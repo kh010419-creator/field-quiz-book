@@ -69,7 +69,7 @@ window.SF3D = (function () {
     renderer.shadowMap.type = T.PCFSoftShadowMap;
     renderer.outputEncoding = T.sRGBEncoding;
     renderer.toneMapping = T.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 0.95;
+    renderer.toneMappingExposure = 0.98;
 
     var scene = new T.Scene();
     scene.background = new T.Color(0x0a1016);
@@ -84,7 +84,7 @@ window.SF3D = (function () {
     L.setEnv(envTex);
 
     /* ── 조명 ── */
-    var hemi = new T.HemisphereLight(0x9fbfe6, 0x191c20, 0.17);
+    var hemi = new T.HemisphereLight(0xa8c6ea, 0x26292d, 0.26);
     scene.add(hemi);
     var key = new T.DirectionalLight(0xf4f7ff, 2.15);
     key.position.set(11, 34, 15);
@@ -121,7 +121,7 @@ window.SF3D = (function () {
     scene.add(world);
 
     var floorMat = new T.MeshStandardMaterial({
-      map: L.tex('concrete'), color: 0x474d54, roughness: 0.92, metalness: 0.08
+      map: L.tex('concrete'), color: 0xcfd2d4, roughness: 0.94, metalness: 0.05
     });
     var floor = new T.Mesh(new T.PlaneGeometry(76, 52), floorMat);
     floor.rotation.x = -Math.PI / 2;
@@ -154,7 +154,7 @@ window.SF3D = (function () {
     lineMark(34.5, 0.12, -2.4, -1.35);
     /* 안전 표시 (로봇 셀 앞 해저드) */
     [-16.4, -11.0, -5.2, -1.8, 0.4, 2.8].forEach(function (x, i) {
-      mark(4.6, 1.6, x, i < 3 ? 9.55 : -2.55, 'stripe');
+      mark(3.8, 1.15, x, i < 3 ? 9.55 : -2.55, 'stripe');
     });
     /* 통로 화살표 */
     mark(2.4, 0.9, -18, 5.05, 'stripe', Math.PI / 2);
@@ -241,6 +241,21 @@ window.SF3D = (function () {
       pal.rotation.y = rnd() * 0.3;
       world.add(pal);
     }
+
+    /* 드럼 · 콘 · 케이블 릴 */
+    var drumSpots = [[-19.2, 8.6], [-18.6, 8.6], [-18.9, 9.3], [10.8, 11.0], [11.5, 11.2], [13.2, 12.6]];
+    drumSpots.forEach(function (p, i) {
+      var d = L.drum(i % 3 === 0 ? 'drumRed' : 'drumBlue');
+      d.position.set(p[0], 0, p[1]);
+      d.rotation.y = i * 0.7;
+      world.add(d);
+    });
+    [[-13.4, 11.4], [-12.6, 11.9], [5.4, 11.4], [6.2, 12.0], [14.2, 10.4]].forEach(function (p) {
+      var c = L.cone(); c.position.set(p[0], 0, p[1]); world.add(c);
+    });
+    var reel = L.cableReel();
+    reel.position.set(-21.6, 0.46, 6.8); reel.rotation.y = 0.4;
+    world.add(reel);
 
     /* 지게차 · 통행 인원 */
     L.mergeByMaterial(world);
@@ -512,6 +527,13 @@ window.SF3D = (function () {
             });
             cell.robotIds.push(rid);
             if (rs.zone) ZONES[rs.zone].robots.push(rid);
+            /* 셀 출입 라이트 커튼 */
+            [-1.7, 1.7].forEach(function (dx2) {
+              var cu = L.curtain(1.75);
+              cu.position.set(sx + dx2, 0, def.z);
+              cu.rotation.y = Math.PI / 2;
+              g.add(cu);
+            });
           });
         }
       });
@@ -1043,6 +1065,9 @@ window.SF3D = (function () {
       if (!built) return { tx: -8, tz: 4.0, dist: 30 };
       var min = Math.min.apply(null, xs) - 4, max = Math.max.apply(null, xs) + 4.5;
       var zmin = Math.min.apply(null, zs) - 3.4, zmax = Math.max.apply(null, zs) + 3.6;
+      /* 최소 구도 — 초반에도 공장 전체가 보이게 */
+      if (max - min < 26) { var mc = (min + max) / 2; min = mc - 13; max = mc + 13; }
+      if (zmax - zmin < 12.5) { var zc = (zmin + zmax) / 2; zmin = zc - 6.25; zmax = zc + 6.25; }
       var cx = (min + max) / 2, cz = (zmin + zmax) / 2;
       var portrait = cam.aspect < 0.82;
       var az = portrait ? 0.95 : 0.62;
@@ -1066,7 +1091,7 @@ window.SF3D = (function () {
         var df = -(px * fx + py * fy + pz * fz);
         need = Math.max(need, Math.abs(dx) / tanH + df, Math.abs(dy) / tanV + df);
       }
-      return { tx: cx, tz: cz, dist: clamp(need * 1.06, 15, 95), az: az };
+      return { tx: cx, tz: cz, dist: clamp(need * 1.16, 26, 105), az: az };
     }
     var HOME = { tx: -8, tz: 4, dist: 34 };
     function resetView() {

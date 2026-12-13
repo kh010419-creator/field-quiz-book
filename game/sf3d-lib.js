@@ -50,11 +50,11 @@ window.SFL = (function () {
     var t = null;
     if (name === 'concrete') {
       t = L.canvasTex(512, 512, function (g, w, h) {
-        g.fillStyle = '#41454a'; g.fillRect(0, 0, w, h);
+        g.fillStyle = '#8b8e91'; g.fillRect(0, 0, w, h);
         var img = g.getImageData(0, 0, w, h), d = img.data;
         var r = L.rng(7);
         for (var i = 0; i < d.length; i += 4) {
-          var n = (r() - 0.5) * 26;
+          var n = (r() - 0.5) * 18;
           d[i] += n; d[i + 1] += n; d[i + 2] += n;
         }
         g.putImageData(img, 0, 0);
@@ -67,12 +67,12 @@ window.SFL = (function () {
           g.fillStyle = gr; g.beginPath(); g.arc(x, y, rad, 0, 7); g.fill();
         }
         /* 시공 줄눈 */
-        g.strokeStyle = 'rgba(24,26,29,.55)'; g.lineWidth = 2;
+        g.strokeStyle = 'rgba(40,44,48,.45)'; g.lineWidth = 2;
         for (var i2 = 0; i2 <= 4; i2++) {
           g.beginPath(); g.moveTo(i2 * 128, 0); g.lineTo(i2 * 128, h); g.stroke();
           g.beginPath(); g.moveTo(0, i2 * 128); g.lineTo(w, i2 * 128); g.stroke();
         }
-        g.strokeStyle = 'rgba(150,158,168,.10)'; g.lineWidth = 1;
+        g.strokeStyle = 'rgba(220,226,232,.18)'; g.lineWidth = 1;
         for (var i3 = 0; i3 <= 4; i3++) {
           g.beginPath(); g.moveTo(i3 * 128 + 2, 0); g.lineTo(i3 * 128 + 2, h); g.stroke();
         }
@@ -271,6 +271,9 @@ window.SFL = (function () {
     else if (name === 'glassDark') std = { color: 0x101820, metalness: 0.6, roughness: 0.15, transparent: true, opacity: 0.55 };
     else if (name === 'wallMat') std = { color: 0x666d75, metalness: 0.25, roughness: 0.82, map: L.tex('wall') };
     else if (name === 'wood') std = { color: 0x8b6a45, metalness: 0.0, roughness: 0.92 };
+    else if (name === 'drumBlue') std = { color: 0x2a5f96, metalness: 0.35, roughness: 0.5 };
+    else if (name === 'drumRed') std = { color: 0x9e2b22, metalness: 0.35, roughness: 0.5 };
+    else if (name === 'coneOrange') std = { color: 0xe8581c, metalness: 0.1, roughness: 0.6 };
 
     m = new T.MeshStandardMaterial(std);
     if (std.map) m.map = std.map;
