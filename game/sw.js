@@ -5,18 +5,18 @@
  */
 'use strict';
 
-var VERSION = 'sft-v2.2-2026-12-13-r7';
+var VERSION = 'sft-v2.2-2026-12-13-r8';
 var CACHE = VERSION;
 var ASSETS = [
   './',
   './index.html',
-  './game.css?v=2.2.6',
-  './iso.js?v=2.2.6',
-  './iso-art.js?v=2.2.6',
-  './iso-machines.js?v=2.2.6',
-  './iso-parts.js?v=2.2.6',
-  './iso-scene.js?v=2.2.6',
-  './game.js?v=2.2.6',
+  './game.css?v=2.2.7',
+  './iso.js?v=2.2.7',
+  './iso-art.js?v=2.2.7',
+  './iso-machines.js?v=2.2.7',
+  './iso-parts.js?v=2.2.7',
+  './iso-scene.js?v=2.2.7',
+  './game.js?v=2.2.7',
   './manifest.json',
   './icon-192.png',
   './icon-512.png'
@@ -83,7 +83,7 @@ self.addEventListener('fetch', function (event) {
 
   if (req.mode === 'navigate') {
     event.respondWith(
-      fetch(req).catch(function () {
+      fetch(req, { cache: 'no-cache' }).catch(function () {
         return caches.match('./index.html').then(function (hit) { return hit || caches.match('./'); });
       })
     );
@@ -93,7 +93,7 @@ self.addEventListener('fetch', function (event) {
   /* 네트워크 우선 — 매일 갱신되는 게임이 캐시에 가려 구버전으로 남지 않게.
      오프라인이면 캐시로 폴백한다. */
   event.respondWith(
-    fetch(req).then(function (res) {
+    fetch(req, { cache: 'no-cache' }).then(function (res) {
       if (res && res.ok) {
         var copy = res.clone();
         caches.open(CACHE).then(function (c) { c.put(req, copy); });
