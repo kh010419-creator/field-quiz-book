@@ -59,7 +59,8 @@
       cfg: {
         hem: false, pweld: false, pqc: false,
         biw: false, spot: false, sealer: false, stud: false, inspect: false, hang: false,
-        lineB: false, taktMul: 1
+        lineB: false, taktMul: 1,
+        die: 'door', dieStop: false, autozoom: true
       },
       produced: 0, bodies: 0, calls: 0, clock: 0, followT: 0,
       skipLayer: false, skipDyn: false
@@ -279,7 +280,7 @@
         var cell = {
           key: 'P:' + st.id, id: st.id, name: CELL_NAME[st.id], x: st.x, z: lane.z,
           lane: 'P', kind: 'part', dwell: st.dwell, tag: st.tag,
-          active: st.key ? !!STATE.cfg[st.key] : true,
+          active: st.key ? (!!STATE.cfg[st.key] && (st.id === 'hem' || st.id === 'pweld' ? STATE.cfg.die === 'door' : true)) : true,
           alarmed: false, robots: [], dl: new I.DL()
         };
         buildPartStation(cell, st);
@@ -648,10 +649,12 @@
       STATE.alarm = key;
       STATE.alarmLane = c.lane;
       c.alarmed = true;
-      cam.zoom = Math.max(cam.zoom, 1.12);
-      cam.tx = c.x + 0.4; cam.tz = c.z;
-      cam.recalc();
-      STATE.followT = performance.now() + 9000;
+      if (STATE.cfg.autozoom) {
+        cam.zoom = Math.max(cam.zoom, 1.12);
+        cam.tx = c.x + 0.4; cam.tz = c.z;
+        cam.recalc();
+        STATE.followT = performance.now() + 9000;
+      }
       return true;
     }
     function clearAlarm() {
@@ -664,27 +667,38 @@
     }
     /* 알람은 해당 라인만 세운다 — 다른 라인은 계속 돈다 */
     function laneStopped(laneId) {
-      return STATE.paused || (!!STATE.alarm && STATE.alarmLane === laneId);
+      return STATE.paused || (!!STATE.alarm && STATE.alarmLane === laneId) ||
+        (laneId === 'P' && !!STATE.cfg.dieStop);
     }
 
     /* ───────────────────────────── 설정 ───────────────────────────── */
+    /* 단품 금형별 사이클 배율 — 금형이 무거울수록 택트가 길다 */
+    var DIE_CYCLE = { door: 1, hood: 1.18, fender: 1.34, roof: 1.46 };
     function setConfig(cfg) {
       cfg = cfg || {};
       var keys = ['hem', 'pweld', 'pqc', 'biw', 'spot', 'sealer', 'stud', 'inspect', 'hang', 'lineB'];
-      var changed = false;
-      keys.forEach(function (k) { if (!!cfg[k] !== !!STATE.cfg[k]) changed = true; });
-      var takt = cfg.taktMul || 1;
-      if (takt !== STATE.cfg.taktMul) changed = true;
+      var rebuild = false;
+      keys.forEach(function (k) { if (!!cfg[k] !== !!STATE.cfg[k]) rebuild = true; });
+      var die = cfg.die || 'door';
+      if (die !== STATE.cfg.die) rebuild = true;
+      /* 택트 단축(spd)은 렌더 구조를 바꾸지 않는다 — 유닛을 다시 스폰하면
+         사던 유닛이 순간이동해 보이므로 속도만 갱신한다. */
       keys.forEach(function (k) { STATE.cfg[k] = !!cfg[k]; });
-      STATE.cfg.taktMul = takt;
-      if (changed) {
+      STATE.cfg.die = DIE_CYCLE[die] ? die : 'door';
+      STATE.cfg.dieStop = !!cfg.dieStop;
+      STATE.cfg.autozoom = cfg.autozoom !== false;
+      STATE.cfg.taktMul = cfg.taktMul || 1;
+      if (rebuild) {
         rebuildLanes();
         buildLayer();
       }
     }
 
     /* ───────────────────────────── 업데이트 ───────────────────────────── */
-    function laneSpeed(lane) { return (lane.def.speed || 1.4) / (STATE.cfg.taktMul || 1); }
+    function laneSpeed(lane) {
+      var dc = lane.id === 'P' ? (DIE_CYCLE[STATE.cfg.die] || 1) : 1;
+      return (lane.def.speed || 1.4) / (STATE.cfg.taktMul || 1) / dc;
+    }
     function laneCycle(lane) {
       /* 이론값 = 유닛 간격 통과시간 + 가장 긴 스테이션 정지(작업) 시간 */
       var theory = lane.def.gap / laneSpeed(lane);
@@ -906,6 +920,17 @@
           DYN.push({ d: bz * 3 + -16.9, bridge: bz });
         }
       }
+      /* 물류 AGV 2대 + 순찰 작업자 — 정지 화면에서도 공장이 살아 움직인다 */
+      for (i = 0; i < 2; i++) {
+        var span = 31.0;
+        var uu = ((STATE.clock * (i ? -0.85 : 1.1) + i * 14) % span + span) % span;
+        var ax = -20.0 + uu;
+        DYN.push({ d: (10.4 + (i ? 0.35 : -0.35)) * 3 + ax + 1.2, agv: { x: ax, z: 10.4 + (i ? 0.35 : -0.35), dir: i ? -1 : 1, load: i } });
+      }
+      var pt2 = (STATE.clock * 0.42) % 2;
+      var tri = pt2 < 1 ? pt2 : 2 - pt2;
+      var wx = -18.5 + tri * 30.0;
+      DYN.push({ d: 9.35 * 3 + wx, worker: { x: wx, z: 9.35, yaw: pt2 < 1 ? 0 : Math.PI, phase: STATE.clock * 6.5 } });
       if (WALK.on) DYN.push({ d: engineer.z * 3 + engineer.x, eng: true });
       DYN.sort(function (a, b) { return a.d - b.d; });
 
@@ -925,6 +950,20 @@
           tmp.a.length = 0; tmp.img = null;
           A.bridgePanel(tmp, -16.9, o.bridge, 3.05);
           tmp.draw(ctx);
+          continue;
+        }
+        if (o.agv) {
+          tmp.a.length = 0; tmp.img = null;
+          A.agv(tmp, o.agv.x, o.agv.z, o.agv.dir, o.agv.load);
+          tmp.draw(ctx);
+          STATE.calls += tmp.a.length / 4;
+          continue;
+        }
+        if (o.worker) {
+          var wdl = new I.DL();
+          A.engineer(wdl, o.worker.x, o.worker.z, o.worker.yaw, o.worker.phase, true);
+          wdl.draw(ctx);
+          STATE.calls += wdl.a.length / 4;
           continue;
         }
         var dl;
@@ -978,10 +1017,11 @@
       return dl;
     }
     function partDL(stage) {
-      var k = 'p' + stage;
+      var kind = STATE.cfg.die || 'door';
+      var k = 'p' + kind + stage;
       if (UNIT_CACHE[k]) return UNIT_CACHE[k];
       var dl = new I.DL();
-      A.partUnit(dl, stage, {});
+      A.partUnit(dl, stage, { kind: kind });
       UNIT_CACHE[k] = dl;
       return dl;
     }
@@ -1256,6 +1296,48 @@
       setAlarm: function (k2) { return setAlarm(k2); },
       setAlarmCode: function (code) { STATE.alarmCode = code || ''; },
       clearAlarm: clearAlarm,
+      setDieChange: function (on) { STATE.cfg.dieStop = !!on; },
+      resetCycle: function (id) { var l = lanes[id || 'P']; if (l) l.ema = 0; },
+      resumeCycle: function (id) {
+        var l = lanes[id || 'P'];
+        if (l) { l.ema = 0; l.lastExit = STATE.clock; }
+      },
+      laneStatus: function () {
+        var out = [];
+        ['P', 'A', 'B'].forEach(function (id) {
+          var l = lanes[id];
+          if (!l.built) { out.push({ id: id, built: false }); return; }
+          out.push({
+            id: id, built: true, stopped: laneStopped(id), cycle: laneCycle(l),
+            cars: l.cars.length, alarmed: STATE.alarmLane === id,
+            dieStop: id === 'P' && !!STATE.cfg.dieStop
+          });
+        });
+        return out;
+      },
+      mapState: function () {
+        var cells = [], cars = [];
+        ['P', 'A', 'B'].forEach(function (id) {
+          var l = lanes[id];
+          if (!l.built) return;
+          l.stations.forEach(function (c) {
+            if (!c.active) return;
+            cells.push({ x: c.x, z: c.z, lane: id, id: c.id, alarmed: !!c.alarmed });
+          });
+          l.cars.forEach(function (c) {
+            if (c.x >= l.def.x0 - 1.4) cars.push({ x: c.x, z: l.z, biw: l.kind === 'biw' });
+          });
+        });
+        var al = STATE.alarm ? cellByKey(STATE.alarm) : null;
+        return {
+          cells: cells, cars: cars, view: { x: cam.tx, z: cam.tz },
+          alarm: al ? { x: al.x, z: al.z } : null
+        };
+      },
+      lookAt: function (x, z) {
+        cam.tx = clamp(x, -22, 15); cam.tz = clamp(z, -11, 12.6);
+        cam.recalc(); STATE.followT = performance.now() + 6000;
+      },
       cells: laneCells,
       cellInfo: cellInfo,
       /* 실제 시뮬레이션과 같은 처리량 기준 택트(초/개) */

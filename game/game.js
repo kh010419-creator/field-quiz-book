@@ -1,13 +1,14 @@
 /* =============================================================================
-   스마트 팩토리 타이쿤 v2.1 — 게임 루프 · 경제 · 테크트리 · 돌발 트러블슈팅
+   스마트 팩토리 타이쿤 v2.2 — 게임 루프 · 경제 · 테크트리 · 돌발 트러블슈팅
    (Kroong Studio)
    -----------------------------------------------------------------------------
-   v2.1 개편점
-   · 처음부터 완성차를 찍지 않는다. 프레스 단품 라인에서 시작해 헴밍·도어
-     서브라인 → BIW 차체 라인 순서로 공정을 키운다.
-   · 단품 라인도 알람(금형·헴밍·용접·치수)이 발생하므로 초반부터 트러블슈팅
-     루프가 돌아간다.
-   · 콤보·알람 시간 압박·다음 목표(퀘스트)·자리 비운 사이 생산·사운드 추가.
+   v2.2 개편점
+   · 단품 다종: 프레스 금형 세트(도어/후드/펜더/루프)를 사서 물리고, 금형 교체
+     다운타임을 감수하며 단가·사이클을 바꾼다.
+   · 단품 품질 등급(A/B/C) · 소모품 마모(스폿 팁·실러 노즐·헴 다이) · 정비 키트.
+   · 교대(주간/야간)와 교대별 생산 목표, 목표 달성 보너스.
+   · 환경음 사운드스케이프 · 설정(볼륨·진동·자동 화면 이동) · 미니맵 · 리포트.
+   · 공장 인증(프레스티지): 라인을 초기화하고 영구 단가 보너스를 받는다.
    ============================================================================= */
 (function () {
   'use strict';
@@ -351,6 +352,21 @@
   };
   var LANE_LABEL = { P: '단품', A: 'BIW', B: 'B라인' };
 
+  /* ───────────────────────── 단품 금형 세트 (v2.2) ─────────────────────────
+     프레스 한 라인은 한 번에 금형 한 세트만 물린다. 금형을 바꾸면 라인이 잠시
+     서고(금형 교체 다운타임) 단가·사이클이 달라진다. 도어 금형일 때만 헴밍·
+     도어 스폿 서브라인이 의미를 가진다(다른 금형은 성형 판넬로 납품). */
+  var DIES = {
+    door: { name: '도어 아우터', code: 'D-01', mul: 1.00, cycle: 1.00, price: 0, ico: '🚪', note: '헴밍·스폿 서브라인 사용 · 기본 금형' },
+    hood: { name: '후드 아우터', code: 'H-02', mul: 1.45, cycle: 1.18, price: 750000, ico: '🔺', note: '대형 판넬 · 단가 +45% · 사이클 +18%' },
+    fender: { name: '펜더 패널', code: 'F-03', mul: 1.90, cycle: 1.34, price: 1600000, ico: '🌙', note: '곡면 판넬 · 단가 +90% · 사이클 +34%' },
+    roof: { name: '루프 패널', code: 'R-04', mul: 2.40, cycle: 1.46, price: 3200000, ico: '⬜', note: '초대형 판넬 · 단가 +140% · 사이클 +46%' }
+  };
+  var DIE_KEYS = ['door', 'hood', 'fender', 'roof'];
+  var DIE_SWAP_SEC = 12;        /* 금형 교체 다운타임 */
+  var GRADE_MUL = { A: 1, B: 0.9, C: 0.72 };
+  var SHIFT_LEN = 150;          /* 교대 1회 = 150초 */
+
   /* ───────────────────────────── 상태 ───────────────────────────── */
   var SAVE_KEY = 'kroong.smartfactory.v2';
   var OLD_KEY = 'kroong.smartfactory.v1';
@@ -365,7 +381,15 @@
         lineB: false
       },
       spd: 0, maint: 0, tune: 0,
-      sound: true, seen: false, claimed: [], lastTs: 0, rate: 0
+      sound: true, seen: false, claimed: [], lastTs: 0, rate: 0,
+      /* v2.2 */
+      die: 'door', dies: { door: true, hood: false, fender: false, roof: false }, dieT: 0,
+      wear: { press: 0, hem: 0, pweld: 0, sealer: 0 },
+      qa: { A: 0, B: 0, C: 0 },
+      shift: { n: 1, night: false, left: SHIFT_LEN, goal: 18, prod: 0 },
+      shifts: 0, shiftBest: 0, honor: 0, cert: 0,
+      alarmSolved: 0, alarmFailed: 0, stoppedSec: 0,
+      vol: { sfx: 0.85, amb: 0.55 }, haptic: true, autozoom: true
     };
   }
   var S = freshState();
@@ -383,13 +407,39 @@
 
   function tuneCost() { return Math.round(TUNE_BASE * Math.pow(1.55, S.tune)); }
   function taktMul() { return Math.pow(0.9, S.spd); }
+  function honorMul() { return 1 + 0.08 * S.cert; }
+  function dieDef() { return DIES[S.die] || DIES.door; }
+  function dieMul() { return dieDef().mul; }
+  function isDoorDie() { return S.die === 'door'; }
+  function wearMax() { return Math.max(S.wear.press || 0, S.wear.hem, S.wear.pweld, S.wear.sealer); }
 
-  function partValue() {
-    var v = 16000;
-    if (S.lines.hem) v += 9000;
-    if (S.lines.pweld) v += 7000;
+  /* 품질 등급 — 마모가 크고 라인을 과속하면 A등급 확률이 떨어진다 */
+  function gradeChance() {
+    var a = 0.86 + 0.03 * S.maint - wearMax() * 0.0022 - 0.03 * S.spd;
+    return Math.max(0.32, Math.min(0.97, a));
+  }
+  function rollGrade() {
+    var a = gradeChance();
+    var b = 0.10 + wearMax() * 0.0009;
+    var r = Math.random();
+    if (r < a) return 'A';
+    if (r < a + b) return 'B';
+    return 'C';
+  }
+
+  function partBase() {
+    var v = 16000 * dieMul();
+    if (isDoorDie()) {
+      if (S.lines.hem) v += 9000;
+      if (S.lines.pweld) v += 7000;
+    }
     if (S.lines.pqc) v += 5000;
-    return Math.round(v * Math.pow(1.05, S.tune));
+    return v;
+  }
+  function partValue() {
+    var v = partBase();
+    if (S.shift && S.shift.night) v *= 1.10;   /* 야간 근무 수당 */
+    return Math.round(v * Math.pow(1.05, S.tune) * honorMul());
   }
   function bodyValue() {
     var v = 150000;
@@ -397,34 +447,43 @@
     if (S.lines.stud) v += 50000;
     if (S.lines.inspect) v += 40000;
     if (S.lines.hang) v += 70000;
-    return Math.round(v * Math.pow(1.08, S.tune));
+    return Math.round(v * Math.pow(1.08, S.tune) * honorMul());
+  }
+  function laneRates() {
+    var part = partValue() / Math.max(0.5, sf ? sf.partCycle() : 3.4);
+    var bodyOne = 0;
+    if (S.lines.biw && sf) bodyOne = bodyValue() / Math.max(0.5, sf.bodyCycle());
+    return { part: part, bodyOne: bodyOne, body: bodyOne * (S.lines.lineB ? 2 : 1) };
   }
   function rates() {
-    var part = partValue() / Math.max(0.5, sf ? sf.partCycle() : 3.4);
-    var body = 0;
-    if (S.lines.biw && sf) {
-      body = bodyValue() / Math.max(0.5, sf.bodyCycle()) * (S.lines.lineB ? 2 : 1);
-    }
-    return { part: part, body: body, total: part + body };
+    var r = laneRates();
+    return { part: r.part, body: r.body, total: r.part + r.body };
   }
 
   /* ───────────────────────────── DOM ───────────────────────────── */
   var el = {};
   ['uiMoney', 'uiParts', 'uiBodies', 'uiPerSec', 'uiStatus', 'uiStatusPill', 'uiCombo',
-    'uiPhase', 'quest', 'questTitle', 'questDesc', 'questBar', 'questGo',
+    'uiPhase', 'uiDie', 'uiWear', 'quest', 'questTitle', 'questDesc', 'questBar', 'questGo',
+    'shiftStrip', 'shiftIco', 'shiftName', 'shiftBar', 'shiftTxt',
     'alarmBar', 'alarmCell', 'alarmCode', 'alarmGo', 'walkUI', 'joy', 'joyKnob',
     'btnInteract', 'interactTxt', 'btnExitWalk', 'dock', 'btnShop', 'btnAlarm', 'alarmBtnTxt',
     'btnReset', 'dockHint', 'toast', 'popLayer', 'flash', 'shop', 'shopList', 'shopMoney',
     'mission', 'missionCard', 'mCell', 'mCode', 'mTitle', 'mSymptoms', 'mHint', 'mReward', 'mLoss',
-    'mOpts', 'mResult', 'mClose', 'confirm', 'cOk', 'cCancel', 'intro', 'btnStart', 'btnSpeed',
-    'btnWalk', 'btnSound', 'introFoot', 'nogl'].forEach(function (id) { el[id] = document.getElementById(id); });
+    'mOpts', 'mResult', 'mClose', 'mLater', 'confirm', 'cOk', 'cCancel', 'intro', 'btnStart', 'btnSpeed',
+    'btnWalk', 'btnSound', 'btnReport', 'btnSettings', 'introFoot', 'nogl',
+    'mini', 'dieBar', 'dieTxt', 'dieFill', 'settings', 'report', 'reportBody', 'reportSub',
+    'volSfx', 'volSfxVal', 'volAmb', 'volAmbVal', 'optHaptic', 'optZoom',
+    'offline', 'offTxt', 'offBtn', 'prestige', 'pOk', 'pCancel', 'pTxt'].forEach(function (id) { el[id] = document.getElementById(id); });
 
   var sf = null;
   var started = false;
   var alarmTimer = 0, alarmGap = 34, alarmCooldown = 8, alarmClock = 0;
   var curMission = null, missionCell = null, retryUntil = 0, retryT = null;
   var forcedMission = false;
+  var alarmQueue = [];
+  var gameSpeed = 1;
   var manualCd = 0;
+  var miniT = 0, hudT = 0;
   var lastSave = 0, lastTick = performance.now();
   var secAcc = 0;
   var rateCache = { part: 0, body: 0, total: 0 };
@@ -458,7 +517,10 @@
     el.popLayer.appendChild(d);
     setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 1200);
   }
-  function vibrate(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) { } }
+  function vibrate(p) {
+    if (!S.haptic) return;
+    try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) { }
+  }
 
   /* ───────────────────────────── 사운드 ───────────────────────────── */
   var AC = null;
@@ -470,17 +532,20 @@
     if (AC && AC.state === 'suspended') { try { AC.resume(); } catch (e) { } }
     return AC;
   }
+  function sfxVol() { return S.vol ? Math.max(0, Math.min(1, S.vol.sfx)) : 0.85; }
   function tone(freq, dur, type, vol, slide) {
     var c = audio();
     if (!c) return;
     var t0 = c.currentTime;
+    var v = (vol || 0.05) * sfxVol();
+    if (v <= 0.0005) return;
     var o = c.createOscillator();
     var g = c.createGain();
     o.type = type || 'sine';
     o.frequency.setValueAtTime(freq, t0);
     if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, slide), t0 + dur);
     g.gain.setValueAtTime(0, t0);
-    g.gain.linearRampToValueAtTime(vol || 0.05, t0 + 0.012);
+    g.gain.linearRampToValueAtTime(v, t0 + 0.012);
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
     o.connect(g); g.connect(c.destination);
     o.start(t0); o.stop(t0 + dur + 0.02);
@@ -488,6 +553,8 @@
   function noise(dur, vol, hp) {
     var c = audio();
     if (!c) return;
+    var v = (vol || 0.05) * sfxVol();
+    if (v <= 0.0005) return;
     var n = Math.floor(c.sampleRate * dur);
     var buf = c.createBuffer(1, n, c.sampleRate);
     var d = buf.getChannelData(0);
@@ -498,7 +565,7 @@
     f.type = 'highpass';
     f.frequency.value = hp || 1800;
     var g = c.createGain();
-    g.gain.value = vol || 0.05;
+    g.gain.value = v;
     src.connect(f); f.connect(g); g.connect(c.destination);
     src.start();
   }
@@ -513,16 +580,78 @@
     else if (kind === 'buy') { tone(520, 0.08, 'triangle', 0.045); setTimeout(function () { tone(780, 0.12, 'triangle', 0.04); }, 70); }
   }
 
+  /* ── 공장 환경음 (v2.2) ──
+     프레스 유압 저음 + 컨베이어 럼블 + 환기팬 바람을 합성해 깔아 둔다.
+     볼륨은 설정에서 조절하고, 소리 토글/인트로에서는 자동으로 0이 된다. */
+  var AMB = null;
+  function ambGain() {
+    if (!S.sound || !started) return 0;
+    var v = S.vol ? S.vol.amb : 0.55;
+    return Math.max(0, Math.min(1, v)) * 0.075;
+  }
+  function ambient(on) {
+    var c = audio();
+    if (!c) return;
+    if (!AMB) {
+      var n = Math.floor(c.sampleRate * 2.4);
+      var buf = c.createBuffer(1, n, c.sampleRate);
+      var d = buf.getChannelData(0);
+      var last = 0;
+      for (var i = 0; i < n; i++) {
+        /* 럼블 = 브라운 노이즈 */
+        last = (last + (Math.random() * 2 - 1) * 0.08) * 0.985;
+        d[i] = last * 2.6;
+      }
+      var src = c.createBufferSource();
+      src.buffer = buf; src.loop = true;
+      var lp = c.createBiquadFilter();
+      lp.type = 'lowpass'; lp.frequency.value = 340; lp.Q.value = 0.6;
+      var g = c.createGain();
+      g.gain.value = 0;
+      /* 유압 펌프 저음 */
+      var hum = c.createOscillator();
+      hum.type = 'sawtooth'; hum.frequency.value = 56;
+      var humG = c.createGain(); humG.gain.value = 0.10;
+      var humLp = c.createBiquadFilter();
+      humLp.type = 'lowpass'; humLp.frequency.value = 150;
+      /* 환기팬 공기음 */
+      var fanN = Math.floor(c.sampleRate * 1.8);
+      var fanBuf = c.createBuffer(1, fanN, c.sampleRate);
+      var fd = fanBuf.getChannelData(0);
+      for (var k = 0; k < fanN; k++) fd[k] = (Math.random() * 2 - 1) * 0.32;
+      var fan = c.createBufferSource();
+      fan.buffer = fanBuf; fan.loop = true;
+      var fanHp = c.createBiquadFilter();
+      fanHp.type = 'bandpass'; fanHp.frequency.value = 900; fanHp.Q.value = 0.5;
+      var fanG = c.createGain(); fanG.gain.value = 0.05;
+      src.connect(lp); lp.connect(g);
+      hum.connect(humLp); humLp.connect(humG); humG.connect(g);
+      fan.connect(fanHp); fanHp.connect(fanG); fanG.connect(g);
+      g.connect(c.destination);
+      try { src.start(); hum.start(); fan.start(); } catch (e) { }
+      AMB = { g: g };
+    }
+    if (AMB && AMB.g) {
+      try { AMB.g.gain.setTargetAtTime(on ? ambGain() : 0, c.currentTime, 0.5); } catch (e) { }
+    }
+  }
+  function ambUpdate() { if (AMB) ambient(true); }
+
   /* ───────────────────────────── 저장 ───────────────────────────── */
   function save() {
     try {
       rateCache = rates();
       localStorage.setItem(SAVE_KEY, JSON.stringify({
-        v: 2,
+        v: 3,
         money: Math.round(S.money), parts: S.parts, bodies: S.bodies,
         combo: S.combo, best: S.bestCombo, lines: S.lines,
         spd: S.spd, maint: S.maint, tune: S.tune, sound: S.sound,
         claimed: S.claimed, seen: true, rate: Math.round(rateCache.total),
+        die: S.die, dies: S.dies, dieT: Math.round(S.dieT * 10) / 10,
+        wear: S.wear, qa: S.qa, shift: S.shift,
+        shifts: S.shifts, shiftBest: S.shiftBest, honor: S.honor, cert: S.cert,
+        alarmSolved: S.alarmSolved, alarmFailed: S.alarmFailed, stoppedSec: Math.round(S.stoppedSec),
+        vol: S.vol, haptic: S.haptic, autozoom: S.autozoom,
         ts: Date.now()
       }));
     } catch (e) { }
@@ -548,6 +677,47 @@
     if (d.lines && typeof d.lines === 'object') {
       Object.keys(out.lines).forEach(function (k) { out.lines[k] = !!d.lines[k]; });
     }
+    /* v2.2 필드 — 없는 v2.1 세이브는 기본값으로 매끄럽게 승계 */
+    out.die = DIES[d.die] ? d.die : 'door';
+    if (d.dies && typeof d.dies === 'object') {
+      DIE_KEYS.forEach(function (k) { if (d.dies[k]) out.dies[k] = true; });
+    }
+    out.dies.door = true;
+    if (!out.dies[out.die]) out.die = 'door';
+    out.dieT = Math.max(0, Math.min(DIE_SWAP_SEC, +d.dieT || 0));
+    if (d.wear && typeof d.wear === 'object') {
+      ['press', 'hem', 'pweld', 'sealer'].forEach(function (k) {
+        var w = +d.wear[k];
+        out.wear[k] = isFinite(w) ? Math.max(0, Math.min(100, w)) : 0;
+      });
+    }
+    if (d.qa && typeof d.qa === 'object') {
+      ['A', 'B', 'C'].forEach(function (k) {
+        var q = +d.qa[k];
+        out.qa[k] = isFinite(q) ? Math.max(0, Math.round(q)) : 0;
+      });
+    }
+    if (d.shift && typeof d.shift === 'object') {
+      out.shift.n = Math.max(1, Math.round(+d.shift.n || 1));
+      out.shift.night = out.shift.n % 2 === 0;
+      var left = +d.shift.left;
+      out.shift.left = isFinite(left) ? Math.max(0, Math.min(SHIFT_LEN, left)) : SHIFT_LEN;
+      out.shift.goal = Math.max(1, Math.round(+d.shift.goal || 18));
+      out.shift.prod = Math.max(0, Math.round(+d.shift.prod || 0));
+    }
+    out.shifts = Math.max(0, Math.round(+d.shifts || 0));
+    out.shiftBest = Math.max(0, Math.round(+d.shiftBest || 0));
+    out.honor = Math.max(0, Math.round(+d.honor || 0));
+    out.cert = Math.max(0, Math.min(99, Math.round(+d.cert || 0)));
+    out.alarmSolved = Math.max(0, Math.round(+d.alarmSolved || 0));
+    out.alarmFailed = Math.max(0, Math.round(+d.alarmFailed || 0));
+    out.stoppedSec = Math.max(0, +d.stoppedSec || 0);
+    if (d.vol && typeof d.vol === 'object') {
+      out.vol.sfx = Math.max(0, Math.min(1, isFinite(+d.vol.sfx) ? +d.vol.sfx : 0.85));
+      out.vol.amb = Math.max(0, Math.min(1, isFinite(+d.vol.amb) ? +d.vol.amb : 0.55));
+    }
+    out.haptic = d.haptic !== false;
+    out.autozoom = d.autozoom !== false;
     return out;
   }
 
@@ -606,12 +776,14 @@
   function resetAll() {
     try { localStorage.removeItem(SAVE_KEY); localStorage.removeItem(OLD_KEY); } catch (e) { }
     S = freshState();
-    curMission = null; missionCell = null;
+    curMission = null; missionCell = null; alarmQueue = [];
     if (retryT) { clearInterval(retryT); retryT = null; }
     el.mission.hidden = true; el.alarmBar.hidden = true;
-    if (sf) { sf.clearAlarm(); sf.setAlarmCode(''); }
+    if (el.dieBar) el.dieBar.hidden = true;
+    if (sf) { sf.clearAlarm(); if (sf.setAlarmCode) sf.setAlarmCode(''); sf.setDieChange(false); }
     alarmTimer = 0; alarmGap = 34; cooldownReset();
     applyCfg();
+    startShift(1);
     syncHud();
     save();
     toast('공장을 초기화했습니다 · 프레스 단품 라인부터', 'warn');
@@ -648,6 +820,9 @@
     if (curMission) {
       setText(st, '알람 정지');
       if (pill) pill.className = 'pill alarm';
+    } else if (S.dieT > 0) {
+      setText(st, '금형 교체');
+      if (pill) pill.className = 'pill combo';
     } else {
       setText(st, '정상 가동');
       if (pill) pill.className = 'pill';
@@ -656,8 +831,37 @@
     var afford = affordableCount();
     setText(el.dockHint, afford > 0 ? '살 수 있는 것 ' + afford : '자금을 모으세요');
     if (curMission) {
-      setText(el.mReward, won(missionReward()));
+      if (!curMission.done) setText(el.mReward, won(missionReward()));
       setText(el.mLoss, '정지 손실 ' + wonShort(laneRate()) + '/초');
+    }
+    /* 금형 · 마모 */
+    var dd = dieDef();
+    setText(el.uiDie, '금형 ' + dd.name.replace(' 아우터', ''));
+    var wm = wearMax();
+    if (el.uiWear) {
+      el.uiWear.hidden = wm < 65;
+      if (wm >= 65) {
+        setText(el.uiWear, '정비 필요 ' + Math.round(wm) + '%');
+        el.uiWear.className = 'pill ghost wear';
+      }
+    }
+    /* 교대 진행 */
+    if (el.shiftName) {
+      var sh = S.shift;
+      setText(el.shiftName, '교대 ' + sh.n + ' · ' + (sh.night ? '야간' : '주간'));
+      setText(el.shiftIco, sh.night ? '🌙' : '☀️');
+      setText(el.shiftTxt, sh.prod + ' / ' + sh.goal + ' · ' + Math.max(0, Math.ceil(sh.left)) + 's');
+      el.shiftBar.style.width = Math.max(1, Math.min(100, (sh.prod / Math.max(1, sh.goal)) * 100)).toFixed(1) + '%';
+      el.shiftBar.classList.toggle('ok', sh.prod >= sh.goal);
+      el.shiftStrip.classList.toggle('night', !!sh.night);
+    }
+    /* 금형 교체 진행 */
+    if (el.dieBar) {
+      if (S.dieT > 0) {
+        el.dieBar.hidden = false;
+        setText(el.dieTxt, dieDef().name + ' 장착 중');
+        el.dieFill.style.width = (100 - (S.dieT / DIE_SWAP_SEC) * 100).toFixed(1) + '%';
+      } else el.dieBar.hidden = true;
     }
     updateQuest();
     if (manualCd > 0) setText(el.alarmBtnTxt, Math.ceil(manualCd) + 's');
@@ -727,8 +931,10 @@
       hem: S.lines.hem, pweld: S.lines.pweld, pqc: S.lines.pqc,
       biw: S.lines.biw, spot: S.lines.spot, sealer: S.lines.sealer,
       stud: S.lines.stud, inspect: S.lines.inspect, hang: S.lines.hang,
-      lineB: S.lines.lineB, taktMul: taktMul()
+      lineB: S.lines.lineB, taktMul: taktMul(),
+      die: S.die, dieStop: S.dieT > 0, autozoom: S.autozoom
     });
+    window.__GAME = S;   /* 디버그·검증 참조가 상태 재할당(초기화·인증) 뒤에도 최신을 보게 */
     syncHud();
   }
 
@@ -753,10 +959,10 @@
   }
 
   function laneRate() {
+    var r = laneRates();
     rateCache = rates();
     if (!missionCell) return rateCache.total;
-    if (missionCell.lane === 'B' || missionCell.lane === 'A') return rateCache.body;
-    return rateCache.part;
+    return r.bodyOne ? (missionCell.lane === 'P' ? r.part : r.bodyOne) : r.part;
   }
   function missionReward() {
     if (!curMission) return 0;
@@ -767,12 +973,7 @@
     return Math.round(curMission.reward * decay * comboMul * maintMul * forcedMul);
   }
 
-  function triggerAlarm(force) {
-    if (!started) return;
-    if (curMission) return;
-    if (!force && alarmCooldown > 0) return;
-    var pick = pickAlarm();
-    if (!pick) return;
+  function beginAlarm(pick, force) {
     /* 같은 미션이 다시 걸려도 풀 수 있도록 상태를 매번 초기화한다 */
     pick.mission.done = false;
     curMission = pick.mission;
@@ -786,12 +987,34 @@
     sfx('alarm');
     var shortName = (LANE_LABEL[pick.cell.lane] || '') + ' ' + (CELL_LABEL[pick.cell.id] || pick.cell.name);
     el.alarmCell.textContent = shortName.trim();
-    el.alarmCode.textContent = pick.mission.code + ' · 라인 정지';
+    el.alarmCode.textContent = pick.mission.code + ' · 라인 정지' +
+      (alarmQueue.length ? ' · 대기 ' + alarmQueue.length : '');
     el.alarmBar.hidden = false;
     showMission();
     syncHud();
     layoutAlarm();
     save();
+  }
+
+  function triggerAlarm(force) {
+    if (!started) return;
+    if (curMission) {
+      /* B라인까지 있으면 두 번째 알람을 대기줄에 세워 둔다 (동시 대응) */
+      if (!force && S.lines.lineB && alarmQueue.length < 2) {
+        var q = pickAlarm();
+        if (q) {
+          alarmQueue.push(q);
+          el.alarmCode.textContent = curMission.code + ' · 라인 정지 · 대기 ' + alarmQueue.length;
+          toast('알람 대기 ' + alarmQueue.length + '건 · 지금 조치를 먼저 끝내세요', 'warn', 2800);
+          sfx('alarm');
+        }
+      }
+      return;
+    }
+    if (!force && alarmCooldown > 0) return;
+    var pick = pickAlarm();
+    if (!pick) return;
+    beginAlarm(pick, force);
   }
 
   function showMission() {
@@ -845,6 +1068,7 @@
       S.money = Math.min(MAX_MONEY, S.money + reward);
       S.combo = Math.min(9, S.combo + 1);
       S.bestCombo = Math.max(S.bestCombo, S.combo);
+      S.alarmSolved++;
       m.done = true;
       el.mResult.hidden = false;
       el.mResult.className = 'm-result good';
@@ -860,6 +1084,7 @@
       btn.classList.remove('dim'); btn.classList.add('no');
       var broke = S.combo > 1;
       S.combo = 1;
+      S.alarmFailed++;
       el.mResult.hidden = false;
       el.mResult.className = 'm-result bad';
       el.mResult.innerHTML = '<b>조치 실패 — 재점검</b><br>' + opt.why +
@@ -908,6 +1133,282 @@
     toast('라인 재가동 · 콤보 ×' + S.combo, 'good');
     syncHud();
     save();
+    /* 대기 중인 알람이 있으면 잠시 뒤 순서대로 올린다 */
+    if (alarmQueue.length) {
+      var nq = alarmQueue.shift();
+      setTimeout(function () {
+        if (!started || curMission) return;
+        beginAlarm(nq, false);
+      }, 1100);
+    }
+  }
+
+  /* ───────────────────── v2.2 : 금형 · 품질 · 소모품 ───────────────────── */
+  function changeDie(id) {
+    if (!DIES[id] || !S.dies[id]) return;
+    if (S.die === id) { toast('이미 ' + DIES[id].name + ' 금형이 물려 있습니다', '', 1600); return; }
+    S.die = id;
+    S.dieT = DIE_SWAP_SEC;
+    S.combo = 1;
+    alarmQueue = [];
+    if (sf) { sf.setDieChange(true); if (sf.resetCycle) sf.resetCycle('P'); }
+    if (el.dieBar) { el.dieBar.hidden = false; if (el.dieTxt) el.dieTxt.textContent = DIES[id].name + ' 장착 중'; }
+    applyCfg();
+    sfx('buy'); vibrate(24);
+    toast('금형 교체 · ' + DIES[id].name + ' 장착까지 ' + DIE_SWAP_SEC + '초 (라인 정지)', 'warn', 3400);
+    renderShop(); syncHud(); save();
+  }
+
+  function buyDie(id) {
+    var d = DIES[id];
+    if (!d) return;
+    if (!S.dies[id]) {
+      if (S.money < d.price) { toast('자금이 부족합니다', 'bad'); sfx('fail'); return; }
+      S.money -= d.price;
+      S.dies[id] = true;
+      toast(d.name + ' 금형 구매 · 창고에 보관했습니다', 'good', 2600);
+    }
+    changeDie(id);
+  }
+
+  function addWear(n) {
+    var k = 1 / (1 + 0.35 * S.maint);
+    S.wear.press = Math.min(100, (S.wear.press || 0) + n * 0.7 * k);
+    if (isDoorDie() && S.lines.hem) S.wear.hem = Math.min(100, S.wear.hem + n * 0.85 * k);
+    if (isDoorDie() && S.lines.pweld) S.wear.pweld = Math.min(100, S.wear.pweld + n * 1.05 * k);
+    if (S.lines.biw && S.lines.sealer) S.wear.sealer = Math.min(100, S.wear.sealer + n * 0.8 * k);
+  }
+  function kitCost() { return 120000 + 80000 * S.maint; }
+  function buyKit() {
+    var p = kitCost();
+    if (S.money < p) { toast('자금이 부족합니다', 'bad'); sfx('fail'); return; }
+    S.money -= p;
+    S.wear.press = S.wear.hem = S.wear.pweld = S.wear.sealer = 0;
+    toast('정비 완료 · 프레스 금형 세척 · 스폿 팁 드레싱 · 실러 노즐 교체', 'good', 3000);
+    sfx('ok'); vibrate(16);
+    renderShop(); syncHud(); save();
+  }
+
+  /* ───────────────────── v2.2 : 교대(주간/야간) ───────────────────── */
+  function startShift(n) {
+    var night = n % 2 === 0;
+    /* 실측 택트를 쓰되, 금형 교체·첫 충전 같은 일시 정지가 섞여 목표가
+       터무니없이 낮아지지 않도록 2.5~15초로 자른다 */
+    var cyc = Math.max(2.5, Math.min(15, sf ? sf.partCycle() : 3.4));
+    var goal = Math.max(6, Math.min(500, Math.round((SHIFT_LEN / cyc) * 0.82 * (night ? 1.12 : 1))));
+    S.shift = { n: n, night: night, left: SHIFT_LEN, goal: goal, prod: 0 };
+    if (night) {
+      setTimeout(function () { toast('야간 교대 시작 · 단가 +10% · 설비 점검 여유 감소', 'warn', 3200); }, 800);
+      if (S.maint < 3) alarmGap = Math.max(20, alarmGap * 0.86);
+    }
+    syncHud();
+  }
+  function endShift() {
+    var sh = S.shift;
+    var ratio = sh.goal ? sh.prod / sh.goal : 1;
+    var bonus = Math.round(partValue() * sh.prod * (ratio >= 1 ? 0.22 : 0.06));
+    S.money = Math.min(MAX_MONEY, S.money + bonus);
+    S.shifts++;
+    if (sh.prod > S.shiftBest) S.shiftBest = sh.prod;
+    var grade = ratio >= 1.15 ? 'S' : (ratio >= 1 ? 'A' : (ratio >= 0.75 ? 'B' : 'C'));
+    toast('교대 ' + sh.n + ' 종료 · ' + sh.prod + '/' + sh.goal + ' · 근무 평가 ' + grade +
+      (bonus ? ' (+' + wonShort(bonus) + ')' : ' · 목표 미달'), ratio >= 1 ? 'good' : 'warn', 4200);
+    sfx(ratio >= 1 ? 'ok' : 'fail');
+    startShift(sh.n + 1);
+    syncHud();
+    save();
+  }
+
+  /* ───────────────────── v2.2 : 공장 인증(프레스티지) ───────────────────── */
+  function canCert() { return !!(S.lines.lineB && S.lines.hang); }
+  function certHonor() { return Math.round((S.parts + S.bodies * 8) / 50) + 10 + S.cert * 5; }
+  function openPrestige() {
+    if (!canCert()) { toast('차체 출하(행거)와 2라인을 완성하면 인증할 수 있습니다', 'warn', 2600); return; }
+    if (el.pTxt) {
+      el.pTxt.innerHTML = '라인·자금·생산 라인을 초기화하고 <b>명예 ' + certHonor() + '점</b>과 ' +
+        '<b>영구 단가 +8%</b>(누적 ' + (8 * S.cert) + '% → ' + (8 * (S.cert + 1)) + '%)를 받습니다.<br>' +
+        '금형 세트·설정·누적 기록은 그대로 남습니다.';
+    }
+    el.prestige.hidden = false;
+  }
+  function doCert() {
+    if (!canCert()) return;
+    var gain = certHonor();
+    var keep = {
+      dies: S.dies, die: S.die, sound: S.sound, vol: S.vol, haptic: S.haptic, autozoom: S.autozoom,
+      honor: S.honor + gain, cert: S.cert + 1, shifts: S.shifts, shiftBest: S.shiftBest,
+      qa: S.qa, alarmSolved: S.alarmSolved, alarmFailed: S.alarmFailed, bestCombo: S.bestCombo
+    };
+    S = freshState();
+    Object.keys(keep).forEach(function (k) { S[k] = keep[k]; });
+    S.seen = true;
+    el.prestige.hidden = true;
+    curMission = null; missionCell = null; alarmQueue = [];
+    el.alarmBar.hidden = true; el.mission.hidden = true;
+    if (sf) { sf.clearAlarm(); if (sf.setAlarmCode) sf.setAlarmCode(''); }
+    applyCfg();
+    startShift(1);
+    closeShop(); syncHud(); save();
+    toast('공장 인증 Lv.' + S.cert + ' · 영구 단가 +' + (8 * S.cert) + '%', 'good', 4200);
+    sfx('ok');
+  }
+
+  /* ───────────────────── v2.2 : 설정 · 환경음 ───────────────────── */
+  function syncSettings() {
+    if (!el.settings) return;
+    if (el.volSfx) { el.volSfx.value = Math.round(S.vol.sfx * 100); setText(el.volSfxVal, String(Math.round(S.vol.sfx * 100))); }
+    if (el.volAmb) { el.volAmb.value = Math.round(S.vol.amb * 100); setText(el.volAmbVal, String(Math.round(S.vol.amb * 100))); }
+    if (el.optHaptic) {
+      el.optHaptic.className = 'set-toggle' + (S.haptic ? '' : ' off');
+      el.optHaptic.querySelector('em').textContent = S.haptic ? '켜짐' : '꺼짐';
+    }
+    if (el.optZoom) {
+      el.optZoom.className = 'set-toggle' + (S.autozoom ? '' : ' off');
+      el.optZoom.querySelector('em').textContent = S.autozoom ? '켜짐' : '꺼짐';
+    }
+  }
+  function openSettings() { syncSettings(); el.settings.hidden = false; }
+
+  /* ───────────────────── v2.2 : 공장 리포트 ───────────────────── */
+  function openReport() { renderReport(); el.report.hidden = false; }
+  function renderReport() {
+    if (!el.reportBody) return;
+    var r = rates();
+    var qa = S.qa, tot = qa.A + qa.B + qa.C;
+    var pa = tot ? Math.round(qa.A / tot * 100) : 100;
+    var pb = tot ? Math.round(qa.B / tot * 100) : 0;
+    var pc = Math.max(0, 100 - pa - pb);
+    var h = [];
+    h.push('<div class="rep-grid">' +
+      '<div class="rep-kpi"><label>단품 생산</label><b>' + S.parts.toLocaleString('ko-KR') + '<small>EA</small></b></div>' +
+      '<div class="rep-kpi"><label>차체 생산</label><b>' + S.bodies.toLocaleString('ko-KR') + '<small>대</small></b></div>' +
+      '<div class="rep-kpi"><label>초당 수익</label><b>' + wonShort(r.total) + '</b></div>' +
+      '<div class="rep-kpi"><label>현재 금형</label><b>' + dieDef().name + ' <small>' + dieDef().code + '</small></b></div>' +
+      '<div class="rep-kpi"><label>단품 단가</label><b>' + won(partValue()) + ' <small>A급</small></b></div>' +
+      '<div class="rep-kpi"><label>공장 인증</label><b>Lv.' + S.cert + ' <small>+' + (8 * S.cert) + '%</small></b></div>' +
+      '</div>');
+
+    h.push('<div class="rep-sec"><h3>품질 등급</h3>' +
+      '<div class="grade-bar">' +
+      '<i style="width:' + pa + '%;background:#25c169"></i>' +
+      '<i style="width:' + pb + '%;background:#ffb020"></i>' +
+      '<i style="width:' + pc + '%;background:#ff5f5f"></i></div>' +
+      '<div class="grade-legend">' +
+      '<span><i class="sw" style="background:#25c169"></i>A ' + pa + '% (' + qa.A.toLocaleString('ko-KR') + ')</span>' +
+      '<span><i class="sw" style="background:#ffb020"></i>B ' + pb + '%</span>' +
+      '<span><i class="sw" style="background:#ff5f5f"></i>C ' + pc + '%</span></div>' +
+      '<p class="set-note" style="margin:8px 4px 0">A등급 확률 ' + Math.round(gradeChance() * 100) + '% · 마모가 쌓이면 B/C가 늘어납니다.</p></div>');
+
+    /* 라인 현황 */
+    var ls = sf && sf.laneStatus ? sf.laneStatus() : [];
+    var lh = '<div class="rep-sec"><h3>라인 현황</h3>';
+    var names = { P: '단품(프레스)', A: 'BIW A라인', B: 'BIW B라인' };
+    ls.forEach(function (l) {
+      if (!l.built) {
+        lh += '<div class="rep-line"><i class="led off"></i><b>' + names[l.id] + '</b><span>미착공</span><span class="r">–</span></div>';
+        return;
+      }
+      var stop = l.stopped;
+      lh += '<div class="rep-line"><i class="led' + (stop ? ' stop' : '') + '"></i><b>' + names[l.id] + '</b>' +
+        '<span>' + (stop ? (l.dieStop ? '금형 교체' : '알람 정지') : '가동 중') + '</span>' +
+        '<span class="r">택트 ' + l.cycle.toFixed(1) + 's</span></div>';
+    });
+    lh += '</div>';
+    h.push(lh);
+
+    /* 소모품 */
+    h.push('<div class="rep-sec"><h3>소모품 · 예방정비</h3>' +
+      wearRow('프레스 금형', S.wear.press || 0) + wearRow('헴 다이 R', S.wear.hem) +
+      wearRow('스폿 팁', S.wear.pweld) + wearRow('실러 노즐', S.wear.sealer) +
+      '<p class="set-note" style="margin:6px 4px 0">정비 키트 ' + won(kitCost()) + ' · 상점 4번 항목에서 교체합니다.</p></div>');
+
+    /* 교대 */
+    h.push('<div class="rep-sec"><h3>교대 · 근무</h3>' +
+      '<div class="rep-line"><b>' + (S.shift.night ? '🌙 야간' : '☀️ 주간') + '</b><span>교대 ' + S.shift.n + ' 진행 중</span>' +
+      '<span class="r">' + S.shift.prod + ' / ' + S.shift.goal + '</span></div>' +
+      '<div class="rep-line"><b>누적 교대</b><span>완료 ' + S.shifts + '회</span><span class="r">최고 ' + S.shiftBest + ' EA</span></div>' +
+      '<div class="rep-line"><b>명예</b><span>프레스티지 점수</span><span class="r">' + S.honor.toLocaleString('ko-KR') + '점</span></div></div>');
+
+    /* 알람 */
+    var solved = S.alarmSolved, failed = S.alarmFailed, totA = solved + failed;
+    h.push('<div class="rep-sec"><h3>알람 대응</h3>' +
+      '<div class="rep-line"><b>해결</b><span>1차 조치 성공</span><span class="r">' + solved + '건</span></div>' +
+      '<div class="rep-line"><b>재점검</b><span>오답으로 다시 조치</span><span class="r">' + failed + '건</span></div>' +
+      '<div class="rep-line"><b>정확도</b><span>해결 / 전체 시도</span><span class="r">' + (totA ? Math.round(solved / totA * 100) : 100) + '%</span></div>' +
+      '<div class="rep-line"><b>최고 콤보</b><span>연속 무오답</span><span class="r">×' + S.bestCombo + '</span></div>' +
+      '<div class="rep-line"><b>누적 정지</b><span>알람·금형 교체로 선 시간</span><span class="r">' + Math.round(S.stoppedSec) + '초</span></div></div>');
+
+    el.reportBody.innerHTML = h.join('');
+    setText(el.reportSub, '교대 ' + S.shift.n + ' · ' + (S.shift.night ? '야간' : '주간') + ' · 금형 ' + dieDef().name);
+  }
+  function wearRow(name, v) {
+    var w = Math.max(0, Math.min(100, v || 0));
+    return '<div class="wear-row"><b>' + name + '</b><span class="w"><i class="' + (w >= 65 ? 'warn' : '') + '" style="width:' + w.toFixed(0) + '%"></i></span><em>' + Math.round(w) + '%</em></div>';
+  }
+
+  /* ───────────────────── v2.2 : 미니맵 ───────────────────── */
+  var MINI = { X0: -23, X1: 16, Z0: -12, Z1: 14 };
+  function drawMini() {
+    var cv = el.mini;
+    if (!cv || !sf || !sf.mapState) return;
+    var ctx = cv.getContext('2d');
+    var w = cv.width, h = cv.height;
+    ctx.clearRect(0, 0, w, h);
+    function mx(x) { return 9 + (x - MINI.X0) / (MINI.X1 - MINI.X0) * (w - 18); }
+    function mz(z) { return 9 + (z - MINI.Z0) / (MINI.Z1 - MINI.Z0) * (h - 18); }
+    /* 바닥 */
+    ctx.fillStyle = 'rgba(40,60,92,.5)';
+    ctx.fillRect(mx(-21.5), mz(-10.5), mx(14) - mx(-21.5), mz(12.6) - mz(-10.5));
+    var st = sf.mapState();
+    var color = { P: '#ffb020', A: '#4a8fff', B: '#4fd4d0' };
+    var laneZ = { P: 7.6, A: -4.6, B: 2.3 };
+    var built = {};
+    st.cells.forEach(function (c) { built[c.lane] = true; });
+    ['P', 'A', 'B'].forEach(function (id) {
+      ctx.strokeStyle = built[id] ? color[id] : 'rgba(120,140,170,.3)';
+      ctx.lineWidth = built[id] ? 2 : 1;
+      ctx.setLineDash(built[id] ? [] : [3, 3]);
+      ctx.beginPath();
+      ctx.moveTo(mx(-19), mz(laneZ[id]));
+      ctx.lineTo(mx(13.5), mz(laneZ[id]));
+      ctx.stroke();
+    });
+    ctx.setLineDash([]);
+    st.cells.forEach(function (c) {
+      ctx.fillStyle = c.alarmed ? '#ff5f5f' : 'rgba(200,220,245,.55)';
+      ctx.fillRect(mx(c.x) - 1.2, mz(c.z) - 1.2, 2.4, 2.4);
+    });
+    st.cars.forEach(function (c) {
+      ctx.fillStyle = c.biw ? '#9fd3ff' : '#ffd166';
+      ctx.fillRect(mx(c.x) - 1.6, mz(c.z) - 1.6, 3.2, 3.2);
+    });
+    if (st.alarm) {
+      var a = st.alarm;
+      ctx.beginPath();
+      ctx.arc(mx(a.x), mz(a.z), 5.5, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(255,80,80,.9)'; ctx.lineWidth = 1.6; ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(mx(a.x), mz(a.z), 2.4, 0, Math.PI * 2);
+      ctx.fillStyle = '#ff5f5f'; ctx.fill();
+    }
+    /* 현재 시점 */
+    var vx = st.view ? st.view.x : 0, vz = st.view ? st.view.z : 0;
+    ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(mx(vx) - 4, mz(vz)); ctx.lineTo(mx(vx) + 4, mz(vz));
+    ctx.moveTo(mx(vx), mz(vz) - 4); ctx.lineTo(mx(vx), mz(vz) + 4);
+    ctx.stroke();
+  }
+  function miniTap(e) {
+    var cv = el.mini;
+    if (!cv || !sf || !sf.lookAt) return;
+    var r = cv.getBoundingClientRect();
+    var w = cv.width, h = cv.height;
+    var cx = (e.clientX - r.left) / r.width * w;
+    var cy = (e.clientY - r.top) / r.height * h;
+    var x = MINI.X0 + (cx - 9) / (w - 18) * (MINI.X1 - MINI.X0);
+    var z = MINI.Z0 + (cy - 9) / (h - 18) * (MINI.Z1 - MINI.Z0);
+    sf.lookAt(x, z);
   }
 
   /* ───────────────────────────── 상점 ───────────────────────────── */
@@ -950,6 +1451,10 @@
     if (S.spd < 3 && S.money >= SPD_PRICE[S.spd]) n++;
     if (S.maint < 3 && S.money >= MAINT_PRICE[S.maint]) n++;
     if (S.money >= tuneCost()) n++;
+    DIE_KEYS.forEach(function (id) {
+      if (!S.dies[id] && S.money >= DIES[id].price) n++;
+    });
+    if (wearMax() > 20 && S.money >= kitCost()) n++;
     return n;
   }
   function reqOk(id) {
@@ -1028,17 +1533,74 @@
       el.shopList.appendChild(sec);
     });
 
+    /* 금형 창고 — 단품 다종 */
+    var secDie = document.createElement('div');
+    secDie.className = 'sh-sec';
+    secDie.innerHTML = '<h3>3 · 금형 창고 (단품 다종)</h3>';
+    DIE_KEYS.forEach(function (id) { secDie.appendChild(dieCard(id)); });
+    el.shopList.appendChild(secDie);
+
+    /* 정비 · 소모품 */
+    var secWear = document.createElement('div');
+    secWear.className = 'sh-sec';
+    secWear.innerHTML = '<h3>4 · 정비 · 소모품</h3>';
+    var wcard = document.createElement('div');
+    wcard.className = 'card' + (wearMax() < 2 ? ' max' : '');
+    var wrows = wearRow('프레스 금형', S.wear.press || 0) + wearRow('헴 다이 R', S.wear.hem) +
+      wearRow('스폿 팁', S.wear.pweld) + wearRow('실러 노즐', S.wear.sealer);
+    wcard.innerHTML =
+      '<div class="cico">🧰</div>' +
+      '<div class="cbody"><b>정비 키트 · 소모품 교체</b><span>금형 세척 · 스폿 팁 드레싱 · 실러 노즐 · 헴 다이 R 복원</span>' + wrows + '</div>' +
+      '<button class="buy ' + (S.money >= kitCost() ? '' : 'no') + '" type="button">' + won(kitCost()) + '</button>';
+    wcard.querySelector('.buy').addEventListener('click', buyKit);
+    secWear.appendChild(wcard);
+    el.shopList.appendChild(secWear);
+
     /* 라인 · 관리 */
     var sec2 = document.createElement('div');
     sec2.className = 'sh-sec';
-    sec2.innerHTML = '<h3>3 · 라인 · 관리</h3>';
+    sec2.innerHTML = '<h3>5 · 라인 · 관리</h3>';
     sec2.appendChild(upgradeCard('spd', '⚡', '라인 택트 단축', '모든 라인 사이클 −10%',
       SPD_PRICE[Math.min(2, S.spd)], S.spd, 3));
-    sec2.appendChild(upgradeCard('maint', '🛠️', '자동 예지보전', '알람 간격 +25% · 보상 +12%',
+    sec2.appendChild(upgradeCard('maint', '🛠️', '자동 예지보전', '알람 간격 +25% · 보상 +12% · 마모 −26%',
       MAINT_PRICE[Math.min(2, S.maint)], S.maint, 3));
     sec2.appendChild(upgradeCard('tune', '📈', '로봇 튜닝', '단가 +5% (반복 구매)',
       tuneCost(), S.tune, 0));
     el.shopList.appendChild(sec2);
+
+    /* 공장 인증 */
+    var secP = document.createElement('div');
+    secP.className = 'sh-sec';
+    secP.innerHTML = '<h3>6 · 공장 인증</h3>';
+    var pc = document.createElement('div');
+    pc.className = 'card' + (canCert() ? '' : ' locked');
+    pc.innerHTML =
+      '<div class="cico">🏅</div>' +
+      '<div class="cbody"><b>공장 인증 Lv.' + S.cert + '</b><span>영구 단가 +' + (8 * S.cert) + '%' +
+      (canCert() ? ' · 인증 시 명예 ' + certHonor() + '점 + 단가 +8%' : ' · 조건: 행거 출하 + 2라인 완성') + '</span></div>' +
+      '<button class="buy ' + (canCert() ? '' : 'no') + '" type="button">' + (canCert() ? '인증' : '잠김') + '</button>';
+    pc.querySelector('.buy').addEventListener('click', openPrestige);
+    secP.appendChild(pc);
+    el.shopList.appendChild(secP);
+  }
+
+  /* 금형 카드 */
+  function dieCard(id) {
+    var d = DIES[id];
+    var owned = !!S.dies[id];
+    var cur = S.die === id;
+    var can = owned || S.money >= d.price;
+    var card = document.createElement('div');
+    card.className = 'card die-card' + (cur ? ' cur' : '') + (owned ? '' : (can ? '' : ' locked'));
+    card.innerHTML =
+      '<div class="cico">' + d.ico + '</div>' +
+      '<div class="cbody"><b>' + d.name + ' <span style="color:#8ea3c1;font-weight:800">' + d.code + '</span></b>' +
+      '<span>' + d.note + '</span></div>' +
+      '<button class="buy ' + (cur ? 'done' : (can ? '' : 'no')) + '" type="button">' +
+      (cur ? '장착됨' : (owned ? '장착' : won(d.price))) + '</button>';
+    var btn = card.querySelector('.buy');
+    if (!cur) btn.addEventListener('click', function () { buyDie(id); });
+    return card;
   }
 
   function upgradeCard(id, ico, name, desc, price, lvl, max) {
@@ -1140,11 +1702,20 @@
     if (appEl && !S.seen) appEl.classList.add('intro-open');
     sf = window.SF3D && window.SF3D.create ? window.SF3D.create(document.getElementById('scene'), {
       onProduce: function (laneId, kind) {
-        var v = kind === 'biw' ? bodyValue() : partValue();
-        S.money = Math.min(MAX_MONEY, S.money + v);
-        if (kind === 'biw') S.bodies++; else S.parts++;
-        if (S.parts % 5 === 0 || kind === 'biw') {
-          pop('+' + wonShort(v), 50, kind === 'biw' ? 44 : 58, kind === 'biw');
+        if (kind === 'biw') {
+          var vb = bodyValue();
+          S.money = Math.min(MAX_MONEY, S.money + vb);
+          S.bodies++;
+          pop('+' + wonShort(vb), 50, 44, true);
+        } else {
+          var g = rollGrade();
+          S.qa[g] = (S.qa[g] || 0) + 1;
+          var vp = Math.round(partValue() * GRADE_MUL[g]);
+          S.money = Math.min(MAX_MONEY, S.money + vp);
+          S.parts++;
+          S.shift.prod++;
+          addWear(0.9);
+          if (S.parts % 5 === 0) pop('+' + wonShort(vp) + (g === 'A' ? '' : ' · ' + g), 50, 58, false);
         }
         var now = performance.now() / 1000;
         if (now - shipSfxT > 1.1) { shipSfxT = now; sfx('ship'); }
@@ -1185,14 +1756,15 @@
     layoutAlarm();
     setTimeout(layoutAlarm, 600);
 
-    var offGain = 0;
+    var offInfo = null;
     if (S.seen && S.lastTs) {
       var away = (Date.now() - S.lastTs) / 1000;
-      if (away > 180) {
-        offGain = Math.min(away, 8 * 3600) * Math.max(0, S.rate) * 0.5;
-        if (offGain > 5000) {
-          S.money = Math.min(MAX_MONEY, S.money + offGain);
-        } else offGain = 0;
+      if (away > 120) {
+        var gain = Math.min(away, 8 * 3600) * Math.max(0, S.rate) * 0.5;
+        if (gain > 300) {
+          S.money = Math.min(MAX_MONEY, S.money + gain);
+          offInfo = { sec: Math.min(away, 8 * 3600), gain: gain, capped: away > 8 * 3600 };
+        }
       }
     }
 
@@ -1206,13 +1778,22 @@
       sf.start();
       el.walkUI.hidden = true;
       audio();
+      ambient(true);
+      if (S.shift.left <= 0) startShift(S.shift.n);
       if (first) {
-        toast('가동 시작 · 프레스 단품 ' + won(partValue()) + '/EA', 'good', 3000);
+        toast('가동 시작 · ' + dieDef().name + ' 금형 · ' + won(partValue()) + '/EA', 'good', 3000);
       }
-      if (offGain > 0) {
+      if (offInfo) {
         setTimeout(function () {
-          toast('자리를 비운 사이 +' + wonShort(offGain) + ' (50% 효율)', 'good', 4200);
-        }, 1200);
+          var hh = Math.floor(offInfo.sec / 3600), mm = Math.floor((offInfo.sec % 3600) / 60);
+          var ago = hh ? hh + '시간 ' + mm + '분' : (mm ? mm + '분' : Math.round(offInfo.sec) + '초');
+          if (el.offTxt) {
+            el.offTxt.innerHTML = '약 <b>' + ago + '</b> 동안 라인을 비웠습니다.<br>' +
+              '복귀 보상 <b>' + won(offInfo.gain) + '</b> (50% 효율' + (offInfo.capped ? ' · 최대 8시간' : '') + ')<br>' +
+              '<span style="color:#8ea3c1;font-size:11.5px">예지보전을 올리면 알람이 덜 몰리고, 금형 교체를 줄이면 택트가 살아납니다.</span>';
+          }
+          el.offline.hidden = false;
+        }, 900);
       }
       save();
     }
@@ -1233,6 +1814,9 @@
         var t = b.getAttribute('data-close');
         if (t === 'shop') closeShop();
         if (t === 'confirm') el.confirm.hidden = true;
+        if (t === 'settings') el.settings.hidden = true;
+        if (t === 'report') el.report.hidden = true;
+        if (t === 'prestige') el.prestige.hidden = true;
       });
     });
     el.btnReset.addEventListener('click', function () { el.confirm.hidden = false; });
@@ -1255,7 +1839,8 @@
     });
     el.btnSpeed.addEventListener('click', function () {
       var fast = el.btnSpeed.classList.toggle('on');
-      sf.setSpeed(fast ? 2 : 1);
+      gameSpeed = fast ? 2 : 1;
+      sf.setSpeed(gameSpeed);
       el.btnSpeed.querySelector('span').textContent = fast ? '2x' : '1x';
       toast(fast ? '2배속' : '1배속', '', 1200);
     });
@@ -1263,7 +1848,7 @@
       S.sound = !S.sound;
       el.btnSound.querySelector('span').textContent = S.sound ? '🔊' : '🔇';
       el.btnSound.classList.toggle('off', !S.sound);
-      if (S.sound) sfx('ok');
+      if (S.sound) { sfx('ok'); ambient(true); } else ambient(false);
       save();
     });
     el.btnSound.querySelector('span').textContent = S.sound ? '🔊' : '🔇';
@@ -1286,6 +1871,58 @@
       toast((CELL_LABEL[cell.id] || cell.name) + ' · 정상 가동 · ' + cell.name, '', 1600);
     });
     el.mClose.addEventListener('click', closeMission);
+    if (el.mLater) el.mLater.addEventListener('click', function () {
+      if (!curMission) return;
+      el.mission.hidden = true;
+      el.alarmBar.hidden = false;
+      toast('알람은 그대로입니다 · 배너의 [점검]으로 돌아오세요', '', 2400);
+    });
+    if (el.offBtn) el.offBtn.addEventListener('click', function () { el.offline.hidden = true; });
+    if (el.pOk) el.pOk.addEventListener('click', doCert);
+    if (el.pCancel) el.pCancel.addEventListener('click', function () { el.prestige.hidden = true; });
+    if (el.btnSettings) el.btnSettings.addEventListener('click', openSettings);
+    if (el.btnReport) el.btnReport.addEventListener('click', openReport);
+    if (el.mini) el.mini.addEventListener('click', miniTap);
+
+    var volT = null;
+    function volSave() { clearTimeout(volT); volT = setTimeout(save, 600); }
+    if (el.volSfx) el.volSfx.addEventListener('input', function () {
+      S.vol.sfx = Math.max(0, Math.min(1, (+el.volSfx.value) / 100));
+      setText(el.volSfxVal, el.volSfx.value);
+      sfx('press'); volSave();
+    });
+    if (el.volAmb) el.volAmb.addEventListener('input', function () {
+      S.vol.amb = Math.max(0, Math.min(1, (+el.volAmb.value) / 100));
+      setText(el.volAmbVal, el.volAmb.value);
+      ambUpdate(); volSave();
+    });
+    if (el.optHaptic) el.optHaptic.addEventListener('click', function () {
+      S.haptic = !S.haptic; syncSettings(); vibrate(20); save();
+    });
+    if (el.optZoom) el.optZoom.addEventListener('click', function () {
+      S.autozoom = !S.autozoom; syncSettings(); applyCfg(); save();
+    });
+    syncSettings();
+
+    /* 미션 선택 키보드 단축키 (A/B/C · 1/2/3) */
+    window.addEventListener('keydown', function (e) {
+      if (!curMission || curMission.done || el.mission.hidden) return;
+      var k = String(e.key || '').toLowerCase();
+      var idx = 'abc'.indexOf(k) >= 0 ? 'abc'.indexOf(k) : ('123'.indexOf(k));
+      if (idx < 0) return;
+      var btns = el.mOpts.querySelectorAll('.opt');
+      if (!btns[idx]) return;
+      e.preventDefault();
+      btns[idx].click();
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') {
+        if (curMission && !curMission.done) { el.mission.hidden = true; el.alarmBar.hidden = false; }
+        else if (!el.shop.hidden) closeShop();
+        else if (!el.settings.hidden) el.settings.hidden = true;
+        else if (!el.report.hidden) el.report.hidden = true;
+      }
+    });
     el.mission.addEventListener('click', function (e) {
       if (e.target === el.mission && curMission && curMission.done) closeMission();
     });
@@ -1298,21 +1935,48 @@
       setTimeout(function () { if (sf) sf.resize(); layoutAlarm(); }, 260);
     });
     document.addEventListener('visibilitychange', function () {
-      if (document.hidden) save();
-      else syncHud();
+      if (document.hidden) { save(); ambient(false); }
+      else { syncHud(); if (started) ambient(true); }
     });
     setInterval(function () { if (started) save(); }, 8000);
     window.addEventListener('pagehide', save);
-
+    if (started) drawMini();
     requestAnimationFrame(loop);
   }
 
   /* ───────────────────────────── 메인 루프 ───────────────────────────── */
+  function tickFactory(dt) {
+    var gdt = dt * gameSpeed;
+    /* 금형 교체 다운타임 — 단품 라인만 멈는다 */
+    if (S.dieT > 0) {
+      S.stoppedSec += gdt;
+      S.dieT = Math.max(0, S.dieT - gdt);
+      if (el.dieFill) el.dieFill.style.width = (100 - (S.dieT / DIE_SWAP_SEC) * 100).toFixed(1) + '%';
+      if (S.dieT === 0) {
+        if (sf) {
+          sf.setDieChange(false);
+          if (sf.resetCycle) sf.resetCycle('P');
+          if (sf.resumeCycle) sf.resumeCycle('P');
+        }
+        toast(dieDef().name + ' 금형 장착 완료 · 단품 라인 재가동', 'good', 2800);
+        sfx('ok');
+        syncHud(); save();
+      }
+    }
+    /* 교대 시계 — 게임 속도에 맞춰 흐른다 */
+    S.shift.left -= gdt;
+    if (S.shift.left <= 0) endShift();
+    /* 알람으로 선 시간 계측 */
+    if (curMission && !curMission.done) S.stoppedSec += gdt;
+  }
+
   function loop(now) {
     requestAnimationFrame(loop);
     var dt = Math.min(0.2, (now - lastTick) / 1000);
     lastTick = now;
     if (!started || !sf) return;
+
+    tickFactory(dt);
 
     if (!curMission) {
       alarmCooldown -= dt;
@@ -1332,6 +1996,10 @@
       secAcc = 0;
       syncHud();
     }
+    miniT += dt;
+    if (miniT > 0.55) { miniT = 0; drawMini(); }
+    hudT += dt;
+    if (hudT > 2.5) { hudT = 0; layoutAlarm(); }
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

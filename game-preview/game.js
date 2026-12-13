@@ -934,6 +934,7 @@
       lineB: S.lines.lineB, taktMul: taktMul(),
       die: S.die, dieStop: S.dieT > 0, autozoom: S.autozoom
     });
+    window.__GAME = S;   /* 디버그·검증 참조가 상태 재할당(초기화·인증) 뒤에도 최신을 보게 */
     syncHud();
   }
 
