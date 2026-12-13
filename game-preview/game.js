@@ -1191,7 +1191,9 @@
   /* ───────────────────── v2.2 : 교대(주간/야간) ───────────────────── */
   function startShift(n) {
     var night = n % 2 === 0;
-    var cyc = Math.max(0.6, sf ? sf.partCycle() : 3.4);
+    /* 실측 택트를 쓰되, 금형 교체·첫 충전 같은 일시 정지가 섞여 목표가
+       터무니없이 낮아지지 않도록 2.5~15초로 자른다 */
+    var cyc = Math.max(2.5, Math.min(15, sf ? sf.partCycle() : 3.4));
     var goal = Math.max(6, Math.min(500, Math.round((SHIFT_LEN / cyc) * 0.82 * (night ? 1.12 : 1))));
     S.shift = { n: n, night: night, left: SHIFT_LEN, goal: goal, prod: 0 };
     if (night) {

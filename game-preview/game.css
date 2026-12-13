@@ -506,3 +506,13 @@ body{overflow:hidden}
   .brand-txt i{display:none}
   .mini{width:94px;height:56px}
 }
+
+/* 좁은 모바일 — 도구 5개·칩 줄바꿈으로 HUD가 두 줄이 되지 않게 */
+@media (max-width:430px){
+  .brand-txt i{display:none}
+  .hud-tools{gap:4px}
+  .tool{min-width:33px;padding:0 5px;font-size:11px}
+  #uiPhase{display:none}
+  .shift-strip b{max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .mini{width:96px;height:57px}
+}
