@@ -5,18 +5,18 @@
  */
 'use strict';
 
-var VERSION = 'sft-v2.2-2026-12-13-r6';
+var VERSION = 'sft-v2.2-2026-12-13-r7';
 var CACHE = VERSION;
 var ASSETS = [
   './',
   './index.html',
-  './game.css?v=2.2.5',
-  './iso.js?v=2.2.5',
-  './iso-art.js?v=2.2.5',
-  './iso-machines.js?v=2.2.5',
-  './iso-parts.js?v=2.2.5',
-  './iso-scene.js?v=2.2.5',
-  './game.js?v=2.2.5',
+  './game.css?v=2.2.6',
+  './iso.js?v=2.2.6',
+  './iso-art.js?v=2.2.6',
+  './iso-machines.js?v=2.2.6',
+  './iso-parts.js?v=2.2.6',
+  './iso-scene.js?v=2.2.6',
+  './game.js?v=2.2.6',
   './manifest.json',
   './icon-192.png',
   './icon-512.png'
@@ -90,16 +90,19 @@ self.addEventListener('fetch', function (event) {
     return;
   }
 
+  /* 네트워크 우선 — 매일 갱신되는 게임이 캐시에 가려 구버전으로 남지 않게.
+     오프라인이면 캐시로 폴백한다. */
   event.respondWith(
-    caches.match(req).then(function (hit) {
-      var net = fetch(req).then(function (res) {
-        if (res && res.ok) {
-          var copy = res.clone();
-          caches.open(CACHE).then(function (c) { c.put(req, copy); });
-        }
-        return res;
-      }).catch(function () { return hit; });
-      return hit || net;
+    fetch(req).then(function (res) {
+      if (res && res.ok) {
+        var copy = res.clone();
+        caches.open(CACHE).then(function (c) { c.put(req, copy); });
+      }
+      return res;
+    }).catch(function () {
+      return caches.match(req).then(function (hit) {
+        return hit || caches.match('./index.html');
+      });
     })
   );
 });
