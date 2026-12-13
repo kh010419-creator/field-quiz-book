@@ -24,8 +24,8 @@
   var P_ST = [
     { id: 'ds', x: -16.4, dwell: 1.2, tag: 'P-01', label: '블랭크 공급' },
     { id: 'press', x: -10.8, dwell: 1.8, tag: 'P-02', label: '프레스 성형' },
-    { id: 'hem', x: -5.2, dwell: 1.5, tag: 'P-03', label: '헴밍·도어 조립', key: 'hem' },
-    { id: 'pweld', x: 0.4, dwell: 1.4, tag: 'P-04', label: '도어 스폿 용접', key: 'pweld' },
+    { id: 'hem', x: -5.2, dwell: 1.5, tag: 'P-03', label: '헴밍·조립', key: 'hem' },
+    { id: 'pweld', x: 0.4, dwell: 1.4, tag: 'P-04', label: '스폿 용접', key: 'pweld' },
     { id: 'pqc', x: 6.0, dwell: 1.1, tag: 'P-05', label: '치수·비전 검사', key: 'pqc' }
   ];
   /* BIW 라인 스테이션 */
@@ -40,8 +40,8 @@
   ];
 
   var CELL_NAME = {
-    ds: '블랭크 공급 셀', press: '프레스 성형 셀', hem: '헴밍·도어 조립 셀',
-    pweld: '도어 스폿 용접 셀', pqc: '치수·비전 검사 셀',
+    ds: '블랭크 공급 셀', press: '프레스 성형 셀', hem: '헴밍·조립 셀',
+    pweld: '스폿 용접 셀', pqc: '치수·비전 검사 셀',
     biw_in: '판넬 투입 셀', jig: '지그 안착 셀', spot: '스폿 용접 셀',
     sealer: '실러 도포 셀', stud: '스터드 용접 셀', inspect: '비전 검사 셀', hang: '행거 이송 셀'
   };
@@ -280,7 +280,7 @@
         var cell = {
           key: 'P:' + st.id, id: st.id, name: CELL_NAME[st.id], x: st.x, z: lane.z,
           lane: 'P', kind: 'part', dwell: st.dwell, tag: st.tag,
-          active: st.key ? (!!STATE.cfg[st.key] && (st.id === 'hem' || st.id === 'pweld' ? STATE.cfg.die === 'door' : true)) : true,
+          active: st.key ? !!STATE.cfg[st.key] : true,
           alarmed: false, robots: [], dl: new I.DL()
         };
         buildPartStation(cell, st);

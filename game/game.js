@@ -66,7 +66,7 @@
     },
     {
       id: 'hemcrack', cells: ['hem'], reward: 160000,
-      title: '도어 헴밍 크랙 · 헴 폭 부족',
+      title: '헴밍 크랙 · 헴 폭 부족',
       code: 'HEMMING · CRACK',
       symptom: [
         '도어 아우터 헴부에 <b>크랙</b>이 발생해 폐기율이 6%입니다.',
@@ -82,7 +82,7 @@
     },
     {
       id: 'doorweld', cells: ['pweld'], reward: 155000,
-      title: '도어 스폿 너겟 부족 · 팁 마모',
+      title: '스폿 너겟 부족 · 팁 마모',
       code: 'SPOT · NUGGET LOW',
       symptom: [
         '너겟 지름이 <b>3.2mm</b> 규격 미달이 12% 나옵니다.',
@@ -345,8 +345,8 @@
   var MISSIONS = M_PARTS.concat(M_BIW);
 
   var CELL_LABEL = {
-    ds: '블랭크 공급 셀', press: '프레스 성형 셀', hem: '헴밍·도어 조립 셀',
-    pweld: '도어 스폿 용접 셀', pqc: '치수·비전 검사 셀',
+    ds: '블랭크 공급 셀', press: '프레스 성형 셀', hem: '헴밍·조립 셀',
+    pweld: '스폿 용접 셀', pqc: '치수·비전 검사 셀',
     biw_in: '판넬 투입 셀', jig: '지그 안착 셀', spot: '스폿 용접 셀',
     sealer: '실러 도포 셀', stud: '스터드 용접 셀', inspect: '비전 검사 셀', hang: '행거 이송 셀'
   };
@@ -354,13 +354,13 @@
 
   /* ───────────────────────── 단품 금형 세트 (v2.2) ─────────────────────────
      프레스 한 라인은 한 번에 금형 한 세트만 물린다. 금형을 바꾸면 라인이 잠시
-     서고(금형 교체 다운타임) 단가·사이클이 달라진다. 도어 금형일 때만 헴밍·
-     도어 스폿 서브라인이 의미를 가진다(다른 금형은 성형 판넬로 납품). */
+     서고(금형 교체 다운타임) 단가·사이클이 달라진다. 헴밍·스폿 서브라인은
+     도어뿐 아니라 후드·펜더·루프의 플랜지 마감에도 함께 쓰인다. */
   var DIES = {
-    door: { name: '도어 아우터', code: 'D-01', mul: 1.00, cycle: 1.00, price: 0, ico: '🚪', note: '헴밍·스폿 서브라인 사용 · 기본 금형' },
-    hood: { name: '후드 아우터', code: 'H-02', mul: 1.45, cycle: 1.18, price: 750000, ico: '🔺', note: '대형 판넬 · 단가 +45% · 사이클 +18%' },
-    fender: { name: '펜더 패널', code: 'F-03', mul: 1.90, cycle: 1.34, price: 1600000, ico: '🌙', note: '곡면 판넬 · 단가 +90% · 사이클 +34%' },
-    roof: { name: '루프 패널', code: 'R-04', mul: 2.40, cycle: 1.46, price: 3200000, ico: '⬜', note: '초대형 판넬 · 단가 +140% · 사이클 +46%' }
+    door: { name: '도어 아우터', code: 'D-01', mul: 1.00, cycle: 1.00, price: 0, ico: '🚪', note: '기본 금형 · 헴밍·스폿 서브라인과 함께 성장' },
+    hood: { name: '후드 아우터', code: 'H-02', mul: 1.75, cycle: 1.08, price: 600000, ico: '🔺', note: '대형 판넬 · 단가 +75% · 사이클 +8%' },
+    fender: { name: '펜더 패널', code: 'F-03', mul: 2.50, cycle: 1.18, price: 1100000, ico: '🌙', note: '곡면 판넬 · 단가 +150% · 사이클 +18%' },
+    roof: { name: '루프 패널', code: 'R-04', mul: 3.30, cycle: 1.26, price: 2000000, ico: '⬜', note: '초대형 판넬 · 단가 +230% · 사이클 +26%' }
   };
   var DIE_KEYS = ['door', 'hood', 'fender', 'roof'];
   var DIE_SWAP_SEC = 12;        /* 금형 교체 다운타임 */
@@ -429,10 +429,9 @@
 
   function partBase() {
     var v = 16000 * dieMul();
-    if (isDoorDie()) {
-      if (S.lines.hem) v += 9000;
-      if (S.lines.pweld) v += 7000;
-    }
+    /* 헴밍·스폿은 도어만이 아니라 후드·펜더·루프의 플랜지 마감에도 쓰인다 */
+    if (S.lines.hem) v += 9000;
+    if (S.lines.pweld) v += 7000;
     if (S.lines.pqc) v += 5000;
     return v;
   }
@@ -876,8 +875,8 @@
 
   /* ───────────────────────────── 다음 목표 ───────────────────────────── */
   var QUESTS = [
-    { id: 'hem', title: '도어 헴밍·조립 셀 증설', desc: '판넬에 힌지를 붙여 도어 어셈블리로 납품', price: PRICE.hem, done: function () { return S.lines.hem; }, bonus: 80000 },
-    { id: 'pweld', title: '도어 스폿 용접 셀 증설', desc: '도어 어셈블리 용접으로 단가 상승', price: PRICE.pweld, done: function () { return S.lines.pweld; }, bonus: 90000 },
+    { id: 'hem', title: '헴밍·조립 셀 증설', desc: '판넬 플랜지를 접어 붙여 어셈블리로 납품', price: PRICE.hem, done: function () { return S.lines.hem; }, bonus: 80000 },
+    { id: 'pweld', title: '스폿 용접 셀 증설', desc: '어셈블리 용접으로 단가 상승', price: PRICE.pweld, done: function () { return S.lines.pweld; }, bonus: 90000 },
     { id: 'pqc', title: '치수 검사 게이트', desc: '출하 치수 검사로 단품 신뢰 등급 확보', price: PRICE.pqc, done: function () { return S.lines.pqc; }, bonus: 100000 },
     { id: 'biw', title: 'BIW 메인 라인 착공', desc: '판넬 투입·지그를 세워 차체 조립 시작', price: PRICE.biw, done: function () { return S.lines.biw; }, bonus: 150000 },
     { id: 'spot', title: '차체 스폿 용접 2기', desc: '차체 골격을 실제로 붙입니다', price: PRICE.spot, done: function () { return S.lines.spot; }, bonus: 150000 },
@@ -1176,8 +1175,8 @@
   function addWear(n) {
     var k = 1 / (1 + 0.35 * S.maint);
     S.wear.press = Math.min(100, (S.wear.press || 0) + n * 0.7 * k);
-    if (isDoorDie() && S.lines.hem) S.wear.hem = Math.min(100, S.wear.hem + n * 0.85 * k);
-    if (isDoorDie() && S.lines.pweld) S.wear.pweld = Math.min(100, S.wear.pweld + n * 1.05 * k);
+    if (S.lines.hem) S.wear.hem = Math.min(100, S.wear.hem + n * 0.85 * k);
+    if (S.lines.pweld) S.wear.pweld = Math.min(100, S.wear.pweld + n * 1.05 * k);
     if (S.lines.biw && S.lines.sealer) S.wear.sealer = Math.min(100, S.wear.sealer + n * 0.8 * k);
   }
   function kitCost() { return 120000 + 80000 * S.maint; }
@@ -1417,8 +1416,8 @@
   /* ───────────────────────────── 상점 ───────────────────────────── */
   function itemDef(id) {
     var d = {
-      hem: { ico: '🚪', name: '도어 헴밍·조립 셀', desc: '판넬에 힌지·헴밍 → 도어 어셈블리 · 단품 +₩9,000' },
-      pweld: { ico: '⚡', name: '도어 스폿 용접 셀', desc: '도어 어셈블리 용접 · 단품 +₩7,000' },
+      hem: { ico: '🚪', name: '헴밍·조립 셀', desc: '판넬 플랜지 헴밍·힌지 조립 · 단품 +₩9,000' },
+      pweld: { ico: '⚡', name: '스폿 용접 셀', desc: '판넬·어셈블리 스폿 용접 · 단품 +₩7,000' },
       pqc: { ico: '📐', name: '치수 검사 게이트', desc: '출하 치수 검사 · 단품 +₩5,000' },
       biw: { ico: '🏗️', name: 'BIW 메인 라인 착공', desc: '판넬 투입 + 지그 안착 · 차체 ₩150,000부터' },
       spot: { ico: '🤖', name: '차체 스폿 용접 2기', desc: '차체 골격 용접 · 차체 완성' },
@@ -1493,7 +1492,7 @@
       toast(
         id === 'biw' ? 'BIW 라인 착공 · 판넬이 차체 라인으로 흐릅니다' :
           id === 'lineB' ? 'B라인 가동 · 차체 생산 2배' :
-            id === 'hem' ? '헴밍 셀 가동 · 도어 어셈블리 납품 시작' :
+            id === 'hem' ? '헴밍 셀 가동 · 어셈블리 납품 시작' :
               '셀 가동 시작', 'good');
       sfx('buy');
       vibrate(18);
