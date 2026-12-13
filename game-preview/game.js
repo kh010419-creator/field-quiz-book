@@ -782,8 +782,8 @@
     if (el.dieBar) el.dieBar.hidden = true;
     if (sf) { sf.clearAlarm(); if (sf.setAlarmCode) sf.setAlarmCode(''); sf.setDieChange(false); }
     alarmTimer = 0; alarmGap = 34; cooldownReset();
-    startShift(1);
     applyCfg();
+    startShift(1);
     syncHud();
     save();
     toast('공장을 초기화했습니다 · 프레스 단품 라인부터', 'warn');
@@ -1245,8 +1245,9 @@
     curMission = null; missionCell = null; alarmQueue = [];
     el.alarmBar.hidden = true; el.mission.hidden = true;
     if (sf) { sf.clearAlarm(); if (sf.setAlarmCode) sf.setAlarmCode(''); }
+    applyCfg();
     startShift(1);
-    applyCfg(); closeShop(); syncHud(); save();
+    closeShop(); syncHud(); save();
     toast('공장 인증 Lv.' + S.cert + ' · 영구 단가 +' + (8 * S.cert) + '%', 'good', 4200);
     sfx('ok');
   }
