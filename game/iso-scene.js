@@ -716,6 +716,10 @@
       var cars = lane.cars;
       cars.sort(function (a, b) { return b.x - a.x; });
       var stopped = laneStopped(lane.id);
+      /* 라인이 서 있던 구간은 택트 표본에서 뺀다 — 알람·금형 교체로 선 시간이
+         사이클에 섞이면 초당 수익·택트가 실제보다 훨씬 느리게 표시된다. */
+      if (stopped) lane.wasStopped = true;
+      else if (lane.wasStopped) { lane.wasStopped = false; lane.skipIv = true; }
       var i, c;
 
       for (i = 0; i < cars.length; i++) {
@@ -775,10 +779,11 @@
           c.x = lane.def.exitX;
           c.done = true;
           /* 실제 배출 간격을 재서 택트 표시에 쓴다 (이론값 아님) */
-          if (lane.lastExit && STATE.clock > lane.lastExit) {
+          if (lane.lastExit && STATE.clock > lane.lastExit && !lane.skipIv) {
             var iv = STATE.clock - lane.lastExit;
             if (iv > 0.25 && iv < 180) lane.ema = lane.ema ? (lane.ema * 0.65 + iv * 0.35) : iv;
           }
+          lane.skipIv = false;
           lane.lastExit = STATE.clock;
           STATE.produced++;
           if (lane.kind === 'biw') STATE.bodies++;
@@ -1300,7 +1305,7 @@
       resetCycle: function (id) { var l = lanes[id || 'P']; if (l) l.ema = 0; },
       resumeCycle: function (id) {
         var l = lanes[id || 'P'];
-        if (l) { l.ema = 0; l.lastExit = STATE.clock; }
+        if (l) { l.lastExit = STATE.clock; l.skipIv = true; }
       },
       laneStatus: function () {
         var out = [];
