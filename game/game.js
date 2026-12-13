@@ -1183,7 +1183,7 @@
   function kitCost() { return 120000 + 80000 * S.maint; }
   function buyKit() {
     var p = kitCost();
-    if (wearMax() < 3) { toast('아직 정비할 곳이 없습니다 · 마모 65%부터 정비를 권장합니다', '', 2400); return; }
+    if (wearMax() < 15) { toast('아직 정비할 곳이 없습니다 · 마모 65%부터 정비를 권장합니다', '', 2400); return; }
     if (S.money < p) { toast('자금이 부족합니다', 'bad'); sfx('fail'); return; }
     S.money -= p;
     S.wear.press = S.wear.hem = S.wear.pweld = S.wear.sealer = 0;
@@ -1554,7 +1554,7 @@
     wcard.innerHTML =
       '<div class="cico">🧰</div>' +
       '<div class="cbody"><b>정비 키트 · 소모품 교체</b><span>금형 세척 · 스폿 팁 드레싱 · 실러 노즐 · 헴 다이 R 복원</span>' + wrows + '</div>' +
-      '<button class="buy ' + (S.money >= kitCost() && wearMax() >= 3 ? '' : 'no') + '" type="button">' + won(kitCost()) + '</button>';
+      '<button class="buy ' + (S.money >= kitCost() && wearMax() >= 15 ? '' : 'no') + '" type="button">' + won(kitCost()) + '</button>';
     wcard.querySelector('.buy').addEventListener('click', buyKit);
     secWear.appendChild(wcard);
     el.shopList.appendChild(secWear);
