@@ -74,7 +74,7 @@
       A: { id: 'A', z: LANE.A.z, kind: 'biw', built: false, cars: [], stations: [], def: LANE.A },
       B: { id: 'B', z: LANE.B.z, kind: 'biw', built: false, cars: [], stations: [], def: LANE.B }
     };
-    var WALK = { on: false, x: -12, z: 4.2, yaw: Math.PI / 4, speed: 0, phase: 0, keys: {}, joy: { x: 0, y: 0 }, near: '' };
+    var WALK = { on: false, x: -12, z: 4.2, yaw: Math.PI / 4, speed: 0, phase: 0, keys: {}, joy: { x: 0, y: 0 }, jsx: 0, jsy: 0, near: '' };
     var engineer = { x: -12, z: 4.2, yaw: Math.PI / 4, phase: 0, moving: false };
     var fx = new I.FX();
     var bgCanvas = null, vigCanvas = null;
@@ -1198,20 +1198,34 @@
       if (e.preventDefault) e.preventDefault();
     }, { passive: false });
     window.addEventListener('keyup', function (e) {
-      if (!WALK.on) return;
+      /* 워킹 모드를 벗어난 뒤에 떼도 키가 눌린 채로 남지 않게 항상 초기화 */
       var m = KEYMAP[String(e.key || '').toLowerCase()];
       if (!m) return;
       WALK.keys[m] = 0;
+    });
+    /* 창 포커스를 잃으면(앱 전환·모달) 눌린 키를 놓친 것으로 보고 비운다. */
+    window.addEventListener('blur', function () {
+      WALK.keys = {};
+      WALK.jsx = 0; WALK.jsy = 0;
     });
 
     function walkFree(x, z) { return x > -21.4 && x < 13.6 && z > -10.2 && z < 12.8; }
 
     function stepWalk(dt) {
-      var jx = WALK.joy.x, jy = WALK.joy.y;
-      if (WALK.keys.l) jx -= 1;
-      if (WALK.keys.r) jx += 1;
-      if (WALK.keys.f) jy -= 1;
-      if (WALK.keys.b) jy += 1;
+      if (!isFinite(dt) || dt < 0) dt = 0;
+      if (dt > 0.06) dt = 0.06;             /* 백그라운드 복귀·프레임 드랍 시 순간이동 방지 */
+      var tx = WALK.joy.x, ty = WALK.joy.y;
+      if (WALK.keys.l) tx -= 1;
+      if (WALK.keys.r) tx += 1;
+      if (WALK.keys.f) ty -= 1;
+      if (WALK.keys.b) ty += 1;
+      var tm = Math.hypot(tx, ty);
+      if (tm > 1) { tx /= tm; ty /= tm; }
+      /* 입력을 살짝 평탄화해 pointermove 가 뜨문뜨문 들어와도 이동이 끊겨 보이지 않게 */
+      var kk = 1 - Math.exp(-dt * 40);
+      WALK.jsx += (tx - WALK.jsx) * kk;
+      WALK.jsy += (ty - WALK.jsy) * kk;
+      var jx = WALK.jsx, jy = WALK.jsy;
       var mag = Math.hypot(jx, jy);
       if (mag > 1) { jx /= mag; jy /= mag; mag = 1; }
       var sp = 3.6;
@@ -1369,6 +1383,9 @@
         on = !!on;
         if (on === WALK.on) return WALK.on;
         WALK.on = on;
+        /* 모드를 드나들 때 입력을 비운다 — 눌린 채 남은 방향키·조이스틱 값 때문에
+           다시 들어왔을 때 저절로 걷는 현상을 막는다. */
+        WALK.keys = {}; WALK.joy.x = 0; WALK.joy.y = 0; WALK.jsx = 0; WALK.jsy = 0; WALK.speed = 0;
         if (on) {
           WALK.x = clamp(cam.tx, -20, 12);
           WALK.z = clamp(cam.tz + 3.2, -9, 11);

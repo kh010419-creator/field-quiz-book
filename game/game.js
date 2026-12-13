@@ -1641,45 +1641,73 @@
   function closeShop() { el.shop.hidden = true; }
 
   /* ───────────────────────────── 워킹 모드 ───────────────────────────── */
-  var joyActive = false, joyId = null;
+  /* 조이스틱은 "한 손가락(pointerId)만" 추적한다.
+     - 기존 document pointerup 은 pointerId 를 안 보고 아무 손가락이나 떨어지면
+       joyEnd() 를 호출해, 다른 손으로 버튼·화면을 만졌다 떼면 조작이 꺼졌다.
+     - 이동은 window 레벨 pointermove 로 받아, 손가락이 조이스틱 원 밖으로
+       나가거나 포인터 캡처가 풀려도 같은 손가락이면 계속 따라간다. */
+  var joyActive = false, joyId = null, joyRect = null;
+  function joyMeasure() {
+    joyRect = el.joy ? el.joy.getBoundingClientRect() : null;
+    return joyRect;
+  }
   function joySet(e) {
-    var r = el.joy.getBoundingClientRect();
+    var r = joyRect && joyRect.width ? joyRect : joyMeasure();
+    if (!r || !r.width) return;
     var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
     var dx = e.clientX - cx, dy = e.clientY - cy;
-    var max = r.width * 0.32;
+    var max = r.width * 0.34;
     var len = Math.hypot(dx, dy);
     if (len > max) { dx = dx / len * max; dy = dy / len * max; }
-    el.joyKnob.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
-    if (sf) sf.joy(dx / max, dy / max);
+    var nx = dx / max, ny = dy / max;
+    if (Math.hypot(nx, ny) < 0.1) { nx = 0; ny = 0; }   /* 손떨림 데드존 */
+    if (el.joyKnob) el.joyKnob.style.transform = 'translate3d(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px,0)';
+    if (sf) sf.joy(nx, ny);
   }
   function joyEnd() {
     joyActive = false; joyId = null;
-    el.joyKnob.style.transform = '';
+    if (el.joyKnob) el.joyKnob.style.transform = '';
     if (sf) sf.joy(0, 0);
   }
   function bindJoystick() {
-    el.joy.addEventListener('pointerdown', function (e) {
-      e.preventDefault(); e.stopPropagation();
+    var j = el.joy;
+    if (!j) return;
+
+    j.addEventListener('pointerdown', function (e) {
+      if (e.cancelable) e.preventDefault();
+      e.stopPropagation();
+      if (joyActive && e.pointerId !== joyId) joyEnd();   /* 다른 손가락으로 새로 잡으면 그 손가락으로 넘긴다 */
+      joyMeasure();
       joyActive = true; joyId = e.pointerId;
-      try { el.joy.setPointerCapture(e.pointerId); } catch (err) { }
+      try { j.setPointerCapture(e.pointerId); } catch (err) { }
       joySet(e);
-    });
-    el.joy.addEventListener('pointermove', function (e) {
+    }, { passive: false });
+
+    /* 같은 손가락이면 조이스틱 밖으로 나가도 계속 받는다(캡처가 풀려도 동작). */
+    window.addEventListener('pointermove', function (e) {
       if (!joyActive || e.pointerId !== joyId) return;
-      e.preventDefault(); e.stopPropagation();
+      if (e.cancelable) e.preventDefault();
       joySet(e);
-    });
-    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (ev) {
-      el.joy.addEventListener(ev, function (e) {
-        if (e.pointerId != null && e.pointerId !== joyId) return;
-        e.preventDefault(); e.stopPropagation();
-        joyEnd();
+    }, { passive: false });
+
+    /* 조이스틱을 잡은 그 손가락이 떨어지거나 취소될 때만 놓는다. */
+    ['pointerup', 'pointercancel'].forEach(function (ev) {
+      window.addEventListener(ev, function (e) {
+        if (joyActive && e.pointerId === joyId) joyEnd();
       });
     });
-    document.addEventListener('pointerup', function () { if (joyActive) joyEnd(); });
+
+    /* 캡처 상실은 "놓기"가 아니다 — window 이벤트로 계속 추적한다. */
+    j.addEventListener('lostpointercapture', function (e) {
+      if (!joyActive || e.pointerId !== joyId) return;
+      joyMeasure();
+    });
+
     window.addEventListener('blur', function () { joyEnd(); });
     document.addEventListener('visibilitychange', function () { if (document.hidden) joyEnd(); });
-    el.joy.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    window.addEventListener('resize', function () { if (joyActive) joyMeasure(); });
+    window.addEventListener('orientationchange', function () { setTimeout(joyMeasure, 120); });
+    j.addEventListener('contextmenu', function (e) { e.preventDefault(); });
   }
 
   function setWalk(on) {
@@ -1688,8 +1716,10 @@
     el.walkUI.hidden = !r;
     el.dock.style.display = r ? 'none' : 'flex';
     el.btnWalk.classList.toggle('on', r);
-    if (!r) { joyEnd(); el.btnInteract.hidden = true; }
+    joyEnd();
+    if (!r) el.btnInteract.hidden = true;
     else toast('조이스틱·방향키로 걸어 다니세요', '', 1800);
+    setTimeout(joyMeasure, 30);
     layoutAlarm();
   }
 
