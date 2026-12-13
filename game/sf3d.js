@@ -324,6 +324,85 @@ window.SF3D = (function () {
     }
     tray.position.set(-13.6, 0, 1.9);
     world.add(tray);
+
+    /* 현장 잡자재 — 여분 금형 · 공구 카트 · 케이블 코일 · 용접 차광막
+       (개념 렌더처럼 프레스 셀 앞을 채워 밀도를 높인다) */
+    function spareDie(x, z, rot) {
+      var g = new T.Group();
+      var st = L.mat('steelDark'), iron = L.mat('castIron'), y = L.mat('safetyYellow');
+      g.add(L.box(1.15, 0.13, 1.45, 0.03, L.mat('wood'), [0, 0.07, 0]));
+      g.add(L.box(1.02, 0.34, 1.3, 0.05, iron, [0, 0.31, 0]));
+      g.add(L.box(0.9, 0.16, 1.16, 0.03, st, [0, 0.55, 0]));
+      [-1, 1].forEach(function (s) {
+        g.add(L.box(0.14, 0.18, 0.14, 0.03, y, [s * 0.36, 0.7, 0.42]));
+        g.add(L.box(0.14, 0.18, 0.14, 0.03, y, [s * 0.36, 0.7, -0.42]));
+      });
+      g.add(L.box(0.5, 0.03, 0.28, 0.01, L.mat('panelDark'), [0, 0.64, 0]));
+      g.position.set(x, 0, z); g.rotation.y = rot || 0;
+      world.add(g);
+      return g;
+    }
+    spareDie(-12.3, 12.5, 0.22);
+    spareDie(3.6, 12.6, -0.4);
+
+    function toolCart(x, z, rot) {
+      var g = new T.Group();
+      var body = L.mat('paintYellow'), st = L.mat('steelDark'), iron = L.mat('castIron');
+      g.add(L.box(0.72, 0.06, 0.46, 0.02, st, [0, 0.60, 0]));
+      g.add(L.box(0.68, 0.5, 0.42, 0.03, body, [0, 0.34, 0]));
+      for (var d = 0; d < 4; d++) {
+        g.add(L.box(0.62, 0.09, 0.02, 0.008, st, [0, 0.16 + d * 0.11, 0.215]));
+        g.add(L.box(0.26, 0.015, 0.03, 0.004, L.mat('steel'), [0, 0.19 + d * 0.11, 0.228]));
+      }
+      g.add(L.box(0.76, 0.04, 0.5, 0.02, iron, [0, 0.61, 0]));
+      [[-0.28, -0.17], [0.28, -0.17], [-0.28, 0.17], [0.28, 0.17]].forEach(function (p) {
+        g.add(L.cylMesh(0.06, 0.06, 0.05, L.mat('rubber'), [p[0], 0.06, p[1]], [0, 0, Math.PI / 2], 10));
+      });
+      /* 상판 위 공구 */
+      g.add(L.box(0.34, 0.06, 0.09, 0.01, L.mat('steel'), [-0.1, 0.66, 0.05]));
+      g.add(L.cylMesh(0.05, 0.05, 0.16, L.mat('copper'), [0.2, 0.68, -0.1], [0, 0, Math.PI / 2], 10));
+      g.position.set(x, 0, z); g.rotation.y = rot || 0;
+      world.add(g);
+      return g;
+    }
+    toolCart(-7.5, 10.0, 0.35);
+    toolCart(-1.6, 10.1, -0.2);
+
+    function cableCoil(x, z, r) {
+      var g = new T.Group();
+      var rb = L.mat('rubber');
+      for (var i = 0; i < 3; i++) {
+        var t = L.mesh(L.torus(r, 0.028, 22, 6), rb, [0, 0.03 + i * 0.05, 0], [Math.PI / 2, 0, 0]);
+        g.add(t);
+      }
+      g.add(L.cylMesh(r * 0.9, r * 0.9, 0.12, L.mat('blackOxide'), [0, 0.06, 0], null, 14));
+      g.position.set(x, 0.02, z);
+      world.add(g);
+      return g;
+    }
+    cableCoil(-14.5, 12.7, 0.34);
+    cableCoil(-9.6, 13.0, 0.3);
+    cableCoil(1.4, 12.4, 0.28);
+
+    function weldScreen(x, z, rot) {
+      var g = new T.Group();
+      var y = L.mat('safetyYellow'), st = L.mat('steelDark');
+      [-1, 1].forEach(function (s) {
+        g.add(L.box(0.07, 1.95, 0.07, 0.02, y, [s * 0.85, 0.98, 0]));
+        g.add(L.box(0.3, 0.03, 0.3, 0.01, st, [s * 0.85, 0.015, 0]));
+      });
+      g.add(L.box(1.8, 0.06, 0.06, 0.02, y, [0, 1.92, 0]));
+      var curt = new T.Mesh(new T.PlaneGeometry(1.66, 1.7), new T.MeshStandardMaterial({
+        color: 0x1b1f24, roughness: 0.92, metalness: 0.05, side: T.DoubleSide
+      }));
+      curt.position.set(0, 1.02, 0.01);
+      curt.castShadow = true;
+      g.add(curt);
+      g.position.set(x, 0, z); g.rotation.y = rot || 0;
+      world.add(g);
+      return g;
+    }
+    weldScreen(-3.1, 9.95, 0.1);
     /* 소화기 */
     var ext = new T.Group();
     ext.add(L.cylMesh(0.11, 0.11, 0.55, L.mat('red'), [0, 0.3, 0], null, 12));
