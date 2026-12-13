@@ -4,18 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#070d17">
-<meta name="description" content="프레스 단품 라인에서 시작해 도어·차체(BIW) 라인까지 키우고, 돌발 알람을 잡아내는 2.5D 스마트 팩토리 타이쿤. Kroong Studio.">
+<meta name="description" content="800톤 프레스에서 시작해 6축 로봇을 직접 티칭하고 도어·차체(BIW) 라인까지 키우는 3D 스마트 팩토리 타이쿤. Kroong Studio.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="스마트 팩토리">
 <title>스마트 팩토리 타이쿤 · Kroong Studio</title>
 <link rel="manifest" href="./manifest.json">
 <link rel="apple-touch-icon" href="./icon-192.png">
-<link rel="stylesheet" href="./game.css?v=2.2.9">
+<link rel="stylesheet" href="./game.css?v=3.0.0">
 </head>
 <body>
 <div id="app">
-  <canvas id="scene" aria-label="2.5D 스마트 팩토리"></canvas>
+  <canvas id="scene" aria-label="3D 스마트 팩토리"></canvas>
 
   <!-- ───────── 상단 HUD ───────── -->
   <header id="hud">
@@ -24,10 +24,11 @@
         <span class="brand-mark"></span>
         <div class="brand-txt">
           <b>SMART FACTORY</b>
-          <i>Kroong Studio · v2.2</i>
+          <i>Kroong Studio · v3.0</i>
         </div>
       </div>
       <div class="hud-tools">
+        <button id="btnRobot" class="tool robot" type="button" aria-label="로봇 티치 펜던트"><span>🎛</span></button>
         <button id="btnReport" class="tool" type="button" aria-label="공장 리포트"><span>📊</span></button>
         <button id="btnSettings" class="tool" type="button" aria-label="설정"><span>⚙</span></button>
         <button id="btnSound" class="tool" type="button" aria-label="소리 켜기/끄기"><span>🔊</span></button>
@@ -233,6 +234,97 @@
     </div>
   </div>
 
+
+  <!-- ───────── 티치 펜던트 ───────── -->
+  <div id="pdHint" class="pd-hint" hidden></div>
+  <div id="pdAlarmBar" class="pd-alarmbar" hidden>
+    <span class="ab-ico">⚠</span>
+    <div class="ab-txt"><b>COLLISION DETECTED</b><span>로봇 간섭 충돌 · 라인 정지</span></div>
+    <button id="pdAlarmFix" type="button" class="fix">인터록 켜고 재가동</button>
+    <button id="pdAlarmReset" type="button">리셋</button>
+  </div>
+
+  <div id="pendant" hidden>
+    <div class="pd-bg"></div>
+    <div class="pd-sheet">
+      <div class="pd-grab"><i></i></div>
+      <div class="pd-head">
+        <div class="pd-title">
+          <b id="pdLabel">SPOT A-1</b>
+          <span id="pdCell">지그 안착 셀</span>
+        </div>
+        <button class="pd-x" id="pdClose" type="button" aria-label="닫기">✕</button>
+      </div>
+      <div class="pd-chips" id="pdChips"></div>
+      <div class="pd-modes">
+        <button id="pdT1" class="pd-mode on" type="button">T1 미시운전</button>
+        <button id="pdAuto" class="pd-mode" type="button">AUTO 생산</button>
+        <button id="pdServo" class="pd-servo" type="button">SERVO OFF</button>
+      </div>
+      <div class="pd-statline">
+        <i class="led off" id="pdLed"></i>
+        <b id="pdStat">SERVO OFF</b>
+        <button id="pdRun" class="pd-run" type="button">▶ 재생</button>
+        <span id="pdStepNo">P0 / 0</span>
+      </div>
+      <div class="pd-tabs" id="pdTabs">
+        <button data-tab="jog" class="on" type="button">조그 · 티칭</button>
+        <button data-tab="prog" type="button">포인트</button>
+        <button data-tab="safe" type="button">인터록 · 알람</button>
+      </div>
+      <div class="pd-body">
+        <div id="pdJogPane">
+          <div id="pdAutoBox" class="pd-auto-box" hidden>
+            <div class="pd-auto-head"><b>자동 재생 · 저장 궤적</b><span id="pdAutoStep">P1</span></div>
+            <div class="pd-auto-steps" id="pdAutoSteps"></div>
+          </div>
+          <div class="pd-jogtop">
+            <button id="pdJogMode" class="pd-toggle" type="button">JOINT · 관절</button>
+            <div class="pd-ov" id="pdOV">
+              <button data-ov="0.15" type="button">저속</button>
+              <button data-ov="0.5" class="on" type="button">보통</button>
+              <button data-ov="1" type="button">고속</button>
+            </div>
+          </div>
+          <div class="pd-pad" id="pdPad"></div>
+          <div class="pd-joinfo" id="pdCycle"></div>
+          <button id="pdRecord" class="pd-rec" type="button"><i></i>포인트 저장 (RECORD)</button>
+          <div class="pd-tagrow" id="pdTagRow"></div>
+          <p class="pd-note">버튼을 <b>누르고 있는 동안</b> 로봇이 움직입니다. 원하는 자세에서 <b>포인트 저장</b>을 누르면 그 좌표 그대로 저장됩니다.</p>
+        </div>
+        <div id="pdProgPane" hidden>
+          <div class="pd-empty" id="pdEmpty">저장된 포인트가 없습니다.<br>조그로 자세를 잡고 <b>포인트 저장</b>을 누르세요.</div>
+          <div class="pd-proglist" id="pdProgList"></div>
+          <div class="pd-progbtns">
+            <button id="pdPreset" class="pd-btn wide" type="button">권장 프로그램 불러오기</button>
+            <button id="pdStep" class="pd-btn" type="button">단계 실행</button>
+            <button id="pdRetrain" class="pd-btn" type="button">재티칭</button>
+            <button id="pdDel" class="pd-btn danger" type="button">삭제</button>
+          </div>
+          <p class="pd-note">AUTO는 저장한 포인트 사이를 <b>저장한 방향 그대로</b> 선형 보간해 재생합니다. 위험 구간은 VIA 포인트를 추가해 높이를 확보하세요.</p>
+        </div>
+        <div id="pdSafePane" hidden>
+          <button id="pdInterlock" class="pd-interlock" type="button"><span>간섭 구역 인터록 (WAIT DI)</span><em>ON</em></button>
+          <p class="pd-zone" id="pdZone"></p>
+          <div class="pd-alarm" id="pdAlarm" hidden>
+            <b>COLLISION DETECTED</b>
+            <span id="pdAlarmTxt">로봇 간섭 충돌</span>
+            <button id="pdReset" class="pd-btn danger wide" type="button">알람 리셋 · 라인 재가동</button>
+          </div>
+          <div class="pd-expl">
+            <h4>왜 부딪히나요?</h4>
+            <p>스폿 로봇 두 대가 같은 지그 판넬을 나눠 치는데, 두 로봇의 궤적이 간섭 구역에서 겹치면 팔끼리 실제로 부딪칩니다. 그 순간 라인이 정지합니다.</p>
+            <h4>해결</h4>
+            <p><b>①</b> 인터록을 켜면 먼저 들어간 로봇이 구역을 빠져나올 때까지 다른 로봇이 WAIT 지점에서 기다립니다.<br>
+            <b>②</b> 또는 포인트를 다시 티칭해 두 로봇의 경로를 떨어뜨립니다.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="pdToast" class="pd-toast"></div>
+  <div id="pdFlash" class="pd-flash"></div>
+
   <!-- ───────── 인트로 ───────── -->
   <div id="intro" class="intro">
     <div class="intro-card">
@@ -241,23 +333,25 @@
       <p>프레스로 단품을 찍어 납품하고,<br>도어 라인을 세우고, 마침내 차체(BIW)까지.</p>
       <ul class="intro-keys">
         <li><b>🏭 증설</b> 단품 → 도어 → 차체 순서로 공정을 키웁니다</li>
-        <li><b>⚡ 알람</b> 돌발 고장의 조치를 골라 라인을 살립니다</li>
+        <li><b>🎛 펜던트</b> 6축 로봇을 조그로 티칭하고 AUTO로 생산합니다</li>
+        <li><b>⚠ 간섭</b> 로봇 인터록을 켜지 않으면 실제로 부딪칩니다</li>
         <li><b>🖐 시점</b> 드래그로 이동 · 핀치/휠로 확대</li>
       </ul>
       <button id="btnStart" type="button">공장 가동 시작</button>
-      <span class="intro-foot" id="introFoot">Kroong Studio · v2.2</span>
+      <span class="intro-foot" id="introFoot">Kroong Studio · v3.0</span>
     </div>
   </div>
 
   <div id="nogl" class="nogl" hidden>이 브라우저에서는 캔버스를 쓸 수 없습니다.</div>
 </div>
 
-<script src="./iso.js?v=2.2.9"></script>
-<script src="./iso-art.js?v=2.2.9"></script>
-<script src="./iso-machines.js?v=2.2.9"></script>
-<script src="./iso-parts.js?v=2.2.9"></script>
-<script src="./iso-scene.js?v=2.2.9"></script>
-<script src="./game.js?v=2.2.9"></script>
+<script src="./three.min.js?v=3.0.0"></script>
+<script src="./sf3d-lib.js?v=3.0.0"></script>
+<script src="./sf3d-rig.js?v=3.0.0"></script>
+<script src="./sf3d-machines.js?v=3.0.0"></script>
+<script src="./sf3d-pendant.js?v=3.0.0"></script>
+<script src="./sf3d.js?v=3.0.0"></script>
+<script src="./game.js?v=3.0.0"></script>
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () {

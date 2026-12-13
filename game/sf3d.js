@@ -1,0 +1,1737 @@
+/* =============================================================================
+   SMART FACTORY TYCOON v3.0 — 3D 공장 씬 · 시뮬레이션 (Kroong Studio)
+   -----------------------------------------------------------------------------
+   · THREE.js r149 · PBR · 그림자 · 아이소풍 앵글 카메라
+   · 6축 로봇을 펜던트로 직접 조그·티칭 → 저장한 궤적 그대로 AUTO 재생
+   · 간섭 구역 인터록(WAIT DI) · 미설정 시 실제 충돌 정지
+   ============================================================================= */
+window.SF3D = (function () {
+  'use strict';
+  var T = window.THREE, L = window.SFL;
+  if (!T || !L) return { available: false };
+  if (T.ColorManagement) { T.ColorManagement.legacyMode = false; T.ColorManagement.enabled = true; }
+
+  /* ───────────────────────── 라인 정의 ───────────────────────── */
+  var LANE = {
+    P: { id: 'P', z: 7.6, x0: -19.2, x1: 13.6, speed: 1.55, gap: 5.6, kind: 'part', max: 5 },
+    A: { id: 'A', z: -4.6, x0: -19.2, x1: 14.0, speed: 0.92, gap: 8.6, kind: 'biw', max: 4 },
+    B: { id: 'B', z: 2.3, x0: -19.2, x1: 14.0, speed: 0.92, gap: 8.6, kind: 'biw', max: 4 }
+  };
+  var P_ST = [
+    { id: 'ds', x: -16.4, dwell: 1.2, tag: 'P-01', name: '블랭크 공급' },
+    { id: 'press', x: -10.8, dwell: 1.9, tag: 'P-02', name: '프레스 성형' },
+    { id: 'hem', x: -5.2, dwell: 1.5, tag: 'P-03', name: '헴밍·조립', key: 'hem' },
+    { id: 'pweld', x: 0.4, dwell: 1.4, tag: 'P-04', name: '스폿 용접', key: 'pweld' },
+    { id: 'pqc', x: 6.0, dwell: 1.1, tag: 'P-05', name: '치수·비전 검사', key: 'pqc' }
+  ];
+  var A_ST = [
+    { id: 'biw_in', x: -15.6, dwell: 2.0, tag: 'A-01', name: '판넬 투입', key: 'biw' },
+    { id: 'jig', x: -11.0, dwell: 2.6, tag: 'A-02', name: '지그 안착', key: 'biw' },
+    { id: 'spot', x: -6.4, dwell: 3.0, tag: 'A-03', name: '스폿 용접', key: 'spot' },
+    { id: 'sealer', x: -1.8, dwell: 2.4, tag: 'A-04', name: '실러 도포', key: 'sealer' },
+    { id: 'stud', x: 2.8, dwell: 2.2, tag: 'A-05', name: '스터드 용접', key: 'stud' },
+    { id: 'inspect', x: 7.4, dwell: 1.8, tag: 'A-06', name: '비전 검사', key: 'inspect' },
+    { id: 'hang', x: 12.0, dwell: 2.2, tag: 'A-07', name: '행거 이송', key: 'hang' }
+  ];
+  var STATIONS = { P: P_ST, A: A_ST, B: A_ST };
+
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+
+  /* ───────────────────────── 3x3 선형계 ───────────────────────── */
+  function inv3(m) {
+    var a = m[0][0], b = m[0][1], c = m[0][2],
+      d = m[1][0], e = m[1][1], f = m[1][2],
+      g = m[2][0], h = m[2][1], i = m[2][2];
+    var A = e * i - f * h, B = f * g - d * i, C = d * h - e * g;
+    var det = a * A + b * B + c * C;
+    if (Math.abs(det) < 1e-12) return null;
+    var id = 1 / det;
+    return [
+      [A * id, (c * h - b * i) * id, (b * f - c * e) * id],
+      [B * id, (a * i - c * g) * id, (c * d - a * f) * id],
+      [C * id, (b * g - a * h) * id, (a * e - b * d) * id]
+    ];
+  }
+  function mul3(m, v) {
+    return [
+      m[0][0] * v[0] + m[0][1] * v[1] + m[0][2] * v[2],
+      m[1][0] * v[0] + m[1][1] * v[1] + m[1][2] * v[2],
+      m[2][0] * v[0] + m[2][1] * v[1] + m[2][2] * v[2]
+    ];
+  }
+
+  /* ───────────────────────── create ───────────────────────── */
+  function create(canvas, opts) {
+    opts = opts || {};
+    var renderer = new T.WebGLRenderer({ canvas: canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = T.PCFSoftShadowMap;
+    renderer.outputEncoding = T.sRGBEncoding;
+    renderer.toneMapping = T.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 0.95;
+
+    var scene = new T.Scene();
+    scene.background = new T.Color(0x0a1016);
+    scene.fog = new T.Fog(0x0b1219, 46, 120);
+
+    var camera = new T.PerspectiveCamera(34, 1, 0.5, 220);
+    camera.position.set(12, 22, 28);
+
+    /* 환경맵 */
+    var envTex = L.buildEnvMap(renderer);
+    scene.environment = envTex;
+    L.setEnv(envTex);
+
+    /* ── 조명 ── */
+    var hemi = new T.HemisphereLight(0x9fbfe6, 0x191c20, 0.17);
+    scene.add(hemi);
+    var key = new T.DirectionalLight(0xf4f7ff, 2.15);
+    key.position.set(11, 34, 15);
+    key.castShadow = true;
+    key.shadow.mapSize.set(2048, 2048);
+    key.shadow.camera.left = -30; key.shadow.camera.right = 30;
+    key.shadow.camera.top = 26; key.shadow.camera.bottom = -26;
+    key.shadow.camera.near = 2; key.shadow.camera.far = 90;
+    key.shadow.bias = -0.0006;
+    key.shadow.normalBias = 0.035;
+    scene.add(key);
+    scene.add(key.target);
+    key.target.position.set(-4, 0, 1);
+
+    var rim = new T.DirectionalLight(0x7aa8ff, 0.30);
+    rim.position.set(-26, 16, -22);
+    scene.add(rim);
+
+    var fill = new T.DirectionalLight(0xffe2b8, 0.06);
+    fill.position.set(-10, 8, 30);
+    scene.add(fill);
+
+    /* 셀 스포트 (그림자 없이 밝기만) */
+    var CELL_LIGHTS = [];
+    [[-16.4, 7.6], [-5.2, 7.6], [0.4, 7.6], [-11, -6.2], [-11, 4.0], [-1.8, -2.8], [2.8, -2.8], [-1.8, 4.5], [2.8, 4.5]].forEach(function (p) {
+      var pl = new T.PointLight(0xffeedd, 9, 13, 2);
+      pl.position.set(p[0], 5.2, p[1]);
+      scene.add(pl);
+      CELL_LIGHTS.push(pl);
+    });
+
+    /* ── 바닥 · 벽 ── */
+    var world = new T.Group();
+    scene.add(world);
+
+    var floorMat = new T.MeshStandardMaterial({
+      map: L.tex('concrete'), color: 0x474d54, roughness: 0.92, metalness: 0.08
+    });
+    var floor = new T.Mesh(new T.PlaneGeometry(76, 52), floorMat);
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.set(-3.5, 0, 4.2);
+    floor.receiveShadow = true;
+    world.add(floor);
+
+    /* 바닥 안전 라인 · 구획 */
+    function mark(w, d, x, z, texName, rot, rep) {
+      var mat = new T.MeshBasicMaterial({
+        map: L.tex(texName), transparent: true, opacity: 0.95, depthWrite: false
+      });
+      var m = new T.Mesh(new T.PlaneGeometry(w, d), mat);
+      m.rotation.x = -Math.PI / 2;
+      if (rot) m.rotation.z = rot;
+      m.position.set(x, 0.013, z);
+      m.renderOrder = 2;
+      world.add(m);
+      return m;
+    }
+    /* 노란 통행 경계선 */
+    function lineMark(w, d, x, z) {
+      var m = new T.Mesh(new T.PlaneGeometry(w, d), new T.MeshStandardMaterial({ color: 0xd8a716, roughness: 0.8 }));
+      m.rotation.x = -Math.PI / 2; m.position.set(x, 0.014, z); m.receiveShadow = true;
+      world.add(m);
+    }
+    lineMark(34.5, 0.12, -2.4, 4.95);
+    lineMark(34.5, 0.12, -2.4, 5.15);
+    lineMark(34.5, 0.12, -2.4, -1.55);
+    lineMark(34.5, 0.12, -2.4, -1.35);
+    /* 안전 표시 (로봇 셀 앞 해저드) */
+    [-16.4, -11.0, -5.2, -1.8, 0.4, 2.8].forEach(function (x, i) {
+      mark(4.6, 1.6, x, i < 3 ? 9.55 : -2.55, 'stripe');
+    });
+    /* 통로 화살표 */
+    mark(2.4, 0.9, -18, 5.05, 'stripe', Math.PI / 2);
+    /* 셀 명판 */
+    world.add(L.floorText('PRESS 800T', 4.2, 1.05, { color: '#c9a227', opacity: 0.55 }));
+    world.children[world.children.length - 1].position.set(-10.8, 0.016, 12.2);
+    world.add(L.floorText('BIW LINE A', 5.4, 1.35, { color: '#5f9ad0', opacity: 0.4 }));
+    world.children[world.children.length - 1].position.set(-9, 0.016, -8.9);
+    world.add(L.floorText('BIW LINE B', 5.4, 1.35, { color: '#4fb9b4', opacity: 0.4 }));
+    world.children[world.children.length - 1].position.set(-9, 0.016, -0.4);
+    world.add(L.floorText('KROONG STUDIO', 3.6, 0.9, { color: '#8fa3c2', opacity: 0.35 }));
+    world.children[world.children.length - 1].position.set(3.4, 0.016, 12.6);
+
+    /* 뒤 벽 */
+    var wall = L.wall(46, 7.2);
+    wall.position.set(-3, 0, -11.9);
+    world.add(wall);
+    /* 좌우 벽 */
+    var wallL = L.wall(32, 7.2);
+    wallL.position.set(-25.4, 0, 3.5); wallL.rotation.y = Math.PI / 2;
+    world.add(wallL);
+    var wallR = L.wall(20, 6.2);
+    wallR.position.set(19.2, 0, 7.5); wallR.rotation.y = -Math.PI / 2;
+    world.add(wallR);
+
+    /* 후방 벽 상단 등기구 (천장 구조물은 화면을 가려 생략) */
+    for (var lx = -22; lx <= 18; lx += 5) {
+      var fixture = new T.Group();
+      fixture.add(L.box(3.2, 0.10, 0.30, 0.03, L.mat('steelDark'), [0, 0, 0]));
+      fixture.add(L.box(3.0, 0.05, 0.22, 0.02, L.mat('glowWhite'), [0, -0.06, 0]));
+      fixture.position.set(lx, 6.55, -9.5);
+      world.add(fixture);
+    }
+    /* 바닥 안전 펜스 (라인 바깥) */
+    var fenceBack = L.fence(40);
+    fenceBack.position.set(-4, 0, -9.2);
+    world.add(fenceBack);
+    var fenceR = L.fence(18); fenceR.position.set(15.6, 0, 1.0); fenceR.rotation.y = Math.PI / 2; world.add(fenceR);
+
+    /* 공장 비품 — 공구함 · 팔레트 · 소화기 · 기둥 표지 */
+    function cabinet(x, z, rot, w, h, d, col) {
+      var g = new T.Group();
+      g.add(L.box(w, h, d, 0.04, L.mat(col || 'paintWhite'), [0, h / 2, 0]));
+      g.add(L.box(w * 0.92, 0.02, 0.02, 0.005, L.mat('steelDark'), [0, h * 0.55, d / 2 + 0.01]));
+      g.add(L.box(w * 0.92, 0.02, 0.02, 0.005, L.mat('steelDark'), [0, h * 0.35, d / 2 + 0.01]));
+      g.position.set(x, 0, z); g.rotation.y = rot || 0;
+      world.add(g);
+    }
+    cabinet(-20.5, 10.6, 0, 1.2, 1.6, 0.6);
+    cabinet(-20.5, 9.0, 0, 1.2, 1.6, 0.6, 'paintYellow');
+    cabinet(14.6, 9.2, -1.2, 1.0, 1.5, 0.55);
+    /* 소화기 */
+    var ext = new T.Group();
+    ext.add(L.cylMesh(0.11, 0.11, 0.55, L.mat('red'), [0, 0.3, 0], null, 12));
+    ext.add(L.cylMesh(0.05, 0.05, 0.10, L.mat('blackOxide'), [0, 0.63, 0], null, 8));
+    ext.position.set(-19.4, 0, 12.4);
+    world.add(ext);
+
+    /* 지게차 */
+    var forklift = new T.Group();
+    var fy = L.mat('paintYellow'), fs = L.mat('steelDark');
+    forklift.add(L.box(1.5, 0.55, 1.1, 0.08, fy, [0, 0.55, 0]));
+    forklift.add(L.box(0.75, 0.55, 0.9, 0.06, fy, [-0.35, 1.05, 0]));
+    forklift.add(L.box(0.08, 2.4, 0.08, 0.02, fs, [0.82, 1.2, 0.45]));
+    forklift.add(L.box(0.08, 2.4, 0.08, 0.02, fs, [0.82, 1.2, -0.45]));
+    forklift.add(L.box(0.06, 0.10, 1.0, 0.02, fs, [0.95, 0.28, 0]));
+    forklift.add(L.box(0.06, 0.10, 1.0, 0.02, fs, [0.95, 0.06, 0]));
+    [[-0.45, -0.55], [0.45, -0.55], [-0.45, 0.55], [0.45, 0.55]].forEach(function (p) {
+      forklift.add(L.cylMesh(0.24, 0.24, 0.18, L.mat('rubber'), [p[0], 0.24, p[1]], [Math.PI / 2, 0, 0], 14));
+    });
+    forklift.position.set(6.5, 0, 13.4);
+    forklift.rotation.y = -0.5;
+    world.add(forklift);
+
+    /* 파렛트 · 자재 */
+    var rnd = L.rng(5);
+    for (var i = 0; i < 5; i++) {
+      var pal = new T.Group();
+      pal.add(L.box(1.2, 0.12, 1.0, 0.02, L.mat('wood'), [0, 0.07, 0]));
+      for (var k = 0; k < 3; k++) {
+        pal.add(L.box(0.9 + rnd() * 0.2, 0.04, 0.8, 0.01, L.mat('panelDark'), [0, 0.16 + k * 0.06, 0]));
+      }
+      pal.position.set(-22.5 + (i % 2) * 1.6, 0, 11.5 - Math.floor(i / 2) * 2.2);
+      pal.rotation.y = rnd() * 0.3;
+      world.add(pal);
+    }
+
+    /* 지게차 · 통행 인원 */
+    L.mergeByMaterial(world);
+
+    /* ── 상태 ── */
+    var STATE = {
+      started: false, paused: false, speed: 1, clock: 0,
+      cfg: { hem: false, pweld: false, pqc: false, biw: false, spot: false, sealer: false, stud: false, inspect: false, hang: false, lineB: false, die: 'door', dieStop: false, autozoom: true, taktMul: 1 },
+      alarm: null, alarmCode: '', collision: null, alarmT: 0,
+      changed: 0, frames: 0
+    };
+    var DIM = { press: 0 };
+
+    /* ── 라인 객체 ── */
+    var lanes = {};
+    ['P', 'A', 'B'].forEach(function (id) {
+      lanes[id] = { id: id, def: LANE[id], built: false, stations: [], cars: [], spawnT: 0, ema: 0, lastExit: 0 };
+    });
+    var robots = [];          /* {id,label,kind,cell,rig,zone,mode,...} */
+    var ROBOT_BY_ID = {};
+    var workers = [];
+    var agvs = [];
+    var laneGroups = { P: null, A: null, B: null };
+    var cellBeacons = {};
+
+    /* ── 카메라 ── */
+    var cam = { tx: -7, ty: 1.35, tz: 2.0, dist: 34, az: 0.56, el: 0.80, fov: 34, aspect: 1 };
+    var camTarget = { tx: -7, tz: 2.0, dist: 34 };
+    var followT = 0;
+    var shake = 0;
+
+    function applyCam() {
+      var ca = Math.cos(cam.el), sa = Math.sin(cam.el);
+      camera.position.set(
+        cam.tx + Math.sin(cam.az) * ca * cam.dist,
+        cam.ty + sa * cam.dist,
+        cam.tz + Math.cos(cam.az) * ca * cam.dist
+      );
+      if (shake > 0.001) {
+        camera.position.x += (Math.random() - 0.5) * shake;
+        camera.position.y += (Math.random() - 0.5) * shake;
+      }
+      camera.lookAt(cam.tx, cam.ty * 0.72, cam.tz);
+    }
+    function resize() {
+      var w = canvas.clientWidth || window.innerWidth;
+      var h = canvas.clientHeight || window.innerHeight;
+      var dpr = Math.min(2, window.devicePixelRatio || 1);
+      renderer.setPixelRatio(dpr);
+      renderer.setSize(w, h, false);
+      cam.aspect = w / Math.max(1, h);
+      camera.aspect = cam.aspect;
+      /* 세로 화면은 시야가 좁으니 화각을 넓힌다 */
+      cam.fov = cam.aspect < 0.8 ? 46 : cam.aspect < 1.2 ? 40 : 34;
+      camera.fov = cam.fov;
+      camera.updateProjectionMatrix();
+      applyCam();
+    }
+
+    /* ── 6축 로봇 생성 ── */
+    var ZONES = {};
+    function makeRobot(spec) {
+      var rig = L.robot({ kind: spec.kind, x: spec.x, z: spec.z, yaw: spec.yaw, main: spec.main });
+      rig.group.userData.robotId = spec.id;
+      world.add(rig.group);
+      var rb = {
+        id: spec.id, label: spec.label, kind: spec.kind, cellKey: spec.cellKey,
+        rig: rig, zone: spec.zone || null, x: spec.x, z: spec.z, yaw: spec.yaw,
+        mode: 'T1', servo: false, override: 0.5,
+        program: [], sel: 0,
+        interlock: false,
+        auto: { running: false, idx: 0, from: null, to: null, t: 0, dur: 0, phase: 'idle', dwell: 0 },
+        status: 'SERVO OFF', blocked: false, waitT: 0, sparkT: 0, inZone: false,
+        home: spec.home || [0, 1.30, -1.70, 0, -0.15, 0],
+        zoneBox: spec.zoneBox || null
+      };
+      rig.setPose(rb.home);
+      ROBOT_BY_ID[rb.id] = rb;
+      robots.push(rb);
+      loadProgram(rb);
+      return rb;
+    }
+
+    function loadProgram(rb) {
+      try {
+        var raw = localStorage.getItem('kroong.sf3d.prog.' + rb.id);
+        if (!raw) return;
+        var p = JSON.parse(raw);
+        if (Array.isArray(p) && p.length) {
+          rb.program = p.filter(function (q) { return q && Array.isArray(q.j) && q.j.length === 6; })
+            .map(function (q) { return { j: q.j.map(Number), tag: q.tag || 'VIA' }; });
+        }
+      } catch (e) { }
+    }
+    function saveProgram(rb) {
+      try {
+        localStorage.setItem('kroong.sf3d.prog.' + rb.id, JSON.stringify(rb.program));
+      } catch (e) { }
+    }
+
+    /* ── 라인 건설 ── */
+    function clearLane(id) {
+      var g = laneGroups[id];
+      if (g) { world.remove(g); g.traverse(function (o) { if (o.isMesh && o.geometry) o.geometry.dispose(); }); }
+      laneGroups[id] = null;
+      lanes[id].stations.forEach(function (c) { if (c.beacon) c.beacon = null; });
+      lanes[id].stations = [];
+      lanes[id].cars.length = 0;
+      /* 이 라인의 로봇 제거 */
+      if (g) {
+        for (var i = robots.length - 1; i >= 0; i--) {
+          if (robots[i].cellKey.split(':')[0] === id) {
+            delete ROBOT_BY_ID[robots[i].id];
+            robots.splice(i, 1);
+          }
+        }
+      }
+    }
+
+    function buildLane(id) {
+      clearLane(id);
+      var def = LANE[id];
+      var g = new T.Group();
+      laneGroups[id] = g;
+      world.add(g);
+      var isP = id === 'P';
+      var active = isP ? true : !!STATE.cfg.biw;
+      if (!active) { lanes[id].built = false; return; }
+
+      /* 컨베이어 */
+      var ry = 0.62;
+      if (isP) {
+        g.add(L.conveyor(6.6, { w: 1.35, h: ry }).translateX(-15.9));
+        g.add(L.conveyor(22.6, { w: 1.35, h: ry }).translateX(2.3));
+      } else {
+        g.add(L.conveyor(33.2, { w: 1.5, h: ry }).translateX(-2.6));
+      }
+
+      var lastRobots = {};
+
+      STATIONS[id].forEach(function (st, si) {
+        var cell = {
+          key: id + ':' + st.id, id: st.id, name: st.name, lane: id, tag: st.tag,
+          x: st.x, z: def.z, dwell: st.dwell, active: false, alarmed: false,
+          robotIds: [], blocked: false, kind: def.kind
+        };
+        if (st.key) cell.active = !!STATE.cfg[st.key]; else cell.active = true;
+        if (isP && (st.id === 'ds' || st.id === 'press')) cell.active = true;
+        lanes[id].stations.push(cell);
+        if (!cell.active) return;
+
+        var sx = st.x, sz = def.z;
+        /* 스테이션별 설비 */
+        if (isP) {
+          if (st.id === 'ds') {
+            var ds = L.destacker();
+            ds.group.position.set(sx, 0, sz + 2.05);
+            ds.group.rotation.y = Math.PI / 2;
+            L.mergeByMaterial(ds.group);
+            g.add(ds.group);
+          } else if (st.id === 'press') {
+            var pr = L.press();
+            pr.group.position.set(sx, 0, sz);
+            L.mergeByMaterial(pr.ram);
+            L.mergeByMaterial(pr.group);
+            g.add(pr.group);
+            DIM.press = pr;
+            addSign(g, 'P-02 · 800T PRESS', sx, 3.2, sz + 2.4);
+          } else if (st.id === 'hem') {
+            var hem = L.jig({ w: 2.4, d: 1.7 });
+            hem.group.position.set(sx, 0.62, sz);
+            L.mergeByMaterial(hem.group);
+            g.add(hem.group);
+            var pn = L.panel({ type: 'door' });
+            pn.position.set(sx, 1.42, sz);
+            L.mergeByMaterial(pn);
+            g.add(pn);
+            cell.panel = pn;
+            addSign(g, 'P-03 · HEM', sx, 2.4, sz + 2.0);
+          } else if (st.id === 'pweld') {
+            var jg = L.jig({ w: 2.4, d: 1.7 });
+            jg.group.position.set(sx, 0.62, sz);
+            L.mergeByMaterial(jg.group);
+            g.add(jg.group);
+            var pn2 = L.panel({ type: 'door' });
+            pn2.position.set(sx, 1.42, sz);
+            L.mergeByMaterial(pn2);
+            g.add(pn2);
+            cell.panel = pn2;
+            addSign(g, 'P-04 · SPOT', sx, 2.4, sz + 2.0);
+          } else if (st.id === 'pqc') {
+            var vg = L.visionGate();
+            vg.position.set(sx, 0, sz);
+            L.mergeByMaterial(vg);
+            g.add(vg);
+            addSign(g, 'P-05 · VISION QC', sx, 2.9, sz + 1.3);
+          }
+        } else {
+          /* BIW 라인 */
+          if (st.id === 'biw_in') {
+            var hb = L.conveyor(3.4, { w: 1.55, h: 0.62 });
+            hb.position.set(sx - 1.8, 0, sz);
+            g.add(hb);
+            addSign(g, st.tag + ' · PANEL IN', sx, 2.4, sz + 2.2);
+          } else if (st.id === 'jig' || st.id === 'spot') {
+            var jig = L.jig({ w: 2.7, d: 1.9 });
+            jig.group.position.set(sx, 0.62, sz);
+            L.mergeByMaterial(jig.group);
+            g.add(jig.group);
+            var pnl = L.panel({ type: st.id === 'spot' ? 'door' : 'door' });
+            pnl.position.set(sx, 1.44, sz);
+            L.mergeByMaterial(pnl);
+            g.add(pnl);
+            cell.body = pnl;
+            addSign(g, st.tag + ' · ' + (st.id === 'jig' ? 'FIXTURE' : 'SPOT'), sx, 2.7, sz + 2.6);
+          } else if (st.id === 'sealer') {
+            var jg2 = L.jig({ w: 2.5, d: 1.7 });
+            jg2.group.position.set(sx, 0.62, sz);
+            L.mergeByMaterial(jg2.group);
+            g.add(jg2.group);
+            var sc = L.sealerCabinet();
+            sc.position.set(sx - 2.4, 0, sz + 2.2); L.mergeByMaterial(sc); g.add(sc);
+            addSign(g, 'A-04 · SEALER', sx, 2.7, sz + 2.6);
+          } else if (st.id === 'stud') {
+            var sf2 = L.studFeeder();
+            sf2.position.set(sx - 2.2, 0, sz + 2.3); L.mergeByMaterial(sf2); g.add(sf2);
+            addSign(g, 'A-05 · STUD', sx, 2.6, sz + 2.5);
+          } else if (st.id === 'inspect') {
+            var vg2 = L.visionGate();
+            vg2.position.set(sx, 0, sz); L.mergeByMaterial(vg2); g.add(vg2);
+            addSign(g, 'A-06 · VISION', sx, 2.9, sz + 1.4);
+          } else if (st.id === 'hang') {
+            var hg = L.hangGantry(4.2);
+            hg.group.position.set(sx, 0, sz);
+            L.mergeByMaterial(hg.group);
+            hg.trolley.userData.noMerge = true;
+            g.add(hg.group);
+            cell.gantry = hg;
+            addSign(g, 'A-07 · HANGER', sx, 4.6, sz + 1.2);
+          }
+        }
+
+        /* 로봇 배치 */
+        var rspec = null;
+        if (isP) {
+          if (st.id === 'hem') rspec = [{ kind: 'spot', dz: 2.05, yaw: Math.PI / 2, label: 'SPOT P-3', zone: null }];
+          if (st.id === 'pweld') rspec = [{ kind: 'spot', dz: 2.05, yaw: Math.PI / 2, label: 'SPOT P-4', zone: null }];
+        } else {
+          if (st.id === 'biw_in') rspec = [{ kind: 'pick', dz: 2.2, yaw: Math.PI / 2, label: 'HAND ' + id + '-1', zone: null }];
+          if (st.id === 'jig') rspec = [
+            { kind: 'spot', dz: 1.9, yaw: Math.PI / 2, label: 'SPOT ' + id + '-1', zone: id + '-JIG' },
+            { kind: 'spot', dz: -1.9, yaw: -Math.PI / 2, label: 'SPOT ' + id + '-2', zone: id + '-JIG', main: L.mat('paintOrange') }
+          ];
+          if (st.id === 'spot') rspec = [{ kind: 'spot', dz: 1.95, yaw: Math.PI / 2, label: 'SPOT ' + id + '-3', zone: null }];
+          if (st.id === 'sealer') rspec = [{ kind: 'sealer', dz: 2.0, yaw: Math.PI / 2, label: 'SEAL ' + id + '-1', zone: null }];
+          if (st.id === 'stud') rspec = [{ kind: 'stud', dz: 2.0, yaw: Math.PI / 2, label: 'STUD ' + id + '-1', zone: null }];
+        }
+        if (rspec) {
+          rspec.forEach(function (rs, ri) {
+            var rid = id + '-' + st.id.toUpperCase() + '-' + (ri + 1);
+            var zoneBox = null;
+            if (rs.zone) {
+              zoneBox = { x0: sx - 1.5, x1: sx + 1.5, z0: def.z - 1.15, z1: def.z + 1.15, y0: 0.55, y1: 2.3 };
+              if (!ZONES[rs.zone]) ZONES[rs.zone] = { name: rs.zone, robots: [], box: zoneBox };
+            }
+            var rb = makeRobot({
+              id: rid, label: rs.label, kind: rs.kind, cellKey: cell.key,
+              x: sx, z: def.z + rs.dz, yaw: rs.yaw, zone: rs.zone, zoneBox: zoneBox
+            });
+            cell.robotIds.push(rid);
+            if (rs.zone) ZONES[rs.zone].robots.push(rid);
+          });
+        }
+      });
+      lanes[id].built = true;
+    }
+
+    function addSign(parent, text, x, y, z) {
+      var s = new T.Mesh(new T.PlaneGeometry(1.9, 0.42), new T.MeshBasicMaterial({
+        map: L.labelTex(text, { w: 512, h: 112, size: 56, color: '#dfe8f5', bg: '#111820' }),
+        transparent: true
+      }));
+      s.position.set(x, y, z);
+      s.userData.tag = 'sign';
+      parent.add(s);
+    }
+
+    /* ───────────────────────── IK ───────────────────────── */
+    var _v = new T.Vector3(), _v2 = new T.Vector3();
+    function ikSolve(rb, targetWorld, seed) {
+      var pose = (seed ? seed.slice() : rb.rig.pose.slice());
+      var iters = 26, eps = 0.002, lam = 0.09;
+      var J = [];
+      for (var it = 0; it < iters; it++) {
+        rb.rig.setPose(pose);
+        rb.rig.markers.tip.getWorldPosition(_v);
+        var ex = targetWorld.x - _v.x, ey = targetWorld.y - _v.y, ez = targetWorld.z - _v.z;
+        var err = Math.sqrt(ex * ex + ey * ey + ez * ez);
+        if (err < 0.006) break;
+        J.length = 0;
+        for (var j = 0; j < 6; j++) {
+          var p2 = pose.slice();
+          p2[j] += eps;
+          rb.rig.setPose(p2);
+          rb.rig.markers.tip.getWorldPosition(_v2);
+          J.push([(_v2.x - _v.x) / eps, (_v2.y - _v.y) / eps, (_v2.z - _v.z) / eps]);
+        }
+        var A = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+        for (var a = 0; a < 3; a++) {
+          for (var b = 0; b < 3; b++) {
+            var sm = 0;
+            for (var k = 0; k < 6; k++) sm += J[k][a] * J[k][b];
+            A[a][b] = sm + (a === b ? lam * lam : 0);
+          }
+        }
+        var Iv = inv3(A);
+        if (!Iv) break;
+        var y = mul3(Iv, [ex, ey, ez]);
+        var moved = 0;
+        for (var q = 0; q < 6; q++) {
+          var dq = J[q][0] * y[0] + J[q][1] * y[1] + J[q][2] * y[2];
+          if (q === 3 || q === 5) dq *= 0.45;      /* 손목 롤은 덜 움직이게 */
+          dq = clamp(dq, -0.18, 0.18);
+          var nv = clamp(pose[q] + dq, rb.rig.limits[q][0], rb.rig.limits[q][1]);
+          moved += Math.abs(nv - pose[q]);
+          pose[q] = nv;
+        }
+        if (moved < 1e-4) break;
+      }
+      rb.rig.setPose(pose);
+      return pose;
+    }
+
+    /* ───────────────────────── 권장 프로그램 ───────────────────────── */
+    function presetProgram(rb) {
+      var toWorld = function (lx, ly, lz) {
+        /* 로봇 로컬(+X 정면) → 월드 */
+        var s = Math.sin(rb.yaw), c = Math.cos(rb.yaw);
+        return new T.Vector3(rb.x + lx * c + lz * s, ly, rb.z - lx * s + lz * c);
+      };
+      var deep = rb.zone ? 2.16 : 1.62;
+      var A, B, C;
+      if (rb.kind === 'pick') {
+        A = toWorld(0.85, 1.55, 0); B = toWorld(1.45, 1.45, 0); C = toWorld(1.62, 1.02, 0);
+      } else if (rb.kind === 'sealer') {
+        A = toWorld(0.95, 1.6, 0); B = toWorld(1.45, 1.5, 0); C = toWorld(1.68, 1.12, 0);
+      } else if (rb.kind === 'stud') {
+        A = toWorld(0.9, 1.55, 0); B = toWorld(1.4, 1.45, 0); C = toWorld(1.62, 1.10, 0);
+      } else {
+        A = toWorld(0.9, 1.62, 0); B = toWorld(1.45, 1.58, 0);
+        C = toWorld(deep, 1.32, 0);
+      }
+      var p0 = rb.program.length ? rb.program[0].j : rb.rig.pose.slice();
+      var seed = rb.zone ? [0, 1.15, -1.25, 0, -0.85, 0] : [0, 0.95, -1.05, 0, -0.9, 0];
+      var j0 = ikSolve(rb, A, seed.slice());
+      var j1 = ikSolve(rb, B, j0.slice());
+      var j2 = ikSolve(rb, C, [0, 0.85, -0.85, 0, -0.55, 0]);
+      if (!j2 || j2.length !== 6) j2 = ikSolve(rb, C, j1.slice());
+      var prog = [
+        { j: j0.slice(), tag: 'HOME' },
+        { j: j1.slice(), tag: 'VIA' },
+        { j: j2.slice(), tag: 'SPOT' },
+        { j: j2.map(function (v, i) { return v + (i === 0 ? 0.10 : i === 4 ? -0.06 : 0); }), tag: 'SPOT' },
+        { j: j1.slice(), tag: 'VIA' }
+      ];
+      rb.rig.setPose(p0);
+      return prog;
+    }
+
+    /* ═════════════════════════ 입자(스파크) ═════════════════════════ */
+    var PN = 420;
+    var pPos = new Float32Array(PN * 3), pCol = new Float32Array(PN * 3);
+    var pVel = new Float32Array(PN * 3), pLife = new Float32Array(PN), pMax = new Float32Array(PN);
+    var pGeo = new T.BufferGeometry();
+    pGeo.setAttribute('position', new T.BufferAttribute(pPos, 3));
+    pGeo.setAttribute('color', new T.BufferAttribute(pCol, 3));
+    for (var pi = 0; pi < PN; pi++) { pPos[pi * 3 + 1] = -999; pLife[pi] = 0; }
+    var sparkTex = L.canvasTex(64, 64, function (g, w, h) {
+      var gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+      gr.addColorStop(0, 'rgba(255,255,255,1)');
+      gr.addColorStop(0.35, 'rgba(255,210,120,.85)');
+      gr.addColorStop(1, 'rgba(255,120,20,0)');
+      g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    });
+    var pMat = new T.PointsMaterial({
+      size: 0.13, map: sparkTex, vertexColors: true, transparent: true,
+      blending: T.AdditiveBlending, depthWrite: false, sizeAttenuation: true
+    });
+    var points = new T.Points(pGeo, pMat);
+    points.frustumCulled = false;
+    scene.add(points);
+    var pHead = 0;
+    function burst(pos, n, hot) {
+      for (var i = 0; i < n; i++) {
+        var k = pHead = (pHead + 1) % PN;
+        pPos[k * 3] = pos.x + (Math.random() - 0.5) * 0.06;
+        pPos[k * 3 + 1] = pos.y + (Math.random() - 0.5) * 0.06;
+        pPos[k * 3 + 2] = pos.z + (Math.random() - 0.5) * 0.06;
+        var sp = 0.6 + Math.random() * 1.9;
+        var th = Math.random() * Math.PI * 2, ph = Math.random() * 1.4;
+        pVel[k * 3] = Math.cos(th) * Math.sin(ph) * sp;
+        pVel[k * 3 + 1] = Math.abs(Math.cos(ph)) * sp * 0.9 + 0.4;
+        pVel[k * 3 + 2] = Math.sin(th) * Math.sin(ph) * sp;
+        pLife[k] = pMax[k] = 0.35 + Math.random() * (hot ? 0.75 : 0.4);
+        var c = hot ? [1.0, 0.55 + Math.random() * 0.4, 0.18] : [1.0, 0.85, 0.5];
+        pCol[k * 3] = c[0]; pCol[k * 3 + 1] = c[1]; pCol[k * 3 + 2] = c[2];
+      }
+      pGeo.attributes.position.needsUpdate = true;
+      pGeo.attributes.color.needsUpdate = true;
+    }
+    function updateParticles(dt) {
+      var any = false;
+      for (var i = 0; i < PN; i++) {
+        if (pLife[i] <= 0) continue;
+        any = true;
+        pLife[i] -= dt;
+        pVel[i * 3 + 1] -= 9.2 * dt;
+        pPos[i * 3] += pVel[i * 3] * dt;
+        pPos[i * 3 + 1] += pVel[i * 3 + 1] * dt;
+        pPos[i * 3 + 2] += pVel[i * 3 + 2] * dt;
+        if (pPos[i * 3 + 1] < 0.02) { pPos[i * 3 + 1] = 0.02; pVel[i * 3 + 1] *= -0.32; pVel[i * 3] *= 0.6; pVel[i * 3 + 2] *= 0.6; }
+        var f = Math.max(0, pLife[i] / pMax[i]);
+        pCol[i * 3] *= (0.94 + f * 0.06);
+        if (pLife[i] <= 0) pPos[i * 3 + 1] = -999;
+      }
+      if (any) { pGeo.attributes.position.needsUpdate = true; pGeo.attributes.color.needsUpdate = true; }
+    }
+
+    /* 용접 불빛 */
+    var weldLight = new T.PointLight(0xffa040, 0, 4, 2);
+    scene.add(weldLight);
+    var weldT = 0;
+
+    /* ═════════════════════════ 차량(부품) ═════════════════════════ */
+    var TPL = {};
+    function templates() {
+      if (TPL.part) return;
+      var p = new T.Group();
+      p.add(L.box(1.25, 0.06, 0.9, 0.02, L.mat('steelDark'), [0, 0.03, 0]));
+      p.add(L.box(1.15, 0.04, 0.8, 0.01, L.mat('safetyYellow'), [0, 0.07, 0]));
+      var blank = L.box(1.0, 0.03, 1.1, 0.01, L.mat('panel'), [0, 0.11, 0]);
+      blank.name = 'blank'; p.add(blank);
+      var pnl = L.panel({ type: 'door' });
+      pnl.position.set(0, 0.13, 0); pnl.name = 'panel'; pnl.visible = false;
+      p.add(pnl);
+      L.mergeByMaterial(p);
+      p.userData.blank = p.getObjectByName('blank');
+      p.userData.panel = p.getObjectByName('panel');
+      TPL.part = p;
+
+      var b = new T.Group();
+      var sk = L.skid(); L.mergeByMaterial(sk); b.add(sk);
+      var body = L.carBody(); L.mergeByMaterial(body); body.position.y = 0.3; b.add(body);
+      TPL.biw = b;
+    }
+    templates();
+
+    /* ═════════════════════════ 라인 시뮬레이션 ═════════════════════════ */
+    function laneStopped(id) {
+      if (STATE.collision && STATE.collision.lane === id) return true;
+      if (id === 'P' && STATE.cfg.dieStop) return true;
+      var st = lanes[id].stations;
+      for (var i = 0; i < st.length; i++) if (st[i].alarmed) return true;
+      return false;
+    }
+    function activeStations(id) {
+      return lanes[id].stations.filter(function (c) { return c.active; });
+    }
+    function cellByKey(key) {
+      for (var id in lanes) {
+        var arr = lanes[id].stations;
+        for (var i = 0; i < arr.length; i++) if (arr[i].key === key) return arr[i];
+      }
+      return null;
+    }
+    function laneCells() {
+      var out = [];
+      ['P', 'A', 'B'].forEach(function (id) {
+        if (!lanes[id].built) return;
+        activeStations(id).forEach(function (c) {
+          out.push({ key: c.key, id: c.id, name: c.name, x: c.x, z: c.z, lane: c.lane, kind: c.kind });
+        });
+      });
+      return out;
+    }
+
+    function spawnCar(lane) {
+      var def = lane.def;
+      var grp = (def.kind === 'part' ? TPL.part : TPL.biw).clone(true);
+      grp.position.set(def.x0 - 2.2, def.kind === 'part' ? 0.66 : 0.64, def.z);
+      world.add(grp);
+      lane.cars.push({
+        x: def.x0 - 2.2, lane: lane.id, group: grp, served: {}, dwell: 0,
+        target: null, y: def.kind === 'part' ? 0.66 : 0.64, pressed: false, stopped: 0
+      });
+    }
+
+    function nextStation(lane, car) {
+      var list = activeStations(lane.id);
+      for (var i = 0; i < list.length; i++) {
+        var st = list[i];
+        if (st.x > car.x + 0.25 && !car.served[st.id]) return st;
+      }
+      return null;
+    }
+
+    function robotReadyFor(cell) {
+      for (var i = 0; i < cell.robotIds.length; i++) {
+        var rb = ROBOT_BY_ID[cell.robotIds[i]];
+        if (!rb) continue;
+        if (rb.program.length < 2) return false;
+        if (rb.mode !== 'AUTO' || !rb.servo || !rb.auto.running) return false;
+        if (rb.blocked) return false;
+      }
+      return true;
+    }
+
+    var DBG = { dt: 0, calls: 0 };
+    function updateLane(lane, dt) {
+      if (!lane.built) return;
+      DBG.dt += dt; DBG.calls++;
+      var def = lane.def;
+      var stopped = laneStopped(lane.id);
+      lane.spawnT -= dt;
+      var last = lane.cars[lane.cars.length - 1];
+      if (!stopped && lane.spawnT <= 0 && lane.cars.length < def.max && (!last || last.x > def.x0 + def.gap * 0.85)) {
+        spawnCar(lane);
+        lane.spawnT = 0.5;
+      }
+      for (var i = lane.cars.length - 1; i >= 0; i--) {
+        var car = lane.cars[i];
+        var exitX = def.x1 + 2.4;
+        if (car.x > exitX) {
+          world.remove(car.group);
+          lane.cars.splice(i, 1);
+          var iv = STATE.clock - lane.lastExit;
+          if (lane.lastExit && iv > 0.4 && iv < 120) lane.ema = lane.ema ? lane.ema * 0.7 + iv * 0.3 : iv;
+          lane.lastExit = STATE.clock;
+          if (opts.onProduce) { try { opts.onProduce(lane.id, def.kind); } catch (e) { } }
+          continue;
+        }
+        if (stopped) continue;
+
+        /* 프레스 안에서 램이 내려오는 동안 정지 */
+        if (car.waitPress > 0) { car.waitPress -= dt; continue; }
+
+        if (car.dwell > 0) { car.dwell -= dt; continue; }
+
+        if (!car.target) car.target = nextStation(lane, car);
+        var tgt = car.target;
+        var tx = tgt ? tgt.x : exitX;
+        var dx = tx - car.x;
+        if (Math.abs(dx) < 0.05) {
+          if (tgt) {
+            var cell = cellByKey(lane.id + ':' + tgt.id);
+            if (cell && cell.robotIds.length && !robotReadyFor(cell)) {
+              cell.blocked = true;
+              car.stopped += dt;
+              needTeach(cell);
+              continue;
+            }
+            if (cell) cell.blocked = false;
+            car.served[tgt.id] = 1;
+            car.target = null;
+            car.dwell = tgt.dwell * (STATE.cfg.taktMul || 1);
+            if (tgt.id === 'press') {
+              car.waitPress = 1.05;
+              pressPulse();
+            }
+            if (tgt.id === 'hem' || tgt.id === 'pweld') {
+              if (car.group.userData.blank) car.group.userData.blank.visible = false;
+              if (car.group.userData.panel) car.group.userData.panel.visible = true;
+            }
+            if (tgt.id === 'jig' || tgt.id === 'spot') car.pressed = true;
+            if (tgt.id === 'hang' && cell && cell.gantry) cell.gantry.trolley.position.x = 1.2;
+            continue;
+          }
+          /* 출구 */
+          car.x += 1.2 * dt * 6;
+          continue;
+        }
+        var sp = def.speed * (STATE.cfg.taktMul || 1);
+        car.x += Math.sign(dx) * Math.min(Math.abs(dx), sp * dt);
+
+        /* 높이 보정 (프레스 안) */
+        var pressCell = cellByKey(lane.id + ':press');
+        var inPress = pressCell && Math.abs(car.x - pressCell.x) < 1.5;
+        var ty = def.kind === 'part' ? 0.66 : 0.64;
+        if (inPress) ty = 1.18;
+        car.y += (ty - car.y) * Math.min(1, dt * 6);
+        car.group.position.set(car.x, car.y, def.z);
+      }
+    }
+
+    function needTeach(cell) {
+      cell.hintT = 1.0;
+      if (!cell.hintShown || !cell.hintCool || STATE.clock - cell.hintCool > 14) {
+        cell.hintShown = true; cell.hintCool = STATE.clock;
+        if (opts.onNeedTeach) { try { opts.onNeedTeach(cell.key); } catch (e) { } }
+        if (window.SFP && window.SFP.needTeach) window.SFP.needTeach(cell.key);
+      }
+    }
+
+    /* ── 프레스 램 ── */
+    var pressAnim = 0;
+    function pressPulse() {
+      pressAnim = 1.0;
+      if (opts.onBeat) { try { opts.onBeat('press'); } catch (e) { } }
+      if (DIM.press) {
+        var p = DIM.press.group.position;
+        setTimeout(function () {
+          burst(new T.Vector3(p.x, 1.5, p.z + 1.2), 26, false);
+        }, 320);
+      }
+    }
+
+    /* ═════════════════════════ 로봇 제어 ═════════════════════════ */
+    function liftTo(rb, pose) {
+      rb.rig.setPose(pose);
+    }
+    function pointTip(rb, pt) {
+      var back = rb.rig.pose.slice();
+      rb.rig.setPose(pt.j);
+      var v = rb.rig.markers.tip.getWorldPosition(new T.Vector3());
+      rb.rig.setPose(back);
+      return v;
+    }
+    function inZone(rb, p) {
+      var z = rb.zoneBox; if (!z) return false;
+      return p.x > z.x0 && p.x < z.x1 && p.z > z.z0 && p.z < z.z1 && p.y > z.y0 && p.y < z.y1;
+    }
+    function zoneOccupied(rb) {
+      var z = ZONES[rb.zone]; if (!z) return false;
+      for (var i = 0; i < z.robots.length; i++) {
+        var o = ROBOT_BY_ID[z.robots[i]];
+        if (!o || o === rb) continue;
+        /* 실제로 AUTO로 돌고 있는 로봇만 구역을 점유한 것으로 본다 */
+        if (o.mode !== 'AUTO' || !o.servo || !o.auto.running) continue;
+        if (o.auto.phase === 'wait') continue;
+        var pts = o.rig.pointsWorld(o._pts || (o._pts = []));
+        for (var k = 1; k < pts.length; k++) if (inZone(rb, pts[k])) return true;
+        if (inZone(rb, o.rig.tipWorld())) return true;
+      }
+      return false;
+    }
+
+    function startAuto(rb) {
+      if (rb.program.length < 2) { rb.auto.running = false; return false; }
+      rb.auto.running = true;
+      rb.auto.idx = 0;
+      rb.auto.from = rb.rig.pose.slice();
+      rb.auto.to = rb.program[0].j.slice();
+      rb.auto.t = 0;
+      rb.auto.dur = Math.max(0.35, moveDuration(rb.auto.from, rb.auto.to, rb));
+      rb.auto.phase = 'move';
+      rb.auto.dwell = 0;
+      return true;
+    }
+    function moveDuration(a, b, rb) {
+      var m = 0;
+      for (var i = 0; i < 6; i++) m = Math.max(m, Math.abs(b[i] - a[i]));
+      var sp = 1.5 * (rb.override || 0.5) + 0.25;
+      return Math.max(0.3, m / sp);
+    }
+
+    function updateRobot(rb, dt) {
+      var a = rb.auto;
+      if (!rb.servo) { rb.status = 'SERVO OFF'; return; }
+      if (rb.mode !== 'AUTO') { rb.status = 'T1 · 수동'; return; }
+      if (!a.running) { rb.status = 'AUTO 정지'; return; }
+      if (STATE.collision && rb.cellKey.split(':')[0] === STATE.collision.lane) { rb.status = '충돌 정지'; return; }
+
+      if (a.phase === 'wait') {
+        rb.status = 'WAIT DI · 대기'; rb.waitT += dt;
+        if (!zoneOccupied(rb)) { a.phase = 'move'; a.t = 0; }
+        return;
+      }
+      if (a.phase === 'dwell') {
+        rb.status = 'AUTO · ' + (rb.program[a.idx] ? rb.program[a.idx].tag : '');
+        a.dwell -= dt;
+        if (rb.program[a.idx] && rb.program[a.idx].tag === 'SPOT' && Math.random() < dt * 22) {
+          var tip = rb.rig.tipWorld();
+          burst(tip, 2, true);
+          weldLight.position.copy(tip); weldLight.intensity = 5; weldT = 0.12;
+          rb.sparkT = 0.2;
+        }
+        if (a.dwell <= 0) advance(rb);
+        return;
+      }
+      if (a.phase === 'move') {
+        a.t += dt / Math.max(0.05, a.dur);
+        var k = Math.min(1, a.t);
+        var e = k * k * (3 - 2 * k);
+        var pose = [];
+        for (var i = 0; i < 6; i++) pose[i] = a.from[i] + (a.to[i] - a.from[i]) * e;
+        rb.rig.setPose(pose);
+        rb.status = 'AUTO 이동';
+        if (a.t >= 1) {
+          rb.rig.setPose(a.to);
+          if (rb.program[a.idx]) {
+            a.phase = 'dwell';
+            a.dwell = dwellFor(rb.program[a.idx].tag);
+            rb.sel = a.idx;
+          } else { a.idx = 0; a.phase = 'dwell'; a.dwell = 0.2; }
+        }
+      }
+    }
+    function dwellFor(tag) {
+      return tag === 'SPOT' ? 0.85 : tag === 'PICK' ? 0.5 : tag === 'PLACE' ? 0.5 : tag === 'WAIT' ? 0.3 : tag === 'HOME' ? 0.35 : 0.1;
+    }
+    function advance(rb) {
+      var a = rb.auto, n = rb.program.length;
+      var next = (a.idx + 1) % Math.max(1, n);
+      var npt = rb.program[next];
+      if (!npt) { a.running = false; return; }
+      /* 간섭 구역 진입 전 인터록 확인 */
+      if (rb.interlock && rb.zone) {
+        var tp = pointTip(rb, npt);
+        if (inZone(rb, tp) && zoneOccupied(rb)) {
+          a.idx = next; a.phase = 'wait'; a.waitT = 0; a.from = null;
+          rb.status = 'WAIT DI · 대기';
+          return;
+        }
+      }
+      a.from = rb.rig.pose.slice();
+      a.to = npt.j.slice();
+      a.idx = next; a.t = 0;
+      a.dur = moveDuration(a.from, a.to, rb);
+      a.phase = 'move';
+    }
+
+    /* ── 충돌 검사 ── */
+    function segDist(p1, q1, p2, q2) {
+      var ux = q1.x - p1.x, uy = q1.y - p1.y, uz = q1.z - p1.z;
+      var vx = q2.x - p2.x, vy = q2.y - p2.y, vz = q2.z - p2.z;
+      var wx = p1.x - p2.x, wy = p1.y - p2.y, wz = p1.z - p2.z;
+      var a = ux * ux + uy * uy + uz * uz;
+      var b = ux * vx + uy * vy + uz * vz;
+      var c = vx * vx + vy * vy + vz * vz;
+      var d = ux * wx + uy * wy + uz * wz;
+      var e = vx * wx + vy * wy + vz * wz;
+      var D = a * c - b * b, sc, tc;
+      if (D < 1e-8) { sc = 0; tc = (b > c ? d / b : e / c); }
+      else { sc = (b * e - c * d) / D; tc = (a * e - b * d) / D; }
+      sc = clamp(sc, 0, 1); tc = clamp(tc, 0, 1);
+      var dx = p1.x + ux * sc - (p2.x + vx * tc);
+      var dy = p1.y + uy * sc - (p2.y + vy * tc);
+      var dz = p1.z + uz * sc - (p2.z + vz * tc);
+      return Math.sqrt(dx * dx + dy * dy + dz * dz);
+    }
+    var GRACE = 0;
+    function checkCollision() {
+      if (STATE.collision || GRACE > 0) return;
+      for (var zk in ZONES) {
+        var z = ZONES[zk];
+        var rs = z.robots.map(function (id) { return ROBOT_BY_ID[id]; }).filter(Boolean);
+        for (var i = 0; i < rs.length; i++) {
+          for (var j = i + 1; j < rs.length; j++) {
+            var a = rs[i], b = rs[j];
+            if (a.mode !== 'AUTO' || b.mode !== 'AUTO' || !a.servo || !b.servo) continue;
+            if (!a.auto.running || !b.auto.running) continue;
+            var pa = a.rig.pointsWorld(a._pts || (a._pts = []));
+            var pb = b.rig.pointsWorld(b._pts || (b._pts = []));
+            var best = 99, bp = null;
+            for (var m = 0; m < pa.length - 1; m++) {
+              for (var n = 0; n < pb.length - 1; n++) {
+                var d = segDist(pa[m], pa[m + 1], pb[n], pb[n + 1]);
+                if (d < best) {
+                  best = d;
+                  bp = new T.Vector3().addVectors(pa[m], pb[n]).multiplyScalar(0.5);
+                }
+              }
+            }
+            if (best < 0.22) {
+              doCollision(a, b, bp);
+              return;
+            }
+          }
+        }
+      }
+    }
+    function doCollision(a, b, pos) {
+      STATE.collision = { t: 0, pos: pos ? pos.clone() : new T.Vector3(a.x, 1.2, a.z), ids: [a.id, b.id], lane: a.cellKey.split(':')[0] };
+      burst(pos, 120, true);
+      weldLight.position.copy(pos); weldLight.intensity = 22; weldT = 0.6;
+      shake = 0.55;
+      if (opts.onCollision) { try { opts.onCollision({ robots: [a.id, b.id] }); } catch (e) { } }
+      var fl = document.getElementById('pdFlash');
+      if (fl) { fl.classList.add('on'); setTimeout(function () { fl.classList.remove('on'); }, 520); }
+      if (window.SFP) window.SFP.onAlarm(STATE.collision);
+    }
+
+    /* ═════════════════════════ 카메라 · 입력 ═════════════════════════ */
+    function homeView() {
+      var xs = [], zs = [], built = false;
+      ['P', 'A', 'B'].forEach(function (id) {
+        if (!lanes[id].built) return;
+        activeStations(id).forEach(function (c) { xs.push(c.x); zs.push(c.z); built = true; });
+      });
+      if (!built) return { tx: -8, tz: 4.0, dist: 30 };
+      var min = Math.min.apply(null, xs) - 4, max = Math.max.apply(null, xs) + 4.5;
+      var zmin = Math.min.apply(null, zs) - 3.4, zmax = Math.max.apply(null, zs) + 3.6;
+      var cx = (min + max) / 2, cz = (zmin + zmax) / 2;
+      var portrait = cam.aspect < 0.82;
+      var az = portrait ? 0.95 : 0.62;
+      /* 바운딩 박스 8개 꼭짓점을 카메라 화면축에 투영해 필요한 거리 계산 */
+      var tanV = Math.tan(cam.fov * Math.PI / 360);
+      var tanH = tanV * cam.aspect;
+      var ca = Math.cos(az), sa = Math.sin(az), ce = Math.cos(0.80), se = Math.sin(0.80);
+      /* 카메라 기저: forward = -(sin az*ce, se, cos az*ce) */
+      var fx = -sa * ce, fy = -se, fz = -ca * ce;
+      var rx = ca, ry = 0, rz = -sa;
+      var ux = -sa * se * -1, uy = ce, uz = -ca * se * -1;
+      /* up = right × forward */
+      ux = ry * fz - rz * fy; uy = rz * fx - rx * fz; uz = rx * fy - ry * fx;
+      var need = 0;
+      for (var i = 0; i < 8; i++) {
+        var px = (i & 1 ? max : min) - cx;
+        var py = (i & 2 ? 4.8 : 0) - 1.2;
+        var pz = (i & 4 ? zmax : zmin) - cz;
+        var dx = px * rx + py * ry + pz * rz;
+        var dy = px * ux + py * uy + pz * uz;
+        var df = -(px * fx + py * fy + pz * fz);
+        need = Math.max(need, Math.abs(dx) / tanH + df, Math.abs(dy) / tanV + df);
+      }
+      return { tx: cx, tz: cz, dist: clamp(need * 1.06, 15, 95), az: az };
+    }
+    var HOME = { tx: -8, tz: 4, dist: 34 };
+    function resetView() {
+      var h = homeView();
+      HOME = h;
+      followT = 0;
+      camTarget.tx = h.tx; camTarget.tz = h.tz; camTarget.dist = h.dist;
+      if (h.az != null) cam.az = h.az;
+    }
+
+    var ptrs = {}, drag = null, pinch = 0;
+    function ndc(e) {
+      var r = canvas.getBoundingClientRect();
+      return { x: ((e.clientX - r.left) / r.width) * 2 - 1, y: -((e.clientY - r.top) / r.height) * 2 + 1, px: e.clientX - r.left, py: e.clientY - r.top };
+    }
+    canvas.addEventListener('pointerdown', function (e) {
+      if (WALK.on) return;
+      try { canvas.setPointerCapture(e.pointerId); } catch (err) { }
+      ptrs[e.pointerId] = { x: e.clientX, y: e.clientY };
+      var ids = Object.keys(ptrs);
+      if (ids.length === 1) drag = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now(), moved: 0 };
+      else if (ids.length === 2) {
+        var a = ptrs[ids[0]], b = ptrs[ids[1]];
+        pinch = Math.hypot(a.x - b.x, a.y - b.y);
+        drag = null;
+      }
+    });
+    canvas.addEventListener('pointermove', function (e) {
+      if (WALK.on) return;
+      if (!ptrs[e.pointerId]) return;
+      ptrs[e.pointerId].x = e.clientX; ptrs[e.pointerId].y = e.clientY;
+      var ids = Object.keys(ptrs);
+      if (ids.length >= 2) {
+        var a = ptrs[ids[0]], b = ptrs[ids[1]];
+        var d = Math.hypot(a.x - b.x, a.y - b.y);
+        if (pinch > 0) camTarget.dist = clamp(camTarget.dist * (pinch / d), 12, 75);
+        pinch = d; followT = performance.now() + 6000;
+        return;
+      }
+      if (drag && e.pointerId === drag.id) {
+        var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+        drag.x = e.clientX; drag.y = e.clientY;
+        drag.moved += Math.abs(dx) + Math.abs(dy);
+        if (drag.moved > 5) panBy(dx, dy);
+      }
+    });
+    function onUp(e) {
+      if (drag && e.pointerId === drag.id) {
+        var dt = performance.now() - drag.t;
+        if (drag.moved < 9 && dt < 500) tapAt(drag.x0, drag.y0);
+      }
+      delete ptrs[e.pointerId];
+      if (Object.keys(ptrs).length < 2) pinch = 0;
+      drag = null;
+    }
+    canvas.addEventListener('pointerup', onUp);
+    canvas.addEventListener('pointercancel', onUp);
+    canvas.addEventListener('wheel', function (e) {
+      e.preventDefault();
+      camTarget.dist = clamp(camTarget.dist * (e.deltaY < 0 ? 0.9 : 1.11), 12, 75);
+      followT = performance.now() + 5000;
+    }, { passive: false });
+    canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+    function panBy(dx, dy) {
+      var k = cam.dist * 0.0016;
+      var rx = Math.cos(cam.az), rz = -Math.sin(cam.az);
+      var fx = -Math.sin(cam.az), fz = -Math.cos(cam.az);
+      camTarget.tx = clamp(camTarget.tx - rx * dx * k + fx * dy * k * 1.2, -26, 20);
+      camTarget.tz = clamp(camTarget.tz - rz * dx * k + fz * dy * k * 1.2, -10.5, 15);
+      followT = performance.now() + 6000;
+    }
+
+    var ray = new T.Raycaster();
+    var _m = new T.Vector2();
+    function tapAt(px, py) {
+      var r = canvas.getBoundingClientRect();
+      _m.x = (px / r.width) * 2 - 1;
+      _m.y = -(py / r.height) * 2 + 1;
+      ray.setFromCamera(_m, camera);
+      var hits = ray.intersectObjects(robotPickList, false);
+      for (var i = 0; i < hits.length; i++) {
+        var o = hits[i].object, id = null;
+        while (o) { if (o.userData && o.userData.robotId) { id = o.userData.robotId; break; } o = o.parent; }
+        if (id && ROBOT_BY_ID[id]) { openRobot(id); return; }
+      }
+      /* 셀 탭 */
+      var best = null, bd = 80;
+      laneCells().forEach(function (c) {
+        var v = new T.Vector3(c.x, 1.2, c.z).project(camera);
+        if (v.z > 1) return;
+        var sx = (v.x * 0.5 + 0.5) * r.width, sy = (-v.y * 0.5 + 0.5) * r.height;
+        var d = Math.hypot(sx - px, sy - py);
+        if (d < bd) { bd = d; best = c; }
+      });
+      if (best && opts.onCellTap) {
+        var cell = cellByKey(best.key);
+        try { opts.onCellTap({ key: best.key, name: best.name, id: best.id, lane: best.lane, alarmed: !!(cell && cell.alarmed) }); } catch (e) { }
+      }
+    }
+    var robotPickList = [];
+    function refreshPick() {
+      robotPickList = [];
+      robots.forEach(function (r) {
+        r.rig.group.traverse(function (o) { if (o.isMesh) { o.userData.robotId = r.id; robotPickList.push(o); } });
+      });
+    }
+
+    /* ═════════════════════════ 워킹 모드 ═════════════════════════ */
+    var WALK = { on: false, x: -14, z: 5.0, yaw: 0, phase: 0, keys: {}, joy: { x: 0, y: 0 }, jsx: 0, jsy: 0, near: '' };
+    var player = L.worker({ vest: 'blue', name: 'KROONG' });
+    player.position.set(WALK.x, 0, WALK.z);
+    world.add(player);
+    var npcs = [];
+    function addNpc(x, z, yaw, route, vest) {
+      var w = L.worker({ vest: vest || 'orange' });
+      w.position.set(x, 0, z);
+      world.add(w);
+      npcs.push({ g: w, x: x, z: z, yaw: yaw, t: Math.random() * 10, route: route || null, ri: 0, speed: 0.9 });
+    }
+    addNpc(-18.5, 5.05, 0, [[-18.5, 5.05], [-4, 5.05]], 'orange');
+    addNpc(6.2, 5.05, Math.PI, [[6.2, 5.05], [-9, 5.05]], 'orange');
+    addNpc(-13.5, -1.2, Math.PI / 2, null, 'orange');
+    addNpc(9.5, 12.2, -Math.PI / 2, [[9.5, 12.2], [-14, 12.2]], 'orange');
+
+    function walkFree(x, z) {
+      if (x < -23.6 || x > 17.8 || z < -9.0 || z > 16.6) return false;
+      var obs = OBSTACLES;
+      for (var i = 0; i < obs.length; i++) {
+        var o = obs[i];
+        if (x > o.x0 && x < o.x1 && z > o.z0 && z < o.z1) return false;
+      }
+      return true;
+    }
+    /* 설비 충돌 박스 */
+    var OBSTACLES = [
+      { x0: -12.9, x1: -8.7, z0: 5.9, z1: 9.3 },   /* 프레스 */
+      { x0: -17.9, x1: -14.9, z0: 9.0, z1: 11.2 }, /* 디스태커 */
+      { x0: -7.0, x1: -3.4, z0: 6.4, z1: 9.2 },    /* 헴 지그 */
+      { x0: -1.4, x1: 2.2, z0: 6.4, z1: 9.2 },     /* 스폿 지그 */
+      { x0: -12.4, x1: 14.2, z0: -5.6, z1: -3.6 }, /* A 컨베이어 */
+      { x0: -12.4, x1: 14.2, z0: 1.3, z1: 3.3 },   /* B 컨베이어 */
+      { x0: -12.4, x1: 14.2, z0: 6.6, z1: 8.6 }    /* P 컨베이어 */
+    ];
+
+    function setWalk(on) {
+      on = !!on;
+      if (on === WALK.on) return WALK.on;
+      WALK.on = on;
+      WALK.keys = {}; WALK.joy.x = 0; WALK.joy.y = 0; WALK.jsx = 0; WALK.jsy = 0;
+      if (on) {
+        WALK.x = clamp(cam.tx, -22, 16);
+        WALK.z = clamp(cam.tz + 2.0, -8, 15);
+        if (!walkFree(WALK.x, WALK.z)) { WALK.z = 5.05; }
+        player.position.set(WALK.x, 0, WALK.z);
+        player.visible = true;
+        followT = 0;
+      } else {
+        resetView();
+      }
+      return WALK.on;
+    }
+    function stepWalk(dt) {
+      if (!isFinite(dt) || dt < 0) dt = 0;
+      dt = Math.min(dt, 0.06);
+      var jx = WALK.joy.x, jy = WALK.joy.y;
+      if (WALK.keys.l) jx -= 1;
+      if (WALK.keys.r) jx += 1;
+      if (WALK.keys.f) jy -= 1;
+      if (WALK.keys.b) jy += 1;
+      var mag = Math.hypot(jx, jy);
+      if (mag > 1) { jx /= mag; jy /= mag; mag = 1; }
+      var kk = 1 - Math.exp(-dt * 26);
+      WALK.jsx += (jx - WALK.jsx) * kk;
+      WALK.jsy += (jy - WALK.jsy) * kk;
+      var ax = Math.cos(cam.az), az = -Math.sin(cam.az);   /* 화면 오른쪽 */
+      var fx = -Math.sin(cam.az), fz = -Math.cos(cam.az);  /* 화면 위(앞) */
+      var dx = ax * WALK.jsx + fx * (-WALK.jsy);
+      var dz = az * WALK.jsx + fz * (-WALK.jsy);
+      var moving = Math.hypot(WALK.jsx, WALK.jsy) > 0.12;
+      if (moving) {
+        var sp = 3.5;
+        var nx = WALK.x + dx * sp * dt, nz = WALK.z + dz * sp * dt;
+        if (walkFree(nx, WALK.z)) WALK.x = nx;
+        if (walkFree(WALK.x, nz)) WALK.z = nz;
+        WALK.yaw = Math.atan2(dx, dz);
+        WALK.phase += dt * 7.4;
+      }
+      player.position.set(WALK.x, 0, WALK.z);
+      var targetYaw = WALK.yaw;
+      var d = ((targetYaw - player.rotation.y + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+      player.rotation.y += d * Math.min(1, dt * 9);
+      player.userData.walk(WALK.phase, moving, 1);
+      camTarget.tx = WALK.x; camTarget.tz = WALK.z; camTarget.dist = 9.5;
+
+      var best = null, bd = 4.6;
+      laneCells().forEach(function (c) {
+        var d2 = Math.hypot(c.x - WALK.x, c.z - WALK.z);
+        if (d2 < bd) { bd = d2; best = c; }
+      });
+      var key = best ? best.key : '';
+      if (key !== WALK.near) {
+        WALK.near = key;
+        if (opts.onNear) {
+          var cell = best ? cellByKey(key) : null;
+          try { opts.onNear(best ? { key: best.key, name: best.name, id: best.id, lane: best.lane, alarmed: !!(cell && cell.alarmed) } : null); } catch (e) { }
+        }
+      }
+    }
+    var KEYMAP = { w: 'f', arrowup: 'f', s: 'b', arrowdown: 'b', a: 'l', arrowleft: 'l', d: 'r', arrowright: 'r' };
+    window.addEventListener('keydown', function (e) {
+      if (!WALK.on) return;
+      var m = KEYMAP[String(e.key || '').toLowerCase()];
+      if (!m) return;
+      WALK.keys[m] = 1;
+      if (e.preventDefault) e.preventDefault();
+    }, { passive: false });
+    window.addEventListener('keyup', function (e) {
+      var m = KEYMAP[String(e.key || '').toLowerCase()];
+      if (!m) return;
+      WALK.keys[m] = 0;
+    });
+    window.addEventListener('blur', function () { WALK.keys = {}; WALK.jsx = 0; WALK.jsy = 0; });
+
+    /* ═════════════════════════ NPC ═════════════════════════ */
+    function updateNpcs(dt, t) {
+      npcs.forEach(function (n) {
+        if (!n.route) {
+          n.g.userData.walk(t + n.t, false, 0);
+          return;
+        }
+        var p = n.route[n.ri];
+        var dx = p[0] - n.x, dz = p[1] - n.z;
+        var d = Math.hypot(dx, dz);
+        if (d < 0.15) { n.ri = (n.ri + 1) % n.route.length; n.t += 2.5; }
+        else {
+          n.x += dx / d * n.speed * dt; n.z += dz / d * n.speed * dt;
+          var yaw = Math.atan2(dx, dz);
+          var dd = ((yaw - n.g.rotation.y + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+          n.g.rotation.y += dd * Math.min(1, dt * 6);
+          n.g.userData.walk(t * 1.05 + n.t, true, 1);
+        }
+        n.g.position.set(n.x, 0, n.z);
+      });
+    }
+
+    /* ═════════════════════════ AGV ═════════════════════════ */
+    function addAgv(x, z, rot) {
+      var g = L.agv();
+      g.position.set(x, 0, z); g.rotation.y = rot || 0;
+      world.add(g);
+      agvs.push({ g: g, x: x, z: z, dir: 1, t: Math.random() * 5 });
+    }
+    addAgv(-19.5, 12.9, 0);
+    addAgv(11.8, 12.9, Math.PI);
+    function updateAgvs(dt, t) {
+      agvs.forEach(function (a, i) {
+        a.g.position.x += a.dir * 0.55 * dt;
+        if (a.g.position.x > 13) { a.dir = -1; a.g.rotation.y = Math.PI; }
+        if (a.g.position.x < -21) { a.dir = 1; a.g.rotation.y = 0; }
+      });
+    }
+
+    /* ═════════════════════════ 알람 · 비콘 ═════════════════════════ */
+    function setAlarm(key) {
+      var c = cellByKey(key);
+      if (!c) return false;
+      if (STATE.alarm && STATE.alarm !== key) {
+        var prev = cellByKey(STATE.alarm);
+        if (prev) prev.alarmed = false;
+      }
+      STATE.alarm = key;
+      c.alarmed = true;
+      c.beacon = c.beacon || makeBeacon(c.x, c.z);
+      c.beacon.visible = true;
+      burst(new T.Vector3(c.x, 1.6, c.z), 60, true);
+      return true;
+    }
+    function clearAlarm() {
+      if (STATE.alarm) {
+        var c = cellByKey(STATE.alarm);
+        if (c) { c.alarmed = false; if (c.beacon) c.beacon.visible = false; }
+      }
+      STATE.alarm = null;
+      STATE.alarmCode = '';
+    }
+    var beaconGeo = null;
+    function makeBeacon(x, z) {
+      var g = new T.Group();
+      var ring = new T.Mesh(new T.RingGeometry(0.9, 1.15, 28), new T.MeshBasicMaterial({ color: 0xff3b3b, transparent: true, opacity: 0.55, side: T.DoubleSide }));
+      ring.rotation.x = -Math.PI / 2; ring.position.y = 0.03;
+      g.add(ring);
+      var cone = new T.Mesh(new T.ConeGeometry(0.55, 2.6, 16, 1, true), new T.MeshBasicMaterial({ color: 0xff3b3b, transparent: true, opacity: 0.16, side: T.DoubleSide, depthWrite: false }));
+      cone.position.y = 1.3;
+      g.add(cone);
+      g.position.set(x, 0, z);
+      world.add(g);
+      return g;
+    }
+
+    /* ═════════════════════════ 로봇 API (펜던트) ═════════════════════════ */
+    var selected = null;
+    function listRobots() {
+      return robots.map(function (r) {
+        return {
+          id: r.id, label: r.label, kind: r.kind, cellKey: r.cellKey, mode: r.mode,
+          ready: r.program.length >= 2, running: !!r.auto.running, servo: r.servo,
+          interlock: r.interlock, zone: r.zone, status: r.status,
+          points: r.program.length, selected: selected === r.id
+        };
+      });
+    }
+    function openRobot(id) {
+      var rb = ROBOT_BY_ID[id];
+      if (!rb) return false;
+      selected = id;
+      followT = performance.now() + 600000;
+      focusRobot(rb);
+      if (window.SFP) window.SFP.open(id);
+      return true;
+    }
+    function focusRobot(rb) {
+      var c = cellByKey(rb.cellKey);
+      var cx = rb.x, cz = rb.z;
+      camTarget.tx = cx - 0.6; camTarget.tz = cz + (cz > 4 ? 0.9 : 0.4);
+      camTarget.dist = 11;
+      followT = performance.now() + 600000;
+    }
+    function jogJoint(id, j, dir, dt) {
+      var rb = ROBOT_BY_ID[id]; if (!rb) return;
+      if (rb.mode !== 'T1') return;
+      rb.servo = true;
+      var pose = rb.rig.pose.slice();
+      var step = (0.55 + rb.override * 1.5) * dt * dir;
+      pose[j] = clamp(pose[j] + step, rb.rig.limits[j][0], rb.rig.limits[j][1]);
+      rb.rig.setPose(pose);
+      rb.status = 'T1 조그 J' + (j + 1);
+    }
+    function jogWorld(id, axis, dir, dt) {
+      var rb = ROBOT_BY_ID[id]; if (!rb) return;
+      if (rb.mode !== 'T1') return;
+      rb.servo = true;
+      var tip = rb.rig.tipWorld().clone();
+      var step = (0.35 + rb.override) * dt * dir;
+      var v = new T.Vector3();
+      if (axis === 0) v.set(step, 0, 0);
+      else if (axis === 1) v.set(0, step, 0);
+      else v.set(0, 0, step);
+      ikSolve(rb, tip.add(v), rb.rig.pose.slice());
+      rb.status = 'T1 조그 ' + 'XYZ'[axis];
+    }
+    function recordPoint(id, tag) {
+      var rb = ROBOT_BY_ID[id]; if (!rb) return null;
+      if (rb.mode !== 'T1') return null;
+      var p = { j: rb.rig.pose.map(function (v) { return Math.round(v * 10000) / 10000; }), tag: tag || 'VIA' };
+      rb.program.push(p);
+      rb.sel = rb.program.length - 1;
+      saveProgram(rb);
+      return p;
+    }
+    function deletePoint(id, i) {
+      var rb = ROBOT_BY_ID[id]; if (!rb) return;
+      rb.program.splice(i, 1);
+      rb.sel = Math.max(0, Math.min(rb.sel, rb.program.length - 1));
+      saveProgram(rb);
+    }
+    function retagPoint(id, i, tag) {
+      var rb = ROBOT_BY_ID[id]; if (!rb || !rb.program[i]) return;
+      rb.program[i].tag = tag; saveProgram(rb);
+    }
+    function retrainPoint(id, i) {
+      var rb = ROBOT_BY_ID[id]; if (!rb || !rb.program[i]) return;
+      rb.program[i].j = rb.rig.pose.slice(); saveProgram(rb);
+    }
+    function stepTo(id, i) {
+      var rb = ROBOT_BY_ID[id]; if (!rb || !rb.program[i]) return;
+      rb.mode = 'T1';
+      var from = rb.rig.pose.slice(), to = rb.program[i].j.slice();
+      rb.move = { from: from, to: to, t: 0, dur: Math.max(0.4, moveDuration(from, to, rb)) };
+      rb.sel = i;
+    }
+    function setMode(id, mode) {
+      var rb = ROBOT_BY_ID[id]; if (!rb) return;
+      rb.mode = mode === 'AUTO' ? 'AUTO' : 'T1';
+      if (rb.mode === 'AUTO') {
+        rb.servo = rb.servo || true;
+        if (rb.program.length >= 2) startAuto(rb);
+        rb.status = rb.program.length >= 2 ? 'AUTO 준비' : '프로그램 없음';
+      } else {
+        rb.auto.running = false;
+        rb.status = 'T1 · 수동';
+      }
+    }
+    function setServo(id, on) {
+      var rb = ROBOT_BY_ID[id]; if (!rb) return;
+      rb.servo = !!on;
+    }
+    function setAutoRun(id, run) {
+      var rb = ROBOT_BY_ID[id]; if (!rb) return;
+      if (run) { rb.servo = true; startAuto(rb); }
+      else rb.auto.running = false;
+    }
+    function setInterlock(id, on) {
+      var rb = ROBOT_BY_ID[id]; if (!rb) return;
+      rb.interlock = !!on;
+    }
+    function loadPreset(id) {
+      var rb = ROBOT_BY_ID[id]; if (!rb) return null;
+      rb.program = presetProgram(rb);
+      rb.sel = 0;
+      saveProgram(rb);
+      rb.rig.setPose(rb.home);
+      return rb.program.length;
+    }
+    function fixInterlock() {
+      if (STATE.collision) {
+        STATE.collision.ids.forEach(function (id) {
+          var rb = ROBOT_BY_ID[id];
+          if (rb && rb.zone) rb.interlock = true;
+        });
+      }
+      resetAlarm();
+    }
+    function resetAlarm() {
+      if (!STATE.collision) return;
+      STATE.collision = null;
+      GRACE = 1.4;
+      shake = 0;
+      if (window.SFP) window.SFP.clearAlarm();
+    }
+    function robotInfo(id) {
+      var rb = ROBOT_BY_ID[id]; if (!rb) return null;
+      var c = cellByKey(rb.cellKey);
+      var tip = rb.rig.markers.tip.getWorldPosition(new T.Vector3());
+      var zl = rb.zoneBox;
+      return {
+        id: rb.id, label: rb.label, kind: rb.kind, mode: rb.mode, servo: rb.servo,
+        override: rb.override, status: rb.status, interlock: rb.interlock, zone: rb.zone,
+        zoneName: zl ? (rb.zone || '') : '', points: rb.program.map(function (p, i) { return { i: i, tag: p.tag }; }), count: rb.program.length,
+        sel: rb.sel, running: !!rb.auto.running, step: rb.auto.idx,
+        pose: rb.rig.pose.map(function (v) { return Math.round(v * 180 / Math.PI); }),
+        tip: { x: +tip.x.toFixed(2), y: +tip.y.toFixed(2), z: +tip.z.toFixed(2) },
+        cellName: c ? c.name : '', ready: rb.program.length >= 2,
+        inZone: rb.zone ? inZone(rb, tip) : false,
+        collision: !!STATE.collision
+      };
+    }
+
+    /* ═════════════════════════ 설정 반영 ═════════════════════════ */
+    function setConfig(cfg) {
+      var keys = ['hem', 'pweld', 'pqc', 'biw', 'spot', 'sealer', 'stud', 'inspect', 'hang', 'lineB', 'die', 'dieStop', 'taktMul'];
+      var changed = false;
+      keys.forEach(function (k) {
+        if (cfg[k] !== undefined && cfg[k] !== STATE.cfg[k]) { STATE.cfg[k] = cfg[k]; changed = true; }
+      });
+      if (cfg.autozoom !== undefined) STATE.cfg.autozoom = cfg.autozoom;
+      if (!changed) return;
+      rebuildAll();
+    }
+    function rebuildAll() {
+      ZONES = {};
+      robots.length = 0;
+      Object.keys(ROBOT_BY_ID).forEach(function (k) { delete ROBOT_BY_ID[k]; });
+      ['P', 'A', 'B'].forEach(buildLane);
+      refreshPick();
+      resetView();
+      if (window.SFP) window.SFP.refreshList();
+    }
+
+    /* ═════════════════════════ 루프 ═════════════════════════ */
+    var raf = 0, last = 0, running = true;
+    function frame(now) {
+      raf = requestAnimationFrame(frame);
+      var raw = last ? (now - last) / 1000 : 0.016;
+      last = now;
+      if (!running) return;
+      var dt = Math.min(0.05, raw) * STATE.speed;
+      STATE.clock += dt;
+      if (STATE.collision) STATE.collision.t += raw;
+      if (GRACE > 0) GRACE -= raw;
+
+      if (STATE.started && !STATE.paused) {
+        ['P', 'A', 'B'].forEach(function (id) { updateLane(lanes[id], dt); });
+        robots.forEach(function (rb) { updateRobot(rb, dt); });
+        checkCollision();
+      }
+      /* 카메라 이동 */
+      var follow = WALK.on || now < followT;
+      var lerpK = 1 - Math.exp(-raw * (WALK.on ? 7 : 3.2));
+      cam.tx += (camTarget.tx - cam.tx) * lerpK;
+      cam.tz += (camTarget.tz - cam.tz) * lerpK;
+      cam.dist += (camTarget.dist - cam.dist) * lerpK * 0.85;
+      if (!follow && !WALK.on) {
+        var h = HOME;
+        if (h.az != null) cam.az += (h.az - cam.az) * (1 - Math.exp(-raw * 0.8));
+        cam.tx += (h.tx - cam.tx) * (1 - Math.exp(-raw * 0.5));
+        cam.tz += (h.tz - cam.tz) * (1 - Math.exp(-raw * 0.5));
+        cam.dist += (h.dist - cam.dist) * (1 - Math.exp(-raw * 0.5));
+        camTarget.tx = cam.tx; camTarget.tz = cam.tz; camTarget.dist = cam.dist;
+      }
+      cam.el = WALK.on ? 0.42 : 0.80;
+      shake = Math.max(0, shake - raw * 1.4);
+      applyCam();
+
+      /* 연출 */
+      if (pressAnim > 0) {
+        pressAnim = Math.max(0, pressAnim - raw * 0.85);
+        var pulse = Math.sin(Math.PI * (1 - pressAnim / 1.0));
+        if (DIM.press) DIM.press.setRam(2.35 - pulse * 0.78);
+      }
+      if (weldT > 0) { weldT -= raw; if (weldT <= 0) weldLight.intensity = 0; }
+      updateParticles(raw);
+      updateNpcs(Math.min(0.05, raw), STATE.clock);
+      updateAgvs(Math.min(0.05, raw), STATE.clock);
+      if (WALK.on) stepWalk(Math.min(0.05, raw));
+
+      /* 로봇 STEP 이동 */
+      robots.forEach(function (rb) {
+        if (rb.move) {
+          rb.move.t += raw / rb.move.dur;
+          var k = Math.min(1, rb.move.t);
+          var e = k * k * (3 - 2 * k);
+          var pose = [];
+          for (var i = 0; i < 6; i++) pose[i] = rb.move.from[i] + (rb.move.to[i] - rb.move.from[i]) * e;
+          rb.rig.setPose(pose);
+          if (k >= 1) rb.move = null;
+        }
+      });
+      if (window.SFP && window.SFP.tick) window.SFP.tick(raw);
+      renderer.render(scene, camera);
+      STATE.frames++;
+    }
+
+    /* ═════════════════════════ 공개 API ═════════════════════════ */
+    function laneCycle(lane) {
+      var def = lane.def;
+      var maxDwell = 0;
+      activeStations(lane.id).forEach(function (c) { maxDwell = Math.max(maxDwell, c.dwell); });
+      var span = def.x1 - def.x0, sumDwell = 0;
+      activeStations(lane.id).forEach(function (c) { sumDwell += c.dwell; });
+      var theory = Math.max(def.gap / def.speed,
+        (span / def.speed + sumDwell) / Math.max(1, def.max), maxDwell * 1.18);
+      if (lane.ema > 0.4) theory = Math.max(theory * 0.8, lane.ema);
+      /* 라인이 막혀 생산이 끊기면 체감 택트가 늘어난다 (HUD 수익률 과장 방지) */
+      if (STATE.started && lane.lastExit && STATE.clock - lane.lastExit > 14) {
+        theory = Math.max(theory, Math.min(90, STATE.clock - lane.lastExit));
+      }
+      return theory;
+    }
+    var api = {
+      available: true,
+      start: function () { STATE.started = true; STATE.paused = false; },
+      setPaused: function (p) { STATE.paused = !!p; },
+      setSpeed: function (s) { STATE.speed = s === 2 ? 2 : 1; },
+      setConfig: setConfig,
+      setAlarm: setAlarm,
+      setAlarmCode: function (c) { STATE.alarmCode = c || ''; },
+      clearAlarm: clearAlarm,
+      setDieChange: function (on) { STATE.cfg.dieStop = !!on; },
+      resetCycle: function (id) { var l = lanes[id || 'P']; if (l) l.ema = 0; },
+      resumeCycle: function (id) { var l = lanes[id || 'P']; if (l) l.lastExit = STATE.clock; },
+      laneStatus: function () {
+        return ['P', 'A', 'B'].map(function (id) {
+          var l = lanes[id];
+          if (!l.built) return { id: id, built: false };
+          return {
+            id: id, built: true, stopped: laneStopped(id), cycle: laneCycle(l),
+            cars: l.cars.length, alarmed: STATE.alarm && STATE.alarm.indexOf(id + ':') === 0,
+            dieStop: id === 'P' && !!STATE.cfg.dieStop
+          };
+        });
+      },
+      mapState: function () {
+        var cells = [], cars = [];
+        ['P', 'A', 'B'].forEach(function (id) {
+          var l = lanes[id];
+          if (!l.built) return;
+          activeStations(id).forEach(function (c) {
+            cells.push({ x: c.x, z: c.z, lane: id, id: c.id, alarmed: !!c.alarmed });
+          });
+          l.cars.forEach(function (c) { cars.push({ x: c.x, z: l.def.z, biw: l.def.kind === 'biw' }); });
+        });
+        var al = STATE.alarm ? cellByKey(STATE.alarm) : null;
+        return { cells: cells, cars: cars, view: { x: cam.tx, z: cam.tz }, alarm: al ? { x: al.x, z: al.z } : null };
+      },
+      setCam: function (o) {
+        o = o || {};
+        if (o.tx != null) { camTarget.tx = o.tx; cam.tx = o.tx; }
+        if (o.tz != null) { camTarget.tz = o.tz; cam.tz = o.tz; }
+        if (o.dist != null) { camTarget.dist = o.dist; cam.dist = o.dist; }
+        if (o.az != null) cam.az = o.az;
+        if (o.el != null) cam.el = o.el;
+        if (o.ty != null) cam.ty = o.ty;
+        followT = performance.now() + 600000;
+        applyCam();
+      },
+      lookAt: function (x, z) {
+        camTarget.tx = clamp(x, -25, 19); camTarget.tz = clamp(z, -10, 15);
+        followT = performance.now() + 6000;
+      },
+      cells: laneCells,
+      cellInfo: function (key) {
+        var c = cellByKey(key);
+        return c ? { key: c.key, id: c.id, name: c.name, x: c.x, z: c.z, active: c.active, alarmed: c.alarmed } : null;
+      },
+      cycleSeconds: function () { return laneCycle(STATE.cfg.biw ? lanes.A : lanes.P); },
+      partCycle: function () { return laneCycle(lanes.P); },
+      bodyCycle: function () { return laneCycle(lanes.A); },
+      lineB: function () { return !!STATE.cfg.lineB; },
+      focusCell: function (k) {
+        var c = cellByKey(k); if (!c) return false;
+        camTarget.tx = c.x; camTarget.tz = c.z; camTarget.dist = Math.min(camTarget.dist, 18);
+        followT = performance.now() + 7000;
+        return true;
+      },
+      resetView: function () { resetView(); },
+      zoomIn: function () { camTarget.dist = clamp(camTarget.dist * 0.82, 12, 75); followT = performance.now() + 5000; },
+      zoomOut: function () { camTarget.dist = clamp(camTarget.dist * 1.2, 12, 75); followT = performance.now() + 5000; },
+      setWalk: setWalk,
+      walkState: function () {
+        return { on: WALK.on, x: WALK.x, z: WALK.z, yaw: WALK.yaw, speed: Math.hypot(WALK.jsx, WALK.jsy), keys: WALK.keys, joy: WALK.joy, near: WALK.near };
+      },
+      joy: function (x, y) { WALK.joy.x = x; WALK.joy.y = y; },
+      resize: function () { resize(); },
+      stats: function () { return { calls: renderer.info.render.calls, tris: renderer.info.render.triangles, robots: robots.length, clock: STATE.clock }; },
+      simStep: function (sec) {
+        var left = Math.min(1200, +sec || 0);
+        while (left > 0) {
+          var d = Math.min(0.05, left); left -= d;
+          STATE.clock += d;
+          if (!STATE.started || STATE.paused) break;
+          ['P', 'A', 'B'].forEach(function (id) { updateLane(lanes[id], d); });
+          robots.forEach(function (rb) { updateRobot(rb, d); });
+          checkCollision();
+          if (STATE.collision) break;
+        }
+        return STATE.clock;
+      },
+      /** 펜던트 */
+      robots: listRobots,
+      robot: robotInfo,
+      openRobot: openRobot,
+      selectRobot: function (id) { if (ROBOT_BY_ID[id]) { selected = id; focusRobot(ROBOT_BY_ID[id]); } },
+      jogJoint: jogJoint, jogWorld: jogWorld, recordPoint: recordPoint, deletePoint: deletePoint,
+      retagPoint: retagPoint, retrainPoint: retrainPoint, stepTo: stepTo,
+      setMode: setMode, setServo: setServo, setAutoRun: setAutoRun, setInterlock: setInterlock,
+      loadPreset: loadPreset, resetAlarm: resetAlarm, fixInterlock: fixInterlock, collision: function () { return STATE.collision; },
+      setOverride: function (id, v) { var r = ROBOT_BY_ID[id]; if (r) r.override = v; },
+      destroy: function () { running = false; cancelAnimationFrame(raf); renderer.dispose(); },
+      _debug: { dbg: DBG, camera: cam, state: STATE, robots: ROBOT_BY_ID, ik: ikSolve, preset: presetProgram, lane: LANES(), scene: scene, renderer: renderer, lights: { key: key, hemi: hemi, rim: rim, fill: fill, cells: CELL_LIGHTS }, floor: floor }
+    };
+    function LANES() { return lanes; }
+
+    resize();
+    buildLane('P');
+    buildLane('A');
+    buildLane('B');
+    refreshPick();
+    resetView();
+    if (window.SFP) { try { window.SFP.init(api); } catch (e) { } }
+    cam.tx = camTarget.tx; cam.tz = camTarget.tz; cam.dist = camTarget.dist;
+    applyCam();
+    requestAnimationFrame(frame);
+    return api;
+  }
+
+  return { available: true, create: create, version: '3.0' };
+})();

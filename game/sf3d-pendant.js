@@ -1,0 +1,403 @@
+/* =============================================================================
+   SMART FACTORY TYCOON v3.0 — 티치 펜던트 UI (Kroong Studio)
+   · T1 미시운전 / AUTO 생산 · JOINT·WORLD 조그 · 포인트 저장·재생
+   · 간섭 구역 인터록(WAIT DI) · 충돌 알람 리셋
+   ============================================================================= */
+window.SFP = (function () {
+  'use strict';
+  var sf = null, cur = null, tag = 'SPOT', jogMode = 'joint', hold = null;
+  var openState = false, uiT = 0, flashT = 0;
+  var el = {};
+  var TAGS = [
+    { k: 'HOME', t: '대기/HOME', c: 'home' },
+    { k: 'VIA', t: '경유/VIA', c: 'via' },
+    { k: 'PICK', t: '픽업/PICK', c: 'pick' },
+    { k: 'SPOT', t: '타점/SPOT', c: 'spot' },
+    { k: 'PLACE', t: '안착/PLACE', c: 'place' },
+    { k: 'WAIT', t: 'WAIT/DI', c: 'wait' }
+  ];
+  var JOINT_LABEL = ['J1', 'J2', 'J3', 'J4', 'J5', 'J6'];
+
+  function $(id) { return document.getElementById(id); }
+  function h(tagName, cls, html) {
+    var e = document.createElement(tagName);
+    if (cls) e.className = cls;
+    if (html != null) e.innerHTML = html;
+    return e;
+  }
+  function toast(msg, ms) {
+    var t = el.toast;
+    if (!t) return;
+    t.textContent = msg;
+    t.classList.add('on');
+    clearTimeout(t._h);
+    t._h = setTimeout(function () { t.classList.remove('on'); }, ms || 1800);
+  }
+
+  function init(api) {
+    sf = api;
+    el.root = $('pendant');
+    if (!el.root) return;
+    ['pdLabel', 'pdCell', 'pdChips', 'pdT1', 'pdAuto', 'pdServo', 'pdStat', 'pdLed', 'pdStepNo',
+      'pdPad', 'pdRecord', 'pdTagRow', 'pdOV', 'pdProgList', 'pdPreset', 'pdStep', 'pdDel',
+      'pdRetrain', 'pdInterlock', 'pdZone', 'pdAlarm', 'pdReset', 'pdAlarmBar', 'pdAlarmTxt',
+      'pdAlarmReset', 'pdAlarmFix', 'pdToast', 'pdClose', 'pdJogMode', 'pdTapHint', 'pdRun', 'pdEmpty',
+      'pdProgPane', 'pdJogPane', 'pdSafePane', 'pdTabs', 'pdCycle', 'pdAutoBox', 'pdAutoSteps', 'pdAutoStep'].forEach(function (id) {
+        el[id] = $(id);
+      });
+    el.toast = el.pdToast;
+    buildPad();
+    buildTags();
+    bind();
+    refreshList();
+    sfTick(0);
+  }
+
+  /* ── 패드 생성 ── */
+  function buildPad() {
+    var pad = el.pdPad;
+    pad.innerHTML = '';
+    if (jogMode === 'joint') {
+      for (var r = 0; r < 2; r++) {
+        for (var j = 0; j < 6; j++) {
+          var dir = r === 0 ? -1 : 1;
+          var b = h('button', 'pd-key' + (r === 0 ? ' minus' : ' plus'), '<b>' + JOINT_LABEL[j] + '</b><span>' + (r === 0 ? '−' : '+') + '</span>');
+          b.dataset.j = j;
+          b.dataset.dir = dir;
+          pad.appendChild(b);
+        }
+      }
+    } else {
+      ['X', 'Y', 'Z'].forEach(function (ax, i) {
+        [-1, 1].forEach(function (dir) {
+          var b = h('button', 'pd-key' + (dir < 0 ? ' minus' : ' plus'), '<b>' + ax + '</b><span>' + (dir < 0 ? '−' : '+') + '</span>');
+          b.dataset.w = i;
+          b.dataset.dir = dir;
+          pad.appendChild(b);
+        });
+      });
+      pad.classList.add('world');
+    }
+    if (jogMode === 'joint') pad.classList.remove('world');
+    Array.prototype.forEach.call(pad.querySelectorAll('button'), function (b) {
+      b.addEventListener('pointerdown', function (e) {
+        e.preventDefault();
+        if (!cur) return;
+        hold = { j: b.dataset.j != null ? +b.dataset.j : null, w: b.dataset.w != null ? +b.dataset.w : null, dir: +b.dataset.dir };
+        b.classList.add('down');
+        try { b.setPointerCapture(e.pointerId); } catch (err) { }
+      });
+      function up() { hold = null; b.classList.remove('down'); }
+      b.addEventListener('pointerup', up);
+      b.addEventListener('pointercancel', up);
+      b.addEventListener('pointerleave', function () { if (!b.hasPointerCapture) up(); });
+      b.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    });
+  }
+  function buildTags() {
+    el.pdTagRow.innerHTML = '';
+    TAGS.forEach(function (t) {
+      var b = h('button', 'pd-tag ' + t.c, t.t);
+      b.dataset.tag = t.k;
+      if (t.k === tag) b.classList.add('on');
+      b.addEventListener('click', function () {
+        tag = t.k;
+        Array.prototype.forEach.call(el.pdTagRow.children, function (c) { c.classList.toggle('on', c.dataset.tag === tag); });
+      });
+      el.pdTagRow.appendChild(b);
+    });
+  }
+
+  function bind() {
+    el.pdClose.addEventListener('click', close);
+    el.pdT1.addEventListener('click', function () { if (cur) { sf.setMode(cur, 'T1'); refresh(); } });
+    el.pdAuto.addEventListener('click', function () {
+      if (!cur) return;
+      var info = sf.robot(cur);
+      if (!info.ready) { toast('먼저 포인트를 2개 이상 저장하거나 권장 프로그램을 불러오세요', 2600); return; }
+      sf.setMode(cur, 'AUTO');
+      sf.setAutoRun(cur, true);
+      toast('AUTO 생산 시작 · 저장한 궤적 그대로 재생합니다');
+      refresh();
+    });
+    el.pdServo.addEventListener('click', function () {
+      if (!cur) return;
+      var info = sf.robot(cur);
+      sf.setServo(cur, !info.servo);
+      refresh();
+    });
+    Array.prototype.forEach.call(el.pdTabs.querySelectorAll('button'), function (b) {
+      b.addEventListener('click', function () {
+        Array.prototype.forEach.call(el.pdTabs.querySelectorAll('button'), function (x) { x.classList.toggle('on', x === b); });
+        [el.pdJogPane, el.pdProgPane, el.pdSafePane].forEach(function (p) { p.hidden = true; });
+        var pane = b.dataset.tab === 'jog' ? el.pdJogPane : b.dataset.tab === 'prog' ? el.pdProgPane : el.pdSafePane;
+        pane.hidden = false;
+      });
+    });
+    el.pdRecord.addEventListener('click', function () {
+      if (!cur) return;
+      var p = sf.recordPoint(cur, tag);
+      if (!p) { toast('T1 모드에서만 저장할 수 있습니다'); return; }
+      var n = sf.robot(cur).count;
+      toast('P' + n + ' 저장 · ' + tagLabel(tag) + ' (J1 ' + Math.round(p.j[0] * 57.3) + '° …)');
+      refresh();
+    });
+    Array.prototype.forEach.call(el.pdOV.querySelectorAll('button'), function (b) {
+      b.addEventListener('click', function () {
+        if (!cur) return;
+        sf.setOverride(cur, +b.dataset.ov);
+        Array.prototype.forEach.call(el.pdOV.querySelectorAll('button'), function (x) { x.classList.toggle('on', x === b); });
+      });
+    });
+    el.pdPreset.addEventListener('click', function () {
+      if (!cur) return;
+      var info = sf.robot(cur);
+      if (info.count > 0 && !window.confirm('저장된 포인트를 권장 프로그램으로 교체할까요?')) return;
+      sf.loadPreset(cur);
+      toast('권장 포인트를 불러왔습니다 · 조그로 미세조정 후 AUTO');
+      refresh();
+    });
+    el.pdStep.addEventListener('click', function () {
+      if (!cur) return;
+      var info = sf.robot(cur);
+      if (!info.count) { toast('저장된 포인트가 없습니다'); return; }
+      sf.setMode(cur, 'T1');
+      sf.stepTo(cur, info.sel);
+      toast('P' + (info.sel + 1) + ' 로 이동');
+      refresh();
+    });
+    el.pdDel.addEventListener('click', function () {
+      if (!cur) return;
+      var info = sf.robot(cur);
+      if (!info.count) return;
+      sf.deletePoint(cur, info.sel);
+      toast('P' + (info.sel + 1) + ' 삭제');
+      refresh();
+    });
+    el.pdRetrain.addEventListener('click', function () {
+      if (!cur) return;
+      var info = sf.robot(cur);
+      if (!info.count) return;
+      sf.retrainPoint(cur, info.sel);
+      toast('P' + (info.sel + 1) + ' 현재 자세로 재티칭');
+      refresh();
+    });
+    el.pdInterlock.addEventListener('click', function () {
+      if (!cur) return;
+      var info = sf.robot(cur);
+      sf.setInterlock(cur, !info.interlock);
+      toast(!info.interlock ? '간섭 구역 인터록 ON · 상대 로봇이 지나갈 때까지 WAIT' : '인터록 OFF · 간섭 구역에서 충돌할 수 있습니다', 2400);
+      refresh();
+    });
+    el.pdReset.addEventListener('click', function () {
+      sf.resetAlarm();
+      refresh();
+    });
+    el.pdAlarmReset.addEventListener('click', function () { sf.resetAlarm(); hideAlarmBar(); refresh(); });
+    if (el.pdAlarmFix) el.pdAlarmFix.addEventListener('click', function () {
+      sf.fixInterlock(); hideAlarmBar(); refresh();
+      toast('간섭 구역 인터록을 켜고 라인을 재가동했습니다', 2400);
+    });
+    el.pdJogMode.addEventListener('click', function () {
+      jogMode = jogMode === 'joint' ? 'world' : 'joint';
+      el.pdJogMode.textContent = jogMode === 'joint' ? 'JOINT · 관절' : 'WORLD · 직교';
+      buildPad();
+    });
+    var btnRobot = $('btnRobot');
+    if (btnRobot) btnRobot.addEventListener('click', function () {
+      var list = sf.robots();
+      if (!list.length) { toast('아직 세운 로봇이 없습니다 · 상점에서 헴밍·스폿 셀을 증설하세요', 2600); return; }
+      var pick = list.filter(function (r) { return !r.ready; })[0] || list[0];
+      openRobot(pick.id);
+    });
+    window.addEventListener('resize', function () { });
+  }
+
+  function tagLabel(k) {
+    for (var i = 0; i < TAGS.length; i++) if (TAGS[i].k === k) return TAGS[i].t;
+    return k;
+  }
+
+  /* ── 로봇 목록 ── */
+  function refreshList() {
+    if (!el.pdChips) return;
+    var list = sf ? sf.robots() : [];
+    el.pdChips.innerHTML = '';
+    if (!list.length) {
+      el.pdChips.appendChild(h('span', 'pd-nochips', '로봇 없음 · 셀 증설 필요'));
+      return;
+    }
+    list.forEach(function (r) {
+      var b = h('button', 'pd-chip' + (r.id === cur ? ' on' : ''), '<i class="dot ' + statusCls(r) + '"></i>' + r.label);
+      b.addEventListener('click', function () { openRobot(r.id); });
+      el.pdChips.appendChild(b);
+    });
+  }
+  function statusCls(r) {
+    if (r.status && r.status.indexOf('충돌') >= 0) return 'bad';
+    if (!r.ready) return 'new';
+    if (r.mode === 'AUTO' && r.running) return 'ok';
+    if (r.mode === 'AUTO') return 'idle';
+    return 't1';
+  }
+
+  function openRobot(id) {
+    var info = sf.robot(id);
+    if (!info) return;
+    cur = id;
+    open();
+    sf.selectRobot(id);
+    refresh();
+  }
+  function open() {
+    if (!el.root) return;
+    el.root.hidden = false;
+    requestAnimationFrame(function () { el.root.classList.add('on'); });
+    openState = true;
+    document.body.classList.add('pd-open');
+  }
+  function close() {
+    if (!el.root) return;
+    el.root.classList.remove('on');
+    openState = false;
+    document.body.classList.remove('pd-open');
+    setTimeout(function () { if (!openState) el.root.hidden = true; }, 260);
+  }
+
+  /* ── 상태 렌더 ── */
+  function refresh() {
+    if (!cur || !sf) return;
+    var info = sf.robot(cur);
+    if (!info) return;
+    el.pdLabel.textContent = info.label;
+    el.pdCell.textContent = info.cellName + (info.zone ? ' · 간섭구역 ' + info.zone : '');
+    el.pdT1.classList.toggle('on', info.mode === 'T1');
+    el.pdAuto.classList.toggle('on', info.mode === 'AUTO');
+    el.pdServo.classList.toggle('on', info.servo);
+    el.pdServo.innerHTML = info.servo ? 'SERVO ON' : 'SERVO OFF';
+    el.pdStat.textContent = info.status;
+    el.pdLed.className = 'led ' + (info.collision ? 'bad' : info.mode === 'AUTO' && info.running ? 'ok' : info.servo ? 'on' : 'off');
+    el.pdStepNo.textContent = 'P' + (info.sel + 1) + ' / ' + info.count;
+    el.pdCycle.textContent = 'J1 ' + info.pose[0] + '° · J2 ' + info.pose[1] + '° · J3 ' + info.pose[2] +
+      '°\nX ' + info.tip.x + ' · Y ' + info.tip.y + ' · Z ' + info.tip.z;
+    el.pdRun.hidden = info.mode !== 'AUTO';
+    el.pdRun.classList.toggle('run', !info.running);
+    el.pdRun.innerHTML = info.running ? '■ 정지' : '▶ 재생';
+    el.pdEmpty.hidden = info.count > 0;
+
+    var sheet = document.querySelector('#pendant .pd-sheet');
+    if (sheet) sheet.classList.toggle('auto', info.mode === 'AUTO');
+    if (el.pdAutoBox) {
+      el.pdAutoBox.hidden = info.mode !== 'AUTO';
+      if (info.mode === 'AUTO') {
+        el.pdAutoStep.textContent = 'P' + (info.step + 1) + ' / ' + info.count;
+        el.pdAutoSteps.innerHTML = '';
+        info.points.forEach(function (p) {
+          var c = document.createElement('span');
+          c.className = 'pd-astep ' + tagCls(p.tag) + (p.i === info.step ? ' on' : '');
+          c.textContent = 'P' + (p.i + 1);
+          el.pdAutoSteps.appendChild(c);
+        });
+      }
+    }
+    /* 인터록 */
+    el.pdInterlock.classList.toggle('on', info.interlock);
+    el.pdInterlock.innerHTML = '<span>간섭 구역 인터록 (WAIT DI)</span><em>' + (info.interlock ? 'ON' : 'OFF') + '</em>';
+    el.pdZone.textContent = info.zone
+      ? (info.interlock ? '다른 로봇이 구역을 비울 때까지 WAIT 지점에서 대기합니다.' : '인터록이 꺼져 있습니다. 두 로봇이 동시에 구역에 들어가면 실제로 충돌합니다.')
+      : '이 로봇은 단독 셀이라 간섭 구역이 없습니다.';
+
+    /* 포인트 목록 */
+    var list = el.pdProgList;
+    list.innerHTML = '';
+    if (!info.count) {
+      list.appendChild(h('div', 'pd-empty', '저장된 포인트가 없습니다.<br>조그로 자세를 잡고 <b>포인트 저장</b>을 누르세요.'));
+    } else {
+      info.points.forEach(function (p) {
+        var row = h('button', 'pd-prow' + (p.i === info.sel ? ' on' : ''),
+          '<b>P' + (p.i + 1) + '</b><span class="tg ' + tagCls(p.tag) + '">' + tagLabel(p.tag) + '</span>');
+        row.addEventListener('click', function () {
+          sf.setMode(cur, 'T1');
+          sf.stepTo(cur, p.i);
+          refresh();
+        });
+        list.appendChild(row);
+      });
+    }
+    refreshList();
+    if (el.pdAlarmTxt) updateAlarm();
+  }
+  function tagCls(k) {
+    for (var i = 0; i < TAGS.length; i++) if (TAGS[i].k === k) return TAGS[i].c;
+    return '';
+  }
+
+  function updateAlarm() {
+    var c = sf.collision();
+    if (!el.pdAlarm || !el.pdAlarmTxt) return;
+    if (c) {
+      el.pdAlarm.hidden = false;
+      el.pdAlarmTxt.innerHTML = '<b>COLLISION DETECTED</b><span>로봇 간섭 충돌 · ' + c.ids.join(' ↔ ') + '</span>' +
+        '<em>' + (c.t < 1 ? '방금' : Math.round(c.t) + '초 전') + ' · ' + (c.lane || '') + '라인 정지</em>';
+      showAlarmBar();
+    } else {
+      el.pdAlarm.hidden = true;
+      hideAlarmBar();
+    }
+  }
+  function showAlarmBar() {
+    if (!el.pdAlarmBar) return;
+    el.pdAlarmBar.hidden = false;
+    el.pdAlarmBar.classList.add('on');
+  }
+  function hideAlarmBar() {
+    if (!el.pdAlarmBar) return;
+    el.pdAlarmBar.classList.remove('on');
+    setTimeout(function () { if (!el.pdAlarmBar.classList.contains('on')) el.pdAlarmBar.hidden = true; }, 250);
+  }
+
+  function sfTick(dt) {
+    if (hold && cur) {
+      var step = Math.max(0.008, Math.min(0.05, dt));
+      if (hold.j != null) sf.jogJoint(cur, hold.j, hold.dir, step);
+      else if (hold.w != null) sf.jogWorld(cur, hold.w, hold.dir, step);
+    }
+    if (!openState) return;
+    uiT += dt;
+    if (uiT > 0.14) { uiT = 0; refresh(); }
+  }
+
+  /* ── 미시운전 필요 알림 ── */
+  function needTeach(cellKey) {
+    var list = sf.robots().filter(function (r) { return r.cellKey === cellKey && !r.ready; });
+    if (!list.length) return;
+    var hint = $('pdHint');
+    if (!hint) return;
+    hint.hidden = false;
+    hint.innerHTML = '<span class="ico">🦾</span><div><b>' + list[0].label + '</b><span>미시운전 · 펜던트로 티칭이 필요합니다</span></div>' +
+      '<button type="button">펜던트 열기</button>';
+    hint.querySelector('button').onclick = function () { hint.hidden = true; openRobot(list[0].id); };
+    clearTimeout(hint._h);
+    hint._h = setTimeout(function () { hint.hidden = true; }, 12000);
+  }
+  function onAlarm(c) {
+    showAlarmBar();
+    if (el.pdAlarmTxt) updateAlarm();
+    if (!openState && c) {
+      var hint = $('pdHint');
+      if (hint) {
+        hint.hidden = false;
+        hint.innerHTML = '<span class="ico bad">⚠</span><div><b>로봇 간섭 충돌</b><span>' + c.ids.join(' ↔ ') + ' · 인터록을 켜거나 경로를 재티칭하세요</span></div>' +
+          '<button type="button">확인</button>';
+        hint.querySelector('button').onclick = function () { hint.hidden = true; openRobot(c.ids[0]); };
+      }
+    }
+  }
+  function clearAlarm() { hideAlarmBar(); if (el.pdAlarm) el.pdAlarm.hidden = true; }
+
+  return {
+    init: init, open: openRobot, close: close, refresh: refresh, refreshList: refreshList,
+    tick: sfTick, needTeach: needTeach, onAlarm: onAlarm, clearAlarm: clearAlarm,
+    isOpen: function () { return openState; }
+  };
+})();
