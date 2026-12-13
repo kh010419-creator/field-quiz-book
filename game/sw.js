@@ -5,7 +5,7 @@
  */
 'use strict';
 
-var VERSION = 'sft-v2.2-2026-12-13';
+var VERSION = 'sft-v2.2-2026-12-13-r1';
 var CACHE = VERSION;
 var ASSETS = [
   './',

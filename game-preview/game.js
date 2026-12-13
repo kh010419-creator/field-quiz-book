@@ -1034,6 +1034,7 @@
       el.mResult.hidden = true;
       el.mResult.innerHTML = '';
       el.mClose.hidden = true;
+      if (el.mLater) el.mLater.hidden = false;
     }
     retryUntil = 0;
     renderOpts();
@@ -1078,6 +1079,7 @@
         (S.maint ? ' · 예지보전 +' + Math.round(0.12 * S.maint * 100) + '%' : '');
       el.mClose.hidden = false;
       el.mClose.textContent = '라인 재가동';
+      if (el.mLater) el.mLater.hidden = true;
       pop('+' + won(reward), 50, 44, true);
       sfx('ok');
       vibrate(24);
