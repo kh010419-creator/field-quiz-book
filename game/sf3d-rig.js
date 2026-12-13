@@ -62,7 +62,7 @@
     addM(b1, L.cylMesh(0.10, 0.10, 0.06, L.mat('steelDark'), [-0.20, 0.34, -0.24], [Math.PI / 2, 0, 0], 14));
     /* 브레이크 커버 · 명판 */
     addM(b1, L.box(0.02, 0.14, 0.20, 0.01, L.mat('steel'), [-0.03, 0.34, 0.315]));
-    L.mergeByMaterial(b1);
+    L.mergeRigidColored(b1);
 
     /* 백 케이블 (J1 뒤 → 베이스) */
     conduit(b1, [[-0.20, 0.22, 0.20], [-0.30, 0.10, 0.26], [-0.34, -0.20, 0.30], [-0.30, -0.42, 0.26]], 0.032);
@@ -78,7 +78,7 @@
     addM(b2, L.box(0.16, 0.30, 0.26, 0.06, main, [0.96, 0, 0]));
     /* 감속기 커버 */
     addM(b2, L.cylMesh(0.12, 0.12, 0.06, L.mat('steelDark'), [0.98, 0, 0.16], [Math.PI / 2, 0, 0], 14));
-    L.mergeByMaterial(b2);
+    L.mergeRigidColored(b2);
     conduit(b2, [[0.14, 0.12, 0.13], [0.42, 0.20, 0.15], [0.72, 0.16, 0.14], [0.90, 0.06, 0.12]], 0.028);
 
     /* ── J3 (엘보) ── */
@@ -93,7 +93,7 @@
       addM(b3, L.box(0.30, 0.16, 0.20, 0.03, cDark, [0.34, 0.17, 0]));
       addM(b3, L.box(0.24, 0.03, 0.16, 0.01, L.mat('steel'), [0.34, 0.26, 0]));
     }
-    L.mergeByMaterial(b3);
+    L.mergeRigidColored(b3);
     conduit(b3, [[0.10, 0.10, 0.11], [0.34, 0.16, 0.12], [0.58, 0.12, 0.11], [0.74, 0.04, 0.09]], 0.024);
 
     /* ── J4 / J5 / J6 손목 ── */
@@ -101,13 +101,13 @@
     var b4 = grp(j4, 0, 0, 0);
     addM(b4, L.mesh(L.cyl(0.10, 0.10, 0.24, 16), main, [0.12, 0, 0], [0, 0, Math.PI / 2]));
     addM(b4, L.cylMesh(0.078, 0.078, 0.05, L.mat('steelDark'), [0.22, 0, 0], [0, 0, Math.PI / 2], 14));
-    L.mergeByMaterial(b4);
+    L.mergeRigidColored(b4);
 
     var j5 = grp(j4, 0.26, 0, 0);
     var b5 = grp(j5, 0, 0, 0);
     addM(b5, L.box(0.16, 0.17, 0.17, 0.045, cIron, [0.04, 0, 0]));
     addM(b5, L.cylMesh(0.085, 0.085, 0.20, main, [0.04, 0, 0], [0, 0, Math.PI / 2], 14));
-    L.mergeByMaterial(b5);
+    L.mergeRigidColored(b5);
 
     var j6 = grp(j5, 0.17, 0, 0);
     var b6 = grp(j6, 0, 0, 0);
@@ -158,7 +158,7 @@
       conduit(b6, [[0.02, 0.05, 0.05], [-0.04, 0.12, 0.10], [-0.12, 0.08, 0.12]], 0.018);
       toolTip = 0.38;
     }
-    L.mergeByMaterial(b6);
+    L.mergeRigidColored(b6);
 
     /* 관절 마커 (충돌·IK 계산용) */
     function marker(parent, x, y, z) {
@@ -175,6 +175,7 @@
 
     g.rotation.y = opt.yaw || 0;
     g.position.set(opt.x || 0, 0, opt.z || 0);
+    g.userData.keep = true;
 
     var robot = {
       group: g, joints: [j1, j2, j3, j4, j5, j6], markers: mk,

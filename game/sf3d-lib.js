@@ -438,15 +438,92 @@ window.SFL = (function () {
     return out;
   }
 
+  /* 로봇 링크용 — 색을 버텍스 컬러로 구워 재질 1개로 병합 (드로우콜 최소화) */
+  var RIGMAT = null;
+  L.rigMat = function () {
+    if (!RIGMAT) {
+      RIGMAT = new T.MeshStandardMaterial({ vertexColors: true, metalness: 0.35, roughness: 0.45 });
+      if (ENV) { RIGMAT.envMap = ENV; RIGMAT.envMapIntensity = 0.5; }
+    }
+    return RIGMAT;
+  };
+  L.mergeRigidColored = function (root) {
+    root.updateMatrixWorld(true);
+    var inv = new T.Matrix4().copy(root.matrixWorld).invert();
+    var geos = [], total = 0;
+    root.traverse(function (o) {
+      if (!o.isMesh || o.isInstancedMesh || o.userData.keep) return;
+      var m = o.material;
+      if (!m || Array.isArray(m) || m.transparent) return;
+      var g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+      g.applyMatrix4(new T.Matrix4().multiplyMatrices(inv, o.matrixWorld));
+      var n = g.attributes.position.count;
+      var col = new Float32Array(n * 3);
+      var c = m.color || { r: 0.7, g: 0.7, b: 0.7 };
+      var er = 0, eg = 0, eb = 0;
+      if (m.emissive) {
+        var k = (m.emissiveIntensity == null ? 1 : m.emissiveIntensity) * 0.55;
+        er = m.emissive.r * k; eg = m.emissive.g * k; eb = m.emissive.b * k;
+      }
+      for (var i = 0; i < n; i++) {
+        col[i * 3] = Math.min(1, c.r + er);
+        col[i * 3 + 1] = Math.min(1, c.g + eg);
+        col[i * 3 + 2] = Math.min(1, c.b + eb);
+      }
+      g.setAttribute('color', new T.BufferAttribute(col, 3));
+      if (!g.attributes.uv) {
+        g.setAttribute('uv', new T.BufferAttribute(new Float32Array(n * 2), 2));
+      }
+      geos.push(g); total += n;
+    });
+    if (!geos.length) return root;
+    var pos = new Float32Array(total * 3), nor = new Float32Array(total * 3),
+      uv = new Float32Array(total * 2), col2 = new Float32Array(total * 3);
+    var o3 = 0, o2 = 0;
+    geos.forEach(function (g) {
+      pos.set(g.attributes.position.array, o3);
+      nor.set(g.attributes.normal.array, o3);
+      col2.set(g.attributes.color.array, o3);
+      uv.set(g.attributes.uv.array, o2);
+      o3 += g.attributes.position.count * 3;
+      o2 += g.attributes.position.count * 2;
+      g.dispose();
+    });
+    var out = new T.BufferGeometry();
+    out.setAttribute('position', new T.BufferAttribute(pos, 3));
+    out.setAttribute('normal', new T.BufferAttribute(nor, 3));
+    out.setAttribute('color', new T.BufferAttribute(col2, 3));
+    out.setAttribute('uv', new T.BufferAttribute(uv, 2));
+    out.computeBoundingSphere();
+    var mesh = new T.Mesh(out, L.rigMat());
+    mesh.castShadow = true; mesh.receiveShadow = true;
+    /* 원본 제거 */
+    var rm = [];
+    root.traverse(function (o) { if (o.isMesh && !o.isInstancedMesh && !o.userData.keep) rm.push(o); });
+    rm.forEach(function (o) { if (o.parent) o.parent.remove(o); });
+    root.add(mesh);
+    return root;
+  };
+
   /* 그룹 하위의 정적 메시를 재질별로 병합한다.
      userData.keep 이 있는 메시(애니메이션 대상)는 그대로 둔다. */
   L.mergeByMaterial = function (root) {
     root.updateMatrixWorld(true);
     var inv = new T.Matrix4().copy(root.matrixWorld).invert();
     var buckets = new Map(), doomed = [];
+    var kept = new Set();
+    root.traverse(function (o) {
+      if (o.userData && o.userData.keep) kept.add(o);
+    });
+    function underKept(o) {
+      var p = o;
+      while (p && p !== root) { if (kept.has(p)) return true; p = p.parent; }
+      return false;
+    }
     root.traverse(function (o) {
       if (!o.isMesh || o.isInstancedMesh) return;
       if (o.userData.keep || o.userData.noMerge) return;
+      if (underKept(o)) return;
       var m = o.material;
       if (!m || Array.isArray(m) || m.transparent) return;
       var mm = new T.Matrix4().multiplyMatrices(inv, o.matrixWorld);

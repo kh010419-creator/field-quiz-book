@@ -554,7 +554,7 @@ body{overflow:hidden}
 
 /* 충돌 알람 배너 */
 .pd-alarmbar{
-  position:fixed;left:50%;transform:translateX(-50%);top:calc(162px + var(--safe-t));z-index:34;
+  position:fixed;left:50%;transform:translateX(-50%);bottom:calc(152px + var(--safe-b));top:auto;z-index:34;
   width:min(430px,94vw);display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:12px;
   background:linear-gradient(180deg,rgba(120,16,16,.97),rgba(66,8,8,.97));
   border:1px solid #ff5a5a;box-shadow:0 0 0 1px rgba(255,90,90,.25),0 10px 30px rgba(120,0,0,.5);

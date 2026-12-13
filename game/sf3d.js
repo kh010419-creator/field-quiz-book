@@ -73,7 +73,7 @@ window.SF3D = (function () {
 
     var scene = new T.Scene();
     scene.background = new T.Color(0x0a1016);
-    scene.fog = new T.Fog(0x0b1219, 46, 120);
+    scene.fog = new T.Fog(0x0d141c, 85, 230);
 
     var camera = new T.PerspectiveCamera(34, 1, 0.5, 220);
     camera.position.set(12, 22, 28);
@@ -309,7 +309,7 @@ window.SF3D = (function () {
       cam.aspect = w / Math.max(1, h);
       camera.aspect = cam.aspect;
       /* 세로 화면은 시야가 좁으니 화각을 넓힌다 */
-      cam.fov = cam.aspect < 0.8 ? 46 : cam.aspect < 1.2 ? 40 : 34;
+      cam.fov = cam.aspect < 0.8 ? 56 : cam.aspect < 1.2 ? 42 : 34;
       camera.fov = cam.fov;
       camera.updateProjectionMatrix();
       applyCam();
@@ -494,8 +494,8 @@ window.SF3D = (function () {
           } else if (st.id === 'hang') {
             var hg = L.hangGantry(4.2);
             hg.group.position.set(sx, 0, sz);
+            hg.trolley.userData.keep = true;
             L.mergeByMaterial(hg.group);
-            hg.trolley.userData.noMerge = true;
             g.add(hg.group);
             cell.gantry = hg;
             addSign(g, 'A-07 · HANGER', sx, 4.6, sz + 1.2);
@@ -531,16 +531,15 @@ window.SF3D = (function () {
             });
             cell.robotIds.push(rid);
             if (rs.zone) ZONES[rs.zone].robots.push(rid);
-            /* 셀 출입 라이트 커튼 */
-            [-1.7, 1.7].forEach(function (dx2) {
-              var cu = L.curtain(1.75);
-              cu.position.set(sx + dx2, 0, def.z);
-              cu.rotation.y = Math.PI / 2;
-              g.add(cu);
-            });
+            /* 셀 입구 라이트 커튼 (상류 1개) */
+            var cu = L.curtain(1.55);
+            cu.position.set(sx - 1.95, 0, def.z);
+            cu.rotation.y = Math.PI / 2;
+            g.add(cu);
           });
         }
       });
+      L.mergeByMaterial(g);
       lanes[id].built = true;
     }
 
@@ -1097,13 +1096,13 @@ window.SF3D = (function () {
       var min = Math.min.apply(null, xs) - 4, max = Math.max.apply(null, xs) + 4.5;
       var zmin = Math.min.apply(null, zs) - 3.4, zmax = Math.max.apply(null, zs) + 3.6;
       /* 최소 구도 — 초반에도 공장이 적당히 보이게 (세로 화면은 더 타이트하게) */
-      var minSpan = cam.aspect < 0.82 ? 17 : 26;
-      var minZ = cam.aspect < 0.82 ? 10 : 12.5;
+      var minSpan = cam.aspect < 0.82 ? 20 : 26;
+      var minZ = cam.aspect < 0.82 ? 12 : 12.5;
       if (max - min < minSpan) { var mc = (min + max) / 2; min = mc - minSpan / 2; max = mc + minSpan / 2; }
       if (zmax - zmin < minZ) { var zc = (zmin + zmax) / 2; zmin = zc - minZ / 2; zmax = zc + minZ / 2; }
       var cx = (min + max) / 2, cz = (zmin + zmax) / 2;
       var portrait = cam.aspect < 0.82;
-      var az = portrait ? 0.95 : 0.62;
+      var az = portrait ? 1.30 : 0.62;
       /* 바운딩 박스 8개 꼭짓점을 카메라 화면축에 투영해 필요한 거리 계산 */
       var tanV = Math.tan(cam.fov * Math.PI / 360);
       var tanH = tanV * cam.aspect;
@@ -1124,7 +1123,7 @@ window.SF3D = (function () {
         var df = -(px * fx + py * fy + pz * fz);
         need = Math.max(need, Math.abs(dx) / tanH + df, Math.abs(dy) / tanV + df);
       }
-      return { tx: cx, tz: cz, dist: clamp(need * 1.16, 26, 105), az: az };
+      return { tx: cx, tz: cz, dist: clamp(need * 0.92, 22, 64), az: az };
     }
     var HOME = { tx: -8, tz: 4, dist: 34 };
     function resetView() {
@@ -1625,7 +1624,7 @@ window.SF3D = (function () {
         cam.dist += (h.dist - cam.dist) * (1 - Math.exp(-raw * 0.5));
         camTarget.tx = cam.tx; camTarget.tz = cam.tz; camTarget.dist = cam.dist;
       }
-      cam.el = WALK.on ? 0.42 : 0.80;
+      cam.el = WALK.on ? 0.42 : (cam.aspect < 0.82 ? 0.94 : 0.80);
       shake = Math.max(0, shake - raw * 1.4);
       applyCam();
 
@@ -1774,7 +1773,7 @@ window.SF3D = (function () {
       loadPreset: loadPreset, resetAlarm: resetAlarm, fixInterlock: fixInterlock, collision: function () { return STATE.collision; },
       setOverride: function (id, v) { var r = ROBOT_BY_ID[id]; if (r) r.override = v; },
       destroy: function () { running = false; cancelAnimationFrame(raf); renderer.dispose(); },
-      _debug: { dbg: DBG, camera: cam, state: STATE, robots: ROBOT_BY_ID, ik: ikSolve, preset: presetProgram, lane: LANES(), scene: scene, renderer: renderer, lights: { key: key, hemi: hemi, rim: rim, fill: fill, cells: CELL_LIGHTS }, floor: floor }
+      _debug: { groups: laneGroups, world: world, dbg: DBG, camera: cam, state: STATE, robots: ROBOT_BY_ID, ik: ikSolve, preset: presetProgram, lane: LANES(), scene: scene, renderer: renderer, lights: { key: key, hemi: hemi, rim: rim, fill: fill, cells: CELL_LIGHTS }, floor: floor }
     };
     function LANES() { return lanes; }
 
