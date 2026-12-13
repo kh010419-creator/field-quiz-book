@@ -69,7 +69,7 @@ window.SF3D = (function () {
     renderer.shadowMap.type = T.PCFSoftShadowMap;
     renderer.outputEncoding = T.sRGBEncoding;
     renderer.toneMapping = T.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 0.98;
+    renderer.toneMappingExposure = 0.94;
 
     var scene = new T.Scene();
     scene.background = new T.Color(0x0a1016);
@@ -121,7 +121,7 @@ window.SF3D = (function () {
     scene.add(world);
 
     var floorMat = new T.MeshStandardMaterial({
-      map: L.tex('concrete'), color: 0xcfd2d4, roughness: 0.94, metalness: 0.05
+      map: L.tex('concrete'), color: 0xbcc0c3, roughness: 0.94, metalness: 0.05
     });
     var floor = new T.Mesh(new T.PlaneGeometry(76, 52), floorMat);
     floor.rotation.x = -Math.PI / 2;
@@ -383,7 +383,11 @@ window.SF3D = (function () {
       world.add(g);
       var isP = id === 'P';
       var active = isP ? true : !!STATE.cfg.biw;
-      if (!active) { lanes[id].built = false; return; }
+      if (!active) {
+        lanes[id].built = false;
+        addBayMark(g, id);
+        return;
+      }
 
       /* 컨베이어 */
       var ry = 0.62;
@@ -538,6 +542,33 @@ window.SF3D = (function () {
         }
       });
       lanes[id].built = true;
+    }
+
+    /* 미착공 라인 — 점선 확장 부지 표시 */
+    function addBayMark(parent, id) {
+      var def = LANE[id];
+      var yel = L.mat('floorLine');
+      var geo = L.rbox(0.7, 0.012, 0.10, 0.004);
+      var z0 = def.z - 1.5, z1 = def.z + 1.5;
+      for (var x = def.x0; x < def.x1; x += 1.4) {
+        [z0, z1].forEach(function (z) {
+          var m = new T.Mesh(geo, yel);
+          m.position.set(x + 0.35, 0.016, z);
+          m.receiveShadow = false;
+          parent.add(m);
+        });
+      }
+      for (var z = z0; z <= z1; z += 1.0) {
+        [def.x0, def.x1].forEach(function (x) {
+          var m = new T.Mesh(geo, yel);
+          m.rotation.y = Math.PI / 2;
+          m.position.set(x, 0.016, z);
+          parent.add(m);
+        });
+      }
+      var lbl = L.floorText(id === 'B' ? '확장 부지 B' : '확장 부지 A', 3.4, 0.85, { color: '#c9a227', opacity: 0.34 });
+      lbl.position.set((def.x0 + def.x1) / 2, 0.017, def.z);
+      parent.add(lbl);
     }
 
     function addSign(parent, text, x, y, z) {
@@ -1065,9 +1096,11 @@ window.SF3D = (function () {
       if (!built) return { tx: -8, tz: 4.0, dist: 30 };
       var min = Math.min.apply(null, xs) - 4, max = Math.max.apply(null, xs) + 4.5;
       var zmin = Math.min.apply(null, zs) - 3.4, zmax = Math.max.apply(null, zs) + 3.6;
-      /* 최소 구도 — 초반에도 공장 전체가 보이게 */
-      if (max - min < 26) { var mc = (min + max) / 2; min = mc - 13; max = mc + 13; }
-      if (zmax - zmin < 12.5) { var zc = (zmin + zmax) / 2; zmin = zc - 6.25; zmax = zc + 6.25; }
+      /* 최소 구도 — 초반에도 공장이 적당히 보이게 (세로 화면은 더 타이트하게) */
+      var minSpan = cam.aspect < 0.82 ? 17 : 26;
+      var minZ = cam.aspect < 0.82 ? 10 : 12.5;
+      if (max - min < minSpan) { var mc = (min + max) / 2; min = mc - minSpan / 2; max = mc + minSpan / 2; }
+      if (zmax - zmin < minZ) { var zc = (zmin + zmax) / 2; zmin = zc - minZ / 2; zmax = zc + minZ / 2; }
       var cx = (min + max) / 2, cz = (zmin + zmax) / 2;
       var portrait = cam.aspect < 0.82;
       var az = portrait ? 0.95 : 0.62;
