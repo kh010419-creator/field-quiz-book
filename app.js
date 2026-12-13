@@ -377,7 +377,7 @@
   var PACK_LOADING = {};
   var QDATA = {};             /* code → { seed-N: {q,o,e,a} } */
   var Q_LOADING = {};
-  var PACK_VERSION = 'i18n41-2026-12-12';
+  var PACK_VERSION = 'i18n42-2026-12-13';
   function fetchJson(path) {
     return fetch(path + '?v=' + PACK_VERSION, { cache: 'force-cache' })
       .then(function (r) { return r.ok ? r.json() : null; })
@@ -3464,6 +3464,36 @@
       '<div class="mcell"><div class="k">방어 성공</div><div class="v">' + defenses + '</div></div>' +
       '</div>';
 
+    /* 📊 내 지식 지도 — WordUp 리뷰에서 가장 많이 칭찬받은 기능(아는 단어/모르는 단어의 지도)을
+       1,216문항으로 옮긴 것. '아는 문제 · 틀린 적 있는 문제 · 아직 안 푼 문제'를 한 줄로 보여 주고
+       안 푼 문제로 바로 이어진다. 표시 전용이라 포인트·열람권·소장 권한과 무관하다. */
+    var kmTotal = state.problems.length;
+    var kmKnown = 0, kmWrong = 0;
+    state.problems.forEach(function (p) {
+      if (state.solved[p.id]) kmKnown += 1;
+      else if (state.tried[p.id]) kmWrong += 1;
+    });
+    var kmNew = Math.max(0, kmTotal - kmKnown - kmWrong);
+    /* 1,216문항에서 1문제면 0.08% — 0%로 반짝이면 '아는 게 없다'로 읽히므로
+       10% 미만은 소수 한 자리로 적는다(표시 전용 반올림). */
+    var kmRaw = kmTotal ? kmKnown / kmTotal * 100 : 0;
+    var kmPct = kmRaw < 10 ? (Math.round(kmRaw * 10) / 10) : Math.round(kmRaw);
+    html += '<section class="sec"><div class="sec-head"><h2>📊 ' + esc(i18nTpl('내 지식 지도')) + '</h2>' +
+      '<span class="more">' + esc(i18nTpl('{a}%를 알고 있어요', { a: kmPct })) + '</span></div>' +
+      '<div class="card km-card">' +
+      '<div class="km-bar" role="img" aria-label="' + esc(i18nTpl('{a}%를 알고 있어요', { a: kmPct })) + '">' +
+      '<i class="k1" style="width:' + (kmTotal ? kmKnown / kmTotal * 100 : 0).toFixed(1) + '%"></i>' +
+      '<i class="k2" style="width:' + (kmTotal ? kmWrong / kmTotal * 100 : 0).toFixed(1) + '%"></i>' +
+      '</div>' +
+      '<div class="km-legend">' +
+      '<span class="e1"><i></i>' + esc(i18nTpl('아는 문제')) + ' <b>' + kmKnown + '</b></span>' +
+      '<span class="e2"><i></i>' + esc(i18nTpl('틀린 적')) + ' <b>' + kmWrong + '</b></span>' +
+      '<span class="e3"><i></i>' + esc(i18nTpl('안 푼 문제')) + ' <b>' + kmNew + '</b></span>' +
+      '</div>' +
+      '<div class="km-foot"><span>' + esc(i18nTpl('{n}문항', { n: fmtNum(kmTotal) })) + '</span>' +
+      '<button class="km-btn" data-act="open-study">' + esc(i18nTpl('안 푼 문제부터 풀기')) + '</button></div>' +
+      '</div></section>';
+
     var at = state.attend || { days: 0, passes: 0 };
     var inWeek = ((at.days - 1) % 7) + 1;
     /* 🎁 500P → 1시간 열람권 — 출금 최소(5,000P)까지 기다리지 않고 바로 쓸 수 있는 보상.
@@ -4349,6 +4379,15 @@
     ui.quiz.timedOut = !!timedOut;
     ui.quiz.gain = res.gain || 0;
     ui.quiz.reviewDone = !!res.done;
+    /* 📕 심화 맛보기 카드 — 답을 본 이 순간에만, 분야당 한 번(세션) 결정해 둔다.
+       렌더 때마다 판단하면 재렌더에서 카드가 사라지거나 두 번 세어진다. */
+    if (!ui.quiz.review && !ui.quiz.study && deepCtaEligible(p)) {
+      ui.quiz.deepCta = true;
+      deepCtaSeen[p.roomId] = 1;
+      deepCtaShown += 1;
+    } else {
+      ui.quiz.deepCta = false;
+    }
     var dailyGot = ui.daily ? dailyMaybeBonus() : 0;
     save();
     render();
@@ -4467,6 +4506,11 @@
         html += '<div class="combo">🔥 ' + state.combo + '연속 정답' +
           ((state.bestCombo || 0) === state.combo ? ' · 최고 기록!' : '') + '</div>';
       }
+      /* Sololearn 리뷰('hearts'가 실수를 벌한다)와 반대로 — 틀린 것은 벌이 아니라 예약이다.
+         해설만 열리고 잃는 포인트는 없으며, 하루 뒤 복습으로 다시 나온다(기기 저장 SRS). */
+      if (!q.review && !correct) {
+        html += '<div class="no-loss">🔁 ' + esc(i18nTpl('틀려도 잃는 포인트는 없어요 · 이 문제는 내일 복습으로 다시 나옵니다')) + '</div>';
+      }
       if (q.review) {
         html += '<div class="review-res">' + (correct
           ? '사흘 뒤 마지막 복습이 예약됐습니다.' + (q.gain ? ' +' + q.gain + 'P 적립.' : '')
@@ -4498,6 +4542,8 @@
         '<button class="' + (reportOn ? 'on' : '') + '" data-act="report" data-pid="' + esc(p.id) + '">신고 ' + p.reports + '/3</button>' +
         '</div>';
       html += '<p class="small muted" style="margin-top:10px;line-height:1.5">유익함 2개면 전자책 수록 · 신고 3회면 자동 비공개</p>';
+      /* 📕 답을 본 직후 — 이 분야 심화가 잠겨 있으면 1문항 무료 맛보기로 값을 보여 준다 */
+      if (!q.review && !q.study && q.deepCta) html += deepCtaHtml(p);
 
       /* 10초 챌린지 결과 — 카톡·오픈채팅에 그대로 붙여넣는 문구를 복사한다 */
       var myMs = correct ? solveMs(p.id) : null;
@@ -4905,6 +4951,53 @@
 
   /* 열람권(3회 2,700원)과 소장(19,000원)을 같은 화면에서 비교한다.
      19,000 ÷ 2,700 = 7.04 → 묶음 7번(21회·18,900원)을 넘기면 소장이 이득이라는 사실을 숫자로 보여 준다. */
+  /* ---------- 📕 답을 본 직후의 심화 맛보기 CTA ----------
+     Sololearn 리뷰(2026, Play 4.5/72.5만): "세 번째 레슨 전에 무료 연습이 끝났다",
+     "돈을 내기 전에는 무엇이 열리는지 알 수 없다" — 무료 사용자가 값을 보기 전에
+     지갑을 열게 하면 이탈한다. 그래서 결제 버튼이 아니라 **진짜 1문항**을 대답 직후에
+     보여 준다(잠금 챕터의 무료 맛보기와 같은 문항). 결제·열람권이 이미 있는 분야에서는
+     절대 뜨지 않는다 — Trivia Crack 리뷰(돈 낸 사람에게 또 결제를 조른다)의 반대. */
+  function deepCtaHtml(p) {
+    if (!p || p.deep) return '';
+    if (roomOf(p.roomId).free) return '';
+    if (chapterOpen(p.roomId)) return '';
+    var c = null;
+    bookChapters().forEach(function (x) { if (x.room.id === p.roomId) c = x; });
+    if (!c || !c.deep || !c.deep.length) return '';    var room = c.room;
+    return '<div class="deep-cta">' +
+      '<div class="dc-top"><span class="dc-k">📕 ' + esc(i18nTpl('무료 맛보기')) + '</span>' +
+      '<span class="dc-n">' + esc(i18nTpl('{n}문항', { n: c.deep.length })) + '</span></div>' +
+      '<div class="dc-t">' + esc(String(room.deep || '').replace(/^심화\s*·\s*/, '')) + '</div>' +
+      '<p class="dc-p">' + esc(i18nTpl('답을 본 김에, 같은 분야 심화 1문항을 무료로 읽어 보세요')) + '</p>' +
+      '<button class="btn block dc-btn" data-act="deep-preview" data-room="' + esc(room.id) + '">' +
+      esc(i18nTpl('심화 맛보기 무료로 보기')) + '</button></div>';
+  }
+
+  /* upgrade_click 이벤트 — 같은 분야를 10초 안에 다시 누른 것은 도배로 보고 한 번만 남긴다
+     (events 테이블 보호). 서버가 연결돼 있지 않으면 cloudEvent가 스스로 아무 것도 하지 않는다. */
+  var upgradeEvAt = { room: '', ts: 0 };
+  function deepUpgradeEvent(roomId, from) {
+    var now = Date.now();
+    if (roomId && upgradeEvAt.room === roomId && now - upgradeEvAt.ts < 10000) return;
+    upgradeEvAt = { room: roomId || '', ts: now };
+    cloudEvent('upgrade_click', { meta: { price: PASS_PRICE, from: from || '', room: roomId || '' } });
+  }
+
+  /* 세션당 노출 상한 — 같은 분야에서 문제를 다섯 개 풀면 카드도 다섯 번 뜨는 것을 막는다
+     (Imprint·Trivia Crack 리뷰: 같은 결제 유도 반복이 1★의 최대 원인). 분야당 한 번,
+     한 번 방문에 최대 3번까지만. 재방문하면 다시 보인다(세션 메모리라 저장값 없음). */
+  var deepCtaSeen = dict();
+  var deepCtaShown = 0;
+  function deepCtaEligible(p) {
+    if (!p || p.deep) return false;
+    if (roomOf(p.roomId).free) return false;
+    if (chapterOpen(p.roomId)) return false;
+    if (has(deepCtaSeen, p.roomId) || deepCtaShown >= 3) return false;
+    var c = null;
+    bookChapters().forEach(function (x) { if (x.room.id === p.roomId) c = x; });
+    return !!(c && c.deep && c.deep.length);
+  }
+
   function passCompareHtml() {
     var bundle7 = PASS_PRICE * 7;
     return '<div class="pv-cmp">' +
@@ -7209,6 +7302,23 @@
         readerOpenEvent(ui.readerJump || '', 'toc', false);
         renderOverlay();
         break;
+      /* 📕 결과 화면의 심화 맛보기 — 잠금 챕터로 바로 이동해 진짜 1문항만 보여 준다.
+         풀이 중이던 퀴즈·세트 상태는 닫고, 열람권·소장이 없으면 잠금 화면(맛보기 1문항)이
+         그대로 뜬다. upgrade_click은 서버 허용 목록에 이미 있는 이벤트다. */
+      case 'deep-preview': {
+        var dpr = t.getAttribute('data-room') || '';
+        if (!findRoom(dpr)) break;
+        deepUpgradeEvent(dpr, 'quiz_result');
+        clearInterval(quizTimer);
+        ui.quiz = null; ui.daily = null; ui.study = null;
+        ui.reader = true;
+        ui.readerJump = dpr;
+        ui.readerDeep = true;
+        ui.readerResume = false;
+        readerOpenEvent(dpr, 'quiz_result', false);
+        renderOverlay();
+        break;
+      }
       case 'reader-jump':
         readerGo(t.getAttribute('data-room'));
         break;
