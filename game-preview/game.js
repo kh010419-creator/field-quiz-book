@@ -848,7 +848,8 @@
     /* 교대 진행 */
     if (el.shiftName) {
       var sh = S.shift;
-      setText(el.shiftName, '교대 ' + sh.n + ' · ' + (sh.night ? '야간' : '주간'));
+      var hp = (curMission && !curMission.done) || S.dieT > 0;
+      setText(el.shiftName, (hp ? '⏸ ' : '') + '교대 ' + sh.n + ' · ' + (sh.night ? '야간' : '주간'));
       setText(el.shiftIco, sh.night ? '🌙' : '☀️');
       setText(el.shiftTxt, sh.prod + ' / ' + sh.goal + ' · ' + Math.max(0, Math.ceil(sh.left)) + 's');
       el.shiftBar.style.width = Math.max(1, Math.min(100, (sh.prod / Math.max(1, sh.goal)) * 100)).toFixed(1) + '%';
@@ -1155,7 +1156,6 @@
     if (el.dieBar) { el.dieBar.hidden = false; if (el.dieTxt) el.dieTxt.textContent = DIES[id].name + ' 장착 중'; }
     applyCfg();
     sfx('buy'); vibrate(24);
-    toast('금형 교체 · ' + DIES[id].name + ' 장착까지 ' + DIE_SWAP_SEC + '초 (라인 정지)', 'warn', 3400);
     renderShop(); syncHud(); save();
   }
 
@@ -1963,9 +1963,14 @@
         syncHud(); save();
       }
     }
-    /* 교대 시계 — 게임 속도에 맞춰 흐른다 */
-    S.shift.left -= gdt;
-    if (S.shift.left <= 0) endShift();
+    /* 교대 시계 — 게임 속도에 맞춰 흐른다.
+       알람으로 라인이 서 있거나 금형을 교체하는 동안은 교대 시간도 멈춘다
+       (생산 기회가 없는데 목표만 깎이면 불공평하다). */
+    var halt = (curMission && !curMission.done) || S.dieT > 0;
+    if (!halt) {
+      S.shift.left -= gdt;
+      if (S.shift.left <= 0) endShift();
+    }
     /* 알람으로 선 시간 계측 */
     if (curMission && !curMission.done) S.stoppedSec += gdt;
   }

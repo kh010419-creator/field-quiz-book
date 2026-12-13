@@ -394,6 +394,7 @@ body{overflow:hidden}
     border-radius:16px;bottom:6px;padding-bottom:10px}
   #zoomCtl{right:18px}
   .alarm-bar{left:0;right:0;margin:0 auto;max-width:600px}
+  .die-bar{left:0;right:0;margin:0 auto;max-width:600px}
   .sheet-body{max-width:640px;margin:0 auto}
   .toast{max-width:520px}
   .modal-card{max-width:460px}
@@ -422,7 +423,7 @@ body{overflow:hidden}
   background:rgba(8,14,24,.78);border:1px solid rgba(120,158,215,.24);
   box-shadow:0 4px 14px rgba(0,0,0,.4);backdrop-filter:blur(3px)
 }
-@media (min-width:760px){ .mini{right:18px} }
+@media (min-width:760px){ .mini{right:18px;width:132px;height:78px} }
 
 .die-bar{
   position:absolute;left:10px;right:10px;bottom:calc(78px + var(--safe-b));z-index:14;
