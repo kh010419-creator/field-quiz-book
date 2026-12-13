@@ -848,7 +848,7 @@
     /* 교대 진행 */
     if (el.shiftName) {
       var sh = S.shift;
-      var hp = (curMission && !curMission.done) || S.dieT > 0;
+      var hp = !!curMission || S.dieT > 0;
       setText(el.shiftName, (hp ? '⏸ ' : '') + '교대 ' + sh.n + ' · ' + (sh.night ? '야간' : '주간'));
       setText(el.shiftIco, sh.night ? '🌙' : '☀️');
       setText(el.shiftTxt, sh.prod + ' / ' + sh.goal + ' · ' + Math.max(0, Math.ceil(sh.left)) + 's');
@@ -1883,6 +1883,15 @@
     if (el.offBtn) el.offBtn.addEventListener('click', function () { el.offline.hidden = true; });
     if (el.pOk) el.pOk.addEventListener('click', doCert);
     if (el.pCancel) el.pCancel.addEventListener('click', function () { el.prestige.hidden = true; });
+    if (el.uiDie) {
+      /* 금형 칩을 누르면 금형 창고로 바로 이동 */
+      el.uiDie.style.cursor = 'pointer';
+      el.uiDie.addEventListener('click', function () {
+        openShop();
+        var secs = el.shopList.querySelectorAll('.sh-sec');
+        if (secs && secs[2] && secs[2].scrollIntoView) secs[2].scrollIntoView({ block: 'start' });
+      });
+    }
     if (el.btnSettings) el.btnSettings.addEventListener('click', openSettings);
     if (el.btnReport) el.btnReport.addEventListener('click', openReport);
     if (el.mini) el.mini.addEventListener('click', miniTap);
@@ -1969,7 +1978,7 @@
     /* 교대 시계 — 게임 속도에 맞춰 흐른다.
        알람으로 라인이 서 있거나 금형을 교체하는 동안은 교대 시간도 멈춘다
        (생산 기회가 없는데 목표만 깎이면 불공평하다). */
-    var halt = (curMission && !curMission.done) || S.dieT > 0;
+    var halt = !!curMission || S.dieT > 0;
     if (!halt) {
       S.shift.left -= gdt;
       if (S.shift.left <= 0) endShift();
@@ -1987,11 +1996,14 @@
     tickFactory(dt);
 
     if (!curMission) {
-      alarmCooldown -= dt;
-      alarmTimer += dt;
-      if (alarmTimer > alarmGap && alarmCooldown <= 0) {
-        alarmTimer = 0;
-        triggerAlarm(false);
+      /* 금형을 물리는 중에는 프레스 라인 알람이 날 수 없으므로 타이머도 세운다 */
+      if (S.dieT <= 0) {
+        alarmCooldown -= dt;
+        alarmTimer += dt;
+        if (alarmTimer > alarmGap && alarmCooldown <= 0) {
+          alarmTimer = 0;
+          triggerAlarm(false);
+        }
       }
     } else if (!curMission.done) {
       alarmClock += dt;
