@@ -70,6 +70,17 @@ window.SF3D = (function () {
     renderer.outputEncoding = T.sRGBEncoding;
     renderer.toneMapping = T.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.0;
+    /* GPU 메모리 부족으로 컨텍스트를 잃으면 흰 화면 대신 복구를 시도한다 */
+    canvas.addEventListener('webglcontextlost', function (e) {
+      e.preventDefault();
+      var n = document.getElementById('nogl');
+      if (n) { n.textContent = '그래픽 메모리가 부족해 3D 화면을 다시 불러오는 중입니다…'; n.hidden = false; }
+    }, false);
+    canvas.addEventListener('webglcontextrestored', function () {
+      var n = document.getElementById('nogl');
+      if (n) n.hidden = true;
+      try { resize(); } catch (err) { }
+    }, false);
 
     var scene = new T.Scene();
     scene.background = new T.Color(0x080c11);
@@ -85,7 +96,7 @@ window.SF3D = (function () {
 
     /* ── 조명 ── */
     /* 개념 렌더처럼 위에서 비스듬히 떨어지는 강한 키 + 차가운 하늘 반사광 */
-    var hemi = new T.HemisphereLight(0x9dbde4, 0x1a1c20, 0.19);
+    var hemi = new T.HemisphereLight(0x9dbde4, 0x1a1c20, 0.26);
     scene.add(hemi);
     var key = new T.DirectionalLight(0xfffaf3, 3.1);
     key.position.set(13, 32, 14);
@@ -104,7 +115,7 @@ window.SF3D = (function () {
     rim.position.set(-26, 15, -20);
     scene.add(rim);
 
-    var fill = new T.DirectionalLight(0xffd7a8, 0.14);
+    var fill = new T.DirectionalLight(0xffd7a8, 0.20);
     fill.position.set(-12, 7, 30);
     scene.add(fill);
 
@@ -487,6 +498,10 @@ window.SF3D = (function () {
       alarm: null, alarmCode: '', collision: null, alarmT: 0,
       changed: 0, frames: 0
     };
+    /* 현장 이력 — 공장 리포트에 누적 (v3.2) */
+    var HIST = { collisions: 0, waits: 0, cycles: 0, teaches: 0, lastCollision: -1, lastTeach: -1 };
+    var infoOn = false, povId = null, frameBias = 0;
+    var _sizeV = null;
     var DIM = { press: 0 };
 
     /* ── 라인 객체 ── */
@@ -507,18 +522,59 @@ window.SF3D = (function () {
     var followT = 0;
     var shake = 0;
 
+    /* 카메라가 공장 밖/벽 뒤로 나가 검은 화면이 되지 않게 작업 구역으로 제한 */
+    var CAM_LIM = { x0: -20.8, x1: 14.8, z0: -10.2, z1: 12.6, d0: 10.5, d1: 44, el0: 0.16, el1: 1.15 };
+    function clampCam() {
+      cam.tx = clamp(cam.tx, CAM_LIM.x0, CAM_LIM.x1);
+      cam.tz = clamp(cam.tz, CAM_LIM.z0, CAM_LIM.z1);
+      cam.dist = clamp(cam.dist, CAM_LIM.d0, CAM_LIM.d1);
+      cam.el = clamp(cam.el, CAM_LIM.el0, CAM_LIM.el1);
+    }
     function applyCam() {
+      clampCam();
+      if (povId) {
+        var prb = ROBOT_BY_ID[povId];
+        if (prb) {
+          var tip = prb.rig.tipWorld().clone();
+          var fl = prb.rig.markers.flange.getWorldPosition(new T.Vector3());
+          var dir = tip.clone().sub(fl).normalize();
+          if (!isFinite(dir.x)) dir.set(1, 0, 0);
+          camera.position.set(tip.x + dir.x * 0.14, tip.y + dir.y * 0.14 + 0.06, tip.z + dir.z * 0.14);
+          camera.up.set(0, 1, 0);
+          camera.lookAt(tip.x + dir.x * 3.0, tip.y + dir.y * 3.0, tip.z + dir.z * 3.0);
+          return;
+        }
+      }
       var ca = Math.cos(cam.el), sa = Math.sin(cam.el);
+      var dist = cam.dist;
+      var px = cam.tx + Math.sin(cam.az) * ca * dist;
+      var pz = cam.tz + Math.cos(cam.az) * ca * dist;
+      /* 카메라가 벽 밖으로 나가면(검은 화면) 거리를 당겨 건물 안으로 넣는다 */
+      var k = 1;
+      function fit(cur, base, lo, hi) {
+        if (cur > hi && cur > base) k = Math.min(k, (hi - base) / (cur - base));
+        else if (cur < lo && cur < base) k = Math.min(k, (lo - base) / (cur - base));
+      }
+      fit(px, cam.tx, -21.2, 15.0);
+      fit(pz, cam.tz, -10.6, 13.2);
+      if (k < 1) { dist = Math.max(6.5, dist * k); }
+      ca = Math.cos(cam.el); sa = Math.sin(cam.el);
       camera.position.set(
-        cam.tx + Math.sin(cam.az) * ca * cam.dist,
-        cam.ty + sa * cam.dist,
-        cam.tz + Math.cos(cam.az) * ca * cam.dist
+        cam.tx + Math.sin(cam.az) * ca * dist,
+        cam.ty + sa * dist,
+        cam.tz + Math.cos(cam.az) * ca * dist
       );
       if (shake > 0.001) {
         camera.position.x += (Math.random() - 0.5) * shake;
         camera.position.y += (Math.random() - 0.5) * shake;
       }
       camera.lookAt(cam.tx, cam.ty * 0.72, cam.tz);
+      if (!_sizeV && T.Vector2) _sizeV = new T.Vector2();
+      if (_sizeV) {
+        renderer.getSize(_sizeV);
+        if (frameBias > 0.001) camera.setViewOffset(_sizeV.x, _sizeV.y, 0, _sizeV.y * frameBias, _sizeV.x, _sizeV.y);
+        else if (camera.view && camera.view.enabled) camera.clearViewOffset();
+      }
     }
     function resize() {
       var w = canvas.clientWidth || window.innerWidth;
@@ -561,6 +617,7 @@ window.SF3D = (function () {
       robots.push(rb);
       loadProgram(rb);
       restoreAuto(rb);
+      try { buildPath(rb); } catch (e) { }
       return rb;
     }
 
@@ -600,10 +657,21 @@ window.SF3D = (function () {
       lanes[id].stations.forEach(function (c) { if (c.beacon) c.beacon = null; });
       lanes[id].stations = [];
       lanes[id].cars.length = 0;
+      /* 이 라인의 인포뷰 라벨 제거 */
+      if (labelGroup) {
+        for (var li = labelGroup.children.length - 1; li >= 0; li--) {
+          var lbl = labelGroup.children[li];
+          if (lbl.userData && lbl.userData.lane === id) {
+            labelGroup.remove(lbl);
+            if (lbl.material && lbl.material.dispose) lbl.material.dispose();
+          }
+        }
+      }
       /* 이 라인의 로봇 제거 */
       if (g) {
         for (var i = robots.length - 1; i >= 0; i--) {
           if (robots[i].cellKey.split(':')[0] === id) {
+            if (robots[i].pathG) { world.remove(robots[i].pathG); clearChildren(robots[i].pathG); }
             delete ROBOT_BY_ID[robots[i].id];
             robots.splice(i, 1);
           }
@@ -680,7 +748,7 @@ window.SF3D = (function () {
             L.mergeByMaterial(pr.group);
             g.add(pr.group);
             DIM.press = pr;
-            addSign(g, 'P-02 · 800T PRESS', sx, 3.2, sz + 2.4);
+            addSign(g, 'P-02 · 800T PRESS', sx, 2.95, sz + 3.15);
           } else if (st.id === 'hem') {
             var hem = L.jig({ w: 2.4, d: 1.7 });
             hem.group.position.set(sx, 0.62, sz);
@@ -691,7 +759,7 @@ window.SF3D = (function () {
             L.mergeByMaterial(pn);
             g.add(pn);
             cell.panel = pn;
-            addSign(g, 'P-03 · HEM', sx, 2.4, sz + 2.0);
+            addSign(g, 'P-03 · HEM', sx, 2.45, sz + 2.55);
           } else if (st.id === 'pweld') {
             var jg = L.jig({ w: 2.4, d: 1.7 });
             jg.group.position.set(sx, 0.62, sz);
@@ -702,7 +770,7 @@ window.SF3D = (function () {
             L.mergeByMaterial(pn2);
             g.add(pn2);
             cell.panel = pn2;
-            addSign(g, 'P-04 · SPOT', sx, 2.4, sz + 2.0);
+            addSign(g, 'P-04 · SPOT', sx, 2.45, sz + 2.55);
           } else if (st.id === 'pqc') {
             var vg = L.visionGate();
             vg.position.set(sx, 0, sz);
@@ -755,6 +823,8 @@ window.SF3D = (function () {
           }
         }
 
+        addCellLabel(g, cell);
+
         /* 로봇 배치 */
         var rspec = null;
         if (isP) {
@@ -796,6 +866,7 @@ window.SF3D = (function () {
       laneShadow.build(g);
       laneSoft.build(g);
       lanes[id].built = true;
+      if (id === 'B') { try { buildZoneBoxes(); updateLabels(); } catch (e) { } }
     }
 
     /* 미착공 라인 — 점선 확장 부지 표시 */
@@ -826,13 +897,20 @@ window.SF3D = (function () {
     }
 
     function addSign(parent, text, x, y, z) {
-      var s = new T.Mesh(new T.PlaneGeometry(1.5, 0.33), new T.MeshBasicMaterial({
-        map: L.labelTex(text, { w: 512, h: 112, size: 56, color: '#c8d6e6', bg: '#0e161f' }),
-        transparent: true, opacity: 0.88
+      /* 공중에 뜨지 않도록 기둥 + 브래킷에 달아 둔다 */
+      var post = L.box(0.055, y + 0.22, 0.055, 0.01, L.mat('steelDark'), [x - 0.66, (y + 0.22) / 2, z]);
+      post.castShadow = true;
+      parent.add(post);
+      parent.add(L.box(0.12, 0.12, 0.08, 0.015, L.mat('steelDark'), [x - 0.66, y + 0.2, z]));
+      parent.add(L.box(0.72, 0.04, 0.04, 0.008, L.mat('steelDark'), [x - 0.30, y + 0.22, z]));
+      var s = new T.Mesh(new T.PlaneGeometry(1.14, 0.25), new T.MeshBasicMaterial({
+        map: L.labelTex(text, { w: 512, h: 112, size: 52, color: '#dbe8f8', bg: '#16222f', border: '#42618c' }),
+        transparent: true, opacity: 0.94
       }));
       s.position.set(x, y, z);
       s.userData.tag = 'sign';
       parent.add(s);
+      parent.add(L.box(1.20, 0.03, 0.03, 0.008, L.mat('steelDark'), [x, y - 0.14, z]));
     }
 
     /* ───────────────────────── IK ───────────────────────── */
@@ -1198,6 +1276,8 @@ window.SF3D = (function () {
       if (rb.program.length < 2) { rb.auto.running = false; return false; }
       rb.auto.running = true;
       rb.auto.idx = 0;
+      rb.auto.cycStart = STATE.clock;
+      rb.auto.lastCycle = 0;
       rb.auto.from = rb.rig.pose.slice();
       rb.auto.to = rb.program[0].j.slice();
       rb.auto.t = 0;
@@ -1269,8 +1349,15 @@ window.SF3D = (function () {
         if (inZone(rb, tp) && zoneOccupied(rb)) {
           a.idx = next; a.phase = 'wait'; a.waitT = 0; a.from = null;
           rb.status = 'WAIT DI · 대기';
+          HIST.waits++;
           return;
         }
+      }
+      /* 한 사이클(마지막 → 첫 포인트) 완료 시간 기록 */
+      if (next === 0) {
+        HIST.cycles++;
+        if (a.cycStart != null) a.lastCycle = Math.max(0.2, STATE.clock - a.cycStart);
+        a.cycStart = STATE.clock;
       }
       a.from = rb.rig.pose.slice();
       a.to = npt.j.slice();
@@ -1330,7 +1417,17 @@ window.SF3D = (function () {
       }
     }
     function doCollision(a, b, pos) {
+      HIST.collisions++;
+      HIST.lastCollision = Math.round(STATE.clock * 10) / 10;
       STATE.collision = { t: 0, pos: pos ? pos.clone() : new T.Vector3(a.x, 1.2, a.z), ids: [a.id, b.id], lane: a.cellKey.split(':')[0] };
+      /* 충돌 지점으로 화면을 옮겨 무엇이 부딪혔는지 보이게 */
+      if (STATE.cfg.autozoom) {
+        var cp = STATE.collision.pos;
+        camTarget.tx = clamp(cp.x, -20, 14);
+        camTarget.tz = clamp(cp.z, -9.5, 12);
+        camTarget.dist = Math.min(camTarget.dist, 15);
+        followT = performance.now() + 9000;
+      }
       burst(pos, 120, true);
       weldLight.position.copy(pos); weldLight.intensity = 22; weldT = 0.6;
       shake = 0.55;
@@ -1693,6 +1790,122 @@ window.SF3D = (function () {
       return g;
     }
 
+    /* ═════════════════ v3.2 — 티칭 궤적 · 간섭구역 · 인포뷰 오버레이 ═════════════════ */
+    var TAGCOL = { HOME: 0x5ec8ff, VIA: 0x9fb3cc, PICK: 0x4fd4a0, SPOT: 0xffa63c, PLACE: 0x9a7bff, WAIT: 0xff5f5f };
+    var zoneGroup = null, labelGroup = null;
+    function ensureOverlays() {
+      if (!zoneGroup) { zoneGroup = new T.Group(); zoneGroup.userData.keep = true; world.add(zoneGroup); }
+      if (!labelGroup) { labelGroup = new T.Group(); labelGroup.userData.keep = true; world.add(labelGroup); }
+    }
+    function clearChildren(g) {
+      while (g.children.length) {
+        var c = g.children.pop();
+        if (c.geometry) c.geometry.dispose();
+        if (c.material && c.material.dispose) c.material.dispose();
+      }
+    }
+    /* 로봇 티칭 경로 — 포인트를 실제 IK 자세로 풀어 공구 끝 궤적을 그린다 */
+    function buildPath(rb) {
+      ensureOverlays();
+      if (!rb.pathG) { rb.pathG = new T.Group(); rb.pathG.userData.keep = true; world.add(rb.pathG); }
+      var g = rb.pathG;
+      clearChildren(g);
+      if (!rb.program || rb.program.length < 1) { g.visible = false; return; }
+      var save = rb.rig.pose.slice();
+      var pts = [];
+      rb.program.forEach(function (p) {
+        rb.rig.setPose(p.j);
+        pts.push(rb.rig.tipWorld().clone());
+      });
+      rb.rig.setPose(save);
+      var pos = [], col = [];
+      var seq = pts.slice();
+      if (pts.length >= 2) seq.push(pts[0]);
+      seq.forEach(function (v) {
+        pos.push(v.x, v.y + 0.015, v.z);
+        col.push(0.35, 0.78, 1.0);
+      });
+      var geo = new T.BufferGeometry();
+      geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+      geo.setAttribute('color', new T.Float32BufferAttribute(col, 3));
+      var line = new T.Line(geo, new T.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.9, depthWrite: false }));
+      line.renderOrder = 7;
+      g.add(line);
+      pts.forEach(function (v, i) {
+        var tag = (rb.program[i] && rb.program[i].tag) || 'VIA';
+        var isSel = (i === rb.sel);
+        var m = new T.Mesh(new T.SphereGeometry(isSel ? 0.105 : 0.062, 14, 10),
+          new T.MeshBasicMaterial({ color: TAGCOL[tag] || 0x9fb3cc, transparent: true, opacity: isSel ? 1 : 0.85, depthWrite: false }));
+        m.position.copy(v); m.position.y += 0.015;
+        m.renderOrder = 8;
+        g.add(m);
+        if (isSel) {
+          var ring = new T.Mesh(new T.TorusGeometry(0.17, 0.014, 8, 22), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false }));
+          ring.position.copy(m.position);
+          ring.rotation.x = -Math.PI / 2;
+          ring.renderOrder = 8;
+          g.add(ring);
+        }
+      });
+      g.visible = infoOn || selected === rb.id;
+    }
+    function refreshPaths() {
+      robots.forEach(function (rb) {
+        if (rb.pathG) rb.pathG.visible = (infoOn || selected === rb.id) && rb.program.length >= 2;
+      });
+    }
+    /* 간섭 구역 와이어프레임 */
+    function buildZoneBoxes() {
+      ensureOverlays();
+      clearChildren(zoneGroup);
+      Object.keys(ZONES).forEach(function (k) {
+        var z = ZONES[k];
+        var b = z.box;
+        var geo = new T.BoxGeometry(b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0);
+        var edges = new T.LineSegments(new T.EdgesGeometry(geo), new T.LineBasicMaterial({ color: 0xffb020, transparent: true, opacity: 0.85, depthWrite: false }));
+        edges.position.set((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2);
+        edges.renderOrder = 6;
+        zoneGroup.add(edges);
+        var floorQ = new T.Mesh(new T.PlaneGeometry(b.x1 - b.x0, b.z1 - b.z0),
+          new T.MeshBasicMaterial({ color: 0xffb020, transparent: true, opacity: 0.13, depthWrite: false, side: T.DoubleSide }));
+        floorQ.rotation.x = -Math.PI / 2;
+        floorQ.position.set((b.x0 + b.x1) / 2, 0.02, (b.z0 + b.z1) / 2);
+        zoneGroup.add(floorQ);
+        var lbl = new T.Sprite(new T.SpriteMaterial({
+          map: L.labelTex('INTERLOCK ' + k, { w: 384, h: 96, size: 40, color: '#ffd479', bg: '#2a1c04', border: '#ffb020' }),
+          transparent: true, depthWrite: false
+        }));
+        lbl.position.set((b.x0 + b.x1) / 2, b.y1 + 1.05, (b.z0 + b.z1) / 2);
+        lbl.scale.set(2.3, 0.58, 1);
+        zoneGroup.add(lbl);
+      });
+      zoneGroup.visible = infoOn;
+    }
+    /* 셀 정보 라벨 (인포뷰) */
+    function addCellLabel(parent, cell) {
+      ensureOverlays();
+      var txt = cell.tag + '  ' + cell.dwell.toFixed(1) + 's';
+      var s = new T.Sprite(new T.SpriteMaterial({
+        map: L.labelTex(txt, { w: 320, h: 96, size: 46, color: cell.lane === 'P' ? '#ffd479' : '#9fd3ff', bg: '#0a1420', border: '#3a5578' }),
+        transparent: true, depthWrite: false
+      }));
+      s.position.set(cell.x, 2.42, cell.z + 0.2);
+      s.scale.set(1.9, 0.57, 1);
+      s.userData.lane = cell.lane;
+      s.userData.cellKey = cell.key;
+      labelGroup.add(s);
+      cell.label = s;
+    }
+    function updateLabels() {
+      if (!labelGroup) return;
+      labelGroup.visible = infoOn;
+      labelGroup.children.forEach(function (s) {
+        if (!s.userData.cellKey) return;
+        var c = cellByKey(s.userData.cellKey);
+        if (c) s.material.opacity = c.alarmed ? 0.45 : 1;
+      });
+    }
+
     /* ═════════════════════════ 로봇 API (펜던트) ═════════════════════════ */
     var selected = null;
     function listRobots() {
@@ -1701,7 +1914,8 @@ window.SF3D = (function () {
           id: r.id, label: r.label, kind: r.kind, cellKey: r.cellKey, mode: r.mode,
           ready: r.program.length >= 2, running: !!r.auto.running, servo: r.servo,
           interlock: r.interlock, zone: r.zone, status: r.status,
-          points: r.program.length, selected: selected === r.id
+          points: r.program.length, selected: selected === r.id,
+          cycle: Math.round((r.auto.lastCycle || 0) * 10) / 10,
         };
       });
     }
@@ -1711,6 +1925,7 @@ window.SF3D = (function () {
       selected = id;
       followT = performance.now() + 600000;
       focusRobot(rb);
+      refreshPaths();
       if (window.SFP) window.SFP.open(id);
       return true;
     }
@@ -1750,22 +1965,35 @@ window.SF3D = (function () {
       var p = { j: rb.rig.pose.map(function (v) { return Math.round(v * 10000) / 10000; }), tag: tag || 'VIA' };
       rb.program.push(p);
       rb.sel = rb.program.length - 1;
+      HIST.teaches++; HIST.lastTeach = Math.round(STATE.clock * 10) / 10;
       saveProgram(rb);
+      buildPath(rb);
       return p;
     }
     function deletePoint(id, i) {
       var rb = ROBOT_BY_ID[id]; if (!rb) return;
       rb.program.splice(i, 1);
       rb.sel = Math.max(0, Math.min(rb.sel, rb.program.length - 1));
-      saveProgram(rb);
+      saveProgram(rb); buildPath(rb);
+    }
+    function movePoint(id, i, dir) {
+      var rb = ROBOT_BY_ID[id]; if (!rb) return -1;
+      var j = i + (dir < 0 ? -1 : 1);
+      if (j < 0 || j >= rb.program.length) return -1;
+      var tmp = rb.program[i]; rb.program[i] = rb.program[j]; rb.program[j] = tmp;
+      rb.sel = j;
+      saveProgram(rb); buildPath(rb);
+      return j;
     }
     function retagPoint(id, i, tag) {
       var rb = ROBOT_BY_ID[id]; if (!rb || !rb.program[i]) return;
-      rb.program[i].tag = tag; saveProgram(rb);
+      rb.program[i].tag = tag; saveProgram(rb); buildPath(rb);
     }
     function retrainPoint(id, i) {
       var rb = ROBOT_BY_ID[id]; if (!rb || !rb.program[i]) return;
-      rb.program[i].j = rb.rig.pose.slice(); saveProgram(rb);
+      rb.program[i].j = rb.rig.pose.slice();
+      HIST.teaches++; HIST.lastTeach = Math.round(STATE.clock * 10) / 10;
+      saveProgram(rb); buildPath(rb);
     }
     function stepTo(id, i) {
       var rb = ROBOT_BY_ID[id]; if (!rb || !rb.program[i]) return;
@@ -1808,7 +2036,38 @@ window.SF3D = (function () {
       rb.sel = 0;
       saveProgram(rb);
       rb.rig.setPose(rb.home);
+      buildPath(rb);
       return rb.program.length;
+    }
+    /* 블루프린트 — 티칭 프로그램을 슬롯에 저장하고 다른 로봇에 붙여넣기 */
+    function saveBlueprint(id, slot) {
+      var rb = ROBOT_BY_ID[id]; if (!rb || rb.program.length < 2) return false;
+      try {
+        localStorage.setItem('kroong.sf3d.bp.' + slot, JSON.stringify({ at: Date.now(), from: rb.label, prog: rb.program }));
+        return true;
+      } catch (e) { return false; }
+    }
+    function blueprintInfo(slot) {
+      try {
+        var raw = localStorage.getItem('kroong.sf3d.bp.' + slot);
+        if (!raw) return null;
+        var d = JSON.parse(raw);
+        return { from: d.from, count: (d.prog || []).length, at: d.at };
+      } catch (e) { return null; }
+    }
+    function loadBlueprint(id, slot) {
+      var rb = ROBOT_BY_ID[id]; if (!rb) return 0;
+      try {
+        var raw = localStorage.getItem('kroong.sf3d.bp.' + slot);
+        if (!raw) return 0;
+        var d = JSON.parse(raw);
+        if (!d || !Array.isArray(d.prog) || d.prog.length < 2) return 0;
+        rb.program = d.prog.filter(function (q) { return q && Array.isArray(q.j) && q.j.length === 6; })
+          .map(function (q) { return { j: q.j.map(Number), tag: q.tag || 'VIA' }; });
+        rb.sel = 0;
+        saveProgram(rb); buildPath(rb);
+        return rb.program.length;
+      } catch (e) { return 0; }
     }
     function fixInterlock() {
       if (STATE.collision) {
@@ -1834,8 +2093,9 @@ window.SF3D = (function () {
       return {
         id: rb.id, label: rb.label, kind: rb.kind, mode: rb.mode, servo: rb.servo,
         override: rb.override, status: rb.status, interlock: rb.interlock, zone: rb.zone,
-        zoneName: zl ? (rb.zone || '') : '', points: rb.program.map(function (p, i) { return { i: i, tag: p.tag }; }), count: rb.program.length,
+        zoneName: zl ? (rb.zone || '') : '', points: rb.program.map(function (p, i) { return { i: i, tag: p.tag, j: p.j }; }), count: rb.program.length,
         sel: rb.sel, running: !!rb.auto.running, step: rb.auto.idx,
+        cycle: Math.round((rb.auto.lastCycle || 0) * 10) / 10, waitT: Math.round(rb.waitT * 10) / 10,
         pose: rb.rig.pose.map(function (v) { return Math.round(v * 180 / Math.PI); }),
         tip: { x: +tip.x.toFixed(2), y: +tip.y.toFixed(2), z: +tip.z.toFixed(2) },
         cellName: c ? c.name : '', ready: rb.program.length >= 2,
@@ -1979,7 +2239,11 @@ window.SF3D = (function () {
           l.cars.forEach(function (c) { cars.push({ x: c.x, z: l.def.z, biw: l.def.kind === 'biw' }); });
         });
         var al = STATE.alarm ? cellByKey(STATE.alarm) : null;
-        return { cells: cells, cars: cars, view: { x: cam.tx, z: cam.tz }, alarm: al ? { x: al.x, z: al.z } : null };
+        var rbts = robots.filter(function (r) { return r.mode === 'AUTO' && r.auto.running; })
+          .map(function (r) { return { x: r.x, z: r.z, id: r.id }; });
+        return { cells: cells, cars: cars, robots: rbts, lines: ['P', 'A', 'B'].map(function (id) {
+          return { id: id, built: !!lanes[id].built, z: LANE[id].z, x0: LANE[id].x0, x1: LANE[id].x1 };
+        }), view: { x: cam.tx, z: cam.tz, dist: cam.dist }, alarm: al ? { x: al.x, z: al.z } : null };
       },
       setCam: function (o) {
         o = o || {};
@@ -2012,6 +2276,37 @@ window.SF3D = (function () {
         return true;
       },
       resetView: function () { resetView(); },
+      home: function () { povId = null; resetView(); return true; },
+      setInfoView: function (on) {
+        infoOn = !!on;
+        ensureOverlays();
+        buildZoneBoxes();
+        updateLabels();
+        refreshPaths();
+        return infoOn;
+      },
+      infoView: function () { return infoOn; },
+      setPov: function (id) {
+        povId = (id && ROBOT_BY_ID[id]) ? id : null;
+        return povId;
+      },
+      /* 펜던트가 화면 아래를 차지할 때 피사체를 위로 올려 보여준다 (0~0.5) */
+      setFrameBias: function (v) {
+        frameBias = clamp(+v || 0, 0, 0.5);
+        applyCam();
+        return frameBias;
+      },
+      pov: function () { return povId; },
+      history: function () {
+        return {
+          collisions: HIST.collisions, waits: HIST.waits, cycles: HIST.cycles, teaches: HIST.teaches,
+          lastCollision: HIST.lastCollision, lastTeach: HIST.lastTeach,
+          auto: robots.filter(function (r) { return r.mode === 'AUTO' && r.auto.running; }).length,
+          taught: robots.filter(function (r) { return r.program.length >= 2; }).length,
+          points: robots.reduce(function (n, r) { return n + r.program.length; }, 0),
+          robots: robots.length, info: infoOn, pov: povId
+        };
+      },
       zoomIn: function () { camTarget.dist = clamp(camTarget.dist * 0.82, 12, 75); followT = performance.now() + 5000; },
       zoomOut: function () { camTarget.dist = clamp(camTarget.dist * 1.2, 12, 75); followT = performance.now() + 5000; },
       setWalk: setWalk,
@@ -2040,7 +2335,8 @@ window.SF3D = (function () {
       openRobot: openRobot,
       selectRobot: function (id) { if (ROBOT_BY_ID[id]) { selected = id; focusRobot(ROBOT_BY_ID[id]); } },
       jogJoint: jogJoint, jogWorld: jogWorld, recordPoint: recordPoint, deletePoint: deletePoint,
-      retagPoint: retagPoint, retrainPoint: retrainPoint, stepTo: stepTo,
+      retagPoint: retagPoint, retrainPoint: retrainPoint, stepTo: stepTo, movePoint: movePoint,
+      saveBlueprint: saveBlueprint, loadBlueprint: loadBlueprint, blueprintInfo: blueprintInfo,
       setMode: setMode, setServo: setServo, setAutoRun: setAutoRun, setInterlock: setInterlock,
       loadPreset: loadPreset, resetAlarm: resetAlarm, fixInterlock: fixInterlock, collision: function () { return STATE.collision; },
       setOverride: function (id, v) { var r = ROBOT_BY_ID[id]; if (r) r.override = v; },
@@ -2062,5 +2358,5 @@ window.SF3D = (function () {
     return api;
   }
 
-  return { available: true, create: create, version: '3.1' };
+  return { available: true, create: create, version: '3.2' };
 })();

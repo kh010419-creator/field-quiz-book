@@ -458,6 +458,18 @@
     var r = laneRates();
     return { part: r.part, body: r.body, total: r.part + r.body };
   }
+  /* 금형별 예상 초당 수익 (상점 비교용) — 현재 실측 택트에 금형 사이클 비를 반영 */
+  function dieRateFor(id) {
+    var d = DIES[id];
+    if (!d) return 0;
+    var base = 16000 * d.mul;
+    if (S.lines.hem) base += 9000;
+    if (S.lines.pweld) base += 7000;
+    if (S.lines.pqc) base += 5000;
+    var v = base * Math.pow(1.05, S.tune) * honorMul() * (S.shift && S.shift.night ? 1.10 : 1);
+    var cyc = (sf ? sf.partCycle() : 4.9) * (d.cycle / (dieDef().cycle || 1));
+    return Math.round(v / Math.max(0.8, cyc));
+  }
 
   /* ───────────────────────────── DOM ───────────────────────────── */
   var el = {};
@@ -471,6 +483,7 @@
     'mOpts', 'mResult', 'mClose', 'mLater', 'confirm', 'cOk', 'cCancel', 'intro', 'btnStart', 'btnSpeed',
     'btnWalk', 'btnSound', 'btnReport', 'btnSettings', 'introFoot', 'nogl',
     'mini', 'dieBar', 'dieTxt', 'dieFill', 'settings', 'report', 'reportBody', 'reportSub',
+    'infoLegend',
     'volSfx', 'volSfxVal', 'volAmb', 'volAmbVal', 'optHaptic', 'optZoom',
     'offline', 'offTxt', 'offBtn', 'prestige', 'pOk', 'pCancel', 'pTxt'].forEach(function (id) { el[id] = document.getElementById(id); });
 
@@ -805,7 +818,10 @@
     return { n: 1, name: '프레스 단품' };
   }
   function syncHud() {
-    setText(el.uiMoney, won(S.money));
+    var moneyTxt = won(S.money);
+    setText(el.uiMoney, moneyTxt);
+    /* 자릿수가 길어지면 수익 칩과 겹치지 않게 글자를 줄인다 */
+    if (el.uiMoney) el.uiMoney.style.fontSize = moneyTxt.length > 12 ? '16px' : moneyTxt.length > 9 ? '18.5px' : '';
     setText(el.uiParts, String(S.parts));
     setText(el.uiBodies, String(S.bodies));
     rateCache = rates();
@@ -900,8 +916,13 @@
       return;
     }
     var pr = S.money / q.price;
+    var eta = '';
+    if (pr < 1 && rateCache.total > 1) {
+      var sec = (q.price - S.money) / rateCache.total;
+      eta = sec < 90 ? ' · 약 ' + Math.ceil(sec) + '초' : sec < 5400 ? ' · 약 ' + Math.ceil(sec / 60) + '분' : ' · 약 ' + (sec / 3600).toFixed(1) + '시간';
+    }
     setText(el.questTitle, '다음: ' + q.title);
-    setText(el.questDesc, q.desc + ' · ' + wonShort(q.price) + (pr >= 1 ? ' · 지금 가능' : ''));
+    setText(el.questDesc, q.desc + ' · ' + wonShort(q.price) + (pr >= 1 ? ' · 지금 가능' : eta));
     el.questBar.style.width = Math.max(2, Math.min(100, pr * 100)).toFixed(1) + '%';
     el.questBar.classList.toggle('ok', pr >= 1);
     setText(el.questGo, pr >= 1 ? '증설' : Math.round(pr * 100) + '%');
@@ -1269,10 +1290,10 @@
       el.optZoom.querySelector('em').textContent = S.autozoom ? '켜짐' : '꺼짐';
     }
   }
-  function openSettings() { syncSettings(); el.settings.hidden = false; }
+  function openSettings() { syncSettings(); el.settings.hidden = false; refreshSheetState(); }
 
   /* ───────────────────── v2.2 : 공장 리포트 ───────────────────── */
-  function openReport() { renderReport(); el.report.hidden = false; }
+  function openReport() { renderReport(); el.report.hidden = false; refreshSheetState(); }
   function renderReport() {
     if (!el.reportBody) return;
     var r = rates();
@@ -1340,6 +1361,28 @@
       '<div class="rep-line"><b>최고 콤보</b><span>연속 무오답</span><span class="r">×' + S.bestCombo + '</span></div>' +
       '<div class="rep-line"><b>누적 정지</b><span>알람·금형 교체로 선 시간</span><span class="r">' + Math.round(S.stoppedSec) + '초</span></div></div>');
 
+    /* 로봇 · 간섭 이력 (v3.2) */
+    var hi = sf && sf.history ? sf.history() : null;
+    if (hi) {
+      var rh = '<div class="rep-sec"><h3>로봇 · 간섭 이력</h3>';
+      rh += '<div class="rep-line"><b>가동 로봇</b><span>AUTO 생산 중</span><span class="r">' + hi.auto + ' / ' + hi.robots + ' 대</span></div>';
+      rh += '<div class="rep-line"><b>티칭 완료</b><span>포인트 2개 이상</span><span class="r">' + hi.taught + ' 대 · P' + hi.points + '</span></div>';
+      rh += '<div class="rep-line"><b>충돌</b><span>인터록 미설정 간섭</span><span class="r">' + hi.collisions + '건' + (hi.lastCollision >= 0 ? ' · 마지막 ' + Math.round(hi.lastCollision) + '초' : '') + '</span></div>';
+      rh += '<div class="rep-line"><b>WAIT DI</b><span>인터록으로 대기한 횟수</span><span class="r">' + hi.waits + '회</span></div>';
+      rh += '<div class="rep-line"><b>AUTO 사이클</b><span>프로그램 반복 횟수</span><span class="r">' + hi.cycles + '회</span></div>';
+      rh += '<div class="rep-line"><b>티칭 기록</b><span>포인트 저장·재티칭</span><span class="r">' + hi.teaches + '회</span></div>';
+      var rl = sf.robots ? sf.robots() : [];
+      if (rl.length) {
+        rh += '<div class="rep-sub">';
+        rl.forEach(function (r) {
+          rh += '<div class="rep-line mini"><i class="led' + (r.running ? '' : ' off') + '"></i><b>' + r.label + '</b><span>' + (r.running ? 'AUTO' : r.mode === 'AUTO' ? '정지' : 'T1') + ' · P' + r.points + '</span><span class="r">' + (r.cycle ? r.cycle.toFixed(1) + 's' : '–') + '</span></div>';
+        });
+        rh += '</div>';
+      }
+      rh += '<p class="set-note" style="margin:6px 4px 0">인터록을 켜면 상대 로봇이 구역을 비울 때까지 WAIT DI로 기다립니다. 충돌 0건 · WAIT 0회면 경로가 겹치지 않게 티칭된 상태입니다.</p></div>';
+      h.push(rh);
+    }
+
     el.reportBody.innerHTML = h.join('');
     setText(el.reportSub, '교대 ' + S.shift.n + ' · ' + (S.shift.night ? '야간' : '주간') + ' · 금형 ' + dieDef().name);
   }
@@ -1350,29 +1393,44 @@
 
   /* ───────────────────── v2.2 : 미니맵 ───────────────────── */
   var MINI = { X0: -23, X1: 16, Z0: -12, Z1: 14 };
+  /* v3.2 — 캔버스 내부 해상도를 CSS 크기×DPR로 맞춰 점·라벨이 뭉개지지 않게 */
+  function miniSetup() {
+    var cv = el.mini;
+    if (!cv) return;
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    var w = Math.max(60, cv.clientWidth || 96), h = Math.max(40, cv.clientHeight || 57);
+    var tw = Math.round(w * dpr), th = Math.round(h * dpr);
+    if (cv.width !== tw || cv.height !== th) { cv.width = tw; cv.height = th; }
+    cv._dpr = dpr;
+  }
   function drawMini() {
     var cv = el.mini;
     if (!cv || !sf || !sf.mapState) return;
+    if (!cv.width || cv.width < 40) miniSetup();
     var ctx = cv.getContext('2d');
-    var w = cv.width, h = cv.height;
+    var w = cv.width, h = cv.height, pad = Math.max(6, w * 0.04);
     ctx.clearRect(0, 0, w, h);
-    function mx(x) { return 9 + (x - MINI.X0) / (MINI.X1 - MINI.X0) * (w - 18); }
-    function mz(z) { return 9 + (z - MINI.Z0) / (MINI.Z1 - MINI.Z0) * (h - 18); }
+    function mx(x) { return pad + (x - MINI.X0) / (MINI.X1 - MINI.X0) * (w - pad * 2); }
+    function mz(z) { return pad + (z - MINI.Z0) / (MINI.Z1 - MINI.Z0) * (h - pad * 2); }
+    var unit = Math.max(1, w / 96);
     /* 공장 바닥 */
-    ctx.fillStyle = 'rgba(46,68,104,.55)';
+    ctx.fillStyle = 'rgba(74,108,152,.32)';
     ctx.fillRect(mx(-21.5), mz(-10.5), mx(14) - mx(-21.5), mz(12.6) - mz(-10.5));
-    ctx.strokeStyle = 'rgba(120,158,215,.35)';
-    ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(140,180,230,.55)';
+    ctx.lineWidth = unit;
     ctx.strokeRect(mx(-21.5) + 0.5, mz(-10.5) + 0.5, mx(14) - mx(-21.5) - 1, mz(12.6) - mz(-10.5) - 1);
     var st = sf.mapState();
     var color = { P: '#ffb020', A: '#4a8fff', B: '#4fd4d0' };
     var laneZ = { P: 7.6, A: -4.6, B: 2.3 };
     var built = {};
+    (st.lines || []).forEach(function (l) { built[l.id] = l.built; });
     st.cells.forEach(function (c) { built[c.lane] = true; });
+    ctx.font = 'bold ' + Math.round(unit * 8) + 'px ui-monospace,Menlo,monospace';
+    ctx.textBaseline = 'middle';
     ['P', 'A', 'B'].forEach(function (id) {
-      ctx.strokeStyle = built[id] ? color[id] : 'rgba(120,140,170,.28)';
-      ctx.lineWidth = built[id] ? 2.6 : 1;
-      ctx.setLineDash(built[id] ? [] : [3, 3]);
+      ctx.strokeStyle = built[id] ? color[id] : 'rgba(130,150,180,.35)';
+      ctx.lineWidth = built[id] ? unit * 2.6 : unit;
+      ctx.setLineDash(built[id] ? [] : [unit * 3, unit * 2]);
       ctx.beginPath();
       ctx.moveTo(mx(-19), mz(laneZ[id]));
       ctx.lineTo(mx(13.5), mz(laneZ[id]));
@@ -1380,45 +1438,58 @@
       if (built[id]) {
         ctx.setLineDash([]);
         ctx.fillStyle = color[id];
-        ctx.font = 'bold 9px ui-monospace,Menlo,monospace';
-        ctx.fillText(id, mx(-21.0), mz(laneZ[id]) + 3);
+        ctx.fillText(id, mx(-21.0), mz(laneZ[id]));
       }
     });
     ctx.setLineDash([]);
+    /* 스테이션 (사각형) */
+    var cs = unit * 2.8;
     st.cells.forEach(function (c) {
-      ctx.fillStyle = c.alarmed ? '#ff5f5f' : 'rgba(210,228,250,.6)';
-      ctx.fillRect(mx(c.x) - 1.4, mz(c.z) - 1.4, 2.8, 2.8);
+      ctx.fillStyle = c.alarmed ? '#ff5f5f' : 'rgba(226,240,255,.82)';
+      ctx.fillRect(mx(c.x) - cs, mz(c.z) - cs, cs * 2, cs * 2);
     });
+    /* 진행 중인 유닛 */
+    var us = unit * 2.2;
     st.cars.forEach(function (c) {
       ctx.fillStyle = c.biw ? '#9fd3ff' : '#ffd166';
-      ctx.fillRect(mx(c.x) - 2, mz(c.z) - 2, 4, 4);
+      ctx.fillRect(mx(c.x) - us, mz(c.z) - us, us * 2, us * 2);
+    });
+    /* 가동 로봇 */
+    (st.robots || []).forEach(function (r) {
+      ctx.beginPath();
+      ctx.arc(mx(r.x), mz(r.z), unit * 2.2, 0, Math.PI * 2);
+      ctx.fillStyle = '#7dffb4'; ctx.fill();
     });
     if (st.alarm) {
       var a = st.alarm;
       ctx.beginPath();
-      ctx.arc(mx(a.x), mz(a.z), 5.5, 0, Math.PI * 2);
-      ctx.strokeStyle = 'rgba(255,80,80,.9)'; ctx.lineWidth = 1.6; ctx.stroke();
+      ctx.arc(mx(a.x), mz(a.z), unit * 5.5, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(255,80,80,.95)'; ctx.lineWidth = unit * 2; ctx.stroke();
       ctx.beginPath();
-      ctx.arc(mx(a.x), mz(a.z), 2.4, 0, Math.PI * 2);
+      ctx.arc(mx(a.x), mz(a.z), unit * 2.4, 0, Math.PI * 2);
       ctx.fillStyle = '#ff5f5f'; ctx.fill();
     }
-    /* 현재 시점 */
+    /* 현재 카메라 시점 + 화각 */
     var vx = st.view ? st.view.x : 0, vz = st.view ? st.view.z : 0;
-    ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 1;
+    var vd = st.view && st.view.dist ? st.view.dist : 24;
+    var spread = Math.max(unit * 5, Math.min(w * 0.30, vd * 0.11));
+    ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = unit * 1.2;
     ctx.beginPath();
-    ctx.moveTo(mx(vx) - 4, mz(vz)); ctx.lineTo(mx(vx) + 4, mz(vz));
-    ctx.moveTo(mx(vx), mz(vz) - 4); ctx.lineTo(mx(vx), mz(vz) + 4);
+    ctx.moveTo(mx(vx), mz(vz) - spread);
+    ctx.lineTo(mx(vx) - spread, mz(vz) + spread * 0.7);
+    ctx.lineTo(mx(vx) + spread, mz(vz) + spread * 0.7);
+    ctx.closePath();
     ctx.stroke();
   }
   function miniTap(e) {
     var cv = el.mini;
     if (!cv || !sf || !sf.lookAt) return;
     var r = cv.getBoundingClientRect();
-    var w = cv.width, h = cv.height;
+    var w = cv.width, h = cv.height, pad = Math.max(6, w * 0.04);
     var cx = (e.clientX - r.left) / r.width * w;
     var cy = (e.clientY - r.top) / r.height * h;
-    var x = MINI.X0 + (cx - 9) / (w - 18) * (MINI.X1 - MINI.X0);
-    var z = MINI.Z0 + (cy - 9) / (h - 18) * (MINI.Z1 - MINI.Z0);
+    var x = MINI.X0 + (cx - pad) / (w - pad * 2) * (MINI.X1 - MINI.X0);
+    var z = MINI.Z0 + (cy - pad) / (h - pad * 2) * (MINI.Z1 - MINI.Z0);
     sf.lookAt(x, z);
   }
 
@@ -1606,7 +1677,8 @@
     card.innerHTML =
       '<div class="cico">' + d.ico + '</div>' +
       '<div class="cbody"><b>' + d.name + ' <span style="color:#8ea3c1;font-weight:800">' + d.code + '</span></b>' +
-      '<span>' + d.note + '</span></div>' +
+      '<span>' + d.note + '</span>' +
+      '<span class="die-rate">예상 ' + wonShort(dieRateFor(id)) + '/초 · 택트 ' + ((sf ? sf.partCycle() : 4.9) * d.cycle).toFixed(1) + 's</span></div>' +
       '<button class="buy ' + (cur ? 'done' : (can ? '' : 'no')) + '" type="button">' +
       (cur ? '장착됨' : (owned ? '장착' : won(d.price))) + '</button>';
     var btn = card.querySelector('.buy');
@@ -1637,8 +1709,18 @@
     return card;
   }
 
-  function openShop() { renderShop(); el.shop.hidden = false; }
-  function closeShop() { el.shop.hidden = true; }
+  function openShop() { renderShop(); el.shop.hidden = false; refreshSheetState(); }
+  function closeShop() { el.shop.hidden = true; refreshSheetState(); }
+  /* 시트·모달이 열려 있는 동안은 미니맵·줌·힌트를 가려 겹침을 없앤다 */
+  function refreshSheetState() {
+    var ids = ['shop', 'settings', 'report', 'mission', 'confirm', 'prestige', 'offline'];
+    var any = false;
+    ids.forEach(function (id) {
+      var e = document.getElementById(id);
+      if (e && !e.hidden) any = true;
+    });
+    document.body.classList.toggle('sheet-open', any);
+  }
 
   /* ───────────────────────────── 워킹 모드 ───────────────────────────── */
   /* 조이스틱은 "한 손가락(pointerId)만" 추적한다.
@@ -1858,6 +1940,7 @@
         if (t === 'settings') el.settings.hidden = true;
         if (t === 'report') el.report.hidden = true;
         if (t === 'prestige') el.prestige.hidden = true;
+        refreshSheetState();
       });
     });
     el.btnReset.addEventListener('click', function () { el.confirm.hidden = false; });
@@ -1899,6 +1982,20 @@
     var zi = document.getElementById('btnZoomIn'), zo = document.getElementById('btnZoomOut');
     if (zi) zi.addEventListener('click', function () { if (sf.zoomIn) sf.zoomIn(); });
     if (zo) zo.addEventListener('click', function () { if (sf.zoomOut) sf.zoomOut(); });
+    /* v3.2 — 기본 시점 복귀 · 공정 인포뷰 */
+    var bh = document.getElementById('btnHome'), bi = document.getElementById('btnInfo');
+    if (bh) bh.addEventListener('click', function () {
+      if (sf.home) sf.home();
+      toast('기본 시점으로 복귀', '', 1200);
+    });
+    if (bi) bi.addEventListener('click', function () {
+      var on = sf.setInfoView ? sf.setInfoView(!sf.infoView()) : false;
+      bi.classList.toggle('on', !!on);
+      if (el.infoLegend) el.infoLegend.hidden = !on;
+      toast(on ? '공정 인포뷰 · 셀 택트·간섭구역·티칭 궤적' : '인포뷰 끔', '', 1800);
+    });
+    window.addEventListener('resize', function () { setTimeout(miniSetup, 60); });
+    window.addEventListener('orientationchange', function () { setTimeout(miniSetup, 150); });
     el.btnExitWalk.addEventListener('click', function () { setWalk(false); });
     el.alarmGo.addEventListener('click', function () {
       if (curMission) showMission();
@@ -1933,6 +2030,13 @@
     if (el.btnSettings) el.btnSettings.addEventListener('click', openSettings);
     if (el.btnReport) el.btnReport.addEventListener('click', openReport);
     if (el.mini) el.mini.addEventListener('click', miniTap);
+    if (window.MutationObserver) {
+      ['shop', 'settings', 'report', 'mission', 'confirm', 'prestige', 'offline'].forEach(function (id) {
+        var e = document.getElementById(id);
+        if (e) new MutationObserver(refreshSheetState).observe(e, { attributes: true, attributeFilter: ['hidden'] });
+      });
+    }
+    refreshSheetState();
 
     var volT = null;
     function volSave() { clearTimeout(volT); volT = setTimeout(save, 600); }
@@ -1971,6 +2075,7 @@
         else if (!el.shop.hidden) closeShop();
         else if (!el.settings.hidden) el.settings.hidden = true;
         else if (!el.report.hidden) el.report.hidden = true;
+        refreshSheetState();
       }
     });
     el.mission.addEventListener('click', function (e) {

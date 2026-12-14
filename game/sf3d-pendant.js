@@ -42,7 +42,8 @@ window.SFP = (function () {
       'pdPad', 'pdRecord', 'pdTagRow', 'pdOV', 'pdProgList', 'pdPreset', 'pdStep', 'pdDel',
       'pdRetrain', 'pdInterlock', 'pdZone', 'pdAlarm', 'pdReset', 'pdAlarmBar', 'pdAlarmTxt',
       'pdAlarmReset', 'pdAlarmFix', 'pdToast', 'pdClose', 'pdJogMode', 'pdTapHint', 'pdRun', 'pdEmpty',
-      'pdProgPane', 'pdJogPane', 'pdSafePane', 'pdTabs', 'pdCycle', 'pdAutoBox', 'pdAutoSteps', 'pdAutoStep'].forEach(function (id) {
+      'pdProgPane', 'pdJogPane', 'pdSafePane', 'pdTabs', 'pdCycle', 'pdAutoBox', 'pdAutoSteps', 'pdAutoStep',
+      'pdStepOne', 'pdCycleT', 'pdPov', 'pdUp', 'pdDown', 'pdBpSave', 'pdBpLoad', 'pdBpInfo'].forEach(function (id) {
         el[id] = $(id);
       });
     el.toast = el.pdToast;
@@ -83,6 +84,17 @@ window.SFP = (function () {
       b.addEventListener('pointerdown', function (e) {
         e.preventDefault();
         if (!cur) return;
+        var info = sf.robot(cur);
+        if (info.mode !== 'T1') {
+          toast('AUTO 중에는 조그할 수 없습니다 · T1으로 전환하세요', 2200);
+          return;
+        }
+        if (!info.servo) {
+          sf.setServo(cur, true);
+          toast('SERVO ON · 이제 조그할 수 있습니다', 1600);
+          refresh();
+          return;
+        }
         hold = { j: b.dataset.j != null ? +b.dataset.j : null, w: b.dataset.w != null ? +b.dataset.w : null, dir: +b.dataset.dir };
         b.classList.add('down');
         try { b.setPointerCapture(e.pointerId); } catch (err) { }
@@ -206,9 +218,58 @@ window.SFP = (function () {
     var btnRobot = $('btnRobot');
     if (btnRobot) btnRobot.addEventListener('click', function () {
       var list = sf.robots();
-      if (!list.length) { toast('아직 세운 로봇이 없습니다 · 상점에서 헴밍·스폿 셀을 증설하세요', 2600); return; }
+      if (!list.length) {
+        toast('아직 세운 로봇이 없습니다 · 상점에서 헴밍·스폿 셀을 증설하세요', 2600);
+        var shopBtn = $('btnShop');
+        if (shopBtn) setTimeout(function () { shopBtn.click(); }, 420);
+        return;
+      }
       var pick = list.filter(function (r) { return !r.ready; })[0] || list[0];
       openRobot(pick.id);
+    });
+    /* ── 신규 v3.2: 단계 실행 · POV · 순서 · 블루프린트 ── */
+    if (el.pdStepOne) el.pdStepOne.addEventListener('click', function () {
+      if (!cur) return;
+      var info = sf.robot(cur);
+      if (!info.count) { toast('저장된 포인트가 없습니다'); return; }
+      if (info.running) sf.setAutoRun(cur, false);
+      sf.setMode(cur, 'T1');
+      var next = (info.sel + 1) % info.count;
+      sf.stepTo(cur, next);
+      toast('한 단계 · P' + (next + 1) + '로 이동', 1400);
+      refresh();
+    });
+    if (el.pdPov) el.pdPov.addEventListener('click', function () {
+      if (!cur) return;
+      var on = sf.pov && sf.pov() === cur;
+      var r = sf.setPov ? sf.setPov(on ? null : cur) : null;
+      el.pdPov.classList.toggle('on', !!r);
+      toast(r ? '로봇 공구 시점 · 다시 누르면 해제' : '로봇 시점 해제', 1600);
+      if (!r) sf.resetView();
+    });
+    if (el.pdUp) el.pdUp.addEventListener('click', function () {
+      if (!cur) return;
+      var i = sf.movePoint(cur, sf.robot(cur).sel, -1);
+      if (i < 0) toast('더 올릴 수 없습니다', 1200); else toast('P' + (i + 2) + ' ↔ P' + (i + 1) + ' 순서 교체', 1400);
+      refresh();
+    });
+    if (el.pdDown) el.pdDown.addEventListener('click', function () {
+      if (!cur) return;
+      var i = sf.movePoint(cur, sf.robot(cur).sel, 1);
+      if (i < 0) toast('더 내릴 수 없습니다', 1200); else toast('P' + i + ' ↔ P' + (i + 1) + ' 순서 교체', 1400);
+      refresh();
+    });
+    if (el.pdBpSave) el.pdBpSave.addEventListener('click', function () {
+      if (!cur) return;
+      var ok = sf.saveBlueprint(cur, '1');
+      toast(ok ? '티칭 프로그램을 슬롯 1에 저장했습니다' : '포인트 2개 이상 필요', 2200);
+      updateBp();
+    });
+    if (el.pdBpLoad) el.pdBpLoad.addEventListener('click', function () {
+      if (!cur) return;
+      var n = sf.loadBlueprint(cur, '1');
+      toast(n ? '슬롯 1 불러오기 · P' + n + '개' : '슬롯 1에 저장된 프로그램이 없습니다', 2200);
+      refresh(); updateBp();
     });
     window.addEventListener('resize', function () { });
   }
@@ -247,6 +308,11 @@ window.SFP = (function () {
     cur = id;
     open();
     sf.selectRobot(id);
+    /* 충돌로 멈춘 상태면 안전(인터록) 탭을 바로 보여준다 */
+    if (sf.collision && sf.collision() && el.pdTabs) {
+      var sb = el.pdTabs.querySelector('button[data-tab=safe]');
+      if (sb) sb.click();
+    }
     refresh();
   }
   function open() {
@@ -255,12 +321,16 @@ window.SFP = (function () {
     requestAnimationFrame(function () { el.root.classList.add('on'); });
     openState = true;
     document.body.classList.add('pd-open');
+    if (sf && sf.setFrameBias) sf.setFrameBias(0.34);
   }
   function close() {
     if (!el.root) return;
+    if (sf && sf.pov && sf.pov()) { sf.setPov(null); if (sf.resetView) sf.resetView(); }
+    if (sf && sf.setFrameBias) sf.setFrameBias(0);
     el.root.classList.remove('on');
     openState = false;
     document.body.classList.remove('pd-open');
+    hold = null;
     setTimeout(function () { if (!openState) el.root.hidden = true; }, 260);
   }
 
@@ -277,9 +347,12 @@ window.SFP = (function () {
     el.pdServo.innerHTML = info.servo ? 'SERVO ON' : 'SERVO OFF';
     el.pdStat.textContent = info.status;
     el.pdLed.className = 'led ' + (info.collision ? 'bad' : info.mode === 'AUTO' && info.running ? 'ok' : info.servo ? 'on' : 'off');
-    el.pdStepNo.textContent = 'P' + (info.sel + 1) + ' / ' + info.count;
+    el.pdStepNo.textContent = info.count ? ('P' + (info.sel + 1) + ' / ' + info.count) : '– / 0';
+    if (el.pdCycleT) el.pdCycleT.textContent = info.cycle ? ('사이클 ' + info.cycle.toFixed(1) + 's') : '–';
+    if (el.pdPov) el.pdPov.classList.toggle('on', !!(sf.pov && sf.pov() === cur));
     el.pdCycle.textContent = 'J1 ' + info.pose[0] + '° · J2 ' + info.pose[1] + '° · J3 ' + info.pose[2] +
-      '°\nX ' + info.tip.x + ' · Y ' + info.tip.y + ' · Z ' + info.tip.z;
+      '° · J4 ' + info.pose[3] + '° · J5 ' + info.pose[4] + '° · J6 ' + info.pose[5] + '°\n' +
+      'X ' + info.tip.x + ' · Y ' + info.tip.y + ' · Z ' + info.tip.z;
     el.pdRun.hidden = info.mode !== 'AUTO';
     el.pdRun.classList.toggle('run', !info.running);
     el.pdRun.innerHTML = info.running ? '■ 정지' : '▶ 재생';
@@ -314,22 +387,43 @@ window.SFP = (function () {
       list.appendChild(h('div', 'pd-empty', '저장된 포인트가 없습니다.<br>조그로 자세를 잡고 <b>포인트 저장</b>을 누르세요.'));
     } else {
       info.points.forEach(function (p) {
-        var row = h('button', 'pd-prow' + (p.i === info.sel ? ' on' : ''),
-          '<b>P' + (p.i + 1) + '</b><span class="tg ' + tagCls(p.tag) + '">' + tagLabel(p.tag) + '</span>');
-        row.addEventListener('click', function () {
+        var row = h('div', 'pd-prow' + (p.i === info.sel ? ' on' : ''));
+        var main = h('button', 'pmain', '<b>P' + (p.i + 1) + '</b><span class="pmeta">' + (p.j ? ('J1 ' + Math.round(p.j[0] * 57.3) + '° · J2 ' + Math.round(p.j[1] * 57.3) + '° · J3 ' + Math.round(p.j[2] * 57.3) + '°') : '') + '</span>');
+        main.addEventListener('click', function () {
           sf.setMode(cur, 'T1');
           sf.stepTo(cur, p.i);
           refresh();
         });
+        row.appendChild(main);
+        var tg = h('button', 'tg ' + tagCls(p.tag), tagLabel(p.tag));
+        tg.title = '누를 때마다 태그 변경';
+        tg.addEventListener('click', function (e) {
+          e.stopPropagation();
+          var idx = 0;
+          for (var ti = 0; ti < TAGS.length; ti++) if (TAGS[ti].k === p.tag) idx = ti;
+          var nx = TAGS[(idx + 1) % TAGS.length].k;
+          sf.retagPoint(cur, p.i, nx);
+          toast('P' + (p.i + 1) + ' 태그 → ' + tagLabel(nx), 1500);
+          refresh();
+        });
+        row.appendChild(tg);
         list.appendChild(row);
       });
     }
     refreshList();
+    updateBp();
     if (el.pdAlarmTxt) updateAlarm();
   }
   function tagCls(k) {
     for (var i = 0; i < TAGS.length; i++) if (TAGS[i].k === k) return TAGS[i].c;
     return '';
+  }
+  function updateBp() {
+    if (!el.pdBpInfo || !sf || !sf.blueprintInfo) return;
+    var b = sf.blueprintInfo('1');
+    el.pdBpInfo.textContent = b
+      ? ('슬롯 1 · ' + b.from + ' · P' + b.count + '개 · 불러오면 현재 프로그램을 덮어씁니다')
+      : '다른 로봇에 같은 프로그램을 붙여넣을 수 있습니다. (슬롯 1 비어 있음)';
   }
 
   function updateAlarm() {
@@ -383,15 +477,7 @@ window.SFP = (function () {
   function onAlarm(c) {
     showAlarmBar();
     if (el.pdAlarmTxt) updateAlarm();
-    if (!openState && c) {
-      var hint = $('pdHint');
-      if (hint) {
-        hint.hidden = false;
-        hint.innerHTML = '<span class="ico bad">⚠</span><div><b>로봇 간섭 충돌</b><span>' + c.ids.join(' ↔ ') + ' · 인터록을 켜거나 경로를 재티칭하세요</span></div>' +
-          '<button type="button">확인</button>';
-        hint.querySelector('button').onclick = function () { hint.hidden = true; openRobot(c.ids[0]); };
-      }
-    }
+    /* 충돌 안내는 pdAlarmBar(조치 버튼 포함) 하나로 통일 — 힌트 배너를 겹쳐 띄우지 않는다 */
   }
   function clearAlarm() { hideAlarmBar(); if (el.pdAlarm) el.pdAlarm.hidden = true; }
 

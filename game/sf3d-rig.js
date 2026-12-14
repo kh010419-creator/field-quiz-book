@@ -290,49 +290,104 @@
     return g;
   };
 
-  /* ───────────────────────── 지그 (도어/B​​IW 정밀 지그) ───────────────────────── */
+  /* ───────────────────────── 지그 (도어/BIW 정밀 지그) — v3.2 주물 베이스 + 클램프 유닛 ───────────────────────── */
   L.jig = function (opt) {
     opt = opt || {};
     var g = new T.Group();
-    var yellow = L.mat('safetyYellow'), steel = L.mat('steelDark'), al = L.mat('aluminum');
+    var yellow = L.mat('safetyYellow'), steel = L.mat('steelDark'), plate = L.mat('steel'), iron = L.mat('castIron');
+    var al = L.mat('aluminum'), blk = L.mat('blackOxide');
     var W = opt.w || 2.5, D = opt.d || 1.6;
 
-    /* 베이스 프레임 */
-    g.add(L.box(W, 0.16, 0.16, 0.03, steel, [0, 0.52, -D / 2]));
-    g.add(L.box(W, 0.16, 0.16, 0.03, steel, [0, 0.52, D / 2]));
-    g.add(L.box(0.16, 0.16, D, 0.03, steel, [-W / 2, 0.52, 0]));
-    g.add(L.box(0.16, 0.16, D, 0.03, steel, [W / 2, 0.52, 0]));
-    /* 다리 */
+    /* 주물 베이스 (테이퍼 + 리브 + 앵커) */
+    g.add(L.box(W + 0.30, 0.08, D + 0.30, 0.05, iron, [0, 0.04, 0]));
+    g.add(L.box(W + 0.10, 0.12, D + 0.10, 0.06, iron, [0, 0.14, 0]));
     [-1, 1].forEach(function (sx) {
       [-1, 1].forEach(function (sz) {
-        g.add(L.box(0.14, 0.52, 0.14, 0.02, steel, [sx * (W / 2 - 0.1), 0.26, sz * (D / 2 - 0.1)]));
-        g.add(L.box(0.34, 0.03, 0.34, 0.02, steel, [sx * (W / 2 - 0.1), 0.015, sz * (D / 2 - 0.1)]));
+        g.add(L.box(0.26, 0.12, 0.26, 0.03, iron, [sx * (W / 2 - 0.02), 0.06, sz * (D / 2 - 0.02)]));
+        g.add(L.cylMesh(0.045, 0.045, 0.05, plate, [sx * (W / 2 - 0.02), 0.14, sz * (D / 2 - 0.02)], null, 6));
+        /* 코너 거셋 */
+        g.add(L.box(0.30, 0.34, 0.06, 0.02, iron, [sx * (W / 2 - 0.20), 0.34, sz * (D / 2 - 0.16)], [0, 0, sx * 0.35]));
       });
     });
-    /* 상판 레일 */
-    g.add(L.box(W - 0.2, 0.10, 0.12, 0.02, al, [0, 0.63, -D / 2 + 0.12]));
-    g.add(L.box(W - 0.2, 0.10, 0.12, 0.02, al, [0, 0.63, D / 2 - 0.12]));
-    /* 판넬 받침 (로케이팅 핀) */
-    g.add(L.box(W - 0.5, 0.06, D - 0.6, 0.02, L.mat('panelDark'), [0, 0.66, 0]));
-    for (var i = 0; i < 4; i++) {
-      var px = (i % 2 ? 1 : -1) * (W / 2 - 0.45), pz = (i < 2 ? 1 : -1) * (D / 2 - 0.42);
-      g.add(L.cylMesh(0.028, 0.028, 0.10, al, [px, 0.74, pz], null, 10));
-    }
-    /* 클램프 (토글) */
-    var cl = [];
-    [[-W / 2 + 0.3, -D / 2 + 0.1], [W / 2 - 0.3, -D / 2 + 0.1],
-     [-W / 2 + 0.3, D / 2 - 0.1], [W / 2 - 0.3, D / 2 - 0.1]].forEach(function (p) {
-      g.add(L.box(0.10, 0.42, 0.12, 0.02, steel, [p[0], 0.84, p[1]]));
-      var arm = L.box(0.06, 0.05, 0.30, 0.02, yellow, [p[0], 1.04, p[1] - Math.sign(p[1]) * 0.12]);
-      g.add(arm); cl.push(arm);
-      g.add(L.cylMesh(0.055, 0.055, 0.10, yellow, [p[0], 1.0, p[1]], [Math.PI / 2, 0, 0], 10));
-      g.add(L.cylMesh(0.02, 0.02, 0.16, steel, [p[0] + 0.06, 1.12, p[1]], [0, 0, -0.4], 8));
+    /* 다리 4개 + 레벨링 패드 + 크로스 브레이스 */
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (p) {
+      var lx = p[0] * (W / 2 - 0.14), lz = p[1] * (D / 2 - 0.14);
+      g.add(L.box(0.13, 0.42, 0.13, 0.02, steel, [lx, 0.36, lz]));
+      g.add(L.cylMesh(0.075, 0.075, 0.09, blk, [lx, 0.21, lz], null, 10));
+      g.add(L.cylMesh(0.09, 0.09, 0.03, plate, [lx, 0.17, lz], null, 10));
+      g.add(L.cylMesh(0.018, 0.018, 0.03, plate, [lx, 0.46, lz + 0.075], [Math.PI / 2, 0, 0], 6));
     });
-    /* 공압 실린더 */
-    g.add(L.cylMesh(0.06, 0.06, 0.34, L.mat('steel'), [-W / 2 + 0.3, 0.80, 0], null, 12));
-    g.add(L.cylMesh(0.02, 0.02, 0.16, L.mat('hoseBlue'), [-W / 2 + 0.3, 0.95, 0.08], null, 8));
-    return { group: g, panelY: 0.78, clamps: cl };
+    [-1, 1].forEach(function (sz) {
+      g.add(L.box(W - 0.30, 0.07, 0.07, 0.01, steel, [0, 0.30, sz * (D / 2 - 0.14)]));
+    });
+    [-1, 1].forEach(function (sx) {
+      g.add(L.box(0.07, 0.07, D - 0.30, 0.01, steel, [sx * (W / 2 - 0.14), 0.30, 0]));
+    });
+    /* 상부 프레임 (사각관 2단) */
+    [-1, 1].forEach(function (sz) {
+      g.add(L.box(W, 0.14, 0.14, 0.03, steel, [0, 0.55, sz * D / 2]));
+      g.add(L.box(W - 0.18, 0.09, 0.10, 0.02, al, [0, 0.65, sz * (D / 2 - 0.10)]));
+    });
+    [-1, 1].forEach(function (sx) {
+      g.add(L.box(0.14, 0.14, D, 0.03, steel, [sx * W / 2, 0.55, 0]));
+    });
+    /* 공구판 (T홈) */
+    g.add(L.box(W - 0.34, 0.05, D - 0.42, 0.02, al, [0, 0.69, 0]));
+    for (var ts = 0; ts < 5; ts++) {
+      g.add(L.box(W - 0.44, 0.012, 0.045, 0.004, blk, [0, 0.717, -0.32 + ts * 0.16]));
+    }
+    /* 판넬 받침 패드 · 로케이팅 핀 + 부시 */
+    g.add(L.box(W - 0.56, 0.05, D - 0.58, 0.02, L.mat('panelDark'), [0, 0.735, 0]));
+    for (var i = 0; i < 4; i++) {
+      var px = (i % 2 ? 1 : -1) * (W / 2 - 0.52), pz = (i < 2 ? 1 : -1) * (D / 2 - 0.46);
+      g.add(L.cylMesh(0.055, 0.055, 0.05, iron, [px, 0.73, pz], null, 12));
+      g.add(L.cylMesh(0.026, 0.030, 0.12, al, [px, 0.79, pz], null, 10));
+      g.add(L.cylMesh(0.034, 0.034, 0.02, steel, [px, 0.855, pz], null, 10));
+    }
+    /* 벨트라인 받침 (판넬 하중) */
+    [-0.34, 0.34].forEach(function (bx) {
+      g.add(L.box(0.10, 0.05, D - 0.86, 0.02, L.mat('rubber'), [bx, 0.76, 0]));
+    });
+
+    /* 클램프 유닛 4개 (토글 + 공압 실린더 + 호스 + 손잡이) */
+    var cl = [];
+    [[-W / 2 + 0.34, -D / 2 + 0.12], [W / 2 - 0.34, -D / 2 + 0.12],
+     [-W / 2 + 0.34, D / 2 - 0.12], [W / 2 - 0.34, D / 2 - 0.12]].forEach(function (p) {
+      var inz = -Math.sign(p[1]);
+      g.add(L.box(0.16, 0.10, 0.22, 0.02, iron, [p[0], 0.755, p[1]]));
+      g.add(L.box(0.11, 0.36, 0.13, 0.02, steel, [p[0], 0.95, p[1]]));
+      g.add(L.box(0.20, 0.16, 0.20, 0.02, iron, [p[0], 1.16, p[1]]));
+      /* 클램프 암 + 패드 */
+      var arm = L.box(0.07, 0.05, 0.36, 0.02, yellow, [p[0], 1.06, p[1] + inz * 0.17]);
+      g.add(arm); cl.push(arm);
+      g.add(L.cylMesh(0.04, 0.04, 0.05, L.mat('rubber'), [p[0], 1.03, p[1] + inz * 0.34], null, 10));
+      /* 토글 링크 */
+      g.add(L.mesh(L.tube([[p[0] + 0.06, 1.14, p[1]], [p[0] + 0.10, 1.10, p[1] + inz * 0.10], [p[0] + 0.03, 1.06, p[1] + inz * 0.16]], 0.014, 10, 5), steel));
+      /* 손잡이 */
+      g.add(L.cylMesh(0.018, 0.018, 0.16, steel, [p[0] + 0.09, 1.12, p[1] - inz * 0.04], [0, 0, -0.5], 8));
+      g.add(L.cylMesh(0.032, 0.032, 0.10, blk, [p[0] + 0.15, 1.05, p[1] - inz * 0.07], [0, 0, -0.5], 10));
+      /* 공압 실린더 */
+      g.add(L.cylMesh(0.05, 0.05, 0.26, plate, [p[0] - Math.sign(p[0]) * 0.07, 0.90, p[1]], null, 12));
+      g.add(L.cylMesh(0.018, 0.018, 0.16, L.mat('hoseBlue'), [p[0] - Math.sign(p[0]) * 0.07, 0.76, p[1] + 0.06], null, 8));
+    });
+    /* 공압 매니폴드 · 배관 (지그 옆) */
+    g.add(L.box(0.16, 0.30, 0.34, 0.03, blk, [W / 2 + 0.20, 0.72, -D / 2 + 0.30]));
+    g.add(L.cylMesh(0.05, 0.05, 0.10, L.mat('red'), [W / 2 + 0.20, 0.90, -D / 2 + 0.30], null, 10));
+    g.add(L.mesh(L.tube([[W / 2 + 0.20, 0.62, -D / 2 + 0.30], [W / 2 + 0.14, 0.50, -D / 2 + 0.44], [W / 2 + 0.02, 0.44, -D / 2 + 0.52]], 0.026, 12, 5), L.mat('hoseBlue')));
+    /* 지그 ID 명판 */
+    var tag = new T.Mesh(new T.PlaneGeometry(0.34, 0.12), new T.MeshBasicMaterial({
+      map: L.labelTex(opt.tag || 'JIG-A02', { w: 384, h: 128, size: 54, color: '#d7e4f4', bg: '#111820', border: '#41587a' }), transparent: false
+    }));
+    tag.position.set(-W / 2 + 0.42, 0.62, D / 2 + 0.075);
+    g.add(tag);
+    /* 센서 브래킷 (판넬 유무 확인) */
+    g.add(L.box(0.06, 0.10, 0.06, 0.01, steel, [W / 2 - 0.50, 0.86, D / 2 - 0.30]));
+    g.add(L.cylMesh(0.022, 0.022, 0.05, L.mat('amber'), [W / 2 - 0.50, 0.92, D / 2 - 0.30], [Math.PI / 2, 0, 0], 10));
+
+    return { group: g, panelY: 0.80, clamps: cl };
   };
+
+
 
   /* ───────────────────────── 작업자(사람) ───────────────────────── */
   L.worker = function (opt) {

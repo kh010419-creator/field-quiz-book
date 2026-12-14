@@ -11,7 +11,7 @@
 <title>스마트 팩토리 타이쿤 · Kroong Studio</title>
 <link rel="manifest" href="./manifest.json">
 <link rel="apple-touch-icon" href="./icon-192.png">
-<link rel="stylesheet" href="./game.css?v=3.1.2">
+<link rel="stylesheet" href="./game.css?v=3.2.0">
 </head>
 <body>
 <div id="app">
@@ -25,8 +25,9 @@
         <span class="brand-mark"></span>
         <div class="brand-txt">
           <b>SMART FACTORY</b>
-          <i>Kroong Studio · v3.1</i>
+          <i>Kroong Studio · v3.2</i>
         </div>
+        <em class="brand-ver">v3.2</em>
       </div>
       <div class="hud-tools">
         <button id="btnRobot" class="tool robot" type="button" aria-label="로봇 티치 펜던트"><span>🎛</span></button>
@@ -72,8 +73,20 @@
   <!-- ───────── 미니맵 · 줌 컨트롤 ───────── -->
   <canvas id="mini" class="mini" width="216" height="128" aria-label="공장 미니맵"></canvas>
   <div id="zoomCtl">
+    <button id="btnInfo" type="button" aria-label="공정 인포뷰" title="공정 인포뷰">◈</button>
+    <button id="btnHome" type="button" aria-label="기본 시점" title="기본 시점">⌂</button>
     <button id="btnZoomIn" type="button" aria-label="확대">＋</button>
     <button id="btnZoomOut" type="button" aria-label="축소">－</button>
+  </div>
+
+  <!-- ───────── 인포뷰 범례 ───────── -->
+  <div id="infoLegend" class="info-legend" hidden>
+    <b>공정 인포뷰</b>
+    <span><i class="sw p"></i>프레스 라인</span>
+    <span><i class="sw a"></i>BIW 라인</span>
+    <span><i class="sw z"></i>간섭 구역</span>
+    <span><i class="sw t"></i>티칭 궤적</span>
+    <em>◈ 다시 누르면 꺼집니다</em>
   </div>
 
   <!-- ───────── 알람 배너 ───────── -->
@@ -265,8 +278,12 @@
       <div class="pd-statline">
         <i class="led off" id="pdLed"></i>
         <b id="pdStat">SERVO OFF</b>
+        <span id="pdStepNo">– / 0</span>
+        <span id="pdCycleT" class="pd-cycle">–</span>
+      </div>
+      <div class="pd-statbtns">
+        <button id="pdStepOne" class="pd-run step" type="button">한 단계</button>
         <button id="pdRun" class="pd-run" type="button">▶ 재생</button>
-        <span id="pdStepNo">P0 / 0</span>
       </div>
       <div class="pd-tabs" id="pdTabs">
         <button data-tab="jog" class="on" type="button">조그 · 티칭</button>
@@ -278,9 +295,11 @@
           <div id="pdAutoBox" class="pd-auto-box" hidden>
             <div class="pd-auto-head"><b>자동 재생 · 저장 궤적</b><span id="pdAutoStep">P1</span></div>
             <div class="pd-auto-steps" id="pdAutoSteps"></div>
+            <p class="pd-note auto-note">저장한 궤적을 반복 재생합니다. 정지 후 <b>한 단계</b>를 누르면 포인트 하나씩 확인할 수 있습니다.</p>
           </div>
           <div class="pd-jogtop">
             <button id="pdJogMode" class="pd-toggle" type="button">JOINT · 관절</button>
+            <button id="pdPov" class="pd-toggle pov" type="button">📷 툴 시점</button>
             <div class="pd-ov" id="pdOV">
               <button data-ov="0.15" type="button">저속</button>
               <button data-ov="0.5" class="on" type="button">보통</button>
@@ -302,6 +321,15 @@
             <button id="pdRetrain" class="pd-btn" type="button">재티칭</button>
             <button id="pdDel" class="pd-btn danger" type="button">삭제</button>
           </div>
+          <div class="pd-progbtns pd-order">
+            <button id="pdUp" class="pd-btn" type="button">▲ 순서 위로</button>
+            <button id="pdDown" class="pd-btn" type="button">▼ 순서 아래로</button>
+          </div>
+          <div class="pd-progbtns pd-bp">
+            <button id="pdBpSave" class="pd-btn" type="button">티칭 저장</button>
+            <button id="pdBpLoad" class="pd-btn" type="button">티칭 불러오기</button>
+          </div>
+          <p class="pd-note bp" id="pdBpInfo">다른 로봇에 같은 프로그램을 붙여넣을 수 있습니다.</p>
           <p class="pd-note">AUTO는 저장한 포인트 사이를 <b>저장한 방향 그대로</b> 선형 보간해 재생합니다. 위험 구간은 VIA 포인트를 추가해 높이를 확보하세요.</p>
         </div>
         <div id="pdSafePane" hidden>
@@ -339,20 +367,20 @@
         <li><b>🖐 시점</b> 드래그로 이동 · 핀치/휠로 확대</li>
       </ul>
       <button id="btnStart" type="button">공장 가동 시작</button>
-      <span class="intro-foot" id="introFoot">Kroong Studio · v3.1</span>
+      <span class="intro-foot" id="introFoot">Kroong Studio · v3.2</span>
     </div>
   </div>
 
   <div id="nogl" class="nogl" hidden>이 브라우저에서는 캔버스를 쓸 수 없습니다.</div>
 </div>
 
-<script src="./three.min.js?v=3.1.2"></script>
-<script src="./sf3d-lib.js?v=3.1.2"></script>
-<script src="./sf3d-rig.js?v=3.1.2"></script>
-<script src="./sf3d-machines.js?v=3.1.2"></script>
-<script src="./sf3d-pendant.js?v=3.1.2"></script>
-<script src="./sf3d.js?v=3.1.2"></script>
-<script src="./game.js?v=3.1.2"></script>
+<script src="./three.min.js?v=3.2.0"></script>
+<script src="./sf3d-lib.js?v=3.2.0"></script>
+<script src="./sf3d-rig.js?v=3.2.0"></script>
+<script src="./sf3d-machines.js?v=3.2.0"></script>
+<script src="./sf3d-pendant.js?v=3.2.0"></script>
+<script src="./sf3d.js?v=3.2.0"></script>
+<script src="./game.js?v=3.2.0"></script>
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () {
