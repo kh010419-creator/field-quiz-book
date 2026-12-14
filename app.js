@@ -377,7 +377,7 @@
   var PACK_LOADING = {};
   var QDATA = {};             /* code → { seed-N: {q,o,e,a} } */
   var Q_LOADING = {};
-  var PACK_VERSION = 'i18n42-2026-12-13';
+  var PACK_VERSION = 'i18n43-2026-12-14';
   function fetchJson(path) {
     return fetch(path + '?v=' + PACK_VERSION, { cache: 'force-cache' })
       .then(function (r) { return r.ok ? r.json() : null; })
@@ -2066,6 +2066,24 @@
       .slice(0, limit || 5);
   }
 
+  /* 📊 내 지식 지도 — '아는 문제 · 틀린 적 있는 문제 · 아직 안 푼 문제'.
+     저장값을 새로 만들지 않고 이미 있는 solved·tried에서 매번 다시 센다. 그래서 앱을 다시
+     열어도 숫자가 어긋나지 않고(WordUp 리뷰: '데이터가 일관되지 않다'), 값을 고쳐도
+     포인트·열람권·소장 권한 어디에도 닿지 않는다(표시 전용). 홈과 내 포인트가 같이 쓴다. */
+  function knowledgeStats() {
+    var total = state.problems.length;
+    var known = 0, wrong = 0;
+    state.problems.forEach(function (p) {
+      if (state.solved[p.id]) known += 1;
+      else if (state.tried[p.id]) wrong += 1;
+    });
+    var fresh = Math.max(0, total - known - wrong);
+    var raw = total ? known / total * 100 : 0;
+    /* 1,216문항에서 1문제면 0.08% — 0%로 반짝이면 '아는 게 없다'로 읽히므로 10% 미만은 소수 한 자리 */
+    var pct = raw < 10 ? (Math.round(raw * 10) / 10) : Math.round(raw);
+    return { total: total, known: known, wrong: wrong, fresh: fresh, pct: pct, raw: raw };
+  }
+
   /* ---------- 화면: 퀴즈 방 목록 ---------- */
   function viewRooms() {
     var todaySolved = state.ledger.filter(function (e) {
@@ -2143,6 +2161,32 @@
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></span>' +
         '</button>';
     }
+
+    /* 📊 내 지식 지도 — 홈 요약 (Headway 리뷰: 홈이 '오늘 몇 개 소비했나'만 세고 '무엇을 알게
+       됐나'는 보여 주지 않는다). 29일 차에 내 포인트에 넣은 지도를 홈으로 올려, 하루 소비량
+       (내 바·오늘의 5문제) 옆에 '아는 문항'을 같이 둔다. 누르면 내 포인트의 지도 전체로 간다. */
+    var ks = knowledgeStats();
+    var ksRight = ks.known > 0
+      ? esc(i18nTpl('{a}%를 알고 있어요', { a: ks.pct }))
+      : esc(i18nTpl('{n}문항', { n: fmtNum(ks.total) }));
+    var ksMeta = (ks.known + ks.wrong) > 0
+      ? esc(i18nTpl('아는 문제')) + ' <b>' + ks.known + '</b> · ' + esc(i18nTpl('틀린 적')) + ' <b>' + ks.wrong +
+        '</b> · ' + esc(i18nTpl('안 푼 문제')) + ' <b>' + fmtNum(ks.fresh) + '</b>'
+      : esc(i18nTpl('아직 아는 문제가 없어요 · 첫 문제를 풀면 여기에 채워집니다'));
+    html += '<button class="hkmrow' + (ks.known > 0 ? '' : ' cold') + '" data-act="tab" data-tab="points" ' +
+      'aria-label="' + esc(i18nTpl('내 지식 지도 — 내 포인트에서 자세히 보기')) + '">' +
+      '<span class="hk-ic" aria-hidden="true">📊</span>' +
+      '<span class="hk-body">' +
+      '<span class="hk-top"><b>' + esc(i18nTpl('내 지식 지도')) + '</b><span class="hk-pct">' + ksRight + '</span></span>' +
+      ((ks.known + ks.wrong) > 0
+        ? '<span class="hk-bar" role="img" aria-label="' + ksRight + '">' +
+          '<i class="k1" style="width:' + (ks.total ? ks.known / ks.total * 100 : 0).toFixed(1) + '%"></i>' +
+          '<i class="k2" style="width:' + (ks.total ? ks.wrong / ks.total * 100 : 0).toFixed(1) + '%"></i></span>'
+        : '') +
+      '<span class="hk-meta">' + ksMeta + '</span>' +
+      '</span>' +
+      '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>' +
+      '</button>';
 
     /* 빠른 실행 — 색 배너 대신 같은 모양의 3열 타일 6칸으로 한 화면에 정돈 */
     var studyN = studyPool().length;
@@ -3466,18 +3510,10 @@
 
     /* 📊 내 지식 지도 — WordUp 리뷰에서 가장 많이 칭찬받은 기능(아는 단어/모르는 단어의 지도)을
        1,216문항으로 옮긴 것. '아는 문제 · 틀린 적 있는 문제 · 아직 안 푼 문제'를 한 줄로 보여 주고
-       안 푼 문제로 바로 이어진다. 표시 전용이라 포인트·열람권·소장 권한과 무관하다. */
-    var kmTotal = state.problems.length;
-    var kmKnown = 0, kmWrong = 0;
-    state.problems.forEach(function (p) {
-      if (state.solved[p.id]) kmKnown += 1;
-      else if (state.tried[p.id]) kmWrong += 1;
-    });
-    var kmNew = Math.max(0, kmTotal - kmKnown - kmWrong);
-    /* 1,216문항에서 1문제면 0.08% — 0%로 반짝이면 '아는 게 없다'로 읽히므로
-       10% 미만은 소수 한 자리로 적는다(표시 전용 반올림). */
-    var kmRaw = kmTotal ? kmKnown / kmTotal * 100 : 0;
-    var kmPct = kmRaw < 10 ? (Math.round(kmRaw * 10) / 10) : Math.round(kmRaw);
+       안 푼 문제로 바로 이어진다. 표시 전용이라 포인트·열람권·소장 권한과 무관하다.
+       30일 차: 같은 셈을 홈 요약(knowledgeStats)과 함께 쓴다. */
+    var kmS = knowledgeStats();
+    var kmTotal = kmS.total, kmKnown = kmS.known, kmWrong = kmS.wrong, kmNew = kmS.fresh, kmPct = kmS.pct;
     html += '<section class="sec"><div class="sec-head"><h2>📊 ' + esc(i18nTpl('내 지식 지도')) + '</h2>' +
       '<span class="more">' + esc(i18nTpl('{a}%를 알고 있어요', { a: kmPct })) + '</span></div>' +
       '<div class="card km-card">' +
@@ -4517,6 +4553,11 @@
           : '아직 복습 목록에 남아 있어요. 해설을 보고 다시 도전해 보세요.') + '</div>';
       }
       html += '<h1 class="q-big" style="margin-top:10px">' + esc(p.question) + '</h1>';
+      /* Chegg 리뷰: 무료 AI가 답을 대신 쓰는 시대에 값을 갖는 것은 '누가 이 답을 세웠나'다.
+         해설을 읽는 바로 그 화면에 출제자·검증 배지·유익함(다른 현장인의 검증)을 함께 둔다.
+         경력 배지는 이름에 이미 들어 있어('로봇 5년차') 여기서는 검증 배지만 붙인다. */
+      html += '<div class="qmeta"><span>출제 ' + (p.mine ? '내가 낸 문제' : esc(p.author) + vBadge(p.author)) + '</span>' +
+        '<span>유익함 ' + p.useful + '</span><span>푼 사람 ' + p.solves + '</span></div>';
       html += '<div class="opts">';
       p.options.forEach(function (o, i) {
         var cls = 'opt';

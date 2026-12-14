@@ -3599,6 +3599,27 @@ body.ws3-big { overflow: hidden; }
   background: var(--surface-2); border: 1px solid var(--line-2);
   font-size: 11.5px; line-height: 1.5; color: var(--ink-2);
 }
+/* 📊 홈 지식 지도 요약 — 하루 소비량(내 바·오늘의 5문제) 옆에 '아는 문항'을 한 줄로.
+   29일 차의 지도 카드(내 포인트)를 홈으로 올린 요약이라 색·숫자는 같게 맞춘다. */
+.hkmrow {
+  display: flex; align-items: center; gap: 9px; width: 100%; text-align: left;
+  margin-top: 8px; padding: 9px 12px; border-radius: 14px;
+  border: 1px solid #dfeee7; background: #f8fcfa;
+}
+.hkmrow .hk-ic { font-size: 14px; flex: 0 0 auto; }
+.hkmrow .hk-body { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.hkmrow .hk-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.hkmrow .hk-top b { font-size: 12.5px; font-weight: 750; color: var(--ink); }
+.hkmrow .hk-pct { font-size: 11px; font-weight: 800; color: #0b7d57; font-variant-numeric: tabular-nums; }
+.hkmrow.cold .hk-pct { color: var(--muted); font-weight: 700; }
+.hkmrow .hk-bar { display: flex; height: 5px; border-radius: 99px; overflow: hidden; background: var(--line); gap: 1px; }
+.hkmrow .hk-bar i { display: block; height: 100%; }
+.hkmrow .hk-bar i.k1 { background: #0e9f6e; }
+.hkmrow .hk-bar i.k2 { background: #e2703a; }
+.hkmrow .hk-meta { font-size: 10.5px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hkmrow .hk-meta b { color: var(--ink-2); font-weight: 800; }
+.hkmrow .chev { width: 15px; height: 15px; flex: 0 0 auto; color: #9aa6c8; }
+.hkmrow:active { background: #eef8f2; }
 .km-card { padding: 14px 15px; }
 .km-bar {
   display: flex; height: 10px; border-radius: 99px; overflow: hidden;
