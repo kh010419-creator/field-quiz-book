@@ -845,7 +845,9 @@ window.SF3D = (function () {
             var rid = id + '-' + st.id.toUpperCase() + '-' + (ri + 1);
             var zoneBox = null;
             if (rs.zone) {
-              zoneBox = { x0: sx - 1.5, x1: sx + 1.5, z0: def.z - 1.15, z1: def.z + 1.15, y0: 0.55, y1: 2.3 };
+              /* 간섭 구역 = 판넬 작업 영역(공구가 실제로 겹치는 구간)만 잡는다.
+                 셀 전체를 잡으면 HOME조차 구역 안이 되어 인터록이 서로를 영구히 막는다. */
+              zoneBox = { x0: sx - 0.95, x1: sx + 0.95, z0: def.z - 0.62, z1: def.z + 0.62, y0: 0.95, y1: 1.95 };
               if (!ZONES[rs.zone]) ZONES[rs.zone] = { name: rs.zone, robots: [], box: zoneBox };
             }
             var rb = makeRobot({
@@ -975,7 +977,12 @@ window.SF3D = (function () {
       } else if (rb.kind === 'stud') {
         A = toWorld(0.9, 1.55, 0); B = toWorld(1.4, 1.45, 0); C = toWorld(1.62, 1.10, 0);
       } else {
-        A = toWorld(0.9, 1.62, 0); B = toWorld(1.45, 1.58, 0);
+        if (rb.zone) {
+          /* 간섭 구역 로봇의 HOME은 구역 밖으로 빼둔다 (인터록이 서로를 막지 않게) */
+          A = toWorld(0.50, 1.90, 0); B = toWorld(1.15, 1.72, 0);
+        } else {
+          A = toWorld(0.9, 1.62, 0); B = toWorld(1.45, 1.58, 0);
+        }
         C = toWorld(deep, 1.32, 0);
       }
       var p0 = rb.program.length ? rb.program[0].j : rb.rig.pose.slice();
@@ -1259,6 +1266,11 @@ window.SF3D = (function () {
     }
     function zoneOccupied(rb) {
       var z = ZONES[rb.zone]; if (!z) return false;
+      /* 다른 로봇이 구역을 예약했으면 들어가지 않는다 (동시 진입 = 충돌) */
+      if (z.owner && z.owner !== rb.id) {
+        var ow = ROBOT_BY_ID[z.owner];
+        if (ow && ow.mode === 'AUTO' && ow.auto.running && ow.auto.phase !== 'wait') return true;
+      }
       for (var i = 0; i < z.robots.length; i++) {
         var o = ROBOT_BY_ID[z.robots[i]];
         if (!o || o === rb) continue;
@@ -1272,18 +1284,45 @@ window.SF3D = (function () {
       return false;
     }
 
+    function zoneOwnerActive(z, selfId) {
+      if (!z || !z.owner || z.owner === selfId) return false;
+      var ow = ROBOT_BY_ID[z.owner];
+      return !!(ow && ow.mode === 'AUTO' && ow.servo && ow.auto.running && ow.auto.phase !== 'wait');
+    }
+    /* 간섭 구역 진입 허가 — 한 번에 한 대만 구역을 점유한다 */
+    function zonePermit(rb, tp) {
+      if (!rb.interlock || !rb.zone) return true;
+      var z = ZONES[rb.zone];
+      if (!z) return true;
+      if (!inZone(rb, tp)) {
+        if (z.owner === rb.id && !inZone(rb, rb.rig.tipWorld())) z.owner = null;
+        return true;
+      }
+      if (zoneOwnerActive(z, rb.id)) return false;
+      z.owner = rb.id;
+      return true;
+    }
+
     function startAuto(rb) {
       if (rb.program.length < 2) { rb.auto.running = false; return false; }
       rb.auto.running = true;
       rb.auto.idx = 0;
       rb.auto.cycStart = STATE.clock;
       rb.auto.lastCycle = 0;
+      rb.auto.dwell = 0;
+      if (!zonePermit(rb, pointTip(rb, rb.program[0]))) {
+        rb.auto.phase = 'wait';
+        rb.auto.waitT = 0;
+        rb.auto.from = null;
+        rb.status = 'WAIT DI · 대기';
+        HIST.waits++;
+        return true;
+      }
       rb.auto.from = rb.rig.pose.slice();
       rb.auto.to = rb.program[0].j.slice();
       rb.auto.t = 0;
       rb.auto.dur = Math.max(0.35, moveDuration(rb.auto.from, rb.auto.to, rb));
       rb.auto.phase = 'move';
-      rb.auto.dwell = 0;
       return true;
     }
     function moveDuration(a, b, rb) {
@@ -1293,16 +1332,33 @@ window.SF3D = (function () {
       return Math.max(0.3, m / sp);
     }
 
+    function releaseZone(rb) {
+      if (!rb || !rb.zone) return;
+      var z = ZONES[rb.zone];
+      if (z && z.owner === rb.id) z.owner = null;
+    }
+
     function updateRobot(rb, dt) {
-      var a = rb.auto;
-      if (!rb.servo) { rb.status = 'SERVO OFF'; return; }
-      if (rb.mode !== 'AUTO') { rb.status = 'T1 · 수동'; return; }
-      if (!a.running) { rb.status = 'AUTO 정지'; return; }
+      var a = rb.auto;      if (!rb.servo) { rb.status = 'SERVO OFF'; releaseZone(rb); return; }
+      if (rb.mode !== 'AUTO') { rb.status = 'T1 · 수동'; releaseZone(rb); return; }
+      if (!a.running) { rb.status = 'AUTO 정지'; releaseZone(rb); return; }
       if (STATE.collision && rb.cellKey.split(':')[0] === STATE.collision.lane) { rb.status = '충돌 정지'; return; }
 
       if (a.phase === 'wait') {
         rb.status = 'WAIT DI · 대기'; rb.waitT += dt;
-        if (!zoneOccupied(rb)) { a.phase = 'move'; a.t = 0; }
+        var zw = rb.zone ? ZONES[rb.zone] : null;
+        if (zoneOwnerActive(zw, rb.id)) return;
+        if (!zoneOccupied(rb)) {
+          var wpt = rb.program[a.idx];
+          if (wpt) {
+            a.from = rb.rig.pose.slice();
+            a.to = wpt.j.slice();
+            a.dur = Math.max(0.3, moveDuration(a.from, a.to, rb));
+            a.t = 0;
+            a.phase = 'move';
+            if (zw) zw.owner = rb.id;
+          } else { a.phase = 'idle'; }
+        }
         return;
       }
       if (a.phase === 'dwell') {
@@ -1343,15 +1399,12 @@ window.SF3D = (function () {
       var next = (a.idx + 1) % Math.max(1, n);
       var npt = rb.program[next];
       if (!npt) { a.running = false; return; }
-      /* 간섭 구역 진입 전 인터록 확인 */
-      if (rb.interlock && rb.zone) {
-        var tp = pointTip(rb, npt);
-        if (inZone(rb, tp) && zoneOccupied(rb)) {
-          a.idx = next; a.phase = 'wait'; a.waitT = 0; a.from = null;
-          rb.status = 'WAIT DI · 대기';
-          HIST.waits++;
-          return;
-        }
+      /* 간섭 구역 진입 전 인터록 확인 — 구역은 한 번에 한 대만 */
+      if (!zonePermit(rb, pointTip(rb, npt))) {
+        a.idx = next; a.phase = 'wait'; a.waitT = 0; a.from = null;
+        rb.status = 'WAIT DI · 대기';
+        HIST.waits++;
+        return;
       }
       /* 한 사이클(마지막 → 첫 포인트) 완료 시간 기록 */
       if (next === 0) {
@@ -1412,6 +1465,16 @@ window.SF3D = (function () {
               doCollision(a, b, bp);
               return;
             }
+            /* 둘 다 인터록 ON이면 부딪히기 전에 한 대를 WAIT DI로 세운다 */
+            if (best < 0.55 && a.interlock && b.interlock) {
+              var y = (a.id > b.id) ? a : b;
+              if (y.auto.phase !== 'wait') {
+                y.auto.phase = 'wait'; y.auto.waitT = 0; y.auto.from = null;
+                y.status = 'WAIT DI · 대기';
+                releaseZone(y);
+                HIST.waits++;
+              }
+            }
           }
         }
       }
@@ -1419,6 +1482,7 @@ window.SF3D = (function () {
     function doCollision(a, b, pos) {
       HIST.collisions++;
       HIST.lastCollision = Math.round(STATE.clock * 10) / 10;
+      Object.keys(ZONES).forEach(function (k) { ZONES[k].owner = null; });
       STATE.collision = { t: 0, pos: pos ? pos.clone() : new T.Vector3(a.x, 1.2, a.z), ids: [a.id, b.id], lane: a.cellKey.split(':')[0] };
       /* 충돌 지점으로 화면을 옮겨 무엇이 부딪혔는지 보이게 */
       if (STATE.cfg.autozoom) {
@@ -2012,6 +2076,7 @@ window.SF3D = (function () {
         rb.status = rb.program.length >= 2 ? 'AUTO 준비' : '프로그램 없음';
       } else {
         rb.auto.running = false;
+        releaseZone(rb);
         rb.status = 'T1 · 수동';
       }
     }
@@ -2022,7 +2087,7 @@ window.SF3D = (function () {
     function setAutoRun(id, run) {
       var rb = ROBOT_BY_ID[id]; if (!rb) return;
       if (run) { rb.servo = true; startAuto(rb); }
-      else rb.auto.running = false;
+      else { rb.auto.running = false; releaseZone(rb); }
       saveProgram(rb);
     }
     function setInterlock(id, on) {
@@ -2070,17 +2135,30 @@ window.SF3D = (function () {
       } catch (e) { return 0; }
     }
     function fixInterlock() {
-      if (STATE.collision) {
-        STATE.collision.ids.forEach(function (id) {
-          var rb = ROBOT_BY_ID[id];
-          if (rb && rb.zone) rb.interlock = true;
-        });
-      }
+      var ids = STATE.collision ? STATE.collision.ids.slice() : [];
+      ids.forEach(function (id) {
+        var rb = ROBOT_BY_ID[id];
+        if (rb && rb.zone) rb.interlock = true;
+      });
       resetAlarm();
+      /* 복구 후에는 두 로봇을 HOME으로 되돌리고 다시 AUTO로 세운다 (구역 밖에서 순차 진입) */
+      ids.forEach(function (id) {
+        var rb = ROBOT_BY_ID[id]; if (!rb) return;
+        var home = rb.program[0] ? rb.program[0].j : rb.home;
+        rb.rig.setPose(home);
+        rb.move = null;
+        rb.auto.running = false;
+        rb.auto.phase = 'idle';
+        rb.auto.from = null;
+        releaseZone(rb);
+        if (rb.program.length >= 2) { rb.mode = 'AUTO'; rb.servo = true; startAuto(rb); }
+        saveProgram(rb);
+      });
     }
     function resetAlarm() {
       if (!STATE.collision) return;
       STATE.collision = null;
+      Object.keys(ZONES).forEach(function (k) { ZONES[k].owner = null; });
       GRACE = 1.4;
       shake = 0;
       if (window.SFP) window.SFP.clearAlarm();
