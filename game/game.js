@@ -1375,7 +1375,7 @@
       if (rl.length) {
         rh += '<div class="rep-sub">';
         rl.forEach(function (r) {
-          rh += '<div class="rep-line mini"><i class="led' + (r.running ? '' : ' off') + '"></i><b>' + r.label + '</b><span>' + (r.running ? 'AUTO' : r.mode === 'AUTO' ? '정지' : 'T1') + ' · P' + r.points + '</span><span class="r">' + (r.cycle ? r.cycle.toFixed(1) + 's' : '–') + '</span></div>';
+          rh += '<div class="rep-line sub"><i class="led' + (r.running ? '' : ' off') + '"></i><b>' + r.label + '</b><span>' + (r.running ? 'AUTO' : r.mode === 'AUTO' ? '정지' : 'T1') + ' · P' + r.points + '</span><span class="r">' + (r.cycle ? r.cycle.toFixed(1) + 's' : '–') + '</span></div>';
         });
         rh += '</div>';
       }

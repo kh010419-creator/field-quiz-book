@@ -532,9 +532,9 @@ body{overflow:hidden}
 .die-card .cbody span b{color:#ffd166;font-weight:900}
 .die-card .cbody .die-rate{font-size:10px;color:#7dffb4;font-weight:800;margin-top:3px}
 .rep-sub{margin:2px 0 0 8px;padding-left:8px;border-left:2px solid rgba(120,158,215,.22)}
-.rep-line.mini{padding:6px 9px;margin-bottom:4px}
-.rep-line.mini b{font-size:11px}
-.rep-line.mini span{font-size:10.5px;color:#9fb6d4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rep-line.sub{padding:6px 9px;margin-bottom:4px}
+.rep-line.sub b{font-size:11px}
+.rep-line.sub span{font-size:10.5px;color:#9fb6d4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* 복귀 보상 */
 .offline-card{text-align:center;border-color:rgba(120,158,215,.3)}
