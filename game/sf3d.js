@@ -553,16 +553,29 @@ window.SF3D = (function () {
       var dist = cam.dist;
       var px = cam.tx + Math.sin(cam.az) * ca * dist;
       var pz = cam.tz + Math.cos(cam.az) * ca * dist;
-      /* 카메라가 벽 밖으로 나가면(검은 화면) 거리를 당겨 건물 안으로 넣는다 */
-      var k = 1;
+      /* 카메라가 벽 밖으로 나가면(검은 화면) 먼저 각도를 세워 건물 안으로 넣고,
+         그래도 안 되면 거리를 당긴다. (v3.3 — 넓은 화면에서 거리만 줄여
+         프레스 클로즈업이 되던 문제) */
+      var k = 1, elUse = cam.el;
       function fit(cur, base, lo, hi) {
         if (cur > hi && cur > base) k = Math.min(k, (hi - base) / (cur - base));
         else if (cur < lo && cur < base) k = Math.min(k, (lo - base) / (cur - base));
       }
-      fit(px, cam.tx, -21.2, 15.0);
-      fit(pz, cam.tz, -10.6, 13.2);
-      if (k < 1) { dist = Math.max(6.5, dist * k); }
-      ca = Math.cos(cam.el); sa = Math.sin(cam.el);
+      for (var it = 0; it < 3; it++) {
+        ca = Math.cos(elUse);
+        px = cam.tx + Math.sin(cam.az) * ca * dist;
+        pz = cam.tz + Math.cos(cam.az) * ca * dist;
+        /* 카메라가 지붕 위 높이(>9m)라면 벽 밖으로 나가도 위에서 내려다보므로 허용.
+           낮은 높이에서 벽 뒤로 가면 검은 화면이 되니 그때만 거리를 당긴다. */
+        var high = (cam.ty + Math.sin(elUse) * dist) > 9;
+        k = 1;
+        fit(px, cam.tx, high ? -32 : -21.2, high ? 28 : 15.0);
+        fit(pz, cam.tz, high ? -24 : -10.6, high ? 26 : 13.2);
+        if (k >= 0.999) break;
+        elUse = Math.min(1.05, elUse + 0.10);
+      }
+      if (k < 1) { dist = Math.max(9, dist * k); }
+      ca = Math.cos(elUse); sa = Math.sin(elUse);
       camera.position.set(
         cam.tx + Math.sin(cam.az) * ca * dist,
         cam.ty + sa * dist,
@@ -1559,7 +1572,10 @@ window.SF3D = (function () {
       } else {
         min = Math.min.apply(null, xs) - 4; max = Math.max.apply(null, xs) + 4.5;
         zmin = Math.min.apply(null, zs) - 3.4; zmax = Math.max.apply(null, zs) + 3.6;
-        var minSpan = 22, minZ = 11.0;
+        /* 데스크톱은 라인 전체를 담으면 원경이 되어 프레스 클로즈업/탑뷰로
+           망가지므로, 20m 폭만 ¾ 시점으로 보여주고 ‘전체’ 버튼에 맡긴다 */
+        var minSpan = 14, maxSpanX = 20, minZ = 11.0;
+        if (max - min > maxSpanX) { var mc1 = (min + max) / 2; min = mc1 - maxSpanX / 2; max = mc1 + maxSpanX / 2; }
         if (max - min < minSpan) { var mc0 = (min + max) / 2; min = mc0 - minSpan / 2; max = mc0 + minSpan / 2; }
         if (zmax - zmin < minZ) { var zc0 = (zmin + zmax) / 2; zmin = zc0 - minZ / 2; zmax = zc0 + minZ / 2; }
       }
@@ -2599,7 +2615,7 @@ window.SF3D = (function () {
       loadPreset: loadPreset, resetAlarm: resetAlarm, fixInterlock: fixInterlock, collision: function () { return STATE.collision; },
       setOverride: function (id, v) { var r = ROBOT_BY_ID[id]; if (r) r.override = v; },
       destroy: function () { running = false; cancelAnimationFrame(raf); renderer.dispose(); },
-      _debug: { groups: laneGroups, world: world, dbg: DBG, camera: cam, cam3: camera, state: STATE, robots: ROBOT_BY_ID, ik: ikSolve, preset: presetProgram, lane: LANES(), scene: scene, renderer: renderer, lights: { key: key, hemi: hemi, rim: rim, fill: fill, cells: CELL_LIGHTS }, floor: floor }
+      _debug: { groups: laneGroups, world: world, dbg: DBG, camera: cam, camTarget: camTarget, hold: function () { return { camHold: camHold, elHold: elHold, followT: followT }; }, cam3: camera, state: STATE, robots: ROBOT_BY_ID, ik: ikSolve, preset: presetProgram, lane: LANES(), scene: scene, renderer: renderer, lights: { key: key, hemi: hemi, rim: rim, fill: fill, cells: CELL_LIGHTS }, floor: floor }
     };
     function LANES() { return lanes; }
 
