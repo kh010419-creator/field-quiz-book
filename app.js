@@ -377,7 +377,7 @@
   var PACK_LOADING = {};
   var QDATA = {};             /* code → { seed-N: {q,o,e,a} } */
   var Q_LOADING = {};
-  var PACK_VERSION = 'i18n43-2026-12-14';
+  var PACK_VERSION = 'i18n44-2026-12-15';
   function fetchJson(path) {
     return fetch(path + '?v=' + PACK_VERSION, { cache: 'force-cache' })
       .then(function (r) { return r.ok ? r.json() : null; })
@@ -945,7 +945,7 @@
          되살아나지 않게), exchanges는 교환 내역(최대 30건, 표시 전용) */
       exchangedP: 0, exchanges: [],
       usefulDay: { d: todayKey(), n: 0 }, reviewDay: { d: todayKey(), n: 0 }, reportDay: { d: todayKey(), n: 0 }, lastSeenTs: now,
-      dailyDay: '', dailyIds: [], orders: [],
+      dailyDay: '', dailyIds: [], dailySwap: '', orders: [],
       roomStats: {}, combo: 0, bestCombo: 0, bestMs: null, answerLog: [], bestSet: { ok: 0, total: DAILY_SET, runs: 0, at: 0, day: '' },
       reveals: {},
       /* 📖 전자책 읽기 진행 — 완독한 장(done)·마지막으로 본 장과 위치(last). 표시 전용이라
@@ -1372,6 +1372,9 @@
     s.dailyIds = (Array.isArray(s.dailyIds) ? s.dailyIds : [])
       .filter(function (id) { return typeof id === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(id); })
       .slice(0, DAILY_SET);
+    /* 세트 바꾸기 기록 — 날짜 하나뿐이다. 저장값을 고쳐 다른 날짜를 넣어도
+       todayKey()와 같아야만 '오늘 바꿨다'로 인정된다(하루 1회 상한 유지). */
+    s.dailySwap = /^\d{4}-\d{2}-\d{2}$/.test(String(s.dailySwap || '')) ? String(s.dailySwap) : '';
 
     s.ledger = (Array.isArray(s.ledger) ? s.ledger : []).filter(function (e) { return e && typeof e === 'object'; })
       .slice(-500).map(function (e, i) {
@@ -2160,6 +2163,19 @@
         '<span class="dc-go">' + (dpLeft ? '이어서 풀기' : '내일 또') +
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></span>' +
         '</button>';
+      /* 오늘의 세트 구성 — 어느 분야에서 나오는지 먼저 보여 주고, 아직 시작 전이면
+         하루 1번 '다른 문제로 바꾸기'를 준다(Uptime 리뷰: 앱이 골라 주기만 하면 고를 수 없다). */
+      if (dp.ids && dp.ids.length) {
+        var canSwap = dp.done === 0 && !dailySwapUsed();
+        html += '<div class="dc-row">' +
+          '<span class="dc-rooms" aria-label="' + esc(i18nTpl('오늘의 문제는 이 분야에서 나와요')) + '">' +
+          dailyRoomsText(dp.ids) + '</span>' +
+          (canSwap ? '<button class="dc-swap" data-act="daily-swap">' +
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+            '<path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/></svg>' +
+            esc(i18nTpl('다른 {n}문제', { n: dp.total })) + '</button>' : '') +
+          '</div>';
+      }
     }
 
     /* 📊 내 지식 지도 — 홈 요약 (Headway 리뷰: 홈이 '오늘 몇 개 소비했나'만 세고 '무엇을 알게
@@ -4131,15 +4147,37 @@
     for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = (h * 16777619) >>> 0; }
     return h >>> 0;
   }
+  /* 오늘의 세트 구성을 한 줄로 — 어느 분야에서 나오는지 모른 채 시작하지 않게.
+     분야 이름은 길어서(예: '냉동공조·HVAC') 앞의 두 곳만 적고 나머지는 +N으로 접는다.
+     이모지는 쓰지 않는다 — 같은 이모지가 OS마다 다르게 그려져 줄 높이와 폭이 들쭉날쭉한다. */
+  function dailyRoomsText(ids) {
+    var rows = [], idx = {};
+    ids.forEach(function (id) {
+      var p = findProblem(id);
+      if (!p) return;
+      if (idx[p.roomId] == null) { idx[p.roomId] = rows.length; rows.push({ name: roomOf(p.roomId).name, n: 0 }); }
+      rows[idx[p.roomId]].n++;
+    });
+    rows.sort(function (a, b) { return b.n - a.n; });
+    var shown = rows.slice(0, 2), rest = rows.length - shown.length;
+    return shown.map(function (c) { return esc(c.name); }).join(' · ') + (rest > 0 ? ' · +' + rest : '');
+  }
   function dailyPool() {
     return state.problems.filter(function (p) {
       /* 아무도 못 푼 문제(가림·10초 게이트)와 내 문제는 세트에서 뺀다 */
       return !isHidden(p) && !isModHidden(p) && !p.mine && !roomOf(p.roomId).free && (p.solves || 0) > 0 && !state.solved[p.id];
     });
   }
-  function dailyPick() {
-    var key = todayKey();
+  function dailyPick(salt, avoid) {
+    var key = todayKey() + (salt ? '#' + salt : '');
     var pool = dailyPool(), wrongs = [], others = [];
+    /* '다른 문제로 바꾸기'로 다시 뽑을 때는 방금 받은 세트를 빼고 고른다 —
+       바꿨는데 같은 문제가 또 나오면 바꾼 것이 없다. 뺀 뒤 5개를 못 채우면
+       (문제가 얼마 남지 않은 사용자) 원래 풀에서 채운다. */
+    if (avoid && avoid.length) {
+      var kept = pool.filter(function (p) { return avoid.indexOf(p.id) < 0; });
+      if (kept.length >= DAILY_SET) pool = kept;
+    }
     pool.forEach(function (p) { (has(state.wrong, p.id) ? wrongs : others).push(p); });
     function byHash(a, b) { return dayHash(key + '|' + a.id) - dayHash(key + '|' + b.id); }
     wrongs.sort(byHash); others.sort(byHash);
@@ -4189,6 +4227,27 @@
       return e.kind === 'daily' && e.status !== 'rejected' && dayLabel(e.ts) === '오늘';
     });
   }
+  /* ---------- 오늘의 세트 바꾸기 (하루 1회) ----------
+     Uptime 리뷰(TechRadar 2025-03-30): 무료 사용자가 '앱이 골라 준 해킹'만 받고
+     다른 것을 고를 수 없으면 "학습 선택권이 없어 의미가 없다"고 떠난다.
+     우리는 22개 분야에서 5문제를 기계적으로 뽑으므로, 오늘 세트가 전부 낯선 분야면
+     하루 1번 갈아탈 수 있게 한다. 이미 시작한 세트는 바꿀 수 없다(진행률·기록 보존). */
+  function dailySwapUsed() {
+    return state.dailySwap === todayKey();
+  }
+  function dailySwapSet() {
+    var prog = dailyProgress();
+    if (!prog.total) { openDaily(); return; }
+    if (prog.done > 0) { toast(i18nTpl('이미 푼 문제가 있어 세트를 바꾸지 않았어요')); return; }
+    if (dailySwapUsed()) { toast(i18nTpl('오늘은 이미 바꿨어요 · 내일 다시 바꿀 수 있어요')); return; }
+    state.dailyDay = todayKey();
+    state.dailySwap = todayKey();
+    state.dailyIds = dailyPick(2, prog.ids);
+    ui.daily = null;   /* 예전 세트로 이어 풀던 상태가 남아 있으면 새 세트와 어긋난다 */
+    save();
+    render();
+    toast(i18nTpl('새 {n}문제로 바뀌었어요 · 오늘은 더 바꿀 수 없어요', { n: state.dailyIds.length }));
+  }
   /* 세트를 다 풀었으면 하루 1회 +2P. 적립 내역으로 중복 지급을 막는다.
      서버에 연결돼 있으면 서버가 5문제를 확인한 뒤에만 지급한다(fn_claim_daily_bonus). */
   function dailyMaybeBonus() {
@@ -4203,7 +4262,18 @@
   function openDaily() {
     ensureDaily();
     var prog = dailyProgress();
-    if (!prog.total) { toast('오늘의 문제를 준비 중이에요. 잠시 뒤 다시 열어 주세요.'); return; }
+    if (!prog.total) {
+      /* 막다른 길을 만들지 않는다 — Mimo 리뷰에서 가장 많은 불만(15%)이
+         'Oops, something went wrong'으로 화면이 멈추는 것이었다.
+         세트를 만들 문제가 없으면 무료로 계속 풀 수 있는 다음 행동을 바로 준다. */
+      if (studyPool().length) {
+        toast(i18nTpl('오늘은 새 세트를 만들 문제가 없어요 · 랜덤 공부로 이어갈게요'));
+        openStudy();
+      } else {
+        toast('오늘의 문제를 준비 중이에요. 잠시 뒤 다시 열어 주세요.');
+      }
+      return;
+    }
     if (!prog.left.length) {
       toast('오늘의 ' + prog.total + '문제는 이미 다 풀었어요. 내일 새 문제가 나옵니다.');
       return;
@@ -5353,8 +5423,10 @@
       bestHtml +
       '<div class="dl-rows">' + rowsHtml + '</div>' +
       body +
-      '<div class="acts" style="margin-top:12px"><button class="btn sec" data-act="daily-result-close">홈으로</button>' +
-      '<button class="btn" data-act="tab" data-tab="ebook">전자책 보기</button></div>' +
+      '<div class="acts" style="margin-top:12px"><button class="btn" data-act="daily-more">' +
+      esc(i18nTpl('한 문제 더 풀기')) + '</button></div>' +
+      '<div class="acts"><button class="btn sec" data-act="daily-result-close">홈으로</button>' +
+      '<button class="btn sec" data-act="tab" data-tab="ebook">전자책 보기</button></div>' +
       '</div></div>';
   }
 
@@ -7411,6 +7483,15 @@
       case 'daily-result-close':
         ui.dailyResult = null;
         renderOverlay();
+        break;
+      case 'daily-swap':
+        dailySwapSet();
+        break;
+      case 'daily-more':
+        /* 완주 결과에서 끝내지 않고 무료로 한 문제 더 — Mimo 리뷰의 '한도에 막힌 화면' 반대. */
+        ui.dailyResult = null;
+        renderOverlay();
+        openStudy();
         break;
       case 'pass-sheet':
         ui.passRoom = t.getAttribute('data-room') || '';

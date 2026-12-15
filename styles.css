@@ -2657,6 +2657,41 @@ textarea.field { min-height: 84px; }
 .dailycard.done .dc-bar i { background: #0e9f6e; }
 .dailycard.done .dc-go { background: #0e9f6e; }
 
+/* 오늘의 세트 구성 줄 — 어는 분야에서 나오는지(칩) + 다른 문제로 바꾸기(하루 1회).
+   카드 바깥에 두는 이유: .dailycard는 <button>이라 안에 버튼을 넣을 수 없다. */
+.dc-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 5px 0 0;
+  padding: 0 15px;
+  min-height: 20px;
+}
+.dc-rooms {
+  flex: 1;
+  min-width: 0;
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.dc-swap {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 0;
+  color: var(--brand);
+  font-size: 10.5px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.dc-swap svg { width: 11px; height: 11px; }
+.dc-swap:active { opacity: .6; }
+
 /* ---------- 빠른 실행 타일 6칸 (3열 × 2행) ---------- */
 .qgrid {
   display: grid;
