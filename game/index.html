@@ -11,7 +11,7 @@
 <title>스마트 팩토리 타이쿤 · Kroong Studio</title>
 <link rel="manifest" href="./manifest.json">
 <link rel="apple-touch-icon" href="./icon-192.png">
-<link rel="stylesheet" href="./game.css?v=3.2.2">
+<link rel="stylesheet" href="./game.css?v=3.3.0">
 </head>
 <body>
 <div id="app">
@@ -25,9 +25,9 @@
         <span class="brand-mark"></span>
         <div class="brand-txt">
           <b>SMART FACTORY</b>
-          <i>Kroong Studio · v3.2</i>
+          <i>Kroong Studio · v3.3</i>
         </div>
-        <em class="brand-ver">v3.2</em>
+        <em class="brand-ver">v3.3</em>
       </div>
       <div class="hud-tools">
         <button id="btnRobot" class="tool robot" type="button" aria-label="로봇 티치 펜던트"><span>🎛</span></button>
@@ -70,8 +70,14 @@
     </div>
   </header>
 
-  <!-- ───────── 미니맵 · 줌 컨트롤 ───────── -->
+  <!-- ───────── 미니맵 · 라인 프리셋 · 줌 컨트롤 ───────── -->
   <canvas id="mini" class="mini" width="216" height="128" aria-label="공장 미니맵"></canvas>
+  <div id="laneCtl" class="lane-ctl" aria-label="라인 시점">
+    <button type="button" data-lane="P" class="on">P</button>
+    <button type="button" data-lane="A" disabled>A</button>
+    <button type="button" data-lane="B" disabled>B</button>
+    <button type="button" data-lane="ALL" class="wide">전체</button>
+  </div>
   <div id="zoomCtl">
     <button id="btnInfo" type="button" aria-label="공정 인포뷰" title="공정 인포뷰">◈</button>
     <button id="btnHome" type="button" aria-label="기본 시점" title="기본 시점">⌂</button>
@@ -121,6 +127,7 @@
       <span class="lbl">증설 · 업그레이드<em id="dockHint">살 수 있는 것 0</em></span>
     </button>
     <button id="btnAlarm" class="dock-sub" type="button" aria-label="돌발 미션 즉시 발생"><span>⚡</span><em id="alarmBtnTxt">돌발</em></button>
+    <button id="btnPause" class="dock-sub ghost" type="button" aria-label="일시정지"><span>⏸</span><em id="pauseTxt">정지</em></button>
     <button id="btnReset" class="dock-sub ghost" type="button" aria-label="공장 초기화"><span>↻</span><em>리셋</em></button>
   </nav>
 
@@ -140,6 +147,14 @@
         </div>
         <button class="x" data-close="shop" type="button" aria-label="닫기">✕</button>
       </div>
+      <div id="shopNav" class="shop-nav">
+        <button type="button" data-sec="0" class="on">1 단품</button>
+        <button type="button" data-sec="1">2 차체</button>
+        <button type="button" data-sec="2">3 금형</button>
+        <button type="button" data-sec="3">4 정비</button>
+        <button type="button" data-sec="4">5 관리</button>
+        <button type="button" data-sec="5">6 인증</button>
+      </div>
       <div class="sheet-scroll" id="shopList"></div>
     </div>
   </div>
@@ -156,6 +171,9 @@
       <div class="m-meta">
         <span>남은 보상</span><b id="mReward">₩0</b>
         <span class="m-loss" id="mLoss">정지 손실 ₩0/초</span>
+      </div>
+      <div class="m-decay">
+        <span>시간 보상</span><i class="m-decay-bar"><i id="mDecay"></i></i><b id="mDecayTxt">100%</b>
       </div>
       <h2 id="mTitle">알람</h2>
       <div class="m-symptom">
@@ -194,7 +212,9 @@
         </div>
         <button class="set-toggle" id="optHaptic" type="button"><span>진동</span><em>켜짐</em></button>
         <button class="set-toggle" id="optZoom" type="button"><span>알람 시 자동 화면 이동</span><em>켜짐</em></button>
+        <button class="set-toggle" id="optGfx" type="button"><span>저사양 모드 · 발열/배터리 절약</span><em>꺼짐</em></button>
         <p class="set-note">환경음은 프레스 유압·컨베이어 소리를 합성한 공장 소리입니다. 이어폰으로 들으면 현장감이 살아납니다.</p>
+        <p class="set-note">저사양 모드는 그림자와 렌더 해상도를 낮춥니다. 화면이 끊기면 켜 보세요.</p>
       </div>
     </div>
   </div>
@@ -334,6 +354,8 @@
         </div>
         <div id="pdSafePane" hidden>
           <button id="pdInterlock" class="pd-interlock" type="button"><span>간섭 구역 인터록 (WAIT DI)</span><em>ON</em></button>
+          <button id="pdValidate" class="pd-btn wide vbtn" type="button">🔍 티칭 경로 검증 (충돌 예측)</button>
+          <div id="pdValidateOut" class="pd-vout" hidden></div>
           <p class="pd-zone" id="pdZone"></p>
           <div class="pd-alarm" id="pdAlarm" hidden>
             <b>COLLISION DETECTED</b>
@@ -367,20 +389,20 @@
         <li><b>🖐 시점</b> 드래그로 이동 · 핀치/휠로 확대</li>
       </ul>
       <button id="btnStart" type="button">공장 가동 시작</button>
-      <span class="intro-foot" id="introFoot">Kroong Studio · v3.2</span>
+      <span class="intro-foot" id="introFoot">Kroong Studio · v3.3</span>
     </div>
   </div>
 
   <div id="nogl" class="nogl" hidden>이 브라우저에서는 캔버스를 쓸 수 없습니다.</div>
 </div>
 
-<script src="./three.min.js?v=3.2.2"></script>
-<script src="./sf3d-lib.js?v=3.2.2"></script>
-<script src="./sf3d-rig.js?v=3.2.2"></script>
-<script src="./sf3d-machines.js?v=3.2.2"></script>
-<script src="./sf3d-pendant.js?v=3.2.2"></script>
-<script src="./sf3d.js?v=3.2.2"></script>
-<script src="./game.js?v=3.2.2"></script>
+<script src="./three.min.js?v=3.3.0"></script>
+<script src="./sf3d-lib.js?v=3.3.0"></script>
+<script src="./sf3d-rig.js?v=3.3.0"></script>
+<script src="./sf3d-machines.js?v=3.3.0"></script>
+<script src="./sf3d-pendant.js?v=3.3.0"></script>
+<script src="./sf3d.js?v=3.3.0"></script>
+<script src="./game.js?v=3.3.0"></script>
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () {

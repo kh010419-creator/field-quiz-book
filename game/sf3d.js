@@ -64,6 +64,8 @@ window.SF3D = (function () {
   function create(canvas, opts) {
     opts = opts || {};
     var renderer = new T.WebGLRenderer({ canvas: canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
+    /* v3.3 — 저사양(절전) 모드: 픽셀비 1·그림자 끔·파티클 감소 */
+    var QUALITY = 'high';
     renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = T.PCFSoftShadowMap;
@@ -520,6 +522,8 @@ window.SF3D = (function () {
     var cam = { tx: -7, ty: 1.35, tz: 2.0, dist: 34, az: 0.56, el: 0.80, fov: 34, aspect: 1 };
     var camTarget = { tx: -7, tz: 2.0, dist: 34 };
     var followT = 0;
+    /* v3.3 — 라인 프리셋 시점은 사용자가 직접 움직일 때까지 유지한다 */
+    var camHold = false, elHold = null;
     var shake = 0;
 
     /* 카메라가 공장 밖/벽 뒤로 나가 검은 화면이 되지 않게 작업 구역으로 제한 */
@@ -579,7 +583,7 @@ window.SF3D = (function () {
     function resize() {
       var w = canvas.clientWidth || window.innerWidth;
       var h = canvas.clientHeight || window.innerHeight;
-      var dpr = Math.min(2, window.devicePixelRatio || 1);
+      var dpr = QUALITY === 'lite' ? 1 : Math.min(2, window.devicePixelRatio || 1);
       renderer.setPixelRatio(dpr);
       renderer.setSize(w, h, false);
       cam.aspect = w / Math.max(1, h);
@@ -589,6 +593,27 @@ window.SF3D = (function () {
       camera.fov = cam.fov;
       camera.updateProjectionMatrix();
       applyCam();
+    }
+
+    /* ── 그래픽 품질 (v3.3) ──
+       저사양 폰·발열이 심한 기기에서 그림자 패스와 고해상도 렌더를 끈다. */
+    function setQuality(q) {
+      var nq = q === 'lite' ? 'lite' : 'high';
+      if (nq === QUALITY) return QUALITY;
+      QUALITY = nq;
+      renderer.setPixelRatio(QUALITY === 'lite' ? 1 : Math.min(2, window.devicePixelRatio || 1));
+      renderer.shadowMap.enabled = QUALITY !== 'lite';
+      if (key) key.castShadow = QUALITY !== 'lite';
+      if (key && key.shadow) {
+        var ms = QUALITY === 'lite' ? 1024 : 2048;
+        if (key.shadow.mapSize.x !== ms) {
+          key.shadow.mapSize.set(ms, ms);
+          if (key.shadow.map) { key.shadow.map.dispose(); key.shadow.map = null; }
+        }
+      }
+      if (floor) floor.receiveShadow = QUALITY !== 'lite';
+      resize();
+      return QUALITY;
     }
 
     /* ── 6축 로봇 생성 ── */
@@ -716,7 +741,9 @@ window.SF3D = (function () {
         var cell = {
           key: id + ':' + st.id, id: st.id, name: st.name, lane: id, tag: st.tag,
           x: st.x, z: def.z, dwell: st.dwell, active: false, alarmed: false,
-          robotIds: [], blocked: false, kind: def.kind
+          robotIds: [], blocked: false, kind: def.kind,
+          /* v3.3 — 병목 계측: 유닛이 로봇 티칭/인터록 때문에 서 있던 시간 */
+          waitT: 0, served: 0
         };
         if (st.key) cell.active = !!STATE.cfg[st.key]; else cell.active = true;
         if (isP && (st.id === 'ds' || st.id === 'press')) cell.active = true;
@@ -1026,6 +1053,7 @@ window.SF3D = (function () {
     scene.add(points);
     var pHead = 0;
     function burst(pos, n, hot) {
+      if (QUALITY === 'lite') n = Math.max(2, Math.round(n * 0.5));
       for (var i = 0; i < n; i++) {
         var k = pHead = (pHead + 1) % PN;
         pPos[k * 3] = pos.x + (Math.random() - 0.5) * 0.06;
@@ -1190,11 +1218,12 @@ window.SF3D = (function () {
             var cell = cellByKey(lane.id + ':' + tgt.id);
             if (cell && cell.robotIds.length && !robotReadyFor(cell)) {
               cell.blocked = true;
+              cell.waitT += dt;
               car.stopped += dt;
               needTeach(cell);
               continue;
             }
-            if (cell) cell.blocked = false;
+            if (cell) { cell.blocked = false; cell.served++; }
             car.served[tgt.id] = 1;
             car.target = null;
             car.dwell = tgt.dwell * (STATE.cfg.taktMul || 1);
@@ -1559,6 +1588,8 @@ window.SF3D = (function () {
     function resetView() {
       var h = homeView();
       HOME = h;
+      camHold = false;
+      elHold = null;
       followT = 0;
       camTarget.tx = h.tx; camTarget.tz = h.tz; camTarget.dist = h.dist;
       if (h.az != null) cam.az = h.az;
@@ -1590,7 +1621,7 @@ window.SF3D = (function () {
         var a = ptrs[ids[0]], b = ptrs[ids[1]];
         var d = Math.hypot(a.x - b.x, a.y - b.y);
         if (pinch > 0) camTarget.dist = clamp(camTarget.dist * (pinch / d), 12, 75);
-        pinch = d; followT = performance.now() + 6000;
+        pinch = d; followT = performance.now() + 6000; camHold = false; elHold = null;
         return;
       }
       if (drag && e.pointerId === drag.id) {
@@ -1615,6 +1646,7 @@ window.SF3D = (function () {
       e.preventDefault();
       camTarget.dist = clamp(camTarget.dist * (e.deltaY < 0 ? 0.9 : 1.11), 12, 75);
       followT = performance.now() + 5000;
+      camHold = false; elHold = null;
     }, { passive: false });
     canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 
@@ -1625,6 +1657,8 @@ window.SF3D = (function () {
       camTarget.tx = clamp(camTarget.tx - rx * dx * k + fx * dy * k * 1.2, -26, 20);
       camTarget.tz = clamp(camTarget.tz - rz * dx * k + fz * dy * k * 1.2, -10.5, 15);
       followT = performance.now() + 6000;
+      camHold = false;
+      elHold = null;
     }
 
     var ray = new T.Raycaster();
@@ -2184,12 +2218,17 @@ window.SF3D = (function () {
 
     /* ═════════════════════════ 설정 반영 ═════════════════════════ */
     function setConfig(cfg) {
-      var keys = ['hem', 'pweld', 'pqc', 'biw', 'spot', 'sealer', 'stud', 'inspect', 'hang', 'lineB', 'die', 'dieStop', 'taktMul'];
+      /* 라인 구조(셀 해금·금형)가 바뀔 때만 씬을 다시 세운다.
+         택트·금형교체 플래그까지 rebuild 하면 업그레이드 순간 모든 유닛이
+         재스폰되고 진행이 리셋된다(v2.2에서 고쳤던 회귀). */
+      var keys = ['hem', 'pweld', 'pqc', 'biw', 'spot', 'sealer', 'stud', 'inspect', 'hang', 'lineB', 'die'];
       var changed = false;
       keys.forEach(function (k) {
         if (cfg[k] !== undefined && cfg[k] !== STATE.cfg[k]) { STATE.cfg[k] = cfg[k]; changed = true; }
       });
-      if (cfg.autozoom !== undefined) STATE.cfg.autozoom = cfg.autozoom;
+      if (cfg.taktMul !== undefined) STATE.cfg.taktMul = cfg.taktMul;
+      if (cfg.dieStop !== undefined) STATE.cfg.dieStop = !!cfg.dieStop;
+      if (cfg.autozoom !== undefined) STATE.cfg.autozoom = !!cfg.autozoom;
       if (!changed) return;
       rebuildAll();
     }
@@ -2210,7 +2249,8 @@ window.SF3D = (function () {
       var raw = last ? (now - last) / 1000 : 0.016;
       last = now;
       if (!running) return;
-      var dt = Math.min(0.05, raw) * STATE.speed;
+      /* v3.3 — 20fps 이하에서도 시뮬레이션 시간이 실제 시간과 어긋나지 않게 상한을 0.2s로 */
+      var dt = Math.min(0.2, raw) * STATE.speed;
       STATE.clock += dt;
       if (STATE.collision) STATE.collision.t += raw;
       if (GRACE > 0) GRACE -= raw;
@@ -2221,7 +2261,7 @@ window.SF3D = (function () {
         checkCollision();
       }
       /* 카메라 이동 */
-      var follow = WALK.on || now < followT;
+      var follow = WALK.on || now < followT || camHold;
       var lerpK = 1 - Math.exp(-raw * (WALK.on ? 7 : 3.2));
       cam.tx += (camTarget.tx - cam.tx) * lerpK;
       cam.tz += (camTarget.tz - cam.tz) * lerpK;
@@ -2234,7 +2274,7 @@ window.SF3D = (function () {
         cam.dist += (h.dist - cam.dist) * (1 - Math.exp(-raw * 0.5));
         camTarget.tx = cam.tx; camTarget.tz = cam.tz; camTarget.dist = cam.dist;
       }
-      cam.el = WALK.on ? 0.42 : homeEl();
+      cam.el = WALK.on ? 0.42 : (elHold != null ? elHold : homeEl());
       shake = Math.max(0, shake - raw * 1.4);
       applyCam();
 
@@ -2268,6 +2308,139 @@ window.SF3D = (function () {
     }
 
     /* ═════════════════════════ 공개 API ═════════════════════════ */
+    /* ── v3.3 티칭 경로 사전 검증 ──
+       저장한 프로그램을 시간축으로 샘플링해 같은 셀/간섭구역 로봇과
+       실제 팔(링크) 최소거리를 계산한다. AUTO로 돌리기 전에 충돌을 예측한다. */
+    function progTimeline(rb) {
+      var pr = rb.program, segs = [], total = 0;
+      for (var i = 0; i < pr.length; i++) {
+        var a = pr[i].j, b = pr[(i + 1) % pr.length].j;
+        var dur = Math.max(0.3, moveDuration(a, b, rb));
+        var dw = dwellFor(pr[(i + 1) % pr.length].tag);
+        segs.push({ from: a, to: b, dur: dur, dwell: dw, t0: total });
+        total += dur + dw;
+      }
+      return { segs: segs, total: Math.max(0.4, total) };
+    }
+    function poseAtTime(tl, t) {
+      t = ((t % tl.total) + tl.total) % tl.total;
+      for (var i = 0; i < tl.segs.length; i++) {
+        var s = tl.segs[i];
+        if (t <= s.t0 + s.dur + s.dwell) {
+          var k = Math.max(0, Math.min(1, (t - s.t0) / s.dur));
+          var e = k * k * (3 - 2 * k);
+          var pose = [];
+          for (var j = 0; j < 6; j++) pose[j] = s.from[j] + (s.to[j] - s.from[j]) * e;
+          return pose;
+        }
+      }
+      return tl.segs[tl.segs.length - 1].to;
+    }
+    function validateProgram(id) {
+      var rb = ROBOT_BY_ID[id];
+      if (!rb) return { ok: false, reason: 'no-robot' };
+      if (!rb.program || rb.program.length < 2) return { ok: false, reason: 'no-program' };
+      var others = robots.filter(function (r) {
+        return r !== rb && r.program && r.program.length >= 2 &&
+          (r.cellKey === rb.cellKey || (r.zone && rb.zone && r.zone === rb.zone));
+      });
+      if (!others.length) return { ok: true, risk: 'safe', min: 9.99, at: 0, pair: null, checked: 0 };
+      var mine = progTimeline(rb);
+      var backA = rb.rig.pose.slice();
+      var best = 9.99, at = 0, pair = null, checked = 0;
+      var step = STATE.paused ? 0.07 : 0.06;
+      var pa = [], pb = [];
+      others.forEach(function (o) {
+        var ot = progTimeline(o);
+        var backB = o.rig.pose.slice();
+        var span = Math.max(mine.total, ot.total);
+        for (var t = 0; t <= span; t += step) {
+          rb.rig.setPose(poseAtTime(mine, t));
+          o.rig.setPose(poseAtTime(ot, t));
+          pa = rb.rig.pointsWorld(pa); pb = o.rig.pointsWorld(pb);
+          checked++;
+          for (var i = 0; i < pa.length - 1; i++) {
+            for (var j = 0; j < pb.length - 1; j++) {
+              var d = segDist(pa[i], pa[i + 1], pb[j], pb[j + 1]);
+              if (d < best) { best = d; at = t; pair = [rb.id, o.id]; }
+            }
+          }
+        }
+        o.rig.setPose(backB);
+      });
+      rb.rig.setPose(backA);
+      return {
+        ok: true, risk: best < 0.22 ? 'crash' : best < 0.55 ? 'warn' : 'safe',
+        min: Math.round(best * 1000) / 1000, at: Math.round(at * 10) / 10,
+        pair: pair, checked: checked
+      };
+    }
+
+    /* ── v3.3 스테이션 병목 계측 ── */
+    function stationStats() {
+      var out = [];
+      ['P', 'A', 'B'].forEach(function (id) {
+        if (!lanes[id].built) return;
+        lanes[id].stations.forEach(function (c) {
+          if (!c.active) return;
+          out.push({
+            key: c.key, id: c.id, name: c.name, tag: c.tag, lane: id,
+            served: c.served || 0, wait: Math.round((c.waitT || 0) * 10) / 10,
+            robots: c.robotIds.length, blocked: !!c.blocked
+          });
+        });
+      });
+      var el = Math.max(1, STATE.clock);
+      out.forEach(function (s) { s.waitPct = Math.min(100, Math.round((s.wait / el) * 100)); });
+      out.sort(function (a, b) { return b.wait - a.wait; });
+      return out;
+    }
+
+    /* ── v3.3 라인 프리셋 시점 ── */
+    function focusLane(id) {
+      var l = lanes[id];
+      if (!l || !l.built) return false;
+      var st = activeStations(id);
+      if (!st.length) return false;
+      var xs = st.map(function (c) { return c.x; });
+      var cx = (Math.min.apply(null, xs) + Math.max.apply(null, xs)) / 2;
+      var portrait = cam.aspect < 0.82;
+      /* 세로 화면은 라인 전체를 담으면 원경이 되므로 2~3셀 폭만 본다 */
+      var span = portrait ? Math.min(13, Math.max(9, Math.max.apply(null, xs) - Math.min.apply(null, xs))) :
+        Math.max(7, Math.max.apply(null, xs) - Math.min.apply(null, xs) + 4.8);
+      var tanV = Math.tan(cam.fov * Math.PI / 360), tanH = tanV * cam.aspect;
+      var needH = (span / 2) / Math.max(0.08, tanH);
+      var needV = (portrait ? 3.2 : 4.6) / Math.max(0.06, tanV);
+      camTarget.tx = clamp(cx, CAM_LIM.x0, CAM_LIM.x1);
+      camTarget.tz = clamp(l.def.z, CAM_LIM.z0, CAM_LIM.z1);
+      camTarget.dist = clamp(Math.max(needH, needV) * (portrait ? 1.05 : 1.04), portrait ? 13 : 15, 52);
+      camHold = true;
+      elHold = null;
+      followT = 0;
+      return true;
+    }
+
+    /* 전체 보기 — 지금까지 세운 라인을 한 화면에 최대한 담는다 */
+    function viewAll() {
+      var xs = [], zs = [], built = false;
+      ['P', 'A', 'B'].forEach(function (id) {
+        if (!lanes[id].built) return;
+        activeStations(id).forEach(function (c) { xs.push(c.x); zs.push(c.z); built = true; });
+      });
+      if (!built) return false;
+      var minX = Math.min.apply(null, xs) - 3.5, maxX = Math.max.apply(null, xs) + 4.2;
+      var minZ = Math.min.apply(null, zs) - 3.4, maxZ = Math.max.apply(null, zs) + 3.6;
+      var tanV = Math.tan(cam.fov * Math.PI / 360), tanH = tanV * cam.aspect;
+      var need = Math.max((maxX - minX) / 2 / Math.max(0.08, tanH), (maxZ - minZ) / 2 / Math.max(0.06, tanV) * 1.25) + 3;
+      camTarget.tx = clamp((minX + maxX) / 2, CAM_LIM.x0, CAM_LIM.x1);
+      camTarget.tz = clamp((minZ + maxZ) / 2, CAM_LIM.z0, CAM_LIM.z1);
+      camTarget.dist = clamp(need, 16, 58);
+      camHold = true;
+      elHold = 0.98;
+      followT = 0;
+      return true;
+    }
+
     function laneCycle(lane) {
       var def = lane.def;
       var maxDwell = 0;
@@ -2287,7 +2460,13 @@ window.SF3D = (function () {
       available: true,
       start: function () { STATE.started = true; STATE.paused = false; },
       setPaused: function (p) { STATE.paused = !!p; },
-      setSpeed: function (s) { STATE.speed = s === 2 ? 2 : 1; },
+      setSpeed: function (s) { STATE.speed = (s === 2 || s === 3) ? s : 1; },
+      setQuality: setQuality,
+      quality: function () { return QUALITY; },
+      validate: validateProgram,
+      stationStats: stationStats,
+      focusLane: focusLane,
+      viewAll: viewAll,
       setConfig: setConfig,
       setAlarm: setAlarm,
       setAlarmCode: function (c) { STATE.alarmCode = c || ''; },
@@ -2350,6 +2529,7 @@ window.SF3D = (function () {
       focusCell: function (k) {
         var c = cellByKey(k); if (!c) return false;
         camTarget.tx = c.x; camTarget.tz = c.z; camTarget.dist = Math.min(camTarget.dist, 18);
+        camHold = false; elHold = null;
         followT = performance.now() + 7000;
         return true;
       },
@@ -2436,5 +2616,5 @@ window.SF3D = (function () {
     return api;
   }
 
-  return { available: true, create: create, version: '3.2' };
+  return { available: true, create: create, version: '3.3' };
 })();

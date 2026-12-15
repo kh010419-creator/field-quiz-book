@@ -366,6 +366,8 @@
   var DIE_SWAP_SEC = 12;        /* 금형 교체 다운타임 */
   var GRADE_MUL = { A: 1, B: 0.9, C: 0.72 };
   var SHIFT_LEN = 150;          /* 교대 1회 = 150초 */
+  var REWORK_SEC = 3.4;         /* 재작업 부스 처리 시간 (1건) */
+  var REWORK_BACKLOG = 10;      /* 이만큼 쌓이면 품질이 떨어지기 시작 */
 
   /* ───────────────────────────── 상태 ───────────────────────────── */
   var SAVE_KEY = 'kroong.smartfactory.v2';
@@ -389,14 +391,17 @@
       shift: { n: 1, night: false, left: SHIFT_LEN, goal: 18, prod: 0 },
       shifts: 0, shiftBest: 0, honor: 0, cert: 0,
       alarmSolved: 0, alarmFailed: 0, stoppedSec: 0,
-      vol: { sfx: 0.85, amb: 0.55 }, haptic: true, autozoom: true
+      vol: { sfx: 0.85, amb: 0.55 }, haptic: true, autozoom: true,
+      /* v3.3 — 수주(납품 계약) · 재작업 큐 · 업적 · 그래픽 품질 */
+      order: null, rework: { q: 0, fixed: 0, lost: 0 }, ach: [], sGrades: 0,
+      diff: 0, gfx: 'high', paused: false
     };
   }
   var S = freshState();
 
   /* ───────────────────────────── 밸런스 ───────────────────────────── */
   var PRICE = {
-    hem: 700000, pweld: 650000, pqc: 900000,
+    hem: 700000, pweld: 650000, pqc: 900000, rework: 1200000,
     biw: 1800000, spot: 1400000,
     sealer: 3200000, stud: 2600000, inspect: 2200000, hang: 3600000,
     lineB: 14000000
@@ -416,6 +421,8 @@
   /* 품질 등급 — 마모가 크고 라인을 과속하면 A등급 확률이 떨어진다 */
   function gradeChance() {
     var a = 0.86 + 0.03 * S.maint - wearMax() * 0.0022 - 0.03 * S.spd;
+    /* 재작업이 쌓이면 검사대가 밀려 등급이 떨어진다 */
+    if (S.rework && S.rework.q >= REWORK_BACKLOG) a -= 0.04;
     return Math.max(0.32, Math.min(0.97, a));
   }
   function rollGrade() {
@@ -440,6 +447,17 @@
     if (S.shift && S.shift.night) v *= 1.10;   /* 야간 근무 수당 */
     return Math.round(v * Math.pow(1.05, S.tune) * honorMul());
   }
+  /* 특정 금형 기준 단가 (수주 금액 산정용) */
+  function partValueFor(die) {
+    var d = DIES[die] || DIES.door;
+    var v = 16000 * d.mul;
+    if (S.lines.hem) v += 9000;
+    if (S.lines.pweld) v += 7000;
+    if (S.lines.pqc) v += 5000;
+    if (S.shift && S.shift.night) v *= 1.10;
+    return Math.round(v * Math.pow(1.05, S.tune) * honorMul());
+  }
+  function ownedDies() { return DIE_KEYS.filter(function (k) { return !!S.dies[k]; }); }
   function bodyValue() {
     var v = 150000;
     if (S.lines.sealer) v += 60000;
@@ -480,11 +498,12 @@
     'btnInteract', 'interactTxt', 'btnExitWalk', 'dock', 'btnShop', 'btnAlarm', 'alarmBtnTxt',
     'btnReset', 'dockHint', 'toast', 'popLayer', 'flash', 'shop', 'shopList', 'shopMoney',
     'mission', 'missionCard', 'mCell', 'mCode', 'mTitle', 'mSymptoms', 'mHint', 'mReward', 'mLoss',
-    'mOpts', 'mResult', 'mClose', 'mLater', 'confirm', 'cOk', 'cCancel', 'intro', 'btnStart', 'btnSpeed',
+    'mOpts', 'mResult', 'mClose', 'mLater', 'mDecay', 'mDecayTxt', 'confirm', 'cOk', 'cCancel', 'intro', 'btnStart', 'btnSpeed',
     'btnWalk', 'btnSound', 'btnReport', 'btnSettings', 'introFoot', 'nogl',
     'mini', 'dieBar', 'dieTxt', 'dieFill', 'settings', 'report', 'reportBody', 'reportSub',
     'infoLegend',
-    'volSfx', 'volSfxVal', 'volAmb', 'volAmbVal', 'optHaptic', 'optZoom',
+    'volSfx', 'volSfxVal', 'volAmb', 'volAmbVal', 'optHaptic', 'optZoom', 'optGfx',
+    'btnPause', 'pauseTxt',
     'offline', 'offTxt', 'offBtn', 'prestige', 'pOk', 'pCancel', 'pTxt'].forEach(function (id) { el[id] = document.getElementById(id); });
 
   var sf = null;
@@ -499,6 +518,7 @@
   var lastSave = 0, lastTick = performance.now();
   var secAcc = 0;
   var rateCache = { part: 0, body: 0, total: 0 };
+  var reworkT = 0, achT = 0, paused = false, fpsAcc = 0, fpsN = 0, fpsT = 0, gfxTried = false;
   var shipSfxT = -9, pressSfxT = -9;
 
   /* ───────────────────────────── 유틸 ───────────────────────────── */
@@ -508,12 +528,29 @@
     if (n >= 10000) return '₩' + Math.round(n / 10000).toLocaleString('ko-KR') + '만';
     return won(n);
   }
+  /* v3.3 — 토스트 큐: 교대 정산·수주 안내처럼 중요한 메시지가 다음 알림에
+     덮어쓰이지 않게 짧게 줄을 세워 순서대로 보여준다. */
+  var toastQ = [], toastUntil = 0;
   function toast(msg, kind, ms) {
+    var now = Date.now();
+    if (now < toastUntil - 350) {
+      if (toastQ.length < 3) toastQ.push([msg, kind, ms]);
+      return;
+    }
+    showToast(msg, kind, ms);
+  }
+  function showToast(msg, kind, ms) {
+    if (!el.toast) return;
+    var dur = ms || 2400;
     el.toast.textContent = msg;
     el.toast.className = 'toast' + (kind ? ' ' + kind : '');
     el.toast.hidden = false;
+    toastUntil = Date.now() + dur;
     clearTimeout(toast._t);
-    toast._t = setTimeout(function () { el.toast.hidden = true; }, ms || 2400);
+    toast._t = setTimeout(function () {
+      if (toastQ.length) { var n = toastQ.shift(); showToast(n[0], n[1], n[2]); }
+      else { el.toast.hidden = true; toastUntil = 0; }
+    }, dur);
   }
   function flash() {
     el.flash.classList.remove('on');
@@ -664,6 +701,7 @@
         shifts: S.shifts, shiftBest: S.shiftBest, honor: S.honor, cert: S.cert,
         alarmSolved: S.alarmSolved, alarmFailed: S.alarmFailed, stoppedSec: Math.round(S.stoppedSec),
         vol: S.vol, haptic: S.haptic, autozoom: S.autozoom,
+        order: S.order, rework: S.rework, ach: S.ach, sGrades: S.sGrades, diff: S.diff, gfx: S.gfx,
         ts: Date.now()
       }));
     } catch (e) { }
@@ -730,6 +768,25 @@
     }
     out.haptic = d.haptic !== false;
     out.autozoom = d.autozoom !== false;
+    /* v3.3 */
+    if (d.order && DIES[d.order.die]) {
+      out.order = {
+        die: d.order.die,
+        qty: Math.max(1, Math.min(999, Math.round(+d.order.qty || 1))),
+        pay: Math.max(0, Math.round(+d.order.pay || 0)),
+        fine: Math.max(0, Math.round(+d.order.fine || 0))
+      };
+    }
+    if (d.rework && typeof d.rework === 'object') {
+      out.rework.q = Math.max(0, Math.min(99, Math.round(+d.rework.q || 0)));
+      out.rework.fixed = Math.max(0, Math.round(+d.rework.fixed || 0));
+      out.rework.lost = Math.max(0, +d.rework.lost || 0);
+    }
+    out.ach = Array.isArray(d.ach) ? d.ach.filter(function (x) { return typeof x === 'string'; }) : [];
+    out.sGrades = Math.max(0, Math.round(+d.sGrades || 0));
+    out.diff = Math.max(-6, Math.min(6, Math.round(+d.diff || 0)));
+    out.gfx = d.gfx === 'lite' ? 'lite' : 'high';
+    out.paused = false;
     return out;
   }
 
@@ -832,7 +889,10 @@
     setText(el.uiPhase, p.n + '단계 · ' + p.name);
     var st = document.getElementById('uiStatus');
     var pill = document.getElementById('uiStatusPill');
-    if (curMission) {
+    if (paused) {
+      setText(st, '일시정지');
+      if (pill) pill.className = 'pill combo';
+    } else if (curMission) {
       setText(st, '알람 정지');
       if (pill) pill.className = 'pill alarm';
     } else if (S.dieT > 0) {
@@ -849,26 +909,44 @@
       if (!curMission.done) setText(el.mReward, won(missionReward()));
       setText(el.mLoss, '정지 손실 ' + wonShort(laneRate()) + '/초');
     }
-    /* 금형 · 마모 */
+    /* 금형 · 수주 · 마모 · 재작업 */
     var dd = dieDef();
-    setText(el.uiDie, '금형 ' + dd.name.replace(' 아우터', ''));
-    var wm = wearMax();
-    if (el.uiWear) {
-      el.uiWear.hidden = wm < 65;
-      if (wm >= 65) {
-        setText(el.uiWear, '정비 필요 ' + Math.round(wm) + '%');
-        el.uiWear.className = 'pill ghost wear';
+    var oo = S.order;
+    if (el.uiDie) {
+      if (oo && oo.die !== S.die) {
+        var odName = (DIES[oo.die] || DIES.door).name.replace(' 아우터', '');
+        /* 좁은 화면에서는 칩이 두 줄로 늘어나지 않게 짧게 */
+        setText(el.uiDie, window.innerWidth < 430 ? '수주 ' + odName : '수주 ' + odName + ' · 금형 교체');
+        el.uiDie.className = 'pill ghost order-miss';
+        el.uiDie.title = '수주 차종은 ' + odName + ' · 금형을 교체해야 수량에 잡힙니다';
+      } else {
+        setText(el.uiDie, '금형 ' + dd.name.replace(' 아우터', ''));
+        el.uiDie.className = 'pill ghost';
       }
     }
-    /* 교대 진행 */
+    var wm = wearMax();
+    if (el.uiWear) {
+      if (wm >= 65) {
+        el.uiWear.hidden = false;
+        setText(el.uiWear, '정비 필요 ' + Math.round(wm) + '%');
+        el.uiWear.className = 'pill ghost wear';
+      } else if (S.rework.q >= 6) {
+        el.uiWear.hidden = false;
+        setText(el.uiWear, '재작업 적재 ' + S.rework.q);
+        el.uiWear.className = 'pill ghost wear';
+      } else el.uiWear.hidden = true;
+    }
+    /* 교대 진행 — 수주 수량 기준 */
     if (el.shiftName) {
       var sh = S.shift;
-      var hp = !!curMission || S.dieT > 0;
+      var hp = !!curMission || S.dieT > 0 || paused;
       setText(el.shiftName, (hp ? '⏸ ' : '') + '교대 ' + sh.n + ' · ' + (sh.night ? '야간' : '주간'));
       setText(el.shiftIco, sh.night ? '🌙' : '☀️');
-      setText(el.shiftTxt, sh.prod + ' / ' + sh.goal + ' · ' + Math.max(0, Math.ceil(sh.left)) + 's');
-      el.shiftBar.style.width = Math.max(1, Math.min(100, (sh.prod / Math.max(1, sh.goal)) * 100)).toFixed(1) + '%';
-      el.shiftBar.classList.toggle('ok', sh.prod >= sh.goal);
+      var doneN = oo ? (sh.match || 0) : sh.prod;
+      var goalN = oo ? oo.qty : sh.goal;
+      setText(el.shiftTxt, doneN + ' / ' + goalN + ' · ' + Math.max(0, Math.ceil(sh.left)) + 's');
+      el.shiftBar.style.width = Math.max(1, Math.min(100, (doneN / Math.max(1, goalN)) * 100)).toFixed(1) + '%';
+      el.shiftBar.classList.toggle('ok', doneN >= goalN);
       el.shiftStrip.classList.toggle('night', !!sh.night);
     }
     /* 금형 교체 진행 */
@@ -880,6 +958,7 @@
       } else el.dieBar.hidden = true;
     }
     updateQuest();
+    achCheck();
     if (manualCd > 0) setText(el.alarmBtnTxt, Math.ceil(manualCd) + 's');
     else setText(el.alarmBtnTxt, '돌발');
   }
@@ -887,6 +966,8 @@
     if (!el.alarmBar || !document.getElementById('hud')) return;
     var h = document.getElementById('hud').offsetHeight;
     el.alarmBar.style.top = Math.max(96, h + 4) + 'px';
+    /* 좁은 화면에서 HUD가 높아지면 인포뷰 범례도 그 아래로 내린다 */
+    if (el.infoLegend) el.infoLegend.style.top = Math.max(96, h + 6) + 'px';
   }
 
   /* ───────────────────────────── 다음 목표 ───────────────────────────── */
@@ -937,9 +1018,11 @@
       }
     });
     if (got.length) {
+      var sum = 0;
+      got.forEach(function (g) { sum += g.bonus; });
       var q = got[got.length - 1];
       setTimeout(function () {
-        toast('단계 완료 · ' + q.title + ' (+' + wonShort(q.bonus) + ')', 'good', 3200);
+        toast(got.length > 1 ? '목표 ' + got.length + '개 완료 (+' + wonShort(sum) + ')' : '단계 완료 · ' + q.title + ' (+' + wonShort(q.bonus) + ')', 'good', 3200);
         sfx('ok');
       }, 260);
     }
@@ -955,6 +1038,8 @@
       lineB: S.lines.lineB, taktMul: taktMul(),
       die: S.die, dieStop: S.dieT > 0, autozoom: S.autozoom
     });
+    applyGfx();
+    syncLaneCtl();
     window.__GAME = S;   /* 디버그·검증 참조가 상태 재할당(초기화·인증) 뒤에도 최신을 보게 */
     syncHud();
   }
@@ -1040,6 +1125,8 @@
 
   function showMission() {
     if (!curMission) return;
+    if (el.mDecay) el.mDecay.style.width = '100%';
+    if (el.mDecayTxt) setText(el.mDecayTxt, '100%');
     var m = curMission;
     el.mCell.textContent = missionCell
       ? ((LANE_LABEL[missionCell.lane] || '') + ' ' + (CELL_LABEL[missionCell.id] || missionCell.name)).trim()
@@ -1213,33 +1300,109 @@
   }
 
   /* ───────────────────── v2.2 : 교대(주간/야간) ───────────────────── */
+  /* ─────────────── v3.3 수주(납품 계약) ───────────────
+     교대마다 “차종 + 수량 + 납기”가 붙은 수주를 받는다. 수주 차종과 다른 금형으로
+     찍은 단품은 판매는 되지만 수량에 잡히지 않는다 → 금형 교체 12초와의 거래. */
+  function makeOrder(n) {
+    var pool = ownedDies();
+    var die = S.die;
+    if (pool.length > 1 && Math.random() > 0.55) die = pool[Math.floor(Math.random() * pool.length)];
+    if (!DIES[die]) die = 'door';
+    var d = DIES[die];
+    var baseCyc = Math.max(2.5, Math.min(15, sf ? sf.partCycle() : 4.9));
+    var cur = dieDef();
+    var cyc = Math.max(2.5, Math.min(20, baseCyc * (d.cycle / (cur.cycle || 1))));
+    var night = n % 2 === 0;
+    var qty = Math.max(4, Math.min(500, Math.round((SHIFT_LEN / cyc) * 0.80 * (night ? 1.10 : 1))));
+    var pay = Math.round(partValueFor(die) * qty * 0.20);
+    return { die: die, qty: qty, pay: pay, fine: Math.round(pay * 0.35) };
+  }
+  function syncAlarmGap() {
+    /* v3.3 — RimWorld식 난이도 적응: 잘 풀면 알람이 잦아지고, 못 풀면 숨을 고른다 */
+    alarmGap = Math.max(20, Math.min(48, 34 - (S.diff || 0) * 2.2));
+  }
   function startShift(n) {
     var night = n % 2 === 0;
+    syncAlarmGap();
     /* 실측 택트를 쓰되, 금형 교체·첫 충전 같은 일시 정지가 섞여 목표가
        터무니없이 낮아지지 않도록 2.5~15초로 자른다 */
     var cyc = Math.max(2.5, Math.min(15, sf ? sf.partCycle() : 3.4));
     var goal = Math.max(6, Math.min(500, Math.round((SHIFT_LEN / cyc) * 0.82 * (night ? 1.12 : 1))));
-    S.shift = { n: n, night: night, left: SHIFT_LEN, goal: goal, prod: 0 };
+    S.shift = { n: n, night: night, left: SHIFT_LEN, goal: goal, prod: 0, match: 0 };
+    S.order = makeOrder(n);
+    S.shift.goal = S.order.qty;
     if (night) {
       setTimeout(function () { toast('야간 교대 시작 · 단가 +10% · 설비 점검 여유 감소', 'warn', 3200); }, 800);
       if (S.maint < 3) alarmGap = Math.max(20, alarmGap * 0.86);
     }
+    setTimeout(function () { shiftOrderToast(); }, night ? 3400 : 600);
     syncHud();
+    save();
+  }
+  function shiftOrderToast() {
+    var o = S.order;
+    if (!o) return;
+    var match = S.die === o.die;
+    toast('📋 수주 · ' + (DIES[o.die] || DIES.door).name + ' ' + o.qty + 'EA · 성공 보수 ' + wonShort(o.pay) +
+      (match ? '' : ' · 금형 교체 필요'), match ? 'good' : 'warn', 4600);
   }
   function endShift() {
     var sh = S.shift;
-    var ratio = sh.goal ? sh.prod / sh.goal : 1;
-    var bonus = Math.round(partValue() * sh.prod * (ratio >= 1 ? 0.22 : 0.06));
-    S.money = Math.min(MAX_MONEY, S.money + bonus);
+    var match = Math.max(0, sh.match || 0);
+    var o = S.order;
+    var ratio = o && o.qty ? match / o.qty : (sh.goal ? sh.prod / sh.goal : 1);
+    var delivered = !!o && ratio >= 1;
+    var bonus = 0, fine = 0;
+    if (o) {
+      if (delivered) bonus = o.pay;
+      else if (match < o.qty) fine = Math.min(Math.round(S.money), Math.round(o.fine * (1 - Math.min(1, ratio))));
+    }
+    S.money = Math.min(MAX_MONEY, Math.max(0, S.money + bonus - fine));
     S.shifts++;
     if (sh.prod > S.shiftBest) S.shiftBest = sh.prod;
     var grade = ratio >= 1.15 ? 'S' : (ratio >= 1 ? 'A' : (ratio >= 0.75 ? 'B' : 'C'));
-    toast('교대 ' + sh.n + ' 종료 · ' + sh.prod + '/' + sh.goal + ' · 근무 평가 ' + grade +
-      (bonus ? ' (+' + wonShort(bonus) + ')' : ' · 목표 미달'), ratio >= 1 ? 'good' : 'warn', 4200);
-    sfx(ratio >= 1 ? 'ok' : 'fail');
+    if (grade === 'S') S.sGrades++;
+    S.diff = Math.max(-6, Math.min(6, (S.diff || 0) + (grade === 'S' ? 2 : grade === 'A' ? 1 : grade === 'B' ? -1 : -2)));
+    syncAlarmGap();
+    var line = '교대 ' + sh.n + ' 종료 · 수주 ' + (o ? (DIES[o.die] || DIES.door).name + ' ' : '') +
+      match + '/' + (o ? o.qty : sh.goal) + ' · 평가 ' + grade;
+    if (bonus) line += ' · 보수 +' + wonShort(bonus);
+    else if (fine) line += ' · 위약금 −' + wonShort(fine);
+    toast(line, delivered ? 'good' : 'warn', 4800);
+    sfx(delivered ? 'ok' : 'fail');
     startShift(sh.n + 1);
     syncHud();
     save();
+  }
+
+  /* ───────────────────── v3.3 업적 ───────────────────── */
+  var ACH = [
+    { id: 'part1', t: '첫 납품', d: '단품 1EA 출하', f: function () { return S.parts >= 1; } },
+    { id: 'body1', t: '첫 차체', d: 'BIW 차체 1대 완성', f: function () { return S.bodies >= 1; } },
+    { id: 'teach1', t: '첫 티칭', d: '로봇 포인트 저장', f: function () { var hh = sf && sf.history ? sf.history() : null; return !!hh && hh.teaches >= 1; } },
+    { id: 'collision1', t: '첫 충돌', d: '인터록 없이 부딪힘', f: function () { var hh = sf && sf.history ? sf.history() : null; return !!hh && hh.collisions >= 1; } },
+    { id: 'interlock10', t: '인터록 마스터', d: '충돌 0 · WAIT DI 10회', f: function () { var hh = sf && sf.history ? sf.history() : null; return !!hh && hh.waits >= 10 && hh.collisions === 0; } },
+    { id: 'parts100', t: '100EA 납품', d: '누적 단품 100EA', f: function () { return S.parts >= 100; } },
+    { id: 'parts1000', t: '1,000EA 납품', d: '누적 단품 1,000EA', f: function () { return S.parts >= 1000; } },
+    { id: 'dies4', t: '금형 4종', d: '도어·후드·펜더·루프 보유', f: function () { return ownedDies().length >= 4; } },
+    { id: 'cert1', t: '공장 인증', d: '프레스티지 Lv.1', f: function () { return S.cert >= 1; } },
+    { id: 'alarm10', t: '정비 명수', d: '알람 10건 해결', f: function () { return S.alarmSolved >= 10; } },
+    { id: 'shiftS', t: 'S 평가', d: '수주 115% 달성', f: function () { return S.sGrades >= 1; } },
+    { id: 'quality90', t: '명품 라인', d: '50EA 이상 · A등급 90%', f: function () { var t = S.qa.A + S.qa.B + S.qa.C; return t >= 50 && S.qa.A / t >= 0.9; } }
+  ];
+  function achList() { return ACH; }
+  function achCheck() {
+    for (var i = 0; i < ACH.length; i++) {
+      var a = ACH[i];
+      if (S.ach.indexOf(a.id) >= 0) continue;
+      var ok = false;
+      try { ok = a.f(); } catch (e) { ok = false; }
+      if (!ok) continue;
+      S.ach.push(a.id);
+      toast('🏅 업적 · ' + a.t, 'good', 2600);
+      sfx('ok'); vibrate(12);
+      save();
+    }
   }
 
   /* ───────────────────── v2.2 : 공장 인증(프레스티지) ───────────────────── */
@@ -1289,6 +1452,22 @@
       el.optZoom.className = 'set-toggle' + (S.autozoom ? '' : ' off');
       el.optZoom.querySelector('em').textContent = S.autozoom ? '켜짐' : '꺼짐';
     }
+    if (el.optGfx) {
+      var lite = S.gfx === 'lite';
+      el.optGfx.className = 'set-toggle' + (lite ? '' : ' off');
+      el.optGfx.querySelector('em').textContent = lite ? '켜짐' : '꺼짐';
+    }
+  }
+  function applyGfx() {
+    if (sf && sf.setQuality) sf.setQuality(S.gfx === 'lite' ? 'lite' : 'high');
+  }
+  function syncLaneCtl() {
+    var lc = document.getElementById('laneCtl');
+    if (!lc) return;
+    ['P', 'A', 'B'].forEach(function (id) {
+      var b = lc.querySelector('[data-lane="' + id + '"]');
+      if (b) b.disabled = id === 'P' ? false : (id === 'A' ? !S.lines.biw : !S.lines.lineB);
+    });
   }
   function openSettings() { syncSettings(); el.settings.hidden = false; refreshSheetState(); }
 
@@ -1298,9 +1477,9 @@
     if (!el.reportBody) return;
     var r = rates();
     var qa = S.qa, tot = qa.A + qa.B + qa.C;
-    var pa = tot ? Math.round(qa.A / tot * 100) : 100;
+    var pa = tot ? Math.round(qa.A / tot * 100) : 0;
     var pb = tot ? Math.round(qa.B / tot * 100) : 0;
-    var pc = Math.max(0, 100 - pa - pb);
+    var pc = tot ? Math.max(0, 100 - pa - pb) : 0;
     var h = [];
     h.push('<div class="rep-grid">' +
       '<div class="rep-kpi"><label>단품 생산</label><b>' + S.parts.toLocaleString('ko-KR') + '<small>EA</small></b></div>' +
@@ -1311,6 +1490,8 @@
       '<div class="rep-kpi"><label>공장 인증</label><b>Lv.' + S.cert + ' <small>+' + (8 * S.cert) + '%</small></b></div>' +
       '</div>');
 
+    /* 품질 등급 */
+    var hasQ = tot > 0;
     h.push('<div class="rep-sec"><h3>품질 등급</h3>' +
       '<div class="grade-bar">' +
       '<i style="width:' + pa + '%;background:#25c169"></i>' +
@@ -1320,7 +1501,9 @@
       '<span><i class="sw" style="background:#25c169"></i>A ' + pa + '% (' + qa.A.toLocaleString('ko-KR') + ')</span>' +
       '<span><i class="sw" style="background:#ffb020"></i>B ' + pb + '%</span>' +
       '<span><i class="sw" style="background:#ff5f5f"></i>C ' + pc + '%</span></div>' +
-      '<p class="set-note" style="margin:8px 4px 0">A등급 확률 ' + Math.round(gradeChance() * 100) + '% · 마모가 쌓이면 B/C가 늘어납니다.</p></div>');
+      '<p class="set-note" style="margin:8px 4px 0">' +
+      (hasQ ? 'A등급 확률 ' + Math.round(gradeChance() * 100) + '% · 마모가 쌓이면 B/C가 늘어납니다.' : '아직 생산 기록이 없습니다 · 첫 단품을 출하하면 등급이 쌓입니다.') +
+      '</p></div>');
 
     /* 라인 현황 */
     var ls = sf && sf.laneStatus ? sf.laneStatus() : [];
@@ -1339,17 +1522,43 @@
     lh += '</div>';
     h.push(lh);
 
+    /* v3.3 수주 */
+    var oo = S.order;
+    var oh = '<div class="rep-sec"><h3>수주 · 납품</h3>';
+    if (oo) {
+      var od = DIES[oo.die] || DIES.door;
+      var mt = S.shift.match || 0;
+      oh += '<div class="rep-line"><b>' + od.ico + ' ' + od.name + '</b><span>' +
+        (S.die === oo.die ? '금형 일치' : '금형 교체 필요') + '</span><span class="r">' + mt + ' / ' + oo.qty + '</span></div>';
+      oh += '<div class="rep-line"><b>성공 보수</b><span>수주 달성 시</span><span class="r">' + won(oo.pay) + '</span></div>';
+      oh += '<div class="rep-line"><b>위약금</b><span>미달 시 최대</span><span class="r">−' + won(oo.fine) + '</span></div>';
+      oh += '<div class="rep-line"><b>납기</b><span>교대 ' + S.shift.n + ' 종료까지</span><span class="r">' + Math.max(0, Math.ceil(S.shift.left)) + 's</span></div>';
+    } else {
+      oh += '<div class="rep-line"><b>수주 없음</b><span>다음 교대에 발주</span><span class="r">–</span></div>';
+    }
+    oh += '</div>';
+    h.push(oh);
+
     /* 소모품 */
     h.push('<div class="rep-sec"><h3>소모품 · 예방정비</h3>' +
       wearRow('프레스 금형', S.wear.press || 0) + wearRow('헴 다이 R', S.wear.hem) +
       wearRow('스폿 팁', S.wear.pweld) + wearRow('실러 노즐', S.wear.sealer) +
       '<p class="set-note" style="margin:6px 4px 0">정비 키트 ' + won(kitCost()) + ' · 상점 4번 항목에서 교체합니다.</p></div>');
 
+    /* v3.3 재작업 */
+    h.push('<div class="rep-sec"><h3>품질 · 재작업</h3>' +
+      '<div class="rep-line"><b>재작업 부스</b><span>' + (S.lines.rework ? '가동 중 · 1건/' + REWORK_SEC + 's' : '미설치 · 상점 1번 항목') + '</span><span class="r">' + (S.lines.rework ? 'ON' : '–') + '</span></div>' +
+      '<div class="rep-line"><b>대기</b><span>C등급 복구 대기</span><span class="r">' + S.rework.q + '건</span></div>' +
+      '<div class="rep-line"><b>복구</b><span>누적 재작업 수량</span><span class="r">' + S.rework.fixed + '건</span></div>' +
+      '<div class="rep-line"><b>손실</b><span>등급 하락으로 놓친 금액</span><span class="r">' + wonShort(S.rework.lost || 0) + '</span></div></div>');
+
     /* 교대 */
     h.push('<div class="rep-sec"><h3>교대 · 근무</h3>' +
       '<div class="rep-line"><b>' + (S.shift.night ? '🌙 야간' : '☀️ 주간') + '</b><span>교대 ' + S.shift.n + ' 진행 중</span>' +
-      '<span class="r">' + S.shift.prod + ' / ' + S.shift.goal + '</span></div>' +
+      '<span class="r">' + (S.order ? (S.shift.match || 0) : S.shift.prod) + ' / ' + (S.order ? S.order.qty : S.shift.goal) + '</span></div>' +
       '<div class="rep-line"><b>누적 교대</b><span>완료 ' + S.shifts + '회</span><span class="r">최고 ' + S.shiftBest + ' EA</span></div>' +
+      '<div class="rep-line"><b>다음 교대</b><span>' + ((S.shift.n + 1) % 2 === 0 ? '야간 · 단가 +10%' : '주간') + '</span><span class="r">알람 ' + Math.round(alarmGap) + 's</span></div>' +
+      '<div class="rep-line"><b>난이도 적응</b><span>잘 풀수록 알람이 잦아짐</span><span class="r">' + (S.diff > 0 ? '+' : '') + S.diff + '</span></div>' +
       '<div class="rep-line"><b>명예</b><span>프레스티지 점수</span><span class="r">' + S.honor.toLocaleString('ko-KR') + '점</span></div></div>');
 
     /* 알람 */
@@ -1357,7 +1566,7 @@
     h.push('<div class="rep-sec"><h3>알람 대응</h3>' +
       '<div class="rep-line"><b>해결</b><span>1차 조치 성공</span><span class="r">' + solved + '건</span></div>' +
       '<div class="rep-line"><b>재점검</b><span>오답으로 다시 조치</span><span class="r">' + failed + '건</span></div>' +
-      '<div class="rep-line"><b>정확도</b><span>해결 / 전체 시도</span><span class="r">' + (totA ? Math.round(solved / totA * 100) : 100) + '%</span></div>' +
+      '<div class="rep-line"><b>정확도</b><span>해결 / 전체 시도</span><span class="r">' + (totA ? Math.round(solved / totA * 100) + '%' : '–') + '</span></div>' +
       '<div class="rep-line"><b>최고 콤보</b><span>연속 무오답</span><span class="r">×' + S.bestCombo + '</span></div>' +
       '<div class="rep-line"><b>누적 정지</b><span>알람·금형 교체로 선 시간</span><span class="r">' + Math.round(S.stoppedSec) + '초</span></div></div>');
 
@@ -1382,6 +1591,26 @@
       rh += '<p class="set-note" style="margin:6px 4px 0">인터록을 켜면 상대 로봇이 구역을 비울 때까지 WAIT DI로 기다립니다. 충돌 0건 · WAIT 0회면 경로가 겹치지 않게 티칭된 상태입니다.</p></div>';
       h.push(rh);
     }
+
+    /* v3.3 병목 · 업적 */
+    var ss = sf && sf.stationStats ? sf.stationStats() : [];
+    if (ss.length) {
+      var bh = '<div class="rep-sec"><h3>병목 · 가동률</h3>';
+      ss.slice(0, 3).forEach(function (s) {
+        bh += '<div class="rep-line"><i class="led' + (s.waitPct > 0 ? ' stop' : '') + '"></i><b>' + s.tag + ' ' + s.name + '</b>' +
+          '<span>대기 ' + s.wait.toFixed(0) + 's · 처리 ' + s.served + '</span><span class="r">' + s.waitPct + '%</span></div>';
+      });
+      bh += '<p class="set-note" style="margin:6px 4px 0">' +
+        (ss[0].wait > 1 ? '병목: ' + ss[0].tag + ' ' + ss[0].name + ' · 대기 ' + ss[0].wait.toFixed(0) + 's. 펜던트 티칭/인터록을 확인하세요.' : '병목 없음 · 모든 셀이 정상 흐름입니다.') + '</p></div>';
+      h.push(bh);
+    }
+    var ag = '<div class="rep-sec"><h3>업적 ' + S.ach.length + ' / ' + ACH.length + '</h3><div class="ach-grid">';
+    ACH.forEach(function (a) {
+      var on = S.ach.indexOf(a.id) >= 0;
+      ag += '<span class="ach' + (on ? ' on' : '') + '"><b>' + (on ? '✓ ' : '') + a.t + '</b><i>' + a.d + '</i></span>';
+    });
+    ag += '</div></div>';
+    h.push(ag);
 
     el.reportBody.innerHTML = h.join('');
     setText(el.reportSub, '교대 ' + S.shift.n + ' · ' + (S.shift.night ? '야간' : '주간') + ' · 금형 ' + dieDef().name);
@@ -1499,6 +1728,7 @@
       hem: { ico: '🚪', name: '헴밍·조립 셀', desc: '판넬 플랜지 헴밍·힌지 조립 · 단품 +₩9,000' },
       pweld: { ico: '⚡', name: '스폿 용접 셀', desc: '판넬·어셈블리 스폿 용접 · 단품 +₩7,000' },
       pqc: { ico: '📐', name: '치수 검사 게이트', desc: '출하 치수 검사 · 단품 +₩5,000' },
+      rework: { ico: '🛠️', name: '재작업 부스', desc: 'C등급 단품 복구 · 건당 손실의 16% 회수' },
       biw: { ico: '🏗️', name: 'BIW 메인 라인 착공', desc: '판넬 투입 + 지그 안착 · 차체 ₩150,000부터' },
       spot: { ico: '🤖', name: '차체 스폿 용접 2기', desc: '차체 골격 용접 · 차체 완성' },
       sealer: { ico: '🧴', name: '실러 도포 로봇', desc: '방수·방청 비드 · 차체 +₩60,000' },
@@ -1510,14 +1740,14 @@
     return d;
   }
   var REQ = {
-    hem: null, pweld: 'hem', pqc: 'pweld',
+    hem: null, pweld: 'hem', pqc: 'pweld', rework: 'pqc',
     biw: 'pqc', spot: 'biw', sealer: 'spot', stud: 'sealer',
     inspect: 'stud', hang: 'inspect', lineB: 'hang'
   };
   var SHOP = [
     {
       sec: '1 · 단품 라인 (프레스 → 도어)',
-      items: ['hem', 'pweld', 'pqc']
+      items: ['hem', 'pweld', 'pqc', 'rework']
     },
     {
       sec: '2 · 차체(BIW) 라인',
@@ -1527,7 +1757,7 @@
 
   function affordableCount() {
     var n = 0;
-    ['hem', 'pweld', 'pqc', 'biw', 'spot', 'sealer', 'stud', 'inspect', 'hang', 'lineB'].forEach(function (id) {
+    ['hem', 'pweld', 'pqc', 'rework', 'biw', 'spot', 'sealer', 'stud', 'inspect', 'hang', 'lineB'].forEach(function (id) {
       if (!S.lines[id] && S.money >= PRICE[id] && reqOk(id)) n++;
     });
     if (S.spd < 3 && S.money >= SPD_PRICE[S.spd]) n++;
@@ -1586,6 +1816,7 @@
   }
 
   function renderShop() {
+    var keepTop = el.shopList ? el.shopList.scrollTop : 0;
     el.shopList.innerHTML = '';
     SHOP.forEach(function (grp) {
       var sec = document.createElement('div');
@@ -1664,6 +1895,9 @@
     pc.querySelector('.buy').addEventListener('click', openPrestige);
     secP.appendChild(pc);
     el.shopList.appendChild(secP);
+    /* 구매 후 목록을 다시 그려도 보던 위치를 유지한다 */
+    if (keepTop > 0) el.shopList.scrollTop = keepTop;
+    if (el.shop && !el.shop.hidden) syncShopNav();
   }
 
   /* 금형 카드 */
@@ -1709,8 +1943,30 @@
     return card;
   }
 
-  function openShop() { renderShop(); el.shop.hidden = false; refreshSheetState(); }
+  function openShop() { renderShop(); el.shop.hidden = false; refreshSheetState(); setTimeout(syncShopNav, 60); }
   function closeShop() { el.shop.hidden = true; refreshSheetState(); }
+  /* v3.3 상점 섬세 내비 — 6개 섹션을 바로 찾아간다 */
+  function shopGo(sec) {
+    var secs = el.shopList.querySelectorAll('.sh-sec');
+    if (!secs[sec]) return;
+    var sc = el.shopList;
+    var top = secs[sec].getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - 4;
+    /* 부드러운 스크롤은 저프레임 기기에서 몇 초씩 걸려 섹션 이동이 안 된 것처럼 보인다 → 즉시 이동 */
+    sc.scrollTop = Math.max(0, top);
+    var nav = document.getElementById('shopNav');
+    if (nav) Array.prototype.forEach.call(nav.querySelectorAll('button'), function (b) { b.classList.toggle('on', +b.dataset.sec === sec); });
+  }
+  function syncShopNav() {
+    var nav = document.getElementById('shopNav');
+    if (!nav || !el.shopList) return;
+    var sc = el.shopList, secs = sc.querySelectorAll('.sh-sec');
+    if (!secs.length) return;
+    var sTop = sc.getBoundingClientRect().top, best = 0;
+    for (var i = 0; i < secs.length; i++) {
+      if (secs[i].getBoundingClientRect().top - sTop <= 26) best = i;
+    }
+    Array.prototype.forEach.call(nav.querySelectorAll('button'), function (b) { b.classList.toggle('on', +b.dataset.sec === best); });
+  }
   /* 시트·모달이 열려 있는 동안은 미니맵·줌·힌트를 가려 겹침을 없앤다 */
   function refreshSheetState() {
     var ids = ['shop', 'settings', 'report', 'mission', 'confirm', 'prestige', 'offline'];
@@ -1837,6 +2093,14 @@
           S.money = Math.min(MAX_MONEY, S.money + vp);
           S.parts++;
           S.shift.prod++;
+          /* 수주 차종과 현재 금형이 같을 때만 수량으로 인정한다 */
+          if (S.order && S.order.die === S.die) S.shift.match = (S.shift.match || 0) + 1;
+          /* C등급은 재작업 행으로 → 부스가 있으면 시간을 들여 복구한다 */
+          if (g === 'C') {
+            S.rework.q = Math.min(99, (S.rework.q || 0) + 1);
+            S.rework.lost = (S.rework.lost || 0) + Math.round(partValue() * (1 - GRADE_MUL.C));
+            if (S.rework.q === 3) toast('C등급 3건 적재 · 재작업 부스를 세우면 복구됩니다', 'warn', 3000);
+          }
           addWear(0.9);
           if (S.parts % 5 === 0) pop('+' + wonShort(vp) + (g === 'A' ? '' : ' · ' + g), 50, 58, false);
         }
@@ -1872,7 +2136,19 @@
     window.__SF = sf;
     window.__GAME = S;
 
+    /* v3.3 — URL로 그래픽 모드를 고정할 수 있다 (?gfx=lite / ?gfx=high) */
+    try {
+      var qg = new URLSearchParams(location.search).get('gfx');
+      if (qg === 'lite' || qg === 'high') { S.gfx = qg; gfxTried = true; }
+    } catch (e) { }
+    if (!S.rework) S.rework = { q: 0, fixed: 0, lost: 0 };
+    if (!Array.isArray(S.ach)) S.ach = [];
+    if (!S.order) S.order = makeOrder(S.shift.n);
+    S.shift.match = S.shift.match || 0;
+    if (S.order && S.shift.goal !== S.order.qty) S.shift.goal = S.order.qty;
+
     applyCfg();
+    syncAlarmGap();
     syncHud();
     renderShop();
     bindJoystick();
@@ -1962,11 +2238,50 @@
       }
     });
     el.btnSpeed.addEventListener('click', function () {
-      var fast = el.btnSpeed.classList.toggle('on');
-      gameSpeed = fast ? 2 : 1;
+      gameSpeed = gameSpeed === 1 ? 2 : (gameSpeed === 2 ? 3 : 1);
       sf.setSpeed(gameSpeed);
-      el.btnSpeed.querySelector('span').textContent = fast ? '2x' : '1x';
-      toast(fast ? '2배속' : '1배속', '', 1200);
+      el.btnSpeed.querySelector('span').textContent = gameSpeed + 'x';
+      el.btnSpeed.classList.toggle('on', gameSpeed > 1);
+      toast(gameSpeed + '배속', '', 1000);
+    });
+    /* v3.3 일시정지 */
+    function setPaused(p) {
+      paused = !!p;
+      if (sf) sf.setPaused(paused);
+      if (paused) ambient(false); else if (started) ambient(true);
+      if (el.btnPause) {
+        el.btnPause.classList.toggle('on', paused);
+        var sp = el.btnPause.querySelector('span');
+        if (sp) sp.textContent = paused ? '▶' : '⏸';
+      }
+      if (el.pauseTxt) el.pauseTxt.textContent = paused ? '재생' : '정지';
+      syncHud();
+      toast(paused ? '일시정지 · 생산·교대·알람이 멈춥니다' : '재생', '', 1600);
+    }
+    if (el.btnPause) el.btnPause.addEventListener('click', function () { setPaused(!paused); });
+    /* v3.3 라인 프리셋 시점 */
+    var laneCtl = document.getElementById('laneCtl');
+    if (laneCtl) laneCtl.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('button') : null;
+      if (!b || b.disabled) return;
+      var id = b.dataset.lane;
+      if (id === 'ALL') {
+        if (sf.viewAll) sf.viewAll();
+      } else if (!(sf.focusLane && sf.focusLane(id))) {
+        toast('아직 착공하지 않은 라인입니다', '', 1400); return;
+      }
+      Array.prototype.forEach.call(laneCtl.querySelectorAll('button'), function (x) { x.classList.toggle('on', x === b); });
+      toast(id === 'ALL' ? '전체 라인 시점' : id + ' 라인 시점', '', 1200);
+    });
+    /* v3.3 상점 섹션 내비 */
+    var shopNav = document.getElementById('shopNav');
+    var navT = null;
+    if (shopNav) shopNav.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('button') : null;
+      if (b) shopGo(+b.dataset.sec);
+    });
+    if (el.shopList) el.shopList.addEventListener('scroll', function () {
+      clearTimeout(navT); navT = setTimeout(syncShopNav, 120);
     });
     el.btnSound.addEventListener('click', function () {
       S.sound = !S.sound;
@@ -2056,6 +2371,11 @@
     if (el.optZoom) el.optZoom.addEventListener('click', function () {
       S.autozoom = !S.autozoom; syncSettings(); applyCfg(); save();
     });
+    if (el.optGfx) el.optGfx.addEventListener('click', function () {
+      S.gfx = S.gfx === 'lite' ? 'high' : 'lite';
+      applyGfx(); syncSettings(); save();
+      toast(S.gfx === 'lite' ? '저사양 모드 · 그림자/해상도 낮춤' : '고화질 모드 · 그림자 켜짐', '', 2000);
+    });
     syncSettings();
 
     /* 미션 선택 키보드 단축키 (A/B/C · 1/2/3) */
@@ -2102,6 +2422,18 @@
   /* ───────────────────────────── 메인 루프 ───────────────────────────── */
   function tickFactory(dt) {
     var gdt = dt * gameSpeed;
+    /* v3.3 재작업 부스 — 쌓인 C등급을 한 건씩 복구해 손실의 일부를 되찾는다 */
+    if (S.lines.rework && S.rework.q > 0) {
+      reworkT += gdt;
+      while (S.rework.q > 0 && reworkT >= REWORK_SEC) {
+        reworkT -= REWORK_SEC;
+        S.rework.q--;
+        S.rework.fixed = (S.rework.fixed || 0) + 1;
+        var rec = Math.round(partValue() * 0.16);
+        S.money = Math.min(MAX_MONEY, S.money + rec);
+        if (S.rework.fixed % 5 === 0) toast('재작업 복구 ' + S.rework.fixed + '건 · +' + wonShort(rec * 5), 'good', 2200);
+      }
+    } else if (!S.lines.rework) reworkT = 0;
     /* 금형 교체 다운타임 — 단품 라인만 멈는다 */
     if (S.dieT > 0) {
       S.stoppedSec += gdt;
@@ -2135,6 +2467,7 @@
     var dt = Math.min(0.2, (now - lastTick) / 1000);
     lastTick = now;
     if (!started || !sf) return;
+    if (paused) return;
 
     tickFactory(dt);
 
@@ -2150,9 +2483,28 @@
       }
     } else if (!curMission.done) {
       alarmClock += dt;
-      if (secAcc > 0.5) setText(el.mReward, won(missionReward()));
+      if (secAcc > 0.5) {
+        setText(el.mReward, won(missionReward()));
+        var dp = Math.max(65, Math.round((1 - 0.35 * Math.min(1, alarmClock / 90)) * 100));
+        if (el.mDecay) el.mDecay.style.width = dp + '%';
+        if (el.mDecayTxt) setText(el.mDecayTxt, dp + '%');
+      }
     }
     if (manualCd > 0) manualCd = Math.max(0, manualCd - dt);
+
+    /* v3.3 자동 저사양 감지 — 심하게 끊기는 기기는 한 번만 자동 전환 */
+    if (!gfxTried && document.visibilityState !== 'hidden') {
+      fpsN++; fpsT += dt;
+      if (fpsT >= 4) {
+        var fps = fpsN / fpsT;
+        if (fps < 22 && S.gfx !== 'lite') {
+          gfxTried = true; S.gfx = 'lite'; applyGfx(); syncSettings();
+          toast('버벅임이 감지돼 저사양 모드로 전환했습니다 · 설정에서 되돌릴 수 있습니다', 'warn', 4200);
+          save();
+        }
+        fpsN = 0; fpsT = 0;
+      }
+    }
 
     secAcc += dt;
     if (secAcc > 0.5) {

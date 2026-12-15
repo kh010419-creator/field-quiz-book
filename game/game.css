@@ -420,7 +420,7 @@ body{overflow:hidden}
    HUD는 좌상단에 붙이고, 독은 화면 하단 중앙에 띄운다. */
 @media (min-width:760px){
   #hud{padding-left:16px;padding-right:16px}
-  .hud-top,.hud-bar,.hud-status,.quest,.shift-strip{max-width:470px}
+  .hud-top,.hud-bar,.hud-status,.quest,.shift-strip{max-width:520px}
   #dock{left:50%;right:auto;transform:translateX(-50%);width:min(600px,92vw);
     border-radius:16px;bottom:6px;padding-bottom:10px}
   #zoomCtl{right:18px}
@@ -779,3 +779,69 @@ body.sheet-open #mini,body.sheet-open #zoomCtl,body.sheet-open #pdHint{display:n
   .pd-rec{height:46px}
 }
 .pd-sheet.auto{height:min(60vh,540px)}
+
+/* ═══════════════════════════════════════════════════════════════
+   v3.3 — 라인 프리셋 · 상점 섹션 내비 · 보상 감소 · 경로 검증
+   ═══════════════════════════════════════════════════════════════ */
+.lane-ctl{position:absolute;right:10px;bottom:calc(244px + var(--safe-b));z-index:11;
+  display:flex;gap:4px;padding:3px;border-radius:11px;background:rgba(8,14,24,.78);
+  border:1px solid rgba(120,158,215,.24);box-shadow:0 4px 14px rgba(0,0,0,.4);backdrop-filter:blur(3px)}
+.lane-ctl button{width:26px;height:26px;border-radius:8px;border:1px solid transparent;background:transparent;
+  color:#9fb6d4;font-size:11px;font-weight:900;padding:0}
+.lane-ctl button.wide{width:38px;font-size:10px}
+.lane-ctl button.on{background:linear-gradient(180deg,#2f6dff,#1c4fd8);color:#fff;border-color:#5b93ff}
+.lane-ctl button:disabled{opacity:.3}
+.lane-ctl button:active{transform:scale(.93)}
+@media (min-width:760px){ .lane-ctl{right:18px;bottom:calc(258px + var(--safe-b))} }
+body.pd-open #laneCtl,body.sheet-open #laneCtl,#app.intro-open #laneCtl{display:none}
+
+.shop-nav{display:flex;gap:5px;overflow-x:auto;padding:8px 12px;border-bottom:1px solid rgba(120,158,215,.12);
+  scrollbar-width:none;flex:none}
+.shop-nav::-webkit-scrollbar{display:none}
+.shop-nav button{flex:none;height:26px;padding:0 10px;border-radius:8px;
+  border:1px solid rgba(120,158,215,.22);background:rgba(18,30,50,.8);color:#a9bdd8;
+  font-size:10.5px;font-weight:800;white-space:nowrap}
+.shop-nav button.on{background:linear-gradient(180deg,#2f6dff,#1c4fd8);border-color:#5b93ff;color:#fff}
+
+.m-decay{display:flex;align-items:center;gap:7px;margin:-2px 0 9px;font-size:10px;color:#9fb3cf}
+.m-decay .m-decay-bar{flex:1;height:4px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden;display:block}
+.m-decay .m-decay-bar i{display:block;height:4px;width:100%;background:linear-gradient(90deg,#ff5f5f,#ffd166,#25c169);transition:width .25s linear}
+.m-decay b{font-size:10.5px;color:#ffd166;font-variant-numeric:tabular-nums}
+
+.pd-vout{display:flex;flex-direction:column;gap:5px;margin:8px 0 2px;padding:9px 11px;border-radius:11px;
+  background:rgba(14,24,40,.9);border:1px solid rgba(120,158,215,.22);font-size:10.5px;line-height:1.45;color:#a9bdd8}
+.pd-vout b{font-size:11.5px}
+.pd-vout.ok{border-color:rgba(37,193,105,.45)} .pd-vout.ok b{color:#8ff0b6}
+.pd-vout.warn{border-color:rgba(255,176,32,.5)} .pd-vout.warn b{color:#ffd166}
+.pd-vout.bad{border-color:rgba(255,77,77,.55);background:rgba(40,12,14,.9)} .pd-vout.bad b{color:#ff9c9c}
+.pd-vout button{align-self:flex-start;margin-top:3px;height:26px;padding:0 10px;border-radius:8px;
+  border:1px solid rgba(90,150,255,.5);background:linear-gradient(180deg,#2f6dff,#1c4fd8);
+  color:#fff;font-size:10.5px;font-weight:900}
+.pd-btn.vbtn{margin:7px 0 4px}
+@media (max-width:430px){
+  #dock{gap:6px;padding-left:8px;padding-right:8px}
+  .dock-sub{width:42px}
+  .dock-sub.ghost{width:40px}
+  .dock-main{padding:0 10px}
+}
+
+/* v3.3 업적 · 수주 불일치 */
+.order-miss{color:#ffd166 !important;border-color:rgba(255,176,32,.45) !important;background:rgba(58,40,8,.55) !important}
+.ach-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:2px}
+.ach{display:flex;flex-direction:column;gap:1px;padding:7px 9px;border-radius:10px;
+  background:rgba(14,23,38,.72);border:1px solid rgba(120,158,215,.16);opacity:.55}
+.ach b{font-size:10.5px;color:#c5d5ea;font-weight:800;line-height:1.2}
+.ach i{font-style:normal;font-size:9px;color:#7f95b2;line-height:1.25}
+.ach.on{opacity:1;border-color:rgba(255,176,32,.42);background:linear-gradient(180deg,rgba(52,38,8,.72),rgba(28,20,6,.72))}
+.ach.on b{color:#ffd166}
+.ach.on i{color:#c8b184}
+
+/* 360px대: 상태 칩이 두 줄로 늘어나 HUD가 커지는 것을 막는다 */
+@media (max-width:380px){
+  #uiCombo{display:none}
+  .hud-status{gap:4px}
+  .hud-status .chip,.hud-status .pill{padding-left:6px;padding-right:6px}
+}
+
+/* 가로로 짧은 화면에서는 라인 프리셋을 숨겨 HUD와 겹치지 않게 */
+@media (max-height:540px){ .lane-ctl{display:none} }

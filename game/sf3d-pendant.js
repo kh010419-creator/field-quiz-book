@@ -43,7 +43,8 @@ window.SFP = (function () {
       'pdRetrain', 'pdInterlock', 'pdZone', 'pdAlarm', 'pdReset', 'pdAlarmBar', 'pdAlarmTxt',
       'pdAlarmReset', 'pdAlarmFix', 'pdToast', 'pdClose', 'pdJogMode', 'pdTapHint', 'pdRun', 'pdEmpty',
       'pdProgPane', 'pdJogPane', 'pdSafePane', 'pdTabs', 'pdCycle', 'pdAutoBox', 'pdAutoSteps', 'pdAutoStep',
-      'pdStepOne', 'pdCycleT', 'pdPov', 'pdUp', 'pdDown', 'pdBpSave', 'pdBpLoad', 'pdBpInfo'].forEach(function (id) {
+      'pdStepOne', 'pdCycleT', 'pdPov', 'pdUp', 'pdDown', 'pdBpSave', 'pdBpLoad', 'pdBpInfo',
+      'pdValidate', 'pdValidateOut'].forEach(function (id) {
         el[id] = $(id);
       });
     el.toast = el.pdToast;
@@ -127,10 +128,18 @@ window.SFP = (function () {
       if (!cur) return;
       var info = sf.robot(cur);
       if (!info.ready) { toast('먼저 포인트를 2개 이상 저장하거나 권장 프로그램을 불러오세요', 2600); return; }
+      /* v3.3 — AUTO 직전 경로 검증. 인터록이 꺼진 채 겹치는 궤적이면 먼저 경고한다. */
+      var v = runValidate(true);
+      if (v && v.risk && v.risk !== 'safe' && !info.interlock) {
+        toast('경로 겹침 ' + v.min.toFixed(2) + 'm · 인터록을 켜거나 경로를 수정하세요', 3000);
+      }
       sf.setMode(cur, 'AUTO');
       sf.setAutoRun(cur, true);
       toast('AUTO 생산 시작 · 저장한 궤적 그대로 재생합니다');
       refresh();
+    });
+    if (el.pdValidate) el.pdValidate.addEventListener('click', function () {
+      runValidate(false);
     });
     el.pdServo.addEventListener('click', function () {
       if (!cur) return;
@@ -332,6 +341,45 @@ window.SFP = (function () {
     document.body.classList.remove('pd-open');
     hold = null;
     setTimeout(function () { if (!openState) el.root.hidden = true; }, 260);
+  }
+
+  /* ── v3.3 경로 검증 ── */
+  function runValidate(silent) {
+    if (!cur || !sf.validate) return null;
+    var r = sf.validate(cur);
+    var box = el.pdValidateOut;
+    if (!box) return r;
+    if (!r || !r.ok) {
+      box.hidden = false;
+      box.className = 'pd-vout';
+      box.innerHTML = '<b>검증 불가</b><span>' +
+        (r && r.reason === 'no-program' ? '포인트를 2개 이상 저장해야 검증할 수 있습니다.' : '로봇을 먼저 선택하세요.') + '</span>';
+      return r;
+    }
+    var pair = r.pair ? r.pair[0] + ' ↔ ' + r.pair[1] : '';
+    box.hidden = false;
+    if (r.risk === 'safe') {
+      box.className = 'pd-vout ok';
+      box.innerHTML = '<b>안전 · 최소 ' + r.min.toFixed(2) + 'm</b><span>한 사이클 동안 상대 로봇과 겹치는 구간이 없습니다. ' + pair + '</span>';
+    } else if (r.risk === 'warn') {
+      box.className = 'pd-vout warn';
+      box.innerHTML = '<b>간섭 위험 · 최소 ' + r.min.toFixed(2) + 'm</b><span>' + r.at.toFixed(1) + '초 지점 · ' + pair +
+        ' — 인터록을 켜면 한 대가 WAIT DI로 비켜갑니다.</span>' +
+        '<button type="button" data-vfix>인터록 켜기</button>';
+    } else {
+      box.className = 'pd-vout bad';
+      box.innerHTML = '<b>충돌 예상 · ' + r.min.toFixed(2) + 'm</b><span>' + r.at.toFixed(1) + '초 지점 · ' + pair +
+        ' — 이대로 AUTO면 부딪힙니다. 인터록 ON 또는 경로 재티칭이 필요합니다.</span>' +
+        '<button type="button" data-vfix>인터록 켜기</button>';
+    }
+    var fx = box.querySelector('[data-vfix]');
+    if (fx) fx.addEventListener('click', function () {
+      sf.setInterlock(cur, true);
+      toast('간섭 구역 인터록 ON · WAIT DI로 순서를 지킵니다', 2400);
+      refresh();
+    });
+    if (!silent) toast(r.risk === 'safe' ? '경로 검증 · 안전' : '경로 검증 · ' + (r.risk === 'crash' ? '충돌 예상' : '간섭 위험'), 2200);
+    return r;
   }
 
   /* ── 상태 렌더 ── */
