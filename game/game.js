@@ -1313,7 +1313,9 @@
     var cur = dieDef();
     var cyc = Math.max(2.5, Math.min(20, baseCyc * (d.cycle / (cur.cycle || 1))));
     var night = n % 2 === 0;
-    var qty = Math.max(4, Math.min(500, Math.round((SHIFT_LEN / cyc) * 0.80 * (night ? 1.10 : 1))));
+    /* 0.72 — 첫 교대는 첫 유닛 충전(약 28초) 때문에 실생산이 이론보다 적다.
+       목표를 이론값의 72%로 잡아 첫 수주부터 달성 가능하게 한다. */
+    var qty = Math.max(4, Math.min(500, Math.round((SHIFT_LEN / cyc) * 0.72 * (night ? 1.10 : 1))));
     var pay = Math.round(partValueFor(die) * qty * 0.20);
     return { die: die, qty: qty, pay: pay, fine: Math.round(pay * 0.35) };
   }
