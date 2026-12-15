@@ -2169,7 +2169,7 @@
         var canSwap = dp.done === 0 && !dailySwapUsed();
         html += '<div class="dc-row">' +
           '<span class="dc-rooms" aria-label="' + esc(i18nTpl('오늘의 문제는 이 분야에서 나와요')) + '">' +
-          dailyRoomsText(dp.ids) + '</span>' +
+          dailyRoomsHtml(dp.ids) + '</span>' +
           (canSwap ? '<button class="dc-swap" data-act="daily-swap">' +
             '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
             '<path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/></svg>' +
@@ -4148,9 +4148,10 @@
     return h >>> 0;
   }
   /* 오늘의 세트 구성을 한 줄로 — 어느 분야에서 나오는지 모른 채 시작하지 않게.
-     분야 이름은 길어서(예: '냉동공조·HVAC') 앞의 두 곳만 적고 나머지는 +N으로 접는다.
+     분야 이름은 길어서(예: '냉동공조·HVAC' / 'Refrigeration & HVAC') 앞의 두 곳만 적고
+     나머지는 +N으로 접는다. +N은 잘린 이름 바깥에 두어 긴 영어 이름에서도 사라지지 않는다.
      이모지는 쓰지 않는다 — 같은 이모지가 OS마다 다르게 그려져 줄 높이와 폭이 들쭉날쭉한다. */
-  function dailyRoomsText(ids) {
+  function dailyRoomsHtml(ids) {
     var rows = [], idx = {};
     ids.forEach(function (id) {
       var p = findProblem(id);
@@ -4160,7 +4161,8 @@
     });
     rows.sort(function (a, b) { return b.n - a.n; });
     var shown = rows.slice(0, 2), rest = rows.length - shown.length;
-    return shown.map(function (c) { return esc(c.name); }).join(' · ') + (rest > 0 ? ' · +' + rest : '');
+    return '<span class="dc-rn">' + shown.map(function (c) { return esc(c.name); }).join(' · ') + '</span>' +
+      (rest > 0 ? '<span class="dc-more">· +' + rest + '</span>' : '');
   }
   function dailyPool() {
     return state.problems.filter(function (p) {

@@ -2670,14 +2670,22 @@ textarea.field { min-height: 84px; }
 .dc-rooms {
   flex: 1;
   min-width: 0;
-  display: block;
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
   overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
   font-size: 10.5px;
   line-height: 1.5;
   color: var(--muted);
 }
+/* 분야 이름만 줄임표로 잘리고, '+N'은 늘 보이게 따로 둔다 */
+.dc-rooms .dc-rn {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.dc-rooms .dc-more { flex: 0 0 auto; }
 .dc-swap {
   flex: 0 0 auto;
   display: inline-flex;
