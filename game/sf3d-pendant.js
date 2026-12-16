@@ -6,7 +6,7 @@
 window.SFP = (function () {
   'use strict';
   var sf = null, cur = null, tag = 'SPOT', jogMode = 'joint', hold = null;
-  var openState = false, uiT = 0, flashT = 0;
+  var openState = false, uiT = 0, flashT = 0, presetArm = 0;
   var el = {};
   var TAGS = [
     { k: 'HOME', t: '대기/HOME', c: 'home' },
@@ -96,16 +96,45 @@ window.SFP = (function () {
           refresh();
           return;
         }
-        hold = { j: b.dataset.j != null ? +b.dataset.j : null, w: b.dataset.w != null ? +b.dataset.w : null, dir: +b.dataset.dir };
+        hold = { j: b.dataset.j != null ? +b.dataset.j : null, w: b.dataset.w != null ? +b.dataset.w : null, dir: +b.dataset.dir, pid: e.pointerId };
         b.classList.add('down');
         try { b.setPointerCapture(e.pointerId); } catch (err) { }
       });
-      function up() { hold = null; b.classList.remove('down'); }
+      function up(e) {
+        if (e && hold && hold.pid != null && e.pointerId != null && e.pointerId !== hold.pid) return;
+        hold = null; b.classList.remove('down');
+      }
       b.addEventListener('pointerup', up);
       b.addEventListener('pointercancel', up);
-      b.addEventListener('pointerleave', function () { if (!b.hasPointerCapture) up(); });
+      /* v3.4 — hasPointerCapture 는 함수인데 불리언처럼 썼던 버그 수정 + 전역 해제 폴백 */
+      b.addEventListener('pointerleave', function (e) {
+        var cap = false;
+        try { cap = b.hasPointerCapture && b.hasPointerCapture(e.pointerId); } catch (err) { cap = false; }
+        if (!cap) up(e);
+      });
+      b.addEventListener('lostpointercapture', function (e) {
+        /* 캡처만 잃었을 뿐 같은 손가락이 더 누르고 있을 수 있다 → pointerup 전역에서 해제 */
+        if (hold && hold.pid === e.pointerId && b.classList.contains('down')) {
+          try { if (e.buttons === 0) up(e); } catch (err) { }
+        }
+      });
       b.addEventListener('contextmenu', function (e) { e.preventDefault(); });
     });
+    if (!window.__pdHoldClear) {
+      window.__pdHoldClear = true;
+      ['pointerup', 'pointercancel'].forEach(function (ev) {
+        window.addEventListener(ev, function (e) {
+          if (hold && hold.pid != null && e.pointerId === hold.pid) {
+            hold = null;
+            Array.prototype.forEach.call(el.pdPad.querySelectorAll('button.down'), function (x) { x.classList.remove('down'); });
+          }
+        });
+      });
+      window.addEventListener('blur', function () {
+        hold = null;
+        Array.prototype.forEach.call(el.pdPad.querySelectorAll('button.down'), function (x) { x.classList.remove('down'); });
+      });
+    }
   }
   function buildTags() {
     el.pdTagRow.innerHTML = '';
@@ -173,7 +202,13 @@ window.SFP = (function () {
     el.pdPreset.addEventListener('click', function () {
       if (!cur) return;
       var info = sf.robot(cur);
-      if (info.count > 0 && !window.confirm('저장된 포인트를 권장 프로그램으로 교체할까요?')) return;
+      /* v3.4 — 브라우저 window.confirm(앱 밖 네이티브 대화상자) 대신 두 번 누르기 확인 */
+      if (info.count > 0 && Date.now() > presetArm) {
+        presetArm = Date.now() + 3200;
+        toast('저장된 포인트를 교체합니다 · 한 번 더 누르면 진행', 2600);
+        return;
+      }
+      presetArm = 0;
       sf.loadPreset(cur);
       toast('권장 포인트를 불러왔습니다 · 조그로 미세조정 후 AUTO');
       refresh();

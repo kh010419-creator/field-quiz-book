@@ -11,7 +11,7 @@
 <title>스마트 팩토리 타이쿤 · Kroong Studio</title>
 <link rel="manifest" href="./manifest.json">
 <link rel="apple-touch-icon" href="./icon-192.png">
-<link rel="stylesheet" href="./game.css?v=3.3.2">
+<link rel="stylesheet" href="./game.css?v=3.4.0">
 </head>
 <body>
 <div id="app">
@@ -25,9 +25,9 @@
         <span class="brand-mark"></span>
         <div class="brand-txt">
           <b>SMART FACTORY</b>
-          <i>Kroong Studio · v3.3</i>
+          <i>Kroong Studio · v3.4</i>
         </div>
-        <em class="brand-ver">v3.3</em>
+        <em class="brand-ver">v3.4</em>
       </div>
       <div class="hud-tools">
         <button id="btnRobot" class="tool robot" type="button" aria-label="로봇 티치 펜던트"><span>🎛</span></button>
@@ -62,11 +62,12 @@
       </span>
       <span class="q-go" id="questGo">증설</span>
     </button>
-    <div id="shiftStrip" class="shift-strip">
+    <div id="shiftStrip" class="shift-strip" role="button" tabindex="0" aria-label="수주 보드 열기" title="수주 보드 열기">
       <span class="s-ico" id="shiftIco">☀️</span>
       <b id="shiftName">교대 1 · 주간</b>
       <span class="s-bar"><i id="shiftBar"></i></span>
       <em id="shiftTxt">0 / 18</em>
+      <b class="so-btn">📋 수주</b>
     </div>
   </header>
 
@@ -81,9 +82,18 @@
   <div id="zoomCtl">
     <button id="btnInfo" type="button" aria-label="공정 인포뷰" title="공정 인포뷰">◈</button>
     <button id="btnHome" type="button" aria-label="기본 시점" title="기본 시점">⌂</button>
+    <button id="btnRotL" type="button" aria-label="왼쪽으로 회전" title="시점 회전 (Q)">⟲</button>
     <button id="btnZoomIn" type="button" aria-label="확대">＋</button>
     <button id="btnZoomOut" type="button" aria-label="축소">－</button>
+    <button id="btnRotR" type="button" aria-label="오른쪽으로 회전" title="시점 회전 (E)">⟳</button>
   </div>
+
+  <!-- ───────── 프레스 오버드라이브 (v3.4) ───────── -->
+  <button id="btnOD" class="od-ctl" type="button" aria-label="프레스 오버드라이브">
+    <span class="od-ico">🔥</span>
+    <span class="od-body"><b>오버드라이브</b><i class="od-bar"><em id="odFill"></em></i></span>
+    <span class="od-pct" id="odPct">0%</span>
+  </button>
 
   <!-- ───────── 인포뷰 범례 ───────── -->
   <div id="infoLegend" class="info-legend" hidden>
@@ -215,6 +225,14 @@
         <button class="set-toggle" id="optGfx" type="button"><span>저사양 모드 · 발열/배터리 절약</span><em>꺼짐</em></button>
         <p class="set-note">환경음은 프레스 유압·컨베이어 소리를 합성한 공장 소리입니다. 이어폰으로 들으면 현장감이 살아납니다.</p>
         <p class="set-note">저사양 모드는 그림자와 렌더 해상도를 낮춥니다. 화면이 끊기면 켜 보세요.</p>
+        <div class="set-help">
+          <b>🎮 게임 방법</b>
+          <p>· <b>교대 스트립(📋 수주)</b>을 누르면 이번 교대 수주 3개 중 하나를 고를 수 있습니다. 수주 차종과 금형이 다르면 수량에 잡히지 않습니다.</p>
+          <p>· <b>교대 종료</b> 때 3개의 보너스 특성 중 1개를 골라 다음 교대에 적용합니다.</p>
+          <p>· <b>🔥 오버드라이브</b>는 프레스 택트를 잠시 −28% 빠르게 하지만 스트레스가 쌓이고 마모가 2.2배 빨라집니다. 100%에서 안전 정지합니다.</p>
+          <p>· <b>공정 숙련도</b>는 생산할수록 쌓여 스테이션 작업 시간과 품질을 개선합니다. 리포트에서 OEE·시황·숙련도를 확인하세요.</p>
+          <p>· 시점은 버튼·두 손가락 비틀기·키보드 Q/E로 회전, 드래그로 이동, 휠/핀치로 확대합니다.</p>
+        </div>
       </div>
     </div>
   </div>
@@ -376,6 +394,32 @@
   <div id="pdToast" class="pd-toast"></div>
   <div id="pdFlash" class="pd-flash"></div>
 
+  <!-- ───────── 수주 보드 (v3.4) ───────── -->
+  <div id="orders" class="modal" hidden>
+    <div class="modal-bg" data-close="orders"></div>
+    <div class="modal-card order-card">
+      <div class="ord-head">
+        <div><h2>📋 수주 보드</h2><span id="ordSub">교대 1 · 주간</span></div>
+        <button class="m-later" id="ordClose" type="button">닫기</button>
+      </div>
+      <p class="ord-note" id="ordNote">이번 교대에 납품할 수주를 하나 고르세요. 첫 단품을 출하하기 전까지는 바꿀 수 있습니다.</p>
+      <div class="ord-cards" id="ordCards"></div>
+      <p class="ord-foot" id="ordFoot"></p>
+    </div>
+  </div>
+
+  <!-- ───────── 교대 보너스 특성 3택1 (v3.4) ───────── -->
+  <div id="perk" class="modal" hidden>
+    <div class="modal-bg"></div>
+    <div class="modal-card perk-card">
+      <div class="ord-head">
+        <div><h2>🎁 교대 보너스 특성</h2><span id="perkSub">다음 교대에 적용할 특성 1개를 고르세요</span></div>
+      </div>
+      <div class="perk-cards" id="perkCards"></div>
+      <button class="perk-skip" id="perkSkip" type="button">이번 특성은 건너뛰기</button>
+    </div>
+  </div>
+
   <!-- ───────── 인트로 ───────── -->
   <div id="intro" class="intro">
     <div class="intro-card">
@@ -389,20 +433,20 @@
         <li><b>🖐 시점</b> 드래그로 이동 · 핀치/휠로 확대</li>
       </ul>
       <button id="btnStart" type="button">공장 가동 시작</button>
-      <span class="intro-foot" id="introFoot">Kroong Studio · v3.3</span>
+      <span class="intro-foot" id="introFoot">Kroong Studio · v3.4</span>
     </div>
   </div>
 
   <div id="nogl" class="nogl" hidden>이 브라우저에서는 캔버스를 쓸 수 없습니다.</div>
 </div>
 
-<script src="./three.min.js?v=3.3.2"></script>
-<script src="./sf3d-lib.js?v=3.3.2"></script>
-<script src="./sf3d-rig.js?v=3.3.2"></script>
-<script src="./sf3d-machines.js?v=3.3.2"></script>
-<script src="./sf3d-pendant.js?v=3.3.2"></script>
-<script src="./sf3d.js?v=3.3.2"></script>
-<script src="./game.js?v=3.3.2"></script>
+<script src="./three.min.js?v=3.4.0"></script>
+<script src="./sf3d-lib.js?v=3.4.0"></script>
+<script src="./sf3d-rig.js?v=3.4.0"></script>
+<script src="./sf3d-machines.js?v=3.4.0"></script>
+<script src="./sf3d-pendant.js?v=3.4.0"></script>
+<script src="./sf3d.js?v=3.4.0"></script>
+<script src="./game.js?v=3.4.0"></script>
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () {

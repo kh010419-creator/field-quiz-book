@@ -353,6 +353,17 @@
   };
 
   /* ───────────────────────── 롤러 컨베이어 ───────────────────────── */
+  /* v3.4 — 컨베이어 벨트 표면과 스크롤 애니메이션 (정지한 롤러만 있으면 멈춰 보임) */
+  var BELT_TEX = null, BELTS = [];
+  L.clearBelts = function () { BELTS.length = 0; };
+  L.scrollBelts = function (dt) {
+    if (!dt) return;
+    for (var i = 0; i < BELTS.length; i++) {
+      var b = BELTS[i];
+      b.offset.x -= dt * 1.15;
+      if (b.offset.x < -1000) b.offset.x += 1000;
+    }
+  };
   L.conveyor = function (len, opt) {
     opt = opt || {};
     var g = new T.Group();
@@ -384,6 +395,29 @@
     }
     inst.castShadow = true; inst.receiveShadow = true;
     g.add(inst);
+    /* 벨트 표면 — 미끄러지며 흐르는 슬랫 패턴 */
+    if (!BELT_TEX) {
+      BELT_TEX = L.canvasTex(64, 64, function (gg, cw, ch) {
+        gg.fillStyle = '#252b32'; gg.fillRect(0, 0, cw, ch);
+        for (var k = 0; k < cw; k += 16) {
+          gg.fillStyle = 'rgba(0,0,0,.5)'; gg.fillRect(k, 0, 4, ch);
+          gg.fillStyle = 'rgba(190,210,235,.14)'; gg.fillRect(k + 4, 0, 2, ch);
+        }
+        gg.fillStyle = 'rgba(140,165,195,.10)'; gg.fillRect(0, 8, cw, 3);
+        gg.fillStyle = 'rgba(0,0,0,.28)'; gg.fillRect(0, 52, cw, 3);
+      }, { aniso: 4 });
+    }
+    var bt = BELT_TEX.clone();
+    bt.needsUpdate = true;
+    bt.wrapS = bt.wrapT = T.RepeatWrapping;
+    bt.repeat.set(Math.max(2, Math.round(len / 0.62)), 1);
+    BELTS.push(bt);
+    var belt = new T.Mesh(new T.PlaneGeometry(len - 0.06, w * 0.74),
+      new T.MeshStandardMaterial({ map: bt, color: 0xb7c1cc, roughness: 0.74, metalness: 0.22 }));
+    belt.rotation.x = -Math.PI / 2;
+    belt.position.set(0, h + 0.086, 0);
+    belt.receiveShadow = true;
+    g.add(belt);
     /* 기어드 모터 */
     add(g, L.box(0.22, 0.22, 0.22, 0.03, st, [len / 2 - 0.2, h - 0.05, w / 2 + 0.1]));
     add(g, L.cylMesh(0.08, 0.08, 0.16, L.mat('paintYellow'), [len / 2 - 0.2, h - 0.05, w / 2 + 0.24], [Math.PI / 2, 0, 0], 10));

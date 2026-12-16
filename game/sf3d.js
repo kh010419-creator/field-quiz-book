@@ -496,7 +496,7 @@ window.SF3D = (function () {
     /* ── 상태 ── */
     var STATE = {
       started: false, paused: false, speed: 1, clock: 0,
-      cfg: { hem: false, pweld: false, pqc: false, biw: false, spot: false, sealer: false, stud: false, inspect: false, hang: false, lineB: false, die: 'door', dieStop: false, autozoom: true, taktMul: 1 },
+      cfg: { hem: false, pweld: false, pqc: false, biw: false, spot: false, sealer: false, stud: false, inspect: false, hang: false, lineB: false, die: 'door', dieStop: false, autozoom: true, taktMul: 1, mastery: {} },
       alarm: null, alarmCode: '', collision: null, alarmT: 0,
       changed: 0, frames: 0
     };
@@ -728,6 +728,7 @@ window.SF3D = (function () {
       if (!active) {
         lanes[id].built = false;
         addBayMark(g, id);
+        rebuildDynObs();
         return;
       }
 
@@ -909,6 +910,7 @@ window.SF3D = (function () {
       laneSoft.build(g);
       lanes[id].built = true;
       if (id === 'B') { try { buildZoneBoxes(); updateLabels(); } catch (e) { } }
+      rebuildDynObs();
     }
 
     /* 미착공 라인 — 점선 확장 부지 표시 */
@@ -1239,7 +1241,10 @@ window.SF3D = (function () {
             if (cell) { cell.blocked = false; cell.served++; }
             car.served[tgt.id] = 1;
             car.target = null;
-            car.dwell = tgt.dwell * (STATE.cfg.taktMul || 1);
+            /* v3.4 — 공정 숙련도: 레벨당 그 스테이션 작업(정지) 시간 −1.5% */
+            var mlv = (STATE.cfg.mastery && STATE.cfg.mastery[tgt.id]) || 0;
+            var mdw = 1 - 0.015 * Math.min(5, mlv);
+            car.dwell = tgt.dwell * (STATE.cfg.taktMul || 1) * mdw;
             if (tgt.id === 'press') {
               car.waitPress = 1.05;
               pressPulse();
@@ -1411,6 +1416,8 @@ window.SF3D = (function () {
           burst(tip, 2, true);
           weldLight.position.copy(tip); weldLight.intensity = 5; weldT = 0.12;
           rb.sparkT = 0.2;
+          /* v3.4 — 용접 스파크 구간에서 스폿 용접음(쿵/지지직)을 울리게 */
+          if (opts.onBeat) { try { opts.onBeat('weld'); } catch (e) { } }
         }
         if (a.dwell <= 0) advance(rb);
         return;
@@ -1625,9 +1632,11 @@ window.SF3D = (function () {
       else if (ids.length === 2) {
         var a = ptrs[ids[0]], b = ptrs[ids[1]];
         pinch = Math.hypot(a.x - b.x, a.y - b.y);
+        pinchAng = Math.atan2(b.y - a.y, b.x - a.x);
         drag = null;
       }
     });
+    var pinchAng = null;
     canvas.addEventListener('pointermove', function (e) {
       if (WALK.on) return;
       if (!ptrs[e.pointerId]) return;
@@ -1638,6 +1647,15 @@ window.SF3D = (function () {
         var d = Math.hypot(a.x - b.x, a.y - b.y);
         if (pinch > 0) camTarget.dist = clamp(camTarget.dist * (pinch / d), 12, 75);
         pinch = d; followT = performance.now() + 6000; camHold = false; elHold = null;
+        /* v3.4 — 두 손가락 비틀기로 카메라 회전 (앞·옆면을 볼 수 있게) */
+        var ang = Math.atan2(b.y - a.y, b.x - a.x);
+        if (pinchAng != null) {
+          var da = ang - pinchAng;
+          while (da > Math.PI) da -= Math.PI * 2;
+          while (da < -Math.PI) da += Math.PI * 2;
+          if (Math.abs(da) < 0.5) { cam.az -= da; HOME.az = cam.az; }
+        }
+        pinchAng = ang;
         return;
       }
       if (drag && e.pointerId === drag.id) {
@@ -1653,7 +1671,7 @@ window.SF3D = (function () {
         if (drag.moved < 9 && dt < 500) tapAt(drag.x0, drag.y0);
       }
       delete ptrs[e.pointerId];
-      if (Object.keys(ptrs).length < 2) pinch = 0;
+      if (Object.keys(ptrs).length < 2) { pinch = 0; pinchAng = null; }
       drag = null;
     }
     canvas.addEventListener('pointerup', onUp);
@@ -1736,7 +1754,28 @@ window.SF3D = (function () {
         var o = obs[i];
         if (x > o.x0 && x < o.x1 && z > o.z0 && z < o.z1) return false;
       }
+      /* v3.4 — BIW A/B 라인 설비도 통과하지 못하게 막는다 (예전엔 라인 위를 그냥 걸어 다녔다) */
+      for (var d = 0; d < dynObs.length; d++) {
+        var q = dynObs[d];
+        if (x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1) return false;
+      }
+      /* 로봇 몸체도 장애물 */
+      for (var r = 0; r < robots.length; r++) {
+        if (Math.hypot(x - robots[r].x, z - robots[r].z) < 0.78) return false;
+      }
       return true;
+    }
+    var dynObs = [];
+    function rebuildDynObs() {
+      dynObs.length = 0;
+      ['A', 'B'].forEach(function (id) {
+        if (!lanes[id].built) return;
+        activeStations(id).forEach(function (c) {
+          var hw = c.id === 'hang' ? 2.6 : c.id === 'biw_in' ? 2.4 : 1.75;
+          var hd = c.id === 'hang' ? 1.7 : 1.75;
+          dynObs.push({ x0: c.x - hw, x1: c.x + hw, z0: c.z - hd, z1: c.z + hd });
+        });
+      });
     }
     /* 설비 충돌 박스 */
     var OBSTACLES = [
@@ -1908,8 +1947,9 @@ window.SF3D = (function () {
     var TAGCOL = { HOME: 0x5ec8ff, VIA: 0x9fb3cc, PICK: 0x4fd4a0, SPOT: 0xffa63c, PLACE: 0x9a7bff, WAIT: 0xff5f5f };
     var zoneGroup = null, labelGroup = null;
     function ensureOverlays() {
-      if (!zoneGroup) { zoneGroup = new T.Group(); zoneGroup.userData.keep = true; world.add(zoneGroup); }
-      if (!labelGroup) { labelGroup = new T.Group(); labelGroup.userData.keep = true; world.add(labelGroup); }
+      /* v3.4 — 인포뷰를 켜기 전에는 셀 라벨·간섭구역이 보이지 않게 초기 상태를 명시 */
+      if (!zoneGroup) { zoneGroup = new T.Group(); zoneGroup.userData.keep = true; zoneGroup.visible = infoOn; world.add(zoneGroup); }
+      if (!labelGroup) { labelGroup = new T.Group(); labelGroup.userData.keep = true; labelGroup.visible = infoOn; world.add(labelGroup); }
     }
     function clearChildren(g) {
       while (g.children.length) {
@@ -2237,12 +2277,17 @@ window.SF3D = (function () {
       /* 라인 구조(셀 해금·금형)가 바뀔 때만 씬을 다시 세운다.
          택트·금형교체 플래그까지 rebuild 하면 업그레이드 순간 모든 유닛이
          재스폰되고 진행이 리셋된다(v2.2에서 고쳤던 회귀). */
-      var keys = ['hem', 'pweld', 'pqc', 'biw', 'spot', 'sealer', 'stud', 'inspect', 'hang', 'lineB', 'die'];
+      /* v3.4 — 금형(die)은 3D 형상을 바꾸지 않는다. 예전에는 die 가 바뀔 때마다
+         전체 라인을 재건설해 BIW 라인의 유닛·로봇·카메라까지 초기화됐다.
+         이제 P 라인 금형 교체는 다운타임(12초)만 줄 뿐 씬을 건드리지 않는다. */
+      var keys = ['hem', 'pweld', 'pqc', 'biw', 'spot', 'sealer', 'stud', 'inspect', 'hang', 'lineB'];
       var changed = false;
       keys.forEach(function (k) {
         if (cfg[k] !== undefined && cfg[k] !== STATE.cfg[k]) { STATE.cfg[k] = cfg[k]; changed = true; }
       });
+      if (cfg.die !== undefined) STATE.cfg.die = cfg.die;
       if (cfg.taktMul !== undefined) STATE.cfg.taktMul = cfg.taktMul;
+      if (cfg.mastery !== undefined) STATE.cfg.mastery = cfg.mastery || {};
       if (cfg.dieStop !== undefined) STATE.cfg.dieStop = !!cfg.dieStop;
       if (cfg.autozoom !== undefined) STATE.cfg.autozoom = !!cfg.autozoom;
       if (!changed) return;
@@ -2250,6 +2295,7 @@ window.SF3D = (function () {
     }
     function rebuildAll() {
       ZONES = {};
+      if (L.clearBelts) L.clearBelts();
       robots.length = 0;
       Object.keys(ROBOT_BY_ID).forEach(function (k) { delete ROBOT_BY_ID[k]; });
       ['P', 'A', 'B'].forEach(buildLane);
@@ -2267,7 +2313,9 @@ window.SF3D = (function () {
       if (!running) return;
       /* v3.3 — 20fps 이하에서도 시뮬레이션 시간이 실제 시간과 어긋나지 않게 상한을 0.2s로 */
       var dt = Math.min(0.2, raw) * STATE.speed;
-      STATE.clock += dt;
+      /* v3.4 — 일시정지·교대 특성 선택 중에는 시뮬레이션 시계도 멈춘다.
+         (예전엔 정지 중에도 clock 이 흘러 재개 직후 택트 EMA가 정지 시간을 먹고 수익률이 폭락했다) */
+      if (!(STATE.started && STATE.paused)) STATE.clock += dt;
       if (STATE.collision) STATE.collision.t += raw;
       if (GRACE > 0) GRACE -= raw;
 
@@ -2302,6 +2350,7 @@ window.SF3D = (function () {
       }
       if (weldT > 0) { weldT -= raw; if (weldT <= 0) weldLight.intensity = 0; }
       updateParticles(raw);
+      if (L.scrollBelts) L.scrollBelts(STATE.paused ? 0 : dt);
       updateNpcs(Math.min(0.05, raw), STATE.clock);
       updateAgvs(Math.min(0.05, raw), STATE.clock);
       if (WALK.on) stepWalk(Math.min(0.05, raw));
@@ -2457,6 +2506,19 @@ window.SF3D = (function () {
       return true;
     }
 
+    function theoryCycle(lane) {
+      var def = lane.def;
+      var maxDwell = 0, sumDwell = 0;
+      var tm = STATE.cfg.taktMul || 1, mm = STATE.cfg.mastery || {};
+      activeStations(lane.id).forEach(function (c) {
+        var dw = c.dwell * (1 - 0.015 * Math.min(5, mm[c.id] || 0));
+        maxDwell = Math.max(maxDwell, dw);
+        sumDwell += dw;
+      });
+      var span = def.x1 - def.x0;
+      return Math.max(0.5, Math.max(def.gap / def.speed,
+        (span / def.speed + sumDwell) / Math.max(1, def.max), maxDwell * 1.18) * tm);
+    }
     function laneCycle(lane) {
       var def = lane.def;
       var maxDwell = 0;
@@ -2541,6 +2603,31 @@ window.SF3D = (function () {
       cycleSeconds: function () { return laneCycle(STATE.cfg.biw ? lanes.A : lanes.P); },
       partCycle: function () { return laneCycle(lanes.P); },
       bodyCycle: function () { return laneCycle(lanes.A); },
+      /* v3.4 — OEE 성능(Performance) 계산용 이론 택트 (EMA·정지 영향 없는 순수 이론값) */
+      theoryCycle: function (id) {
+        var l = lanes[id || 'P'];
+        return l && l.built ? theoryCycle(l) : (id === 'A' ? 8.0 : 5.4);
+      },
+      /* v3.4 — 카메라 회전 (버튼·키보드 Q/E·두 손가락 비틀기) */
+      rotateCam: function (d) {
+        cam.az += (+d || 0);
+        HOME.az = cam.az;
+        elHold = null;
+        camHold = false;
+        followT = performance.now() + 8000;
+        applyCam();
+        return cam.az;
+      },
+      /* v3.4 — 로봇·간섭 이력 영속화 */
+      loadHist: function (h) {
+        if (!h || typeof h !== 'object') return;
+        ['collisions', 'waits', 'cycles', 'teaches'].forEach(function (k) {
+          var v = +h[k];
+          if (isFinite(v) && v >= 0) HIST[k] = Math.round(v);
+        });
+        if (typeof h.lastCollision === 'number') HIST.lastCollision = h.lastCollision;
+        if (typeof h.lastTeach === 'number') HIST.lastTeach = h.lastTeach;
+      },
       lineB: function () { return !!STATE.cfg.lineB; },
       focusCell: function (k) {
         var c = cellByKey(k); if (!c) return false;
@@ -2632,5 +2719,5 @@ window.SF3D = (function () {
     return api;
   }
 
-  return { available: true, create: create, version: '3.3' };
+  return { available: true, create: create, version: '3.4' };
 })();
