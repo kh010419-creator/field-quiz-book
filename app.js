@@ -4157,10 +4157,16 @@
     ids.forEach(function (id) {
       var p = findProblem(id);
       if (!p) return;
-      if (idx[p.roomId] == null) { idx[p.roomId] = rows.length; rows.push({ name: roomOf(p.roomId).name, n: 0 }); }
+      if (idx[p.roomId] == null) { idx[p.roomId] = rows.length; rows.push({ id: p.roomId, name: roomOf(p.roomId).name, n: 0 }); }
       rows[idx[p.roomId]].n++;
     });
-    rows.sort(function (a, b) { return b.n - a.n; });
+    /* 내 분야를 맨 앞에 — 문제 수가 적더라도 '오늘은 내 분야부터'가 눈에 보이게 한다. */
+    var fav = homeRoomId();
+    rows.sort(function (a, b) {
+      if (a.id === fav && b.id !== fav) return -1;
+      if (b.id === fav && a.id !== fav) return 1;
+      return b.n - a.n;
+    });
     var shown = rows.slice(0, 2), rest = rows.length - shown.length;
     return '<span class="dc-rn">' + shown.map(function (c) { return esc(c.name); }).join(' · ') + '</span>' +
       (rest > 0 ? '<span class="dc-more">· +' + rest + '</span>' : '');
