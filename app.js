@@ -54,6 +54,7 @@
   var REPORT_DAILY = 5;    /* 하루 신고 상한 — 한 계정이 검토 대기열을 도배하는 것을 완화 */
   var DAILY_SET = 5;       /* 오늘의 5문제 — 매일 바뀌는 짧은 세트 */
   var DAILY_BONUS = 2;     /* 오늘의 5문제를 다 풀면 +2P (하루 1회) */
+  var HOME_ROOM_MIN = 5;   /* '내 분야'로 인정하는 최소 시도 수 — 한두 문제로 취향을 정하지 않는다 */
   var SUBMIT_MIN_MS = 400; /* 이보다 빠른 정답은 적립하지 않는다 — 서버(fn_record_attempt)와 같은 기준 */
   var SUBMIT_GAP_MS = 700; /* 연속 제출 최소 간격 — 연타·매크로로 문제를 쓸어담는 것을 완화 */
   /* ⚔️ 1:1 맞짱 · 📸 현장 사진 · 🆘 긴급 SOS (2차 기능) */
@@ -377,7 +378,7 @@
   var PACK_LOADING = {};
   var QDATA = {};             /* code → { seed-N: {q,o,e,a} } */
   var Q_LOADING = {};
-  var PACK_VERSION = 'i18n44-2026-12-15';
+  var PACK_VERSION = 'i18n45-2026-12-16';
   function fetchJson(path) {
     return fetch(path + '?v=' + PACK_VERSION, { cache: 'force-cache' })
       .then(function (r) { return r.ok ? r.json() : null; })
@@ -4170,6 +4171,25 @@
       return !isHidden(p) && !isModHidden(p) && !p.mine && !roomOf(p.roomId).free && (p.solves || 0) > 0 && !state.solved[p.id];
     });
   }
+  /* ---------- 내 분야 (32일 차) ----------
+     Knowunity 리뷰 500건 분석에서 1~2★ 39건 중 14건이 결제·한도 불만이었고, 반대로 4~5★
+     호평에는 "personalized to your own use"(내가 쓰는 대로 맞춰 준다)가 반복해서 나온다.
+     Uptime 리뷰는 그 반대였다 — "앱이 골라 준 것만 받고 내 학습을 고를 수 없다".
+     31일 차에 '세트에 내 분야를 넣을지'를 관찰 뒤로 미뤄 두었지만 관찰할 사용자가 아직 없으므로
+     기본값을 정한다: 5문제 중 **1문제만** 내가 가장 많이 푼 분야에서 넣고 나머지 4문제는
+     그대로 22개 분야에서 뽑는다(발견은 유지). 그 분야에서 5문제 이상 푼 기록이 있을 때만 인정하고,
+     저장값은 이미 있는 roomStats를 읽기만 한다(새 저장 키 0, 포인트·권한과 무관). */
+  function homeRoomId() {
+    var best = '', bestN = 0;
+    Object.keys(state.roomStats || {}).forEach(function (rid) {
+      var s = state.roomStats[rid];
+      if (!s || !s.a) return;
+      var n = Math.floor(num(s.a, 0, 0, 1e6));
+      if (n >= HOME_ROOM_MIN && n > bestN) { bestN = n; best = roomOf(rid).id; }
+    });
+    if (!best) return '';
+    return roomOf(best).free ? '' : best;   /* 상식·넌센스 방은 세트 풀에 없다 */
+  }
   function dailyPick(salt, avoid) {
     var key = todayKey() + (salt ? '#' + salt : '');
     var pool = dailyPool(), wrongs = [], others = [];
@@ -4186,10 +4206,18 @@
     var ids = [], perRoom = dict(), wrongTaken = 0;
     function push(p) {
       if (ids.length >= DAILY_SET) return false;
+      if (ids.indexOf(p.id) >= 0) return false;   /* 내 분야 1문제와 뒤에 뽑힌 문제가 겹치지 않게 */
       if ((perRoom[p.roomId] || 0) >= 2) return false;
       perRoom[p.roomId] = (perRoom[p.roomId] || 0) + 1;
       ids.push(p.id);
       return true;
+    }
+    /* 내 분야 1문제를 세트 맨 앞에 — 그 분야에 아직 안 푼 문제가 남아 있을 때만.
+       구성 줄(dailyRoomsHtml)은 개수 순으로 정렬하므로 같은 1문제라도 이 분야가 먼저 보인다. */
+    var favRoom = homeRoomId();
+    if (favRoom) {
+      var favPool = pool.filter(function (p) { return p.roomId === favRoom; }).sort(byHash);
+      if (favPool.length) push(favPool[0]);
     }
     wrongs.forEach(function (p) { if (wrongTaken < 2 && push(p)) wrongTaken++; });
     others.forEach(function (p) { push(p); });
