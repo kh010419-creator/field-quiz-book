@@ -230,16 +230,16 @@ body{overflow:hidden}
 
 /* ───────── 토스트 · 팝업 ───────── */
 .toast{
-  position:absolute;left:50%;bottom:calc(80px + var(--safe-b));transform:translateX(-50%);
-  z-index:30;max-width:86vw;padding:9px 15px;border-radius:12px;
+  position:absolute;left:10px;bottom:calc(80px + var(--safe-b));
+  z-index:30;max-width:min(64vw,430px);padding:9px 14px;border-radius:12px;pointer-events:none;
   background:rgba(8,14,24,.94);border:1px solid var(--line);color:#dce7f7;
-  font-size:12px;font-weight:700;text-align:center;line-height:1.35;
+  font-size:12px;font-weight:700;text-align:left;line-height:1.4;word-break:keep-all;
   box-shadow:0 10px 26px rgba(0,0,0,.5);animation:toastIn .22s ease
 }
 .toast.good{border-color:rgba(37,193,105,.5);color:#a8f2c6}
 .toast.bad{border-color:rgba(255,77,77,.5);color:#ffb8b8}
 .toast.warn{border-color:rgba(255,176,32,.5);color:#ffd98a}
-@keyframes toastIn{from{transform:translate(-50%,8px);opacity:0}to{transform:translate(-50%,0);opacity:1}}
+@keyframes toastIn{from{transform:translateY(8px);opacity:0}to{transform:none;opacity:1}}
 .pop-layer{position:absolute;inset:0;z-index:9;pointer-events:none;overflow:hidden}
 .pop{
   position:absolute;font-size:14px;font-weight:900;color:#8ff0b6;
@@ -457,7 +457,7 @@ body{overflow:hidden}
 @media (min-width:760px){ .mini{right:18px;width:132px;height:78px} }
 
 .die-bar{
-  position:absolute;left:10px;right:10px;bottom:calc(78px + var(--safe-b));z-index:14;
+  position:absolute;left:10px;right:10px;top:0;z-index:14;
   display:flex;align-items:center;gap:9px;padding:8px 12px;border-radius:13px;
   background:linear-gradient(180deg,rgba(58,40,8,.96),rgba(30,22,6,.96));
   border:1px solid rgba(255,176,32,.5);box-shadow:0 8px 22px rgba(0,0,0,.45);
@@ -515,7 +515,7 @@ body{overflow:hidden}
 .rep-line .led.stop{background:var(--red);box-shadow:0 0 8px rgba(255,77,77,.9)}
 .rep-line .led.off{background:#5b6b83;box-shadow:none}
 .wear-row{display:flex;align-items:center;gap:9px;padding:8px 11px;font-size:11.5px;color:#c9d8ec}
-.wear-row b{flex:none;width:92px;font-weight:800;color:#e6eefb;font-size:11.5px}
+.wear-row b{flex:none;width:74px;font-weight:800;color:#e6eefb;font-size:11.5px;white-space:nowrap;word-break:keep-all}
 .wear-row .w{flex:1;height:6px;border-radius:4px;background:rgba(255,255,255,.1);overflow:hidden}
 .wear-row .w i{display:block;height:6px;background:linear-gradient(90deg,#25c169,#ffd166)}
 .wear-row .w i.warn{background:linear-gradient(90deg,#ffb020,#ff6b3d)}
@@ -535,6 +535,44 @@ body{overflow:hidden}
 .rep-line.sub{padding:6px 9px;margin-bottom:4px}
 .rep-line.sub b{font-size:11px}
 .rep-line.sub span{font-size:10.5px;color:#9fb6d4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ── v3.5 금형 수명 · SPC · 전력 · 주간 목표 ── */
+.life-bar{height:5px;border-radius:4px;background:rgba(255,255,255,.1);overflow:hidden;margin:5px 0 3px}
+.life-bar i{display:block;height:5px;border-radius:4px;background:linear-gradient(90deg,#25c169,#8fe3a9);transition:width .25s}
+.life-bar i.warn{background:linear-gradient(90deg,#ffb020,#ff5f5f)}
+.life-bar.big{height:8px;margin:6px 10px 10px}
+.life-bar.big i{height:8px}
+.life-note{font-size:10px;color:#8ea3c1;font-weight:700;margin-top:2px;display:block}
+.polish-card .cbody b{color:#ffd166}
+.polish-card.near{border-color:rgba(255,176,32,.42)}
+.polish-card.worn{border-color:rgba(255,77,77,.55);background:linear-gradient(180deg,rgba(52,16,16,.92),rgba(26,10,10,.92))}
+.polish-card.worn .cbody b{color:#ff9a9a}
+.spc-wrap{background:rgba(8,16,28,.55);border:1px solid rgba(120,158,215,.16);border-radius:12px;padding:6px 6px 4px;margin:2px 0 8px}
+.spc-wrap svg{display:block;width:100%;height:92px}
+.spc-legend{display:flex;gap:10px;flex-wrap:wrap;font-size:9.5px;color:#9fb6d4;padding:3px 2px 2px}
+.spc-legend span{display:inline-flex;align-items:center;gap:4px}
+.spc-legend i{width:8px;height:8px;border-radius:2px;display:inline-block}
+.spc-kpi{display:flex;gap:8px;margin:2px 0 0}
+.spc-kpi>div{flex:1;padding:8px 10px;border-radius:11px;background:rgba(15,25,42,.82);border:1px solid rgba(120,158,215,.14)}
+.spc-kpi label{display:block;font-size:9.5px;color:#8ea3c1;margin-bottom:2px}
+.spc-kpi b{font-size:16px;font-variant-numeric:tabular-nums;color:#fff}
+.spc-kpi b.ok{color:#8ff0b6}
+.spc-kpi b.warn{color:#ffd166}
+.spc-kpi b.bad{color:#ff8f8f}
+.week-row{display:flex;align-items:center;gap:9px;padding:7px 11px;font-size:11px;color:#c9d8ec}
+.week-row b{flex:none;width:78px;font-weight:800;color:#e6eefb;white-space:nowrap}
+.week-row .wb{flex:1;height:6px;border-radius:4px;background:rgba(255,255,255,.1);overflow:hidden}
+.week-row .wb i{display:block;height:6px;background:linear-gradient(90deg,#5ec8ff,#7d9bff)}
+.week-row .wb i.ok{background:linear-gradient(90deg,#25c169,#8fe3a9)}
+.week-row em{font-style:normal;width:62px;text-align:right;font-weight:900;color:#a9c8ff;font-variant-numeric:tabular-nums}
+.advice{margin:8px 0 0;padding:10px 12px;border-radius:12px;background:rgba(255,176,32,.10);border:1px solid rgba(255,176,32,.32)}
+.advice i{display:block;font-style:normal;font-size:9.5px;letter-spacing:.06em;color:#ffd166;font-weight:900;margin-bottom:3px}
+.advice b{font-size:11.5px;line-height:1.5;color:#ffe6b0;font-weight:800}
+.die-bar .d-ico{font-size:14px}
+#perkSum{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:rgba(15,25,42,.9);border:1px solid rgba(120,158,215,.18);font-size:11px;line-height:1.6;color:#c9d8ec}
+#perkSum b{color:#fff}
+#perkSum .ps-row{display:flex;justify-content:space-between;gap:8px}
+#perkSum .ps-row em{font-style:normal;color:#9fd3ff;font-weight:800}
 
 /* 복귀 보상 */
 .offline-card{text-align:center;border-color:rgba(120,158,215,.3)}
@@ -861,8 +899,11 @@ body.pd-open #laneCtl,body.sheet-open #laneCtl,#app.intro-open #laneCtl{display:
   position:absolute;left:10px;bottom:calc(126px + var(--safe-b));z-index:11;
   display:flex;align-items:center;gap:6px;height:34px;padding:0 8px;border-radius:11px;
   border:1px solid rgba(255,110,60,.45);background:rgba(32,15,8,.82);color:#ffb38a;
-  box-shadow:0 3px 10px rgba(0,0,0,.32);backdrop-filter:blur(4px)
+  box-shadow:0 3px 10px rgba(0,0,0,.32);backdrop-filter:blur(4px);
+  transition:bottom .18s ease
 }
+/* 토스트가 두 줄 이상이면 오버드라이브 버튼이 위로 비킨다 (v3.5) */
+body.toasting .od-ctl{bottom:calc(180px + var(--safe-b))}
 .od-ctl:active{transform:scale(.95)}
 .od-ctl .od-ico{font-size:14px;flex:none;filter:saturate(.9)}
 .od-ctl .od-body{display:flex;flex-direction:column;gap:3px;line-height:1;align-items:flex-start}

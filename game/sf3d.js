@@ -496,7 +496,7 @@ window.SF3D = (function () {
     /* ── 상태 ── */
     var STATE = {
       started: false, paused: false, speed: 1, clock: 0,
-      cfg: { hem: false, pweld: false, pqc: false, biw: false, spot: false, sealer: false, stud: false, inspect: false, hang: false, lineB: false, die: 'door', dieStop: false, autozoom: true, taktMul: 1, mastery: {} },
+      cfg: { hem: false, pweld: false, pqc: false, biw: false, spot: false, sealer: false, stud: false, inspect: false, hang: false, lineB: false, die: 'door', dieStop: false, pressStop: false, autozoom: true, taktMul: 1, mastery: {} },
       alarm: null, alarmCode: '', collision: null, alarmT: 0,
       changed: 0, frames: 0
     };
@@ -1137,6 +1137,8 @@ window.SF3D = (function () {
     function laneStopped(id) {
       if (STATE.collision && STATE.collision.lane === id) return true;
       if (id === 'P' && STATE.cfg.dieStop) return true;
+      /* v3.5 — 금형 수명 소진(연마 필요)으로 프레스 라인을 세운다 */
+      if (id === 'P' && STATE.cfg.pressStop) return true;
       var st = lanes[id].stations;
       for (var i = 0; i < st.length; i++) if (st[i].alarmed) return true;
       return false;
@@ -1906,7 +1908,45 @@ window.SF3D = (function () {
       });
     }
 
-    /* ═════════════════════════ 알람 · 비콘 ═════════════════════════ */
+    /* ═════════════════════════ 출하 트럭 (v3.5) ═════════════════════════
+       납품이 끝난 교대에만 도크로 들어와 정차했다가 빠져나간다.
+       대기 중에는 보이지 않으므로 상시 드로우콜 부담은 없다. */
+    var TRUCK = { g: null, state: 'off', x: 0, t: 0 };
+    function ensureTruck() {
+      if (TRUCK.g) return TRUCK.g;
+      var g = L.truck();
+      g.scale.set(0.82, 0.82, 0.82);
+      g.visible = false;
+      world.add(g);
+      TRUCK.g = g;
+      return g;
+    }
+    function dispatchTruck(kind) {
+      var g = ensureTruck();
+      TRUCK.state = 'in';
+      TRUCK.x = 25.5;
+      TRUCK.t = 0;
+      TRUCK.kind = kind || 'ship';
+      g.visible = true;
+      g.position.set(TRUCK.x, 0, 10.9);
+      g.rotation.y = 0;
+      return true;
+    }
+    function updateTruck(dt) {
+      var g = TRUCK.g;
+      if (!g || TRUCK.state === 'off') return;
+      TRUCK.t += dt;
+      if (TRUCK.state === 'in') {
+        TRUCK.x -= dt * 5.2;
+        if (TRUCK.x <= 15.6) { TRUCK.x = 15.6; TRUCK.state = 'wait'; TRUCK.t = 0; }
+      } else if (TRUCK.state === 'wait') {
+        if (TRUCK.t > 5.5) { TRUCK.state = 'out'; TRUCK.t = 0; }
+      } else if (TRUCK.state === 'out') {
+        TRUCK.x += dt * 5.6;
+        if (TRUCK.x > 30) { TRUCK.state = 'off'; g.visible = false; }
+      }
+      g.position.x = TRUCK.x;
+    }
     function setAlarm(key) {
       var c = cellByKey(key);
       if (!c) return false;
@@ -2289,6 +2329,7 @@ window.SF3D = (function () {
       if (cfg.taktMul !== undefined) STATE.cfg.taktMul = cfg.taktMul;
       if (cfg.mastery !== undefined) STATE.cfg.mastery = cfg.mastery || {};
       if (cfg.dieStop !== undefined) STATE.cfg.dieStop = !!cfg.dieStop;
+      if (cfg.pressStop !== undefined) STATE.cfg.pressStop = !!cfg.pressStop;
       if (cfg.autozoom !== undefined) STATE.cfg.autozoom = !!cfg.autozoom;
       if (!changed) return;
       rebuildAll();
@@ -2353,6 +2394,7 @@ window.SF3D = (function () {
       if (L.scrollBelts) L.scrollBelts(STATE.paused ? 0 : dt);
       updateNpcs(Math.min(0.05, raw), STATE.clock);
       updateAgvs(Math.min(0.05, raw), STATE.clock);
+      updateTruck(Math.min(0.2, raw));
       if (WALK.on) stepWalk(Math.min(0.05, raw));
 
       /* 로봇 STEP 이동 */
@@ -2550,6 +2592,8 @@ window.SF3D = (function () {
       setAlarmCode: function (c) { STATE.alarmCode = c || ''; },
       clearAlarm: clearAlarm,
       setDieChange: function (on) { STATE.cfg.dieStop = !!on; },
+      dispatchTruck: dispatchTruck,
+      truck: function () { return { state: TRUCK.state, x: Math.round(TRUCK.x * 10) / 10, visible: TRUCK.g ? TRUCK.g.visible : false }; },
       resetCycle: function (id) { var l = lanes[id || 'P']; if (l) l.ema = 0; },
       resumeCycle: function (id) { var l = lanes[id || 'P']; if (l) l.lastExit = STATE.clock; },
       laneStatus: function () {
@@ -2719,5 +2763,5 @@ window.SF3D = (function () {
     return api;
   }
 
-  return { available: true, create: create, version: '3.4' };
+  return { available: true, create: create, version: '3.5' };
 })();

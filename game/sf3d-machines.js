@@ -654,6 +654,69 @@
     m.receiveShadow = false;
     return m;
   };
+  /* ───────────────────────── 출하 트럭 (v3.5) ─────────────────────────
+     교대 납품이 끝나면 도크로 들어와 짐을 싣고 나가는 5톤 윙바디.
+     차체는 상자 하나가 아니라 캡·도어선·휠하우스·범퍼·미러·테일램프·
+     윙 도어까지 잡아 실루엣이 트럭으로 읽히게 한다. */
+  L.truck = function () {
+    var g = new T.Group();
+    var cabBody = L.mat('paintWhite'), panel = L.mat('paintWhite'), box = L.mat('panelDark'), st = L.mat('steelDark');
+    var rub = L.mat('rubber'), glass = L.mat('glassDark'), lamp = L.mat('red');
+    /* 섀시 레일 */
+    add(g, L.box(6.6, 0.22, 1.5, 0.04, st, [0, 0.72, 0]));
+    /* 캡 (앞쪽 -x) */
+    add(g, L.box(1.85, 1.35, 2.16, 0.18, cabBody, [-2.25, 1.55, 0]));
+    add(g, L.box(1.55, 0.62, 1.98, 0.10, cabBody, [-2.35, 2.35, 0]));
+    add(g, L.box(1.30, 0.52, 1.92, 0.04, glass, [-2.50, 2.32, 0]));
+    [-1, 1].forEach(function (s) {
+      add(g, L.box(0.95, 0.46, 0.06, 0.02, glass, [-2.25, 2.28, s * 1.10]));
+      /* 미러 */
+      add(g, L.box(0.06, 0.34, 0.06, 0.02, st, [-3.02, 2.30, s * 1.22]));
+      add(g, L.box(0.05, 0.26, 0.16, 0.02, st, [-3.02, 2.22, s * 1.30]));
+    });
+    /* 범퍼 · 헤드램프 · 그릴 */
+    add(g, L.box(0.30, 0.44, 2.20, 0.06, st, [-3.14, 0.92, 0]));
+    add(g, L.box(0.14, 0.22, 0.44, 0.03, L.mat('glowWhite'), [-3.10, 1.28, -0.78]));
+    add(g, L.box(0.14, 0.22, 0.44, 0.03, L.mat('glowWhite'), [-3.10, 1.28, 0.78]));
+    for (var gr = 0; gr < 4; gr++) add(g, L.box(0.06, 0.07, 1.20, 0.01, st, [-3.09, 1.02 + gr * 0.10, 0]));
+    /* 윙바디 (짐칸) */
+    add(g, L.box(4.55, 2.30, 2.28, 0.06, panel, [0.55, 2.02, 0]));
+    add(g, L.box(4.62, 0.10, 2.34, 0.02, L.mat('aluminum'), [0.55, 3.18, 0]));
+    /* 측면 러브레일 · 업라이트 (상자 실루엣이 검은 덩어리로 보이지 않게) */
+    [1.13, -1.13].forEach(function (s2) {
+      add(g, L.box(4.5, 0.08, 0.05, 0.01, L.mat('aluminum'), [0.55, 1.35, s2]));
+      add(g, L.box(4.5, 0.06, 0.04, 0.01, L.mat('aluminum'), [0.55, 2.95, s2]));
+      [-1.5, -0.4, 0.7, 1.8].forEach(function (dx) {
+        add(g, L.box(0.10, 2.24, 0.05, 0.01, st, [dx, 2.02, s2]));
+      });
+    });
+    /* 회사 색 띠 (측면 하단) */
+    [1.16, -1.16].forEach(function (s3) {
+      add(g, L.box(4.40, 0.22, 0.03, 0.01, L.mat('safetyYellow'), [0.55, 1.16, s3]));
+    });
+    /* 윙 도어 패널 이음매 */
+    for (var d2 = 0; d2 < 4; d2++) {
+      add(g, L.box(0.04, 2.14, 0.03, 0.01, st, [-1.35 + d2 * 1.12, 2.02, 1.16]));
+    }
+    add(g, L.box(0.10, 2.10, 2.30, 0.02, L.mat('aluminum'), [2.84, 2.02, 0]));
+    /* 테일램프 · 번호판 */
+    add(g, L.box(0.10, 0.20, 0.30, 0.02, lamp, [2.90, 0.96, -0.85]));
+    add(g, L.box(0.10, 0.20, 0.30, 0.02, lamp, [2.90, 0.96, 0.85]));
+    add(g, L.box(0.06, 0.24, 0.72, 0.01, L.mat('reflective'), [2.92, 1.28, 0]));
+    /* 휠하우스 · 바퀴 (앞 2 + 뒤 4) */
+    [[-2.25, -1.06], [-2.25, 1.06], [1.35, -1.06], [1.35, 1.06], [2.35, -1.06], [2.35, 1.06]].forEach(function (p) {
+      add(g, L.cylMesh(0.52, 0.52, 0.34, rub, [p[0], 0.56, p[1]], [Math.PI / 2, 0, 0], 18));
+      add(g, L.cylMesh(0.26, 0.26, 0.36, L.mat('aluminum'), [p[0], 0.56, p[1]], [Math.PI / 2, 0, 0], 14));
+    });
+    /* 적재 판넬 (짐칸 안) */
+    [-0.5, 0, 0.5].forEach(function (dz) {
+      add(g, L.box(3.6, 0.05, 0.62, 0.02, L.mat('panel'), [0.4, 0.94, dz]));
+    });
+    g.add(L.shadowDecal(7.4, 3.4, 0.55));
+    g.userData.keep = true;
+    return g;
+  };
+
   L.floorText = function (text, w, h, opt) {
     opt = opt || {};
     var m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({

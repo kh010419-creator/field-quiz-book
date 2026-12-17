@@ -1,12 +1,13 @@
 /* =============================================================================
-   스마트 팩토리 타이쿤 v3.4 — 게임 루프 · 경제 · 테크트리 · 돌발 트러블슈팅
+   스마트 팩토리 타이쿤 v3.5 — 게임 루프 · 경제 · 테크트리 · 돌발 트러블슈팅
    (Kroong Studio)
    -----------------------------------------------------------------------------
-   v3.4 개편점
-   · 수주 보드: 교대마다 수주 3건(표준/긴급/대량) 발행 → 1건 선택 · 협력사 등급
-   · 교대 보너스 특성 3택1 · 시장 시황(차종 수요 변동)
-   · 공정 숙련도 · 프레스 오버드라이브(스트레스) · OEE 리포트 · 생산 추이 그래프
-   · 오늘의 현장 미션 + 연속 출근 스트릭 · 티칭 우선 목표 안내
+   v3.5 개편점
+   · 금형 타발 수명·연마(사출 64/54/46/40타) · 수명 소진 시 프레스 정지
+   · 전력 계시별 요금 정산(주간 최대부하 204.6 / 야간 경부하 123.0원/kWh)
+   · SMED 금형 퀵체인지(12→9→6.5→4.5초) · SPC X-bar 관리도·Cpk
+   · 수주 품질 요건(A등급 비중)과 클레임 · 주간 현장 목표 · 교대 인수인계
+   · 출하 트럭 연출 · 리포트 최근 2분 OEE 창 · 예지보전 권장 조치
    ============================================================================= */
 (function () {
   'use strict';
@@ -361,7 +362,27 @@
     roof: { name: '루프 패널', code: 'R-04', mul: 3.30, cycle: 1.26, price: 2000000, ico: '⬜', note: '초대형 판넬 · 단가 +230% · 사이클 +26%' }
   };
   var DIE_KEYS = ['door', 'hood', 'fender', 'roof'];
-  var DIE_SWAP_SEC = 12;        /* 금형 교체 다운타임 */
+  var DIE_SWAP_SEC = 12;        /* 금형 교체 다운타임 (SMED 미적용 기준) */
+  /* ───────── v3.5 — 금형 타발 수명 · SMED · 전력 · SPC ─────────
+     프레스 금형은 타발(stroke)마다 마모된다. 타발 수명은 금형별로 다르고
+     (도어 64 · 후드 54 · 펜더 46 · 루프 40타), 한계에 닿으면 프레스가 서고
+     연마(폴리싱)로 되살린다. 연마할수록 비용이 오른다. */
+  var DIE_LIFE = { door: 64, hood: 54, fender: 46, roof: 40 };
+  var POLISH_BASE = { door: 80000, hood: 130000, fender: 180000, roof: 230000 };
+  var POLISH_SEC = 9;
+  var DIE_SWAP = [12, 9, 6.5, 4.5];        /* SMED Lv.0~3 금형 교체 초 */
+  var SMED_PRICE = [1400000, 3200000, 6500000];
+  /* 전력 — 한국전력 산업용(을) 고압A 선택II 겨울철 계시별 단가(원/kWh).
+     주간 교대는 최대부하(204.6), 야간 교대는 경부하(123.0)로 정산한다. */
+  var POWER_RATE = { day: 204.6, night: 123.0 };
+  var POWER_HOURS = 8;            /* 교대 1회 = 8시간 가동으로 환산 */
+  var POWER_KW = { ds: 6, press: 18, hem: 7, pweld: 9, pqc: 4, biw_in: 8, jig: 6, spot: 12, sealer: 7, stud: 8, inspect: 4, hang: 5 };
+  var POWER_BASE_KW = 10;         /* 조명·환기·유압 유닛 등 상시 부하 */
+  var SPC_LIM = 0.30;             /* 판넬 치수 규격 ±0.30mm */
+  var SPC_N = 40;
+  /* 주간 현장 목표 — Hay Day Farm Pass처럼 매주 초기화되는 누적 목표·보상 트랙 */
+  var WEEK_MILE = [30, 70, 120];
+  var WEEK_REWARD = [250000, 700000, 1600000];
   var GRADE_MUL = { A: 1, B: 0.9, C: 0.72 };
   var SHIFT_LEN = 150;          /* 교대 1회 = 150초 */
   var REWORK_SEC = 3.4;         /* 재작업 부스 처리 시간 (1건) */
@@ -369,9 +390,9 @@
 
   /* ───────────── v3.4 — 수주 보드 · 교대 특성 · 숙련도 · 일일 미션 ───────────── */
   var OFFER_KINDS = {
-    std: { name: '표준 납품', tag: '표준', qtyMul: 1.00, payMul: 0.20, fineMul: 0.35 },
-    rush: { name: '긴급 소량', tag: '긴급', qtyMul: 0.55, payMul: 0.44, fineMul: 0.30 },
-    bulk: { name: '대량 납품', tag: '대량', qtyMul: 1.15, payMul: 0.26, fineMul: 0.40 }
+    std: { name: '표준 납품', tag: '표준', qtyMul: 1.00, payMul: 0.20, fineMul: 0.35, qmin: 0.70, qbonus: 0.10 },
+    rush: { name: '긴급 소량', tag: '긴급', qtyMul: 0.55, payMul: 0.44, fineMul: 0.30, qmin: 0.80, qbonus: 0.08 },
+    bulk: { name: '대량 납품', tag: '대량', qtyMul: 1.15, payMul: 0.26, fineMul: 0.40, qmin: 0.60, qbonus: 0.14 }
   };
   var PERKS = [
     { id: 'pay', ico: '💵', name: '단가 우대', desc: '이번 교대 단품 단가 +8%' },
@@ -431,6 +452,12 @@
       /* v3.4 — 수주 보드 · 교대 특성 · 시황 · 숙련도 · 오버드라이브 · OEE · 일일 미션 */
       offers: null, perk: null, rep: 0, market: null, mastery: {},
       od: { stress: 0, on: false }, runSec: 0, prodHist: [], robotHist: null,
+      /* v3.5 — 금형 타발 수명 · 전력 · SMED · SPC · 수주 품질 · 주간 목표 */
+      dieLife: { door: 0, hood: 0, fender: 0, roof: 0 },
+      dieHits: { door: 0, hood: 0, fender: 0, roof: 0 },
+      polish: { door: 0, hood: 0, fender: 0, roof: 0 },
+      dieTask: '', smed: 0, powerKwh: 0, odSec: 0, spc: [],
+      shiftQa: { A: 0, B: 0, C: 0 }, week: null, claims: 0, qaFails: 0, lastPower: null,
       daily: null, streak: 0, lastDaily: ''
     };
   }
@@ -454,6 +481,74 @@
   function dieMul() { return dieDef().mul; }
   function isDoorDie() { return S.die === 'door'; }
   function wearMax() { return Math.max(S.wear.press || 0, S.wear.hem, S.wear.pweld, S.wear.sealer); }
+
+  /* ───────────── v3.5 도우미: 금형 수명 · SMED · 전력 · SPC ───────────── */
+  function dieSwapSec() { return DIE_SWAP[Math.max(0, Math.min(3, S.smed || 0))]; }
+  function dieLifeMax(d) { return DIE_LIFE[d] || DIE_LIFE.door; }
+  function dieLifeStrokes(d) { return Math.min(dieLifeMax(d), Math.max(0, (S.dieLife && S.dieLife[d]) || 0)); }
+  function dieLifePct(d) { return dieLifeStrokes(d) / dieLifeMax(d); }
+  function lifeOfCurrent() { return dieLifePct(S.die); }
+  function isDieWorn() { return lifeOfCurrent() >= 1; }
+  function polishCost(d) {
+    var n = (S.polish && S.polish[d]) || 0;
+    return Math.round((POLISH_BASE[d] || POLISH_BASE.door) * (1 + 0.35 * n));
+  }
+  function powerKw() {
+    var kw = POWER_BASE_KW;
+    activePCells().forEach(function (id) { kw += POWER_KW[id] || 0; });
+    activeACells().forEach(function (id) { kw += POWER_KW[id] || 0; });
+    if (S.lines.lineB) activeACells().forEach(function (id) { kw += POWER_KW[id] || 0; });
+    if (S.od && S.od.on) kw *= 1.25;
+    return Math.round(kw);
+  }
+  function powerRate() { return S.shift && S.shift.night ? POWER_RATE.night : POWER_RATE.day; }
+  function shiftPowerKwh() { return Math.round(powerKw() * POWER_HOURS * 10) / 10; }
+
+  function addDieStroke() {
+    if (!S.dieLife) S.dieLife = {};
+    if (!S.dieHits) S.dieHits = {};
+    var d = S.die;
+    var max = dieLifeMax(d);
+    var n = Math.round(((S.dieLife[d] || 0) + 1) * 1000) / 1000;
+    S.dieLife[d] = Math.min(max, n);
+    S.dieHits[d] = (S.dieHits[d] || 0) + 1;
+    var pct = S.dieLife[d] / max;
+    if (pct >= 1) {
+      if (sf && sf.setConfig) sf.setConfig({ pressStop: true });
+      toast('⚠ ' + dieDef().name + ' 타발 수명 한계 · 프레스 정지 · 상점 4번에서 연마하세요', 'bad', 4200);
+      sfx('fail'); vibrate(60);
+      syncHud(); save();
+    } else if (pct >= 0.8 && S.dieLife[d] === Math.ceil(max * 0.8)) {
+      toast('🛠 금형 수명 ' + Math.round(pct * 100) + '% · ' + Math.ceil(max - S.dieLife[d]) + '타 남음 · 연마 준비', 'warn', 3200);
+    }
+  }
+  function spcAdd(grade) {
+    if (!Array.isArray(S.spc)) S.spc = [];
+    /* 치수 편차 — 공구 마모가 평균을 밀어내고(드리프트), 속도·마모가 산포를 키운다. */
+    var drift = lifeOfCurrent() * 0.22 + (S.wear.press || 0) * 0.0012;
+    var sigma = 0.032 + (S.wear.press || 0) * 0.0008 + (S.spd || 0) * 0.006;
+    var z = (Math.random() + Math.random() + Math.random() + Math.random() - 2) * 0.9;
+    var v = drift + z * sigma + (grade === 'C' ? 0.16 : grade === 'B' ? 0.07 : 0);
+    S.spc.push(Math.round(v * 1000) / 1000);
+    while (S.spc.length > SPC_N) S.spc.shift();
+  }
+  function spcStats() {
+    var a = Array.isArray(S.spc) ? S.spc : [];
+    if (a.length < 4) return null;
+    var n = a.length, sum = 0, i;
+    for (i = 0; i < n; i++) sum += a[i];
+    var mean = sum / n, ss = 0;
+    for (i = 0; i < n; i++) ss += (a[i] - mean) * (a[i] - mean);
+    var sd = Math.sqrt(ss / Math.max(1, n - 1));
+    var s = Math.max(0.004, sd);
+    var cp = (2 * SPC_LIM) / (6 * s);
+    var cpk = Math.min(SPC_LIM - mean, SPC_LIM + mean) / (3 * s);
+    var rise = a.length >= 7;
+    if (rise) {
+      for (i = n - 7; i < n - 1; i++) if (!(a[i + 1] > a[i])) { rise = false; break; }
+    }
+    return { n: n, mean: mean, sd: sd, cp: cp, cpk: cpk, trend: rise, min: Math.min.apply(null, a), max: Math.max.apply(null, a) };
+  }
 
   /* ───────────── v3.4 도우미: 특성 · 협력사 등급 · 시황 · 숙련도 ───────────── */
   function hasPerk(id) { return S.perk === id; }
@@ -527,6 +622,8 @@
   /* 품질 등급 — 마모가 크고 라인을 과속하면 A등급 확률이 떨어진다 */
   function gradeChance() {
     var a = 0.86 + 0.03 * S.maint - wearMax() * 0.0022 - 0.03 * S.spd + partMasteryBonus() + (hasPerk('quality') ? 0.08 : 0);
+    /* v3.5 — 금형 타발 수명이 70%를 넘으면 판넬 치수·표면이 흔들린다 */
+    a -= Math.max(0, lifeOfCurrent() - 0.7) / 0.3 * 0.10;
     /* 재작업이 쌓이면 검사대가 밀려 등급이 떨어진다 */
     if (S.rework && S.rework.q >= REWORK_BACKLOG) a -= 0.04;
     return Math.max(0.32, Math.min(0.97, a));
@@ -606,13 +703,13 @@
     'mission', 'missionCard', 'mCell', 'mCode', 'mTitle', 'mSymptoms', 'mHint', 'mReward', 'mLoss',
     'mOpts', 'mResult', 'mClose', 'mLater', 'mDecay', 'mDecayTxt', 'confirm', 'cOk', 'cCancel', 'intro', 'btnStart', 'btnSpeed',
     'btnWalk', 'btnSound', 'btnReport', 'btnSettings', 'introFoot', 'nogl',
-    'mini', 'dieBar', 'dieTxt', 'dieFill', 'settings', 'report', 'reportBody', 'reportSub',
+    'mini', 'dieBar', 'dieTxt', 'dieFill', 'dieIco', 'dieTitle', 'settings', 'report', 'reportBody', 'reportSub',
     'infoLegend',
     'volSfx', 'volSfxVal', 'volAmb', 'volAmbVal', 'optHaptic', 'optZoom', 'optGfx',
     'btnPause', 'pauseTxt',
     'offline', 'offTxt', 'offBtn', 'prestige', 'pOk', 'pCancel', 'pTxt',
     'btnOD', 'odFill', 'odPct', 'orders', 'ordCards', 'ordSub', 'ordNote', 'ordFoot', 'ordClose',
-    'perk', 'perkCards', 'perkSub', 'perkSkip'].forEach(function (id) { el[id] = document.getElementById(id); });
+    'perk', 'perkCards', 'perkSub', 'perkSkip', 'perkSum'].forEach(function (id) { el[id] = document.getElementById(id); });
 
   var sf = null;
   var started = false;
@@ -628,7 +725,7 @@
   var rateCache = { part: 0, body: 0, total: 0 };
   var reworkT = 0, achT = 0, paused = false, fpsAcc = 0, fpsN = 0, fpsT = 0, gfxTried = false;
   var shipSfxT = -9, pressSfxT = -9, weldSfxT = -9;
-  var histAcc = 0, perkOpen = false;
+  var histAcc = 0, perkOpen = false, pressStopOn = false;
 
   /* ───────────────────────────── 유틸 ───────────────────────────── */
   function won(n) { return '₩' + Math.round(n).toLocaleString('ko-KR'); }
@@ -654,11 +751,13 @@
     el.toast.textContent = msg;
     el.toast.className = 'toast' + (kind ? ' ' + kind : '');
     el.toast.hidden = false;
+    /* v3.5 — 토스트가 두 줄 이상이면 오버드라이브 버튼과 겹치지 않게 위로 비킨다 */
+    document.body.classList.toggle('toasting', el.toast.offsetHeight > 44);
     toastUntil = Date.now() + dur;
     clearTimeout(toast._t);
     toast._t = setTimeout(function () {
       if (toastQ.length) { var n = toastQ.shift(); showToast(n[0], n[1], n[2]); }
-      else { el.toast.hidden = true; toastUntil = 0; }
+      else { el.toast.hidden = true; toastUntil = 0; document.body.classList.remove('toasting'); }
     }, dur);
   }
   function flash() {
@@ -814,6 +913,12 @@
         spd: S.spd, maint: S.maint, tune: S.tune, sound: S.sound,
         claimed: S.claimed, seen: true, rate: Math.round(rateCache.total),
         die: S.die, dies: S.dies, dieT: Math.round(S.dieT * 10) / 10,
+        dieTMax: S.dieTMax || 0, dieTask: S.dieTask || '',
+        dieLife: S.dieLife, dieHits: S.dieHits, polish: S.polish, smed: S.smed || 0,
+        powerKwh: Math.round((S.powerKwh || 0) * 10) / 10, odSec: Math.round(S.odSec || 0),
+        spc: (S.spc || []).slice(-SPC_N), shiftQa: S.shiftQa, week: S.week,
+        claims: S.claims || 0, qaFails: S.qaFails || 0, lastPower: S.lastPower || null,
+        handover: S.handover || null, perkDraft: S.perkDraft || null,
         wear: S.wear, qa: S.qa, shift: S.shift,
         shifts: S.shifts, shiftBest: S.shiftBest, honor: S.honor, cert: S.cert,
         alarmSolved: S.alarmSolved, alarmFailed: S.alarmFailed, stoppedSec: Math.round(S.stoppedSec),
@@ -859,7 +964,50 @@
     }
     out.dies.door = true;
     if (!out.dies[out.die]) out.die = 'door';
-    out.dieT = Math.max(0, Math.min(DIE_SWAP_SEC, +d.dieT || 0));
+    out.dieT = Math.max(0, Math.min(60, +d.dieT || 0));
+    out.dieTMax = Math.max(0, Math.min(60, +d.dieTMax || 0));
+    out.dieTask = (d.dieTask === 'polish' || d.dieTask === 'change') ? d.dieTask : '';
+    /* v3.5 — 금형 타발 수명 · 연마 · SMED */
+    ['door', 'hood', 'fender', 'roof'].forEach(function (k) {
+      var v = d.dieLife && +d.dieLife[k];
+      out.dieLife[k] = isFinite(v) && v > 0 ? Math.min(DIE_LIFE[k], v) : 0;
+      var v2 = d.dieHits && +d.dieHits[k];
+      out.dieHits[k] = isFinite(v2) && v2 > 0 ? Math.round(v2) : 0;
+      var v3 = d.polish && +d.polish[k];
+      out.polish[k] = isFinite(v3) && v3 > 0 ? Math.round(v3) : 0;
+    });
+    out.smed = Math.max(0, Math.min(3, Math.round(+d.smed || 0)));
+    out.powerKwh = Math.max(0, Math.min(99999, +d.powerKwh || 0));
+    out.odSec = Math.max(0, +d.odSec || 0);
+    if (Array.isArray(d.spc)) {
+      out.spc = d.spc.filter(function (v) { return isFinite(+v); }).slice(-SPC_N).map(function (v) { return Math.round(+v * 1000) / 1000; });
+    }
+    if (d.shiftQa && typeof d.shiftQa === 'object') {
+      ['A', 'B', 'C'].forEach(function (k) { out.shiftQa[k] = Math.max(0, Math.round(+d.shiftQa[k] || 0)); });
+    }
+    if (d.week && typeof d.week === 'object' && typeof d.week.key === 'string') {
+      out.week = {
+        key: d.week.key.slice(0, 12),
+        parts: Math.max(0, Math.round(+d.week.parts || 0)),
+        alarms: Math.max(0, Math.round(+d.week.alarms || 0)),
+        shifts: Math.max(0, Math.round(+d.week.shifts || 0)),
+        bodies: Math.max(0, Math.round(+d.week.bodies || 0)),
+        claimed: Array.isArray(d.week.claimed) ? d.week.claimed.filter(function (x) { return x === 0 || x === 1 || x === 2; }) : []
+      };
+    }
+    out.claims = Math.max(0, Math.round(+d.claims || 0));
+    out.qaFails = Math.max(0, Math.round(+d.qaFails || 0));
+    if (d.lastPower && typeof d.lastPower === 'object') {
+      out.lastPower = {
+        kwh: Math.max(0, +d.lastPower.kwh || 0), rate: Math.max(0, +d.lastPower.rate || 0),
+        cost: Math.max(0, Math.round(+d.lastPower.cost || 0)), night: !!d.lastPower.night
+      };
+    }
+    if (d.handover && typeof d.handover === 'object') out.handover = d.handover;
+    if (Array.isArray(d.perkDraft)) {
+      out.perkDraft = d.perkDraft.filter(function (id) { return typeof id === 'string' && PERK_BY_ID[id]; }).slice(0, 3);
+      if (out.perkDraft.length !== 3) out.perkDraft = null;
+    }
     if (d.wear && typeof d.wear === 'object') {
       ['press', 'hem', 'pweld', 'sealer'].forEach(function (k) {
         var w = +d.wear[k];
@@ -897,12 +1045,15 @@
     out.autozoom = d.autozoom !== false;
     /* v3.3 */
     if (d.order && DIES[d.order.die]) {
+      var ok = OFFER_KINDS[d.order.kind] || OFFER_KINDS.std;
       out.order = {
         die: d.order.die,
         kind: (d.order.kind === 'rush' || d.order.kind === 'bulk') ? d.order.kind : 'std',
         qty: Math.max(1, Math.min(999, Math.round(+d.order.qty || 1))),
         pay: Math.max(0, Math.round(+d.order.pay || 0)),
-        fine: Math.max(0, Math.round(+d.order.fine || 0))
+        fine: Math.max(0, Math.round(+d.order.fine || 0)),
+        qmin: isFinite(+d.order.qmin) ? Math.max(0, Math.min(1, +d.order.qmin)) : ok.qmin,
+        qbonus: isFinite(+d.order.qbonus) ? Math.max(0, Math.min(1, +d.order.qbonus)) : ok.qbonus
       };
     }
     if (d.rework && typeof d.rework === 'object') {
@@ -918,12 +1069,15 @@
     /* v3.4 */
     if (Array.isArray(d.offers)) {
       out.offers = d.offers.filter(function (o) { return o && DIES[o.die]; }).slice(0, 3).map(function (o) {
+        var ok2 = OFFER_KINDS[o.kind] || OFFER_KINDS.std;
         return {
           die: o.die,
           kind: (o.kind === 'rush' || o.kind === 'bulk') ? o.kind : 'std',
           qty: Math.max(1, Math.min(999, Math.round(+o.qty || 1))),
           pay: Math.max(0, Math.round(+o.pay || 0)),
-          fine: Math.max(0, Math.round(+o.fine || 0))
+          fine: Math.max(0, Math.round(+o.fine || 0)),
+          qmin: isFinite(+o.qmin) ? Math.max(0, Math.min(1, +o.qmin)) : ok2.qmin,
+          qbonus: isFinite(+o.qbonus) ? Math.max(0, Math.min(1, +o.qbonus)) : ok2.qbonus
         };
       });
       if (!out.offers.length) out.offers = null;
@@ -1048,6 +1202,12 @@
     return { n: 1, name: '프레스 단품' };
   }
   function syncHud() {
+    /* v3.5 — 금형 수명 소진/회복을 3D 프레스 정지 상태에 동기화한다 */
+    var wornNow = isDieWorn();
+    if (wornNow !== pressStopOn) {
+      pressStopOn = wornNow;
+      if (sf && sf.setConfig) sf.setConfig({ pressStop: wornNow });
+    }
     var moneyTxt = won(S.money);
     setText(el.uiMoney, moneyTxt);
     /* 자릿수가 길어지면 수익 칩과 겹치지 않게 글자를 줄인다 */
@@ -1071,6 +1231,9 @@
     } else if (curMission) {
       setText(st, '알람 정지');
       if (pill) pill.className = 'pill alarm';
+    } else if (isDieWorn()) {
+      setText(st, '금형 연마 필요');
+      if (pill) pill.className = 'pill alarm';
     } else if (S.dieT > 0) {
       setText(st, '금형 교체');
       if (pill) pill.className = 'pill combo';
@@ -1089,15 +1252,25 @@
     var dd = dieDef();
     var oo = S.order;
     if (el.uiDie) {
+      var lp = Math.round(lifeOfCurrent() * 100);
       if (oo && oo.die !== S.die) {
         var odName = (DIES[oo.die] || DIES.door).name.replace(' 아우터', '');
         /* 좁은 화면에서는 칩이 두 줄로 늘어나지 않게 짧게 */
         setText(el.uiDie, window.innerWidth < 430 ? '수주 ' + odName : '수주 ' + odName + ' · 금형 교체');
         el.uiDie.className = 'pill ghost order-miss';
         el.uiDie.title = '수주 차종은 ' + odName + ' · 금형을 교체해야 수량에 잡힙니다';
+      } else if (lp >= 100) {
+        setText(el.uiDie, '금형 ' + dd.name.replace(' 아우터', '') + ' 연마');
+        el.uiDie.className = 'pill ghost wear';
+        el.uiDie.title = '타발 수명 소진 · 상점 4번 정비에서 연마하세요';
+      } else if (lp >= 65) {
+        setText(el.uiDie, '금형 ' + dd.name.replace(' 아우터', '') + ' ' + lp + '%');
+        el.uiDie.className = 'pill ghost wear';
+        el.uiDie.title = '타발 수명 ' + lp + '% · ' + Math.ceil(dieLifeMax(S.die) - dieLifeStrokes(S.die)) + '타 남음';
       } else {
         setText(el.uiDie, '금형 ' + dd.name.replace(' 아우터', ''));
         el.uiDie.className = 'pill ghost';
+        el.uiDie.title = '타발 수명 ' + lp + '% · ' + dieLifeStrokes(S.die) + '/' + dieLifeMax(S.die) + '타';
       }
     }
     var wm = wearMax();
@@ -1125,12 +1298,19 @@
       el.shiftBar.classList.toggle('ok', doneN >= goalN);
       el.shiftStrip.classList.toggle('night', !!sh.night);
     }
-    /* 금형 교체 진행 */
+    /* 금형 교체·연마 진행 — 알람 배너와 같은 높이(HUD 아래)에 두어 토스트·독과 겹치지 않게 */
     if (el.dieBar) {
       if (S.dieT > 0) {
+        var wasHidden = el.dieBar.hidden;
         el.dieBar.hidden = false;
-        setText(el.dieTxt, dieDef().name + ' 장착 중');
-        el.dieFill.style.width = (100 - (S.dieT / DIE_SWAP_SEC) * 100).toFixed(1) + '%';
+        var hudEl = document.getElementById('hud');
+        el.dieBar.style.top = Math.max(96, (hudEl ? hudEl.offsetHeight : 0) + 4) + 'px';
+        var polish = S.dieTask === 'polish';
+        setText(el.dieTitle, polish ? '금형 연마 중' : '금형 교체 중');
+        setText(el.dieTxt, polish ? dieDef().name + ' · 타발 수명 복원' : dieDef().name + ' 장착 중');
+        if (el.dieIco) setText(el.dieIco, polish ? '🧰' : '🔧');
+        el.dieFill.style.width = (100 - (S.dieT / (S.dieTMax || dieSwapSec())) * 100).toFixed(1) + '%';
+        if (wasHidden) layoutAlarm();
       } else el.dieBar.hidden = true;
     }
     /* v3.4 — 오버드라이브 스트레스 미터 */
@@ -1174,6 +1354,17 @@
   }
   var questAction = 'shop', questRobot = null;
   function updateQuest() {
+    /* v3.5 — 금형 수명이 끝나 프레스가 서 있으면 연마를 가장 먼저 안내 */
+    if (isDieWorn()) {
+      questAction = 'polish'; questRobot = null;
+      setText(el.questTitle, '금형 연마 필요 · ' + dieDef().name);
+      setText(el.questDesc, '타발 수명 소진 · 프레스 정지 · ' + wonShort(polishCost(S.die)) + ' 연마로 재가동');
+      el.questBar.style.width = '100%';
+      el.questBar.classList.add('bad');
+      setText(el.questGo, '🧰 정비');
+      return;
+    }
+    el.questBar.classList.remove('bad');
     /* v3.4 — 생산을 막고 있는 로봇이 있으면 증설보다 티칭·AUTO를 먼저 안내 */
     var rs = (sf && sf.robots) ? sf.robots() : [];
     var blocked = null;
@@ -1240,7 +1431,7 @@
       biw: S.lines.biw, spot: S.lines.spot, sealer: S.lines.sealer,
       stud: S.lines.stud, inspect: S.lines.inspect, hang: S.lines.hang,
       lineB: S.lines.lineB, taktMul: effectiveTaktMul(),
-      die: S.die, dieStop: S.dieT > 0, autozoom: S.autozoom,
+      die: S.die, dieStop: S.dieT > 0 && S.dieTask !== 'polish', pressStop: isDieWorn(), autozoom: S.autozoom,
       mastery: masteryMap()
     });
     applyGfx();
@@ -1398,6 +1589,7 @@
       sfx('ok');
       vibrate(24);
       dailyAdd('alarm', 1);
+      weekAdd('alarms', 1);
     } else {
       btn.classList.remove('dim'); btn.classList.add('no');
       var broke = S.combo > 1;
@@ -1467,14 +1659,39 @@
   function changeDie(id) {
     if (!DIES[id] || !S.dies[id]) return;
     if (S.die === id) { toast('이미 ' + DIES[id].name + ' 금형이 물려 있습니다', '', 1600); return; }
+    /* v3.5 — 알람이 살아 있는 동안 금형을 바꾸면 라인이 두 번 서고, 현장에서도 금지다 */
+    if (curMission && !curMission.done) { toast('알람을 먼저 조치한 뒤 금형을 교체할 수 있습니다', 'warn', 2400); return; }
+    if (S.dieT > 0) { toast('금형 작업이 끝난 뒤 바꿀 수 있습니다', 'warn', 1800); return; }
     S.die = id;
-    S.dieT = DIE_SWAP_SEC;
+    S.dieT = dieSwapSec();
+    S.dieTMax = S.dieT;
+    S.dieTask = 'change';
     S.combo = 1;
     alarmQueue = [];
     if (sf) { sf.setDieChange(true); if (sf.resetCycle) sf.resetCycle('P'); }
     if (el.dieBar) { el.dieBar.hidden = false; if (el.dieTxt) el.dieTxt.textContent = DIES[id].name + ' 장착 중'; }
     applyCfg();
     sfx('buy'); vibrate(24);
+    renderShop(); syncHud(); save();
+  }
+
+  /* v3.5 — 금형 연마. 수명을 0으로 되돌리고 프레스를 POLISH_SEC 동안 세운다.
+     자금이 모자라면 무상 긴급 연마(다운타임 2배)로 막힘을 막는다. */
+  function buyPolish() {
+    var d = S.die;
+    if (S.dieT > 0) { toast('금형 작업이 끝난 뒤 연마할 수 있습니다', 'warn', 1800); return; }
+    if (curMission && !curMission.done) { toast('알람을 먼저 조치하세요', 'warn', 2200); return; }
+    if (dieLifePct(d) < 0.15) { toast('아직 연마할 필요가 없습니다 · 수명 85%부터 권장합니다', '', 2400); return; }
+    var cost = polishCost(d);
+    var free = S.money < cost;
+    if (free) cost = 0;
+    S.money = Math.max(0, S.money - cost);
+    S.dieT = free ? POLISH_SEC * 2 : POLISH_SEC;
+    S.dieTMax = S.dieT;
+    S.dieTask = 'polish';
+    if (sf) { sf.setDieChange(true); if (sf.resetCycle) sf.resetCycle('P'); }
+    toast(free ? '🧰 자금 부족 · 무상 긴급 연마 (다운타임 2배)' : '🧰 금형 연마 시작 · ' + won(cost) + ' · ' + POLISH_SEC + '초 정지', free ? 'warn' : 'good', 3000);
+    sfx('clank');
     renderShop(); syncHud(); save();
   }
 
@@ -1502,7 +1719,7 @@
   function kitCost() { return 120000 + 80000 * S.maint; }
   function buyKit() {
     var p = kitCost();
-    if (wearMax() < 15) { toast('아직 정비할 곳이 없습니다 · 마모 65%부터 정비를 권장합니다', '', 2400); return; }
+    if (wearMax() < 15) { toast('아직 정비할 곳이 없습니다 · 마모 15%부터 정비할 수 있습니다', '', 2400); return; }
     if (S.money < p) { toast('자금이 부족합니다', 'bad'); sfx('fail'); return; }
     S.money -= p;
     S.wear.press = S.wear.hem = S.wear.pweld = S.wear.sealer = 0;
@@ -1533,7 +1750,10 @@
     var k = OFFER_KINDS[kind] || OFFER_KINDS.std;
     var qty = Math.max(2, Math.min(600, Math.round(orderBaseQty(die, n) * k.qtyMul)));
     var pay = Math.round(partValueFor(die) * qty * k.payMul * repMul());
-    return { die: die, kind: OFFER_KINDS[kind] ? kind : 'std', qty: qty, pay: pay, fine: Math.round(pay * k.fineMul) };
+    return {
+      die: die, kind: OFFER_KINDS[kind] ? kind : 'std', qty: qty, pay: pay, fine: Math.round(pay * k.fineMul),
+      qmin: k.qmin, qbonus: k.qbonus
+    };
   }
   function makeOrder(n) { return makeOrderKind(S.die || 'door', 'std', n); }
   /* v3.4 — 교대마다 시장 시황(차종 수요 변동)을 뽑는다 */
@@ -1569,6 +1789,9 @@
     /* v3.4 — 교대마다 시황과 수주 보드를 새로 발행한다.
        먼저 새 교대(주/야간)를 확정해야 수주 보수 계산에 지난 교대의 야간 수당이 섞이지 않는다. */
     S.shift = { n: n, night: night, left: SHIFT_LEN, goal: 1, prod: 0, match: 0 };
+    S.shiftQa = { A: 0, B: 0, C: 0 };
+    S.powerKwh = 0;
+    S.odSec = 0;
     S.market = rollMarket(n);
     S.offers = makeOffers(n);
     S.order = S.offers[0];
@@ -1597,18 +1820,36 @@
     var ratio = o && o.qty ? match / o.qty : (sh.goal ? sh.prod / sh.goal : 1);
     var delivered = !!o && ratio >= 1;
     var bonus = 0, fine = 0;
+    var kk = o ? (OFFER_KINDS[o.kind] || OFFER_KINDS.std) : OFFER_KINDS.std;
+    var qmin = o && o.qmin != null ? o.qmin : kk.qmin;
+    var qbonusMul = o && o.qbonus != null ? o.qbonus : kk.qbonus;
     if (o) {
       if (delivered) bonus = Math.round(o.pay * (hasPerk('order') ? 1.25 : 1));
       else if (match < o.qty) fine = Math.min(Math.round(S.money), Math.round(o.fine * (1 - Math.min(1, ratio))));
     }
-    S.money = Math.min(MAX_MONEY, Math.max(0, S.money + bonus - fine));
+    /* v3.5 — 수주 품질 요건(A등급 비중). 납품했어도 품질 미달이면 고객 클레임이 붙는다. */
+    var qq = S.shiftQa || { A: 0, B: 0, C: 0 };
+    var qt = (qq.A || 0) + (qq.B || 0) + (qq.C || 0);
+    var aShare = qt ? (qq.A || 0) / qt : 0;
+    var qOk = !o || aShare >= qmin - 0.0001;
+    var qbonus = 0, claim = 0;
+    if (o && delivered) {
+      if (qOk) qbonus = Math.round(o.pay * qbonusMul);
+      else { claim = Math.round(o.pay * 0.10); S.claims = (S.claims || 0) + 1; S.qaFails = (S.qaFails || 0) + 1; }
+    }
+    /* v3.5 — 전력 요금 정산 (주간 최대부하 / 야간 경부하) */
+    var kwh = Math.round((S.powerKwh || 0) * 10) / 10;
+    var pRate = powerRate();
+    var powerCost = Math.round(kwh * pRate);
+    S.lastPower = { kwh: kwh, rate: pRate, cost: powerCost, night: !!sh.night };
+    S.money = Math.min(MAX_MONEY, Math.max(0, S.money + bonus + qbonus - fine - claim - powerCost));
     S.shifts++;
     if (sh.prod > S.shiftBest) S.shiftBest = sh.prod;
     var grade = ratio >= 1.15 ? 'S' : (ratio >= 1 ? 'A' : (ratio >= 0.75 ? 'B' : 'C'));
     if (grade === 'S') S.sGrades++;
     /* v3.4 — 납품 실적이 쌓이면 협력사 등급이 오르고 수주 보수가 5%씩 올라간다 */
     var oldTier = repTier();
-    S.rep = Math.max(0, (S.rep || 0) + (delivered ? (grade === 'S' ? 3 : 2) : 0));
+    S.rep = Math.max(0, (S.rep || 0) + (delivered ? (grade === 'S' ? 3 : 2) : 0) - ((delivered && !qOk) ? 1 : 0));
     var newTier = repTier();
     S.diff = Math.max(-6, Math.min(6, (S.diff || 0) + (grade === 'S' ? 2 : grade === 'A' ? 1 : grade === 'B' ? -1 : -2)));
     syncAlarmGap();
@@ -1616,14 +1857,32 @@
       match + '/' + (o ? o.qty : sh.goal) + ' · 평가 ' + grade;
     if (bonus) line += ' · 보수 +' + wonShort(bonus);
     else if (fine) line += ' · 위약금 −' + wonShort(fine);
+    if (qbonus) line += ' · 품질 +' + wonShort(qbonus);
+    if (claim) line += ' · 클레임 −' + wonShort(claim);
+    if (powerCost) line += ' · 전력 −' + wonShort(powerCost);
+    /* v3.5 — 교대 인수인계 요약 (다음 교대 특성 모달 상단에 붙는다) */
+    S.handover = {
+      n: sh.n, night: !!sh.night, delivered: delivered, grade: grade,
+      match: match, qty: o ? o.qty : sh.goal, die: o ? o.die : S.die,
+      aShare: Math.round(aShare * 100), qmin: Math.round(qmin * 100), qOk: qOk,
+      bonus: bonus, qbonus: qbonus, fine: fine, claim: claim, powerCost: powerCost,
+      kwh: kwh, smed: S.smed || 0, life: Math.round(lifeOfCurrent() * 100),
+      alarmSolved: S.alarmSolved || 0
+    };
     dailyAdd('shift', 1);
-    toast(line, delivered ? 'good' : 'warn', 4200);
+    weekAdd('shifts', 1);
+    /* 납품 교대는 출하 트럭이 도크로 들어온다 */
+    if (sf && sf.dispatchTruck) { try { sf.dispatchTruck(delivered ? 'ship' : 'empty'); } catch (e) { } }
+    toast(line, delivered && qOk ? 'good' : 'warn', 4200);
+    if (delivered && !qOk) setTimeout(function () { toast('📉 품질 미달 · A등급 ' + Math.round(aShare * 100) + '% < 요건 ' + Math.round(qmin * 100) + '% · 클레임 −' + wonShort(claim), 'bad', 3800); }, 4400);
     if (newTier > oldTier) {
       setTimeout(function () { toast('🏅 협력사 등급 상승 · ' + repTitle() + ' (수주 보수 +' + Math.round(repMul() * 100 - 100) + '%)', 'good', 3600); }, 4300);
     }
     sfx('shift');
     setTimeout(function () { sfx(delivered ? 'ok' : 'fail'); }, 260);
     S.perk = null;             /* 지난 교대 특성 소멸 */
+    S.shiftQa = { A: 0, B: 0, C: 0 };
+    S.powerKwh = 0; S.odSec = 0;
     startShift(sh.n + 1, true);
     syncHud();
     save();
@@ -1631,11 +1890,20 @@
   }
 
   /* ───────────── v3.4 교대 보너스 특성 3택1 (Slay the Spire · What a Shift!) ───────────── */
-  function openPerkDraft() {
+  function openPerkDraft(fromSave) {
     if (!el.perk || !el.perkCards) return;
-    var pool = PERKS.slice();
-    for (var i = pool.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = pool[i]; pool[i] = pool[j]; pool[j] = t; }
-    var pick = pool.slice(0, 3);
+    var pick = [];
+    if (fromSave && Array.isArray(S.perkDraft)) {
+      pick = S.perkDraft.map(function (id) { return PERK_BY_ID[id]; }).filter(Boolean);
+    }
+    if (pick.length !== 3) {
+      var pool = PERKS.slice();
+      for (var i = pool.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = pool[i]; pool[i] = pool[j]; pool[j] = t; }
+      pick = pool.slice(0, 3);
+      /* v3.5 — 선택 도중 새로고침해도 같은 3장이 다시 뜨도록 저장한다 */
+      S.perkDraft = pick.map(function (p) { return p.id; });
+      save();
+    }
     el.perkCards.innerHTML = '';
     pick.forEach(function (p) {
       var b = document.createElement('button');
@@ -1645,6 +1913,16 @@
       el.perkCards.appendChild(b);
     });
     if (el.perkSub) setText(el.perkSub, '교대 ' + S.shift.n + ' · ' + (S.shift.night ? '야간' : '주간') + ' · 다음 교대에 적용할 특성 1개를 고르세요');
+    /* v3.5 — 교대 인수인계 (지난 교대 정산 요약) */
+    if (el.perkSum) {
+      var ho = S.handover;
+      if (ho) {
+        el.perkSum.innerHTML = '<div class="ps-row"><span>교대 ' + ho.n + ' · ' + (ho.night ? '야간' : '주간') + ' · ' + (DIES[ho.die] || DIES.door).name + '</span><em>' + ho.match + '/' + ho.qty + ' · ' + ho.grade + '</em></div>' +
+          '<div class="ps-row"><span>품질 A ' + ho.aShare + '% (요건 ' + ho.qmin + '%)</span><em>' + (ho.qOk ? '충족' : '미달') + '</em></div>' +
+          '<div class="ps-row"><span>정산</span><em>+' + wonShort(ho.bonus + ho.qbonus) + ' / 전력 −' + wonShort(ho.powerCost) + '</em></div>';
+        el.perkSum.hidden = false;
+      } else el.perkSum.hidden = true;
+    }
     perkOpen = true;
     if (sf) sf.setPaused(true);
     el.perk.hidden = false;
@@ -1654,6 +1932,7 @@
   function choosePerk(id) {
     if (!perkOpen) return;
     perkOpen = false;
+    S.perkDraft = null;
     if (el.perk) el.perk.hidden = true;
     S.perk = (id && PERK_BY_ID[id]) ? id : null;
     if (S.perk === 'goal') {
@@ -1706,14 +1985,16 @@
       b.innerHTML = '<span class="oi">' + d.ico + '</span>' +
         '<span class="ob"><b>' + d.name + ' ' + o.qty + 'EA <span class="otag ' + o.kind + '">' + k.tag + '</span>' +
         (mkt ? ' <span class="otag rush">📈 시황</span>' : '') + '</b>' +
-        '<span class="' + (match ? 'ok' : 'warn') + '">' + (match ? '✓ 현재 금형과 일치' : '금형 교체 필요 (12초 정지)') + '</span>' +
-        '<span>단가 ' + won(partValueFor(o.die)) + '/EA · 미달 위약금 최대 ' + won(o.fine) + '</span></span>' +
+        '<span class="' + (match ? 'ok' : 'warn') + '">' + (match ? '✓ 현재 금형과 일치' : '금형 교체 필요 (' + dieSwapSec() + '초 정지)') + '</span>' +
+        '<span>단가 ' + won(partValueFor(o.die)) + '/EA · 품질 A ' + Math.round((o.qmin != null ? o.qmin : k.qmin) * 100) + '% 이상 +' + Math.round((o.qbonus != null ? o.qbonus : k.qbonus) * 100) + '%</span>' +
+        '<span>미달 위약금 최대 ' + won(o.fine) + '</span></span>' +
         '<span class="or"><b>' + wonShort(o.pay) + '</b><em>성공 보수</em><i>' + (cur ? '선택됨' : can ? '선택' : '고정') + '</i></span>';
       b.addEventListener('click', function () { acceptOffer(i); });
       el.ordCards.appendChild(b);
     });
     if (el.ordNote) setText(el.ordNote, can ?
-      '이번 교대에 납품할 수주를 하나 고르세요. 첫 단품을 출하하기 전까지는 바꿀 수 있습니다. 긴급은 수량이 적고 보수가 높으며, 대량은 보수가 가장 크지만 위약금도 큽니다.' :
+      '이번 교대에 납품할 수주를 하나 고르세요. 첫 단품을 출하하기 전까지는 바꿀 수 있습니다. 긴급은 수량이 적고 보수가 높으며, 대량은 보수가 가장 크지만 위약금도 큽니다.' +
+      (ownedDies().length < 2 ? ' 금형을 더 사면 수주 차종이 늘어납니다.' : '') :
       '이번 교대 납품이 시작되어 수주를 바꿀 수 없습니다. 다음 교대에 새 수주가 발행됩니다.');
     if (el.ordFoot) setText(el.ordFoot, '협력사 등급 ' + repTitle() + ' · 누적 신뢰 ' + (S.rep || 0) + ' · 수주 보수 +' + Math.round(repMul() * 100 - 100) + '%');
   }
@@ -1768,22 +2049,97 @@
     }
   }
 
+  /* ───────────── v3.5 주간 현장 목표 (Hay Day Farm Pass · Melvor 시즌) ─────────────
+     매주 월요일이 아니라 ISO 주차가 바뀔 때 새로 시작하는 누적 목표.
+     parts·alarms·shifts·bodies를 현장 포인트로 환산해 3단계 보상을 준다. */
+  function weekKey(d) {
+    var dd = d ? new Date(d) : new Date();
+    var t = new Date(dd.getFullYear(), dd.getMonth(), dd.getDate());
+    var day = (t.getDay() + 6) % 7;            /* 월=0 */
+    t.setDate(t.getDate() - day + 3);          /* 그 주 목요일 */
+    var f = new Date(t.getFullYear(), 0, 4);
+    var fday = (f.getDay() + 6) % 7;
+    f.setDate(f.getDate() - fday + 3);
+    var wk = 1 + Math.round((t - f) / 604800000);
+    return t.getFullYear() + '-W' + (wk < 10 ? '0' : '') + wk;
+  }
+  function ensureWeek() {
+    var k = weekKey();
+    if (!S.week || S.week.key !== k) S.week = { key: k, parts: 0, alarms: 0, shifts: 0, bodies: 0, claimed: [] };
+    if (!Array.isArray(S.week.claimed)) S.week.claimed = [];
+    return S.week;
+  }
+  function weekPts() {
+    var w = ensureWeek();
+    return Math.round((w.parts || 0) * 0.5 + (w.alarms || 0) * 3 + (w.shifts || 0) * 4 + (w.bodies || 0) * 8);
+  }
+  function weekAdd(kind, n) {
+    var w = ensureWeek();
+    w[kind] = (w[kind] || 0) + (n || 1);
+    checkWeek();
+  }
+  function checkWeek() {
+    var w = ensureWeek(), pts = weekPts();
+    for (var i = 0; i < WEEK_MILE.length; i++) {
+      if (pts >= WEEK_MILE[i] && w.claimed.indexOf(i) < 0) {
+        w.claimed.push(i);
+        S.money = Math.min(MAX_MONEY, S.money + WEEK_REWARD[i]);
+        (function (idx, rw) {
+          setTimeout(function () {
+            toast('📅 주간 현장 목표 ' + (idx + 1) + '단계 달성 · +' + wonShort(rw), 'good', 3800);
+            sfx('ok');
+          }, 240);
+        })(i, WEEK_REWARD[i]);
+      }
+    }
+  }
+
   /* ───────────── v3.4 OEE (설비종합효율) ───────────── */
+  /* v3.5 — OEE를 누적값이 아니라 **최근 2분 창(window)** 기준으로 계산한다.
+     예전에는 전체 가동 시간 대비 누적 생산량이라 시간이 지나면 항상 100%로
+     포화됐다(개선 효과가 보이지 않음). 생산 추이 샘플(4초 간격)에서 직전
+     2분 구간의 생산·정지·등급 변화를 빼서 계산한다. */
+  function oeeWindow() {
+    var h = S.prodHist || [];
+    if (h.length < 4) return null;
+    var a = h[0], b = h[h.length - 1];
+    var dt = Math.max(1, (b.t || 0) - (a.t || 0));
+    var dp = Math.max(0, (b.p || 0) - (a.p || 0));
+    var dd = Math.max(0, (b.d || 0) - (a.d || 0));
+    var dA = Math.max(0, (b.a || 0) - (a.a || 0));
+    var dB = Math.max(0, (b.b || 0) - (a.b || 0));
+    var dC = Math.max(0, (b.c || 0) - (a.c || 0));
+    return { dt: dt, dp: dp, dd: Math.min(dt, dd), dA: dA, dB: dB, dC: dC, tot: dA + dB + dC };
+  }
   function computeOEE() {
     var planned = Math.max(1, S.runSec || 0);
     var down = Math.min(planned, S.stoppedSec || 0);
-    var A = Math.max(0, Math.min(1, (planned - down) / planned));
-    var runT = Math.max(1, planned - down);
     var th = (sf && sf.theoryCycle) ? sf.theoryCycle('P') : 5.4;
-    var parts = S.parts || 0;
-    var P = parts > 0 ? Math.max(0, Math.min(1, (parts * th) / runT)) : 0;
-    var tot = S.qa.A + S.qa.B + S.qa.C;
-    var Q = tot ? Math.max(0, Math.min(1, (S.qa.A + S.qa.B) / tot)) : 0;
-    return { A: A, P: P, Q: Q, oee: A * P * Q, planned: planned, down: down, th: th, has: parts > 0 && planned > 5 };
+    var w = oeeWindow();
+    var A, P, Q, scope = 'win', span = 0;
+    if (w && w.dt >= 20) {
+      span = w.dt;
+      A = Math.max(0, Math.min(1, (w.dt - w.dd) / w.dt));
+      var runT = Math.max(1, w.dt - w.dd);
+      P = w.dp > 0 ? Math.max(0, Math.min(1, (w.dp * th) / runT)) : 0;
+      Q = w.tot > 0 ? Math.max(0, Math.min(1, (w.dA + w.dB) / w.tot)) : 0;
+    } else {
+      scope = 'all';
+      A = Math.max(0, Math.min(1, (planned - down) / planned));
+      var runT2 = Math.max(1, planned - down);
+      var parts = S.parts || 0;
+      P = parts > 0 ? Math.max(0, Math.min(1, (parts * th) / runT2)) : 0;
+      var tot = S.qa.A + S.qa.B + S.qa.C;
+      Q = tot ? Math.max(0, Math.min(1, (S.qa.A + S.qa.B) / tot)) : 0;
+    }
+    return {
+      A: A, P: P, Q: Q, oee: A * P * Q, planned: planned, down: down, th: th, scope: scope, span: span,
+      has: (scope === 'win' ? w.dp > 0 : (S.parts || 0) > 0) && planned > 5
+    };
   }
   function histSvg() {
     var h = S.prodHist || [];
-    if (h.length < 2) return '<p class="set-note" style="margin:6px 4px 0">가동 8초 뒤부터 최근 추이가 표시됩니다.</p>';
+    if (h.length < 4) return '<p class="set-note" style="margin:6px 4px 0">가동 20초 뒤부터 최근 추이가 표시됩니다.</p>';
     var n = h.length - 1, W = 300, H = 76, padL = 2, padB = 12, top = 6;
     var dp = [], dm = [];
     for (var i = 1; i < h.length; i++) {
@@ -1792,15 +2148,17 @@
     }
     var maxP = Math.max.apply(null, [1].concat(dp));
     var maxM = Math.max.apply(null, [1].concat(dm));
-    var bw = (W - padL * 2) / Math.max(1, dp.length);
+    /* 막대 폭을 제한 — 표본이 적을 때 화면을 꿰차는 거대 막대가 되지 않게 */
+    var slot = (W - padL * 2) / Math.max(1, dp.length);
+    var bw = Math.max(3, Math.min(18, slot - 2));
     var bars = '';
     for (var b = 0; b < dp.length; b++) {
-      var bh = (dp[b] / maxP) * (H - top - padB);
-      bars += '<rect x="' + (padL + b * bw + 1).toFixed(1) + '" y="' + (H - padB - bh).toFixed(1) + '" width="' + Math.max(1, bw - 2).toFixed(1) + '" height="' + bh.toFixed(1) + '" rx="1" fill="#ffb020" opacity=".75"/>';
+      var bh = Math.max(1, (dp[b] / maxP) * (H - top - padB));
+      bars += '<rect x="' + (padL + b * slot + (slot - bw) / 2).toFixed(1) + '" y="' + (H - padB - bh).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + bh.toFixed(1) + '" rx="1" fill="#ffb020" opacity=".75"/>';
     }
     var pts = [];
     for (var m = 0; m < dm.length; m++) {
-      var x = padL + (m + 0.5) * bw, yy = H - padB - (dm[m] / maxM) * (H - top - padB);
+      var x = padL + (m + 0.5) * slot, yy = H - padB - (dm[m] / maxM) * (H - top - padB);
       pts.push(x.toFixed(1) + ',' + yy.toFixed(1));
     }
     return '<div class="hist-wrap"><svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" role="img" aria-label="최근 생산 추이">' +
@@ -1810,6 +2168,38 @@
       '<text x="' + (W - 2) + '" y="' + (H - 2) + '" fill="#6f84a2" font-size="8" text-anchor="end">지금</text></svg>' +
       '<div class="hist-legend"><span><i style="background:#ffb020"></i>단품 생산 (최대 ' + maxP + 'EA/4초)</span>' +
       '<span><i style="background:#5ec8ff;border-radius:50%"></i>초당 수익 (최대 ' + wonShort(maxM) + '/초)</span></div></div>';
+  }
+
+  /* v3.5 — SPC X-bar 관리도 (월드옵스 Six Sigma Catapult · qmbench 형식)
+     규격 ±0.30mm(붉은 선), 공정 평균·±3σ(파란 선), 마지막 40타 편차를 선으로 그린다. */
+  function spcSvg() {
+    var a = Array.isArray(S.spc) ? S.spc : [];
+    var st = spcStats();
+    if (!st || a.length < 4) return '<p class="set-note" style="margin:6px 4px 0">4타 이상 생산하면 관리도가 그려집니다.</p>';
+    var W = 300, H = 92, padL = 6, padB = 14, top = 8;
+    var lo = Math.min(-SPC_LIM, st.min) - 0.02, hi = Math.max(SPC_LIM, st.max) + 0.02;
+    var span = Math.max(0.12, hi - lo);
+    function yy(v) { return (H - padB) - (v - lo) / span * (H - top - padB); }
+    var pts = [];
+    for (var i = 0; i < a.length; i++) {
+      var x = padL + i * (W - padL * 2) / Math.max(1, a.length - 1);
+      pts.push(x.toFixed(1) + ',' + yy(a[i]).toFixed(1));
+    }
+    function line(v, color, dash) {
+      return '<line x1="0" y1="' + yy(v).toFixed(1) + '" x2="' + W + '" y2="' + yy(v).toFixed(1) + '" stroke="' + color +
+        '" stroke-width="1"' + (dash ? ' stroke-dasharray="3 3"' : '') + '/>';
+    }
+    var ucl = st.mean + 3 * st.sd, lcl = st.mean - 3 * st.sd;
+    return '<div class="spc-wrap"><svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" role="img" aria-label="치수 관리도">' +
+      '<rect x="0" y="0" width="' + W + '" height="' + H + '" fill="rgba(8,16,28,.55)"/>' +
+      line(SPC_LIM, '#ff5f5f', true) + line(-SPC_LIM, '#ff5f5f', true) +
+      line(0, 'rgba(150,180,220,.30)', false) +
+      line(ucl, 'rgba(94,200,255,.55)', true) + line(lcl, 'rgba(94,200,255,.55)', true) +
+      '<polyline points="' + pts.join(' ') + '" fill="none" stroke="#5ec8ff" stroke-width="1.8" stroke-linejoin="round"/>' +
+      '<text x="' + (W - 2) + '" y="' + (H - 2) + '" fill="#6f84a2" font-size="7" text-anchor="end">최근 ' + a.length + '타 (mm)</text></svg>' +
+      '<div class="spc-legend"><span><i style="background:#ff5f5f"></i>규격 ±0.30mm</span>' +
+      '<span><i style="background:#5ec8ff"></i>공정 평균 ' + (st.mean >= 0 ? '+' : '') + st.mean.toFixed(2) + '</span>' +
+      '<span><i style="background:#9fb6d4"></i>±3σ ' + st.sd.toFixed(3) + '</span></div></div>';
   }
 
   /* ───────────── v3.4 프레스 오버드라이브 (Frostpunk overdrive) ───────────── */
@@ -1840,7 +2230,11 @@
     { id: 'cert1', t: '공장 인증', d: '프레스티지 Lv.1', f: function () { return S.cert >= 1; } },
     { id: 'alarm10', t: '정비 명수', d: '알람 10건 해결', f: function () { return S.alarmSolved >= 10; } },
     { id: 'shiftS', t: 'S 평가', d: '수주 115% 달성', f: function () { return S.sGrades >= 1; } },
-    { id: 'quality90', t: '명품 라인', d: '50EA 이상 · A등급 90%', f: function () { var t = S.qa.A + S.qa.B + S.qa.C; return t >= 50 && S.qa.A / t >= 0.9; } }
+    { id: 'quality90', t: '명품 라인', d: '50EA 이상 · A등급 90%', f: function () { var t = S.qa.A + S.qa.B + S.qa.C; return t >= 50 && S.qa.A / t >= 0.9; } },
+    /* v3.5 */
+    { id: 'polish1', t: '금형 연마', d: '타발 수명 한계 후 첫 연마', f: function () { return ((S.polish && S.polish[S.die]) || 0) >= 1; } },
+    { id: 'cpk133', t: '공정 능력 1.33', d: 'Cpk 1.33 이상 유지', f: function () { var st = spcStats(); return !!st && st.cpk >= 1.33; } },
+    { id: 'week1', t: '주간 목표', d: '주간 현장 목표 1단계 달성', f: function () { var w = ensureWeek(); return w.claimed.length >= 1; } }
   ];
   function achList() { return ACH; }
   function achCheck() {
@@ -1878,7 +2272,9 @@
       qa: S.qa, alarmSolved: S.alarmSolved, alarmFailed: S.alarmFailed, bestCombo: S.bestCombo,
       /* v3.4 — 공정 숙련도·협력사 신뢰·스트릭·오늘의 미션은 인증 뒤에도 남는다 */
       mastery: S.mastery, rep: S.rep, streak: S.streak, lastDaily: S.lastDaily, daily: S.daily,
-      ach: S.ach, sGrades: S.sGrades
+      ach: S.ach, sGrades: S.sGrades,
+      /* v3.5 — 금형 세트와 함께 타발 수명·연마 이력·SMED는 남긴다 */
+      dieLife: S.dieLife, dieHits: S.dieHits, polish: S.polish, smed: S.smed, week: S.week, claims: S.claims
     };
     S = freshState();
     Object.keys(keep).forEach(function (k) { S[k] = keep[k]; });
@@ -1928,8 +2324,27 @@
 
   /* ───────────────────── v2.2 : 공장 리포트 ───────────────────── */
   function openReport() { renderReport(); el.report.hidden = false; refreshSheetState(); }
+  function adviceLine() {
+    if (isDieWorn()) return '⛔ 금형 수명 소진 — 상점 4번 정비에서 연마하면 프레스가 다시 돕니다.';
+    if (curMission && !curMission.done) return '⚠ 알람 정지 중 — 배너의 [점검]으로 조치하세요.';
+    if (S.dieT > 0) return (S.dieTask === 'polish' ? '🧰 금형 연마 중' : '🔧 금형 교체 중') + ' — ' + Math.ceil(S.dieT) + '초 뒤 재가동.';
+    var rl = (sf && sf.robots) ? sf.robots() : [];
+    for (var i = 0; i < rl.length; i++) {
+      if (!(rl[i].mode === 'AUTO' && rl[i].running && rl[i].servo)) return '🎛 ' + rl[i].label + ' 티칭/AUTO 필요 — 생산을 막고 있습니다.';
+    }
+    if (lifeOfCurrent() >= 0.85) return '🧰 금형 수명 ' + Math.round(lifeOfCurrent() * 100) + '% — 이번 교대 안에 연마를 잡으세요.';
+    var ss = (sf && sf.stationStats) ? sf.stationStats() : [];
+    if (ss.length && ss[0].waitPct >= 12) return '⚙ 병목 ' + ss[0].tag + ' ' + ss[0].name + ' · 대기 ' + ss[0].waitPct + '% — 앞 공정 택트·티칭을 보세요.';
+    if (S.rework && S.rework.q >= 8) return '♻ 재작업 적체 ' + S.rework.q + '건 — 검사 기준과 마모를 확인하세요.';
+    if (wearMax() >= 65) return '🧰 소모품 마모 ' + Math.round(wearMax()) + '% — 정비 키트를 쓰세요.';
+    var q = nextQuest();
+    if (q && S.money >= q.price) return '🏗 ' + q.title + ' 가능 — 증설로 병목을 넘기세요.';
+    return '✅ 정상 — 다음 증설 목표를 향해 가동 중입니다.';
+  }
+
   function renderReport() {
     if (!el.reportBody) return;
+    var keepTop = el.reportBody.scrollTop || 0;
     var r = rates();
     var qa = S.qa, tot = qa.A + qa.B + qa.C;
     var pa = tot ? Math.round(qa.A / tot * 100) : 0;
@@ -1960,15 +2375,15 @@
       (hasQ ? 'A등급 확률 ' + Math.round(gradeChance() * 100) + '% · 마모가 쌓이면 B/C가 늘어납니다.' : '아직 생산 기록이 없습니다 · 첫 단품을 출하하면 등급이 쌓입니다.') +
       '</p></div>');
 
-    /* v3.4 설비종합효율 OEE */
+    /* v3.4 설비종합효율 OEE — v3.5부터 최근 2분 창 기준 */
     var oe = computeOEE();
     h.push('<div class="rep-sec"><h3>설비종합효율 (OEE)</h3>' +
       '<div class="oee-top"><b>' + (oe.has ? Math.round(oe.oee * 100) + '%' : '–') + '</b><span>가동률 × 성능 × 품질</span>' +
-      '<em>' + (oe.has ? '이론 택트 ' + oe.th.toFixed(1) + 's · 가동 ' + Math.round(oe.planned) + '초' : '데이터 수집 중') + '</em></div>' +
-      wearRow('가동률 A · 정지 손실', oe.A * 100) +
-      wearRow('성능 P · 이론 대비 생산', oe.P * 100) +
-      wearRow('품질 Q · A+B 비율', oe.Q * 100) +
-      '<p class="set-note" style="margin:6px 4px 0">OEE = 가동률 × 성능 × 품질. 정지(알람·금형 교체), 로봇 티칭 대기, 품질 등급 손실을 한 숫자로 보여줍니다.</p></div>');
+      '<em>' + (oe.has ? (oe.scope === 'win' ? '최근 ' + Math.round(oe.span) + '초' : '누적') + ' · 이론 택트 ' + oe.th.toFixed(1) + 's' : '데이터 수집 중') + '</em></div>' +
+      wearRow('가동률 A', oe.A * 100) +
+      wearRow('성능 P', oe.P * 100) +
+      wearRow('품질 Q', oe.Q * 100) +
+      '<p class="set-note" style="margin:6px 4px 0">OEE = 가동률 × 성능 × 품질. 최근 2분의 정지(알람·금형 교체·연마)와 품질 등급 손실을 한 숫자로 보여줍니다.</p></div>');
 
     /* 라인 현황 */
     var ls = sf && sf.laneStatus ? sf.laneStatus() : [];
@@ -1990,6 +2405,45 @@
     /* v3.4 생산·수익 추이 */
     h.push('<div class="rep-sec"><h3>생산 추이 · 최근 2분</h3>' + histSvg() + '</div>');
 
+    /* v3.5 금형 타발 수명 · 연마 */
+    var lh = '<div class="rep-sec"><h3>금형 타발 수명 · 연마</h3>';
+    var lp = lifeOfCurrent();
+    lh += '<div class="rep-line"><b>' + dieDef().ico + ' ' + dieDef().name + '</b><span>' + dieLifeStrokes(S.die) + ' / ' + dieLifeMax(S.die) + '타' +
+      (lp >= 1 ? ' · 한계' : lp >= 0.8 ? ' · 연마 권장' : ' · 정상') + '</span><span class="r">' + Math.round(lp * 100) + '%</span></div>';
+    lh += '<div class="life-bar big"><i class="' + (lp >= 0.8 ? 'warn' : '') + '" style="width:' + Math.min(100, lp * 100).toFixed(0) + '%"></i></div>';
+    lh += '<div class="rep-line"><b>연마 비용</b><span>누적 ' + ((S.polish && S.polish[S.die]) || 0) + '회 · 회차마다 +35%</span><span class="r">' + won(polishCost(S.die)) + '</span></div>';
+    lh += '<div class="rep-line"><b>SMED 퀵체인지</b><span>금형 교체·연마 준비</span><span class="r">Lv.' + (S.smed || 0) + ' · ' + dieSwapSec() + 's</span></div>';
+    lh += '<p class="set-note" style="margin:6px 4px 0">금형은 타발할수록 마모되어 70%부터 판넬 치수가 흔들리고 A등급이 떨어집니다. 85%부터 연마를 준비하세요.</p></div>';
+    h.push(lh);
+
+    /* v3.5 SPC 관리도 */
+    var sp = spcStats();
+    var cpk = sp ? sp.cpk : 0;
+    var cpkCls = cpk >= 1.33 ? 'ok' : cpk >= 1.0 ? 'warn' : 'bad';
+    h.push('<div class="rep-sec"><h3>SPC 치수 관리도 · 공정 능력</h3>' + spcSvg() +
+      '<div class="spc-kpi"><div><label>공정 능력 Cpk</label><b class="' + cpkCls + '">' + (sp ? cpk.toFixed(2) : '–') + '</b></div>' +
+      '<div><label>Cp</label><b>' + (sp ? sp.cp.toFixed(2) : '–') + '</b></div>' +
+      '<div><label>추세</label><b class="' + (sp && sp.trend ? 'warn' : 'ok') + '">' + (sp ? (sp.trend ? '상승 7타' : '안정') : '–') + '</b></div></div>' +
+      '<p class="set-note" style="margin:6px 4px 0">' +
+      (sp ? (cpk < 1.0 ? '⚠ Cpk 1.00 미만 · 규격 이탈 위험. 금형 연마 또는 택트 하향으로 산포를 줄이세요.' :
+        sp.trend ? '⚠ 최근 7타 연속 상승(마모 추세) · 연마 시점입니다.' :
+          '공정이 규격 안에서 안정적입니다. Cpk 1.33 이상을 유지하세요.') : '아직 샘플이 부족합니다.') + '</p></div>');
+
+    /* v3.5 전력 · 에너지 */
+    var kw = powerKw(), kwhNow = shiftPowerKwh(), pR = powerRate();
+    var costNow = Math.round(kwhNow * pR);
+    var altRate = S.shift.night ? POWER_RATE.day : POWER_RATE.night;
+    var diff = Math.round(kwhNow * altRate) - costNow;
+    var ph = '<div class="rep-sec"><h3>전력 · 에너지</h3>';
+    ph += '<div class="rep-line"><b>계약 부하</b><span>' + (S.od.on ? '오버드라이브 +25%' : '프레스·로봇·유틸리티') + '</span><span class="r">' + kw + ' kW</span></div>';
+    ph += '<div class="rep-line"><b>교대 사용량</b><span>8시간 가동 환산</span><span class="r">' + kwhNow.toFixed(1) + ' kWh</span></div>';
+    ph += '<div class="rep-line"><b>단가</b><span>' + (S.shift.night ? '야간 경부하' : '주간 최대부하') + ' · 산업용(을) 고압A</span><span class="r">' + pR.toFixed(1) + '원/kWh</span></div>';
+    ph += '<div class="rep-line"><b>이번 교대 요금</b><span>정산 시 차감</span><span class="r">' + won(costNow) + '</span></div>';
+    ph += '<div class="rep-line"><b>' + (S.shift.night ? '주간 전환 시' : '야간 전환 시') + '</b><span>' + (S.shift.night ? '최대부하 적용' : '경부하 할인') + '</span><span class="r " style="color:' + (diff > 0 ? '#ff8f8f' : '#8ff0b6') + '">' + (diff > 0 ? '+' : '−') + won(Math.abs(diff)) + '</span></div>';
+    if (S.lastPower) ph += '<div class="rep-line"><b>지난 정산</b><span>' + (S.lastPower.night ? '야간' : '주간') + ' · ' + S.lastPower.kwh.toFixed(1) + ' kWh</span><span class="r">' + won(S.lastPower.cost) + '</span></div>';
+    ph += '<p class="set-note" style="margin:6px 4px 0">교대 1회를 8시간 가동으로 환산했습니다. 단가는 한전 산업용(을) 고압A 겨울철 계시별(경부하 123.0 · 최대부하 204.6원/kWh) 기준입니다.</p></div>';
+    h.push(ph);
+
     /* v3.3 수주 */
     var oo = S.order;
     var oh = '<div class="rep-sec"><h3>수주 · 납품</h3>';
@@ -2000,6 +2454,16 @@
         (S.die === oo.die ? '금형 일치' : '금형 교체 필요') + '</span><span class="r">' + mt + ' / ' + oo.qty + '</span></div>';
       oh += '<div class="rep-line"><b>성공 보수</b><span>수주 달성 시</span><span class="r">' + won(oo.pay) + '</span></div>';
       oh += '<div class="rep-line"><b>위약금</b><span>미달 시 최대</span><span class="r">−' + won(oo.fine) + '</span></div>';
+      /* v3.5 — 수주 품질 요건 */
+      var kk2 = OFFER_KINDS[oo.kind] || OFFER_KINDS.std;
+      var qm = oo.qmin != null ? oo.qmin : kk2.qmin;
+      var qb2 = oo.qbonus != null ? oo.qbonus : kk2.qbonus;
+      var qq2 = S.shiftQa || { A: 0, B: 0, C: 0 };
+      var qtn = (qq2.A || 0) + (qq2.B || 0) + (qq2.C || 0);
+      var aNow = qtn ? Math.round((qq2.A || 0) / qtn * 100) : 0;
+      var qPass = !qtn || aNow / 100 >= qm - 0.0001;
+      oh += '<div class="rep-line"><b>품질 요건</b><span>A등급 ' + Math.round(qm * 100) + '% 이상 · 현재 ' +
+        (qtn ? aNow + '%' : '–') + '</span><span class="r" style="color:' + (qPass ? '#8ff0b6' : '#ff8f8f') + '">+' + Math.round(qb2 * 100) + '%</span></div>';
       oh += '<div class="rep-line"><b>납기</b><span>교대 ' + S.shift.n + ' 종료까지</span><span class="r">' + Math.max(0, Math.ceil(S.shift.left)) + 's</span></div>';
     } else {
       oh += '<div class="rep-line"><b>수주 없음</b><span>다음 교대에 발주</span><span class="r">–</span></div>';
@@ -2048,9 +2512,47 @@
       '<div class="rep-line"><b>' + (S.shift.night ? '🌙 야간' : '☀️ 주간') + '</b><span>교대 ' + S.shift.n + ' 진행 중</span>' +
       '<span class="r">' + (S.order ? (S.shift.match || 0) : S.shift.prod) + ' / ' + (S.order ? S.order.qty : S.shift.goal) + '</span></div>' +
       '<div class="rep-line"><b>누적 교대</b><span>완료 ' + S.shifts + '회</span><span class="r">최고 ' + S.shiftBest + ' EA</span></div>' +
-      '<div class="rep-line"><b>다음 교대</b><span>' + ((S.shift.n + 1) % 2 === 0 ? '야간 · 단가 +10%' : '주간') + '</span><span class="r">알람 ' + Math.round(alarmGap) + 's</span></div>' +
+      '<div class="rep-line"><b>다음 교대</b><span>' + ((S.shift.n + 1) % 2 === 0 ? '야간 · 단가 +10% · 전력 −40%' : '주간') + '</span><span class="r">' + (curMission ? '알람 정지' : '알람 ' + Math.max(0, Math.ceil(alarmGap - alarmTimer)) + 's') + '</span></div>' +
       '<div class="rep-line"><b>난이도 적응</b><span>잘 풀수록 알람이 잦아짐</span><span class="r">' + (S.diff > 0 ? '+' : '') + S.diff + '</span></div>' +
       '<div class="rep-line"><b>명예</b><span>프레스티지 점수</span><span class="r">' + S.honor.toLocaleString('ko-KR') + '점</span></div></div>');
+
+    /* v3.5 예지보전 · 권장 조치 */
+    var nx = Math.max(0, alarmGap - alarmTimer);
+    var remain = Math.max(0, Math.ceil(dieLifeMax(S.die) - dieLifeStrokes(S.die)));
+    var mh2 = '<div class="rep-sec"><h3>예지보전 · 다음 고장 예측</h3>';
+    mh2 += '<div class="rep-line"><b>다음 알람</b><span>난이도 적응 ' + (S.diff > 0 ? '+' : '') + S.diff + ' · 간격 ' + Math.round(alarmGap) + 's</span><span class="r">' + (curMission ? '정지 중' : '약 ' + Math.ceil(nx) + 's') + '</span></div>';
+    mh2 += '<div class="rep-line"><b>금형 잔여</b><span>' + dieDef().name + '</span><span class="r">' + remain + '타 · ' + Math.round(lifeOfCurrent() * 100) + '%</span></div>';
+    mh2 += '<div class="rep-line"><b>소모품 최대</b><span>프레스·헴·스폿·실러 중</span><span class="r">' + Math.round(wearMax()) + '%</span></div>';
+    mh2 += '<div class="rep-line"><b>재작업 대기</b><span>' + (S.lines.rework ? '부스 1건/' + REWORK_SEC + 's' : '부스 미설치') + '</span><span class="r">' + (S.rework ? S.rework.q : 0) + '건</span></div>';
+    mh2 += '<div class="advice"><i>권장 조치</i><b>' + adviceLine() + '</b></div>';
+    mh2 += '</div>';
+    h.push(mh2);
+
+    /* v3.5 주간 현장 목표 */
+    var wk = ensureWeek(), wp = weekPts();
+    var wh = '<div class="rep-sec"><h3>주간 현장 목표 · ' + wk.key + '</h3>';
+    wh += '<div class="rep-line"><b>현장 포인트</b><span>단품×0.5 · 알람×3 · 교대×4 · 차체×8</span><span class="r">' + wp + ' pt</span></div>';
+    WEEK_MILE.forEach(function (m, i) {
+      var got = wk.claimed.indexOf(i) >= 0;
+      var pct = Math.min(100, wp / m * 100);
+      wh += '<div class="week-row"><b>' + (i + 1) + '단계 · ' + m + 'pt</b><span class="wb"><i class="' + (got ? 'ok' : '') + '" style="width:' + pct.toFixed(0) + '%"></i></span><em>' + wonShort(WEEK_REWARD[i]) + (got ? ' ✓' : '') + '</em></div>';
+    });
+    wh += '<p class="set-note" style="margin:6px 4px 0">주차가 바뀌면(월요일) 새 목표가 시작됩니다. 이번 주 ' + (wk.parts || 0) + 'EA납품 · 알람 ' + (wk.alarms || 0) + '건 · 교대 ' + (wk.shifts || 0) + '회.</p></div>';
+    h.push(wh);
+
+    /* v3.5 교대 인수인계 */
+    var ho = S.handover;
+    var hh2 = '<div class="rep-sec"><h3>교대 인수인계 · 지난 교대</h3>';
+    if (ho) {
+      hh2 += '<div class="rep-line"><b>교대 ' + ho.n + ' · ' + (ho.night ? '야간' : '주간') + '</b><span>' + (DIES[ho.die] || DIES.door).name + ' ' + ho.match + '/' + ho.qty + ' · 평가 ' + ho.grade + '</span><span class="r">' + (ho.delivered ? '납품' : '미달') + '</span></div>';
+      hh2 += '<div class="rep-line"><b>품질</b><span>A등급 ' + ho.aShare + '% / 요건 ' + ho.qmin + '%</span><span class="r" style="color:' + (ho.qOk ? '#8ff0b6' : '#ff8f8f') + '">' + (ho.qOk ? '충족' : '미달') + '</span></div>';
+      hh2 += '<div class="rep-line"><b>정산</b><span>보수 ' + wonShort(ho.bonus + ho.qbonus) + ' · 위약 ' + wonShort(ho.fine) + ' · 클레임 ' + wonShort(ho.claim) + '</span><span class="r">전력 −' + wonShort(ho.powerCost) + '</span></div>';
+      hh2 += '<p class="set-note" style="margin:6px 4px 0">금형 수명 ' + ho.life + '% · SMED Lv.' + ho.smed + ' · 누적 알람 해결 ' + (ho.alarmSolved || 0) + '건.</p>';
+    } else {
+      hh2 += '<p class="set-note" style="margin:4px 4px 6px">첫 교대가 끝나면 정산·품질·전력 인수인계가 여기에 남습니다.</p>';
+    }
+    hh2 += '</div>';
+    h.push(hh2);
 
     /* 알람 */
     var solved = S.alarmSolved, failed = S.alarmFailed, totA = solved + failed;
@@ -2063,7 +2565,7 @@
 
     /* 로봇 · 간섭 이력 (v3.2) */
     var hi = sf && sf.history ? sf.history() : null;
-    if (hi) {
+    if (hi && hi.robots > 0) {
       var rh = '<div class="rep-sec"><h3>로봇 · 간섭 이력</h3>';
       rh += '<div class="rep-line"><b>가동 로봇</b><span>AUTO 생산 중</span><span class="r">' + hi.auto + ' / ' + hi.robots + ' 대</span></div>';
       rh += '<div class="rep-line"><b>티칭 완료</b><span>포인트 2개 이상</span><span class="r">' + hi.taught + ' 대 · P' + hi.points + '</span></div>';
@@ -2112,6 +2614,7 @@
     h.push(ag);
 
     el.reportBody.innerHTML = h.join('');
+    if (keepTop > 0) el.reportBody.scrollTop = keepTop;
     setText(el.reportSub, '교대 ' + S.shift.n + ' · ' + (S.shift.night ? '야간' : '주간') + ' · 금형 ' + dieDef().name);
   }
   function wearRow(name, v) {
@@ -2260,8 +2763,10 @@
       if (!S.lines[id] && S.money >= PRICE[id] && reqOk(id)) n++;
     });
     if (S.spd < 3 && S.money >= SPD_PRICE[S.spd]) n++;
+    if ((S.smed || 0) < 3 && S.money >= SMED_PRICE[S.smed || 0]) n++;
     if (S.maint < 3 && S.money >= MAINT_PRICE[S.maint]) n++;
     if (S.money >= tuneCost()) n++;
+    if (lifeOfCurrent() >= 0.15 && S.money >= polishCost(S.die)) n++;
     DIE_KEYS.forEach(function (id) {
       if (!S.dies[id] && S.money >= DIES[id].price) n++;
     });
@@ -2291,6 +2796,13 @@
       if (S.money < tc) { toast('자금이 부족합니다', 'bad'); sfx('fail'); return; }
       S.money -= tc; S.tune++;
       toast('로봇 튜닝 · 단가 +5%', 'good');
+    } else if (id === 'smed') {
+      /* v3.5 — SMED 금형 퀵체인지: 내부 준비를 외부 준비로 돌려 교체 시간을 줄인다 */
+      if ((S.smed || 0) >= 3) return;
+      var sp = SMED_PRICE[S.smed || 0];
+      if (S.money < sp) { toast('자금이 부족합니다', 'bad'); sfx('fail'); return; }
+      S.money -= sp; S.smed = (S.smed || 0) + 1;
+      toast('⏱ 금형 퀵체인지 Lv.' + S.smed + ' · 교체 ' + dieSwapSec() + '초 · 연마 준비 외부화', 'good', 3000);
     } else if (PRICE[id] != null) {
       if (!reqOk(id)) { toast('선행 공정을 먼저 증설하세요', 'bad'); sfx('fail'); return; }
       if (S.lines[id]) return;
@@ -2366,6 +2878,23 @@
       '<button class="buy ' + (S.money >= kitCost() && wearMax() >= 15 ? '' : 'no') + '" type="button">' + won(kitCost()) + '</button>';
     wcard.querySelector('.buy').addEventListener('click', buyKit);
     secWear.appendChild(wcard);
+
+    /* v3.5 — 금형 연마 (타발 수명) */
+    var pcard = document.createElement('div');
+    var lpct = lifeOfCurrent();
+    var pNeed = lpct >= 0.15;
+    var pCan = pNeed && S.dieT <= 0 && !(curMission && !curMission.done);
+    pcard.className = 'card polish-card' + (lpct >= 1 ? ' worn' : (lpct >= 0.8 ? ' near' : ''));
+    pcard.innerHTML =
+      '<div class="cico">' + (lpct >= 1 ? '⛔' : '🧰') + '</div>' +
+      '<div class="cbody"><b>금형 연마 · ' + dieDef().name + '</b>' +
+      '<span>타발 수명 ' + Math.round(lpct * 100) + '% · ' + dieLifeStrokes(S.die) + '/' + dieLifeMax(S.die) + '타' +
+      (lpct >= 1 ? ' · 한계 도달로 프레스 정지' : ' · 85%부터 연마 권장') + '</span>' +
+      '<div class="life-bar"><i class="' + (lpct >= 0.85 ? 'warn' : '') + '" style="width:' + Math.min(100, lpct * 100).toFixed(0) + '%"></i></div>' +
+      '<span class="life-note">연마 ' + POLISH_SEC + '초 정지 · 누적 ' + ((S.polish && S.polish[S.die]) || 0) + '회 · 연마할수록 비용 증가</span></div>' +
+      '<button class="buy ' + (pCan ? '' : 'no') + '" type="button">' + won(polishCost(S.die)) + '</button>';
+    pcard.querySelector('.buy').addEventListener('click', buyPolish);
+    secWear.appendChild(pcard);
     el.shopList.appendChild(secWear);
 
     /* 라인 · 관리 */
@@ -2374,6 +2903,9 @@
     sec2.innerHTML = '<h3>5 · 라인 · 관리</h3>';
     sec2.appendChild(upgradeCard('spd', '⚡', '라인 택트 단축', '모든 라인 사이클 −10%',
       SPD_PRICE[Math.min(2, S.spd)], S.spd, 3));
+    sec2.appendChild(upgradeCard('smed', '⏱', '금형 퀵체인지 (SMED)',
+      '교체 다운타임 ' + dieSwapSec() + '초' + ((S.smed || 0) < 3 ? ' → ' + DIE_SWAP[(S.smed || 0) + 1] + '초' : ' (최소)') + ' · 연마·셋업을 외부 준비로',
+      SMED_PRICE[Math.min(2, S.smed || 0)], S.smed || 0, 3));
     sec2.appendChild(upgradeCard('maint', '🛠️', '자동 예지보전', '알람 간격 +25% · 보상 +12% · 마모 −26%',
       MAINT_PRICE[Math.min(2, S.maint)], S.maint, 3));
     sec2.appendChild(upgradeCard('tune', '📈', '로봇 튜닝', '단가 +5% (반복 구매)',
@@ -2411,6 +2943,7 @@
       '<div class="cico">' + d.ico + '</div>' +
       '<div class="cbody"><b>' + d.name + ' <span style="color:#8ea3c1;font-weight:800">' + d.code + '</span></b>' +
       '<span>' + d.note + '</span>' +
+      (owned ? '<span class="life-note">타발 수명 ' + Math.round(dieLifePct(id) * 100) + '% · ' + dieLifeStrokes(id) + '/' + dieLifeMax(id) + '타 · 연마 ' + ((S.polish && S.polish[id]) || 0) + '회</span>' : '') +
       '<span class="die-rate">예상 ' + wonShort(dieRateFor(id)) + '/초 · 택트 ' + ((sf ? sf.partCycle() : 4.9) * d.cycle).toFixed(1) + 's' +
       (S.market && S.market.die === id ? ' · 📈 시황 +' + Math.round((S.market.mul - 1) * 100) + '%' : '') + '</span></div>' +
       '<button class="buy ' + (cur ? 'done' : (can ? '' : 'no')) + '" type="button">' +
@@ -2585,6 +3118,7 @@
           var vb = bodyValue();
           S.money = Math.min(MAX_MONEY, S.money + vb);
           S.bodies++;
+          weekAdd('bodies', 1);
           pop('+' + wonShort(vb), 50, 44, true);
           addMastery(activeACells(), 1);
           dailyAdd('body', 1);
@@ -2595,6 +3129,12 @@
           S.money = Math.min(MAX_MONEY, S.money + vp);
           S.parts++;
           S.shift.prod++;
+          /* v3.5 — 금형 타발 1타 · SPC 치수 샘플 · 주간 목표 */
+          if (!S.shiftQa) S.shiftQa = { A: 0, B: 0, C: 0 };
+          S.shiftQa[g] = (S.shiftQa[g] || 0) + 1;
+          addDieStroke();
+          spcAdd(g);
+          weekAdd('parts', 1);
           /* 수주 차종과 현재 금형이 같을 때만 수량으로 인정한다 */
           if (S.order && S.order.die === S.die) S.shift.match = (S.shift.match || 0) + 1;
           /* C등급은 재작업 행으로 → 부스가 있으면 시간을 들여 복구한다 */
@@ -2668,6 +3208,10 @@
     syncAlarmGap();
     syncHud();
     renderShop();
+    /* v3.5 — 특성 선택 도중 새로고침했으면 같은 3장으로 다시 띄운다 */
+    if (Array.isArray(S.perkDraft) && S.perkDraft.length === 3 && !S.perk) {
+      setTimeout(function () { openPerkDraft(true); }, 700);
+    }
     bindJoystick();
     layoutAlarm();
     setTimeout(layoutAlarm, 600);
@@ -2728,6 +3272,7 @@
     el.btnShop.addEventListener('click', openShop);
     el.quest.addEventListener('click', function () {
       if (questAction === 'teach' && questRobot) { sf.openRobot(questRobot); return; }
+      if (questAction === 'polish') { openShop(); setTimeout(function () { shopGo(3); }, 80); return; }
       openShop();
     });
     document.querySelectorAll('[data-close]').forEach(function (b) {
@@ -2974,6 +3519,9 @@
     /* v3.4 — 오버드라이브 스트레스 · OEE 운전 시간 · 생산 추이 샘플 */
     if (!S.od) S.od = { stress: 0, on: false };
     S.runSec = (S.runSec || 0) + gdt;
+    /* v3.5 — 전력 사용량(교대 1회 = 8시간 가동 환산). 오버드라이브는 부하 1.25배 */
+    S.powerKwh = (S.powerKwh || 0) + powerKw() * gdt * (POWER_HOURS / SHIFT_LEN);
+    if (S.od && S.od.on) S.odSec = (S.odSec || 0) + gdt;
     if (S.od.on) {
       S.od.stress = Math.min(OD_MAX, S.od.stress + gdt * OD_GAIN);
       if (S.od.stress >= OD_MAX) {
@@ -2990,7 +3538,11 @@
     if (histAcc >= 4) {
       histAcc = 0;
       if (!Array.isArray(S.prodHist)) S.prodHist = [];
-      S.prodHist.push({ p: S.parts, m: Math.round(S.money), t: Math.round(S.runSec) });
+      S.prodHist.push({
+        p: S.parts, m: Math.round(S.money), t: Math.round(S.runSec),
+        d: Math.round(S.stoppedSec || 0),
+        a: S.qa.A || 0, b: S.qa.B || 0, c: S.qa.C || 0
+      });
       if (S.prodHist.length > 30) S.prodHist.shift();
     }
     /* v3.3 재작업 부스 — 쌓인 C등급을 한 건씩 복구해 손실의 일부를 되찾는다 */
@@ -3007,18 +3559,32 @@
         if (S.rework.fixed % 5 === 0) toast('재작업 복구 ' + S.rework.fixed + '건 · +' + wonShort(rec * 5), 'good', 2200);
       }
     } else if (!S.lines.rework) reworkT = 0;
-    /* 금형 교체 다운타임 — 단품 라인만 멈는다 */
+    /* 금형 교체·연마 다운타임 — 단품 라인만 멈는다 */
     if (S.dieT > 0) {
       S.stoppedSec += gdt;
       S.dieT = Math.max(0, S.dieT - gdt);
-      if (el.dieFill) el.dieFill.style.width = (100 - (S.dieT / DIE_SWAP_SEC) * 100).toFixed(1) + '%';
+      var dmax = S.dieTMax || dieSwapSec();
+      if (el.dieFill) el.dieFill.style.width = (100 - (S.dieT / dmax) * 100).toFixed(1) + '%';
       if (S.dieT === 0) {
+        var wasPolish = S.dieTask === 'polish';
         if (sf) {
           sf.setDieChange(false);
+          if (wasPolish) sf.setConfig({ pressStop: false });
           if (sf.resetCycle) sf.resetCycle('P');
           if (sf.resumeCycle) sf.resumeCycle('P');
         }
-        toast(dieDef().name + ' 금형 장착 완료 · 단품 라인 재가동', 'good', 2800);
+        if (wasPolish) {
+          var pd = S.die;
+          if (!S.dieLife) S.dieLife = {};
+          if (!S.polish) S.polish = {};
+          S.dieLife[pd] = 0;
+          S.polish[pd] = (S.polish[pd] || 0) + 1;
+          pressStopOn = false;
+          toast(dieDef().name + ' 연마 완료 · 타발 수명 100% · 프레스 재가동', 'good', 3000);
+        } else {
+          toast(dieDef().name + ' 금형 장착 완료 · 단품 라인 재가동', 'good', 2800);
+        }
+        S.dieTask = '';
         sfx('clank');
         syncHud(); save();
       }
@@ -3031,8 +3597,8 @@
       S.shift.left -= gdt;
       if (S.shift.left <= 0) endShift();
     }
-    /* 알람으로 선 시간 계측 */
-    if (curMission && !curMission.done) S.stoppedSec += gdt;
+    /* 알람으로 선 시간 계측 — 조치 후 모달을 열어둔 동안도 라인은 서 있으므로 포함한다 */
+    if (curMission) S.stoppedSec += gdt;
   }
 
   function loop(now) {
@@ -3088,7 +3654,12 @@
     miniT += dt;
     if (miniT > 0.55) { miniT = 0; drawMini(); }
     hudT += dt;
-    if (hudT > 2.5) { hudT = 0; layoutAlarm(); }
+    if (hudT > 2.5) {
+      hudT = 0;
+      layoutAlarm();
+      /* v3.5 — 리포트를 열어둔 채로도 수치가 살아 있게 2.5초마다 다시 그린다 */
+      if (el.report && !el.report.hidden) renderReport();
+    }
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

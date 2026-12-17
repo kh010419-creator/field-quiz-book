@@ -11,7 +11,7 @@
 <title>스마트 팩토리 타이쿤 · Kroong Studio</title>
 <link rel="manifest" href="./manifest.json">
 <link rel="apple-touch-icon" href="./icon-192.png">
-<link rel="stylesheet" href="./game.css?v=3.4.0">
+<link rel="stylesheet" href="./game.css?v=3.5.0">
 </head>
 <body>
 <div id="app">
@@ -25,9 +25,9 @@
         <span class="brand-mark"></span>
         <div class="brand-txt">
           <b>SMART FACTORY</b>
-          <i>Kroong Studio · v3.4</i>
+          <i>Kroong Studio · v3.5</i>
         </div>
-        <em class="brand-ver">v3.4</em>
+        <em class="brand-ver">v3.5</em>
       </div>
       <div class="hud-tools">
         <button id="btnRobot" class="tool robot" type="button" aria-label="로봇 티치 펜던트"><span>🎛</span></button>
@@ -114,8 +114,8 @@
 
   <!-- ───────── 금형 교체 진행 ───────── -->
   <div id="dieBar" class="die-bar" hidden>
-    <span class="d-ico">🔧</span>
-    <div class="d-txt"><b>금형 교체 중</b><span id="dieTxt">도어 아우터</span></div>
+    <span class="d-ico" id="dieIco">🔧</span>
+    <div class="d-txt"><b id="dieTitle">금형 교체 중</b><span id="dieTxt">도어 아우터</span></div>
     <span class="d-bar"><i id="dieFill"></i></span>
   </div>
 
@@ -231,6 +231,12 @@
           <p>· <b>교대 종료</b> 때 3개의 보너스 특성 중 1개를 골라 다음 교대에 적용합니다.</p>
           <p>· <b>🔥 오버드라이브</b>는 프레스 택트를 잠시 −28% 빠르게 하지만 스트레스가 쌓이고 마모가 2.2배 빨라집니다. 100%에서 안전 정지합니다.</p>
           <p>· <b>공정 숙련도</b>는 생산할수록 쌓여 스테이션 작업 시간과 품질을 개선합니다. 리포트에서 OEE·시황·숙련도를 확인하세요.</p>
+          <p>· <b>금형 타발 수명</b>은 금형마다 다릅니다(도어 64 · 후드 54 · 펜더 46 · 루프 40타). 70%부터 치수가 흔들리고 100%에서 프레스가 서니, 상점 <b>4 정비</b>에서 연마하세요.</p>
+          <p>· <b>전력 요금</b>은 교대마다 정산됩니다. 야간 교대는 단가 +10%에 전력이 경부하(123원/kWh)로 떨어져 유리합니다. 오버드라이브는 부하를 25% 올립니다.</p>
+          <p>· <b>SMED 퀵체인지</b>는 금형 교체·연마 준비를 외부로 빼서 다운타임을 12→9→6.5→4.5초로 줄입니다.</p>
+          <p>· <b>수주 품질 요건</b>은 A등급 비중입니다. 납품은 했어도 품질이 모자라면 클레임과 협력사 신뢰 하락이 붙습니다.</p>
+          <p>· 리포트의 <b>SPC 관리도</b>는 판넬 치수 편차와 Cpk(공정 능력)를 보여줍니다. 추세가 7타 연속 상승하면 연마 시점입니다.</p>
+          <p>· 납품을 마치면 <b>출하 트럭</b>이 도크로 들어와 짐을 싣고 나갑니다. 시점을 오른쪽으로 돌리거나 ‘전체’로 보면 볼 수 있습니다.</p>
           <p>· 시점은 버튼·두 손가락 비틀기·키보드 Q/E로 회전, 드래그로 이동, 휠/핀치로 확대합니다.</p>
         </div>
       </div>
@@ -415,6 +421,7 @@
       <div class="ord-head">
         <div><h2>🎁 교대 보너스 특성</h2><span id="perkSub">다음 교대에 적용할 특성 1개를 고르세요</span></div>
       </div>
+      <div id="perkSum" hidden></div>
       <div class="perk-cards" id="perkCards"></div>
       <button class="perk-skip" id="perkSkip" type="button">이번 특성은 건너뛰기</button>
     </div>
@@ -431,22 +438,23 @@
         <li><b>🎛 펜던트</b> 6축 로봇을 조그로 티칭하고 AUTO로 생산합니다</li>
         <li><b>⚠ 간섭</b> 로봇 인터록을 켜지 않으면 실제로 부딪칩니다</li>
         <li><b>🖐 시점</b> 드래그로 이동 · 핀치/휠로 확대</li>
+        <li><b>🧰 수명</b> 금형 타발 수명·전력 요금·품질 요건까지 관리합니다</li>
       </ul>
       <button id="btnStart" type="button">공장 가동 시작</button>
-      <span class="intro-foot" id="introFoot">Kroong Studio · v3.4</span>
+      <span class="intro-foot" id="introFoot">Kroong Studio · v3.5</span>
     </div>
   </div>
 
   <div id="nogl" class="nogl" hidden>이 브라우저에서는 캔버스를 쓸 수 없습니다.</div>
 </div>
 
-<script src="./three.min.js?v=3.4.0"></script>
-<script src="./sf3d-lib.js?v=3.4.0"></script>
-<script src="./sf3d-rig.js?v=3.4.0"></script>
-<script src="./sf3d-machines.js?v=3.4.0"></script>
-<script src="./sf3d-pendant.js?v=3.4.0"></script>
-<script src="./sf3d.js?v=3.4.0"></script>
-<script src="./game.js?v=3.4.0"></script>
+<script src="./three.min.js?v=3.5.0"></script>
+<script src="./sf3d-lib.js?v=3.5.0"></script>
+<script src="./sf3d-rig.js?v=3.5.0"></script>
+<script src="./sf3d-machines.js?v=3.5.0"></script>
+<script src="./sf3d-pendant.js?v=3.5.0"></script>
+<script src="./sf3d.js?v=3.5.0"></script>
+<script src="./game.js?v=3.5.0"></script>
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () {

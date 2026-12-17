@@ -5,19 +5,19 @@
  */
 'use strict';
 
-var VERSION = 'sft-v3.4-2026-12-16-r1';
+var VERSION = 'sft-v3.5-2026-12-17-r1';
 var CACHE = VERSION;
 var ASSETS = [
   './',
   './index.html',
-  './game.css?v=3.4.0',
-  './three.min.js?v=3.4.0',
-  './sf3d-lib.js?v=3.4.0',
-  './sf3d-rig.js?v=3.4.0',
-  './sf3d-machines.js?v=3.4.0',
-  './sf3d-pendant.js?v=3.4.0',
-  './sf3d.js?v=3.4.0',
-  './game.js?v=3.4.0',
+  './game.css?v=3.5.0',
+  './three.min.js?v=3.5.0',
+  './sf3d-lib.js?v=3.5.0',
+  './sf3d-rig.js?v=3.5.0',
+  './sf3d-machines.js?v=3.5.0',
+  './sf3d-pendant.js?v=3.5.0',
+  './sf3d.js?v=3.5.0',
+  './game.js?v=3.5.0',
   './manifest.json',
   './icon-192.png',
   './icon-512.png'
