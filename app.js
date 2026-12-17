@@ -378,7 +378,7 @@
   var PACK_LOADING = {};
   var QDATA = {};             /* code → { seed-N: {q,o,e,a} } */
   var Q_LOADING = {};
-  var PACK_VERSION = 'i18n45-2026-12-16';
+  var PACK_VERSION = 'i18n46-2026-12-17';
   function fetchJson(path) {
     return fetch(path + '?v=' + PACK_VERSION, { cache: 'force-cache' })
       .then(function (r) { return r.ok ? r.json() : null; })
@@ -1516,8 +1516,14 @@
     /* 테스트가 남긴 진단 문항은 uuid 목록에 없어도 본문 모양으로 걸러 낸다.
        '서버 점검 1205-103752-…' 처럼 날짜·시각이 박힌 문장만 대상이라 일반 사용자 글이 걸릴 일은 없다.
        (uuid 목록은 지우기 전 임시 차단용 — 새 테스트 문항이 생길 때마다 숫자가 틀어지는 것을 막는다) */
-    if (p.dbId && /^(서버 점검|라이브 점검|프로브 질문)\s*\d{4}-\d{4,6}/.test(String(p.question || ''))) return true;
+    if (p.dbId && modHiddenBody(p.question)) return true;
     return false;
+  }
+  /* 33일 차 — 서버 문항을 state.problems에 합칠 때도 같은 모양 필터를 건다.
+     전에는 목록·전자책에서만 걸러서, 합친 직후의 지식 지도 숫자가 서버 테스트 문항까지
+     세어 1,249로 부풀었다(저장소 1,216과 불일치). 모양이 같은 서버 문항은 아예 붙이지 않는다. */
+  function modHiddenBody(q) {
+    return /^(서버 점검|라이브 점검|프로브 질문)\s*\d{4}-\d{4,6}/.test(String(q || ''));
   }
   function isUnsolved(p) { return p.status === 'open' && p.solves === 0; }
   /* 신고 3회로 자동 비공개(검토 대기)된 문제와 회수된 문제는 목록·전자책에서 빠진다 */
@@ -3906,6 +3912,8 @@
 
     ui.quiz = {
       id: pid, answered: answered, blind: blind, study: !!study,
+      /* 이미 푼 문제를 다시 열었을 뿐 — 이번에 적립된 포인트가 아니므로 결과 머리의 +P 배지·콤보를 보여 주지 않는다 */
+      reopen: answered,
       choice: answered ? (state.picks[pid] == null ? -1 : state.picks[pid]) : null,
       timedOut: answered && state.picks[pid] === -1
     };
@@ -4641,10 +4649,10 @@
     } else {
       var verdict = correct ? '정답입니다' : (q.timedOut ? '시간 초과' : '오답입니다');
       if (q.review) verdict = correct ? '복습 완료' : '아직이에요';
-      var shownGain = q.review ? (q.gain || 0) : (q.study ? (correct ? (q.gain || 0) : 0) : (correct ? (r.free ? 1 : 5) : 0));
+      var shownGain = q.reopen ? 0 : (q.review ? (q.gain || 0) : (q.study ? (correct ? (q.gain || 0) : 0) : (correct ? (r.free ? 1 : 5) : 0)));
       html += '<div class="result-head"><span class="verdict ' + (correct ? 'ok' : 'no') + '">' + verdict + '</span>' +
         (shownGain > 0 ? '<span class="gain">+' + shownGain + 'P</span>' : '') + '</div>';
-      if (!q.review && correct && (state.combo || 0) >= 2) {
+      if (!q.reopen && !q.review && correct && (state.combo || 0) >= 2) {
         html += '<div class="combo">🔥 ' + state.combo + '연속 정답' +
           ((state.bestCombo || 0) === state.combo ? ' · 최고 기록!' : '') + '</div>';
       }
@@ -4698,8 +4706,8 @@
       var isBest = correct && myMs != null && state.bestMs != null && Math.round(myMs) === state.bestMs;
       html += '<div class="challenge">' +
         '<div class="ch-top"><span class="ch-k">10초 챌린지</span>' +
-        '<span class="ch-stat">' + verdict + (myMs != null ? ' · ' + fmtSec(myMs) : '') +
-        (isBest ? ' · 개인 최고' : '') + '</span></div>' +
+        '<span class="ch-stat">' + esc(i18nTpl(verdict)) + (myMs != null ? ' · ' + fmtSec(myMs) : '') +
+        (isBest ? ' · ' + esc(i18nTpl('개인 최고')) : '') + '</span></div>' +
         (todayStat.n > 1 ? '<div class="ch-today">' + statsLine() + '</div>' : '') +
         '<button class="ch-btn" data-act="challenge-copy" data-pid="' + esc(p.id) + '">결과 복사 · 카톡에 붙여넣기</button>' +
         '<button class="share-btn ch-share" data-act="share" data-pid="' + esc(p.id) + '">공유 시트 열기</button>' +
@@ -5402,14 +5410,20 @@
   function viewDailyResult() {
     var d = ui.dailyResult;
     if (!d) return '';
+    /* 33일 차 — 푼 문제 줄은 누르면 그 문제의 정답·해설을 다시 연다.
+       Gauth 리뷰(하위 리뷰 791건 분석): '답만 주고 왜인지 설명이 없다'(43건)가 단골 불만이고,
+       Peak 리뷰는 '다시 보거나 다시 풀 수 없다'가 1★의 이유였다. 완주 결과는 점수만 보여 주고
+       끝나지 않고, 틀린 문제부터 바로 해설로 이어져야 한다. 건너뛴(안 푼) 문제는 열지 않는다. */
     var rowsHtml = d.rows.map(function (r, i) {
       var room = roomOf(r.roomId);
-      return '<div class="dl-row ' + (r.ok ? 'ok' : 'no') + '">' +
-        '<span class="dl-k">' + (i + 1) + '</span>' +
+      var inner = '<span class="dl-k">' + (i + 1) + '</span>' +
         '<span class="dl-q">' + esc(r.q.length > 26 ? r.q.slice(0, 26) + '…' : r.q) + '</span>' +
-        '<span class="dl-r">' + esc(room.emoji) + ' ' + esc(room.name) + '<em>' + (r.ok ? '정답' : (r.done ? '오답' : '건너뜀')) + '</em></span>' +
-        '</div>';
+        '<span class="dl-r">' + esc(room.emoji) + ' ' + esc(room.name) + '<em>' + (r.ok ? '정답' : (r.done ? '오답' : '건너뜀')) + '</em></span>';
+      if (!r.done) return '<div class="dl-row ' + (r.ok ? 'ok' : 'no') + '">' + inner + '</div>';
+      return '<button type="button" class="dl-row tap ' + (r.ok ? 'ok' : 'no') + '" data-act="daily-row" data-pid="' + esc(r.id) + '" aria-label="' + esc(i18nTpl('문제를 누르면 해설을 다시 봅니다')) + '">' +
+        inner + '<svg class="dl-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>';
     }).join('');
+    var anyTap = d.rows.some(function (r) { return r.done; });
     var sub = i18nTpl('정답 {a} · 오답 {b} · {c}문제', { a: d.correct, b: d.wrong, c: d.total });
     var body = '';
     if (d.wrong > 0) {
@@ -5458,6 +5472,7 @@
       (d.got > 0 ? '<span class="dl-gain">+' + d.got + 'P</span>' : '') + '</div>' +
       bestHtml +
       '<div class="dl-rows">' + rowsHtml + '</div>' +
+      (anyTap ? '<div class="dl-tap">' + esc(i18nTpl('문제를 누르면 해설을 다시 봅니다')) + '</div>' : '') +
       body +
       '<div class="acts" style="margin-top:12px"><button class="btn" data-act="daily-more">' +
       esc(i18nTpl('한 문제 더 풀기')) + '</button></div>' +
@@ -6809,8 +6824,9 @@
     var act = t.getAttribute('data-act');
 
     /* 시트·도해·튜토리얼 바깥을 눌러 닫기 (내부 클릭은 무시)
-       t가 data-stop 안쪽의 버튼이면 그 버튼 자신의 동작(취소 등)을 따른다. */
-    if ((act === 'sheet-close' || act === 'zoom-close') && !t.closest('[data-stop]') && ev.target.closest('[data-stop]')) return;
+       t가 data-stop 안쪽의 버튼이면 그 버튼 자신의 동작(취소 등)을 따른다.
+       33일 차 — 일별 완주 결과 시트도 같이: 전에는 안내 글·줄을 누르면 시트가 닫혔다 */
+    if ((act === 'sheet-close' || act === 'zoom-close' || act === 'daily-result-close') && !t.closest('[data-stop]') && ev.target.closest('[data-stop]')) return;
 
     switch (act) {
       case 'lang':
@@ -7520,6 +7536,15 @@
         ui.dailyResult = null;
         renderOverlay();
         break;
+      case 'daily-row': {
+        /* 완주 결과의 문제 줄 → 그 문제의 정답·해설을 다시 본다. 이미 푼 문제라 적립·기록은 그대로. */
+        var rowPid = t.getAttribute('data-pid') || '';
+        var rowP = rowPid ? findProblem(rowPid) : null;
+        if (!rowP || !state.solved[rowPid] || isHidden(rowP)) { toast(i18nTpl('이 문제는 지금 공개되지 않아요.')); break; }
+        ui.dailyResult = null;
+        openQuiz(rowPid);
+        break;
+      }
       case 'daily-swap':
         dailySwapSet();
         break;
@@ -8246,6 +8271,8 @@
     var question = txt(q.body, 200);
     var explain = txt(q.explanation, 500);
     if (question.length < 10 || explain.length < 10) return false;
+    /* 테스트가 남긴 진단용 문항('서버 점검 1216-…' 모양)은 서버에 있어도 앱으로 붙이지 않는다 */
+    if (modHiddenBody(question)) return false;
     var created = q.created_at ? Date.parse(q.created_at) : NaN;
     if (!isFinite(created)) created = Date.now();
     state.problems.push({

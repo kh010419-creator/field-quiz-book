@@ -3354,6 +3354,12 @@ textarea.field { min-height: 84px; }
 .dl-r em { font-style: normal; font-weight: 800; margin-left: 5px; }
 .dl-row.ok .dl-r em { color: var(--ok); }
 .dl-row.no .dl-r em { color: var(--danger); }
+/* 33일 차 — 푼 문제 줄은 버튼이다(누르면 그 문제의 해설을 다시 연다). 기본 버튼 여백·정렬을 지운다. */
+.dl-row.tap { width: 100%; text-align: left; }
+.dl-chev { flex: 0 0 auto; width: 13px; height: 13px; color: #c3c8d2; }
+.dl-tap { font-size: 10.8px; color: var(--muted); margin-top: 4px; line-height: 1.45; }
+html[dir="rtl"] .dl-row.tap { text-align: right; }
+html[dir="rtl"] .dl-chev { transform: scaleX(-1); }
 .dl-deep {
   margin-top: 12px; padding: 13px 13px 12px; border-radius: 15px;
   background: #fdf7ec; border: 1px solid #f0e2c8;
