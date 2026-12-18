@@ -2788,6 +2788,8 @@ textarea.field { min-height: 84px; }
 .passwarn .chev { color: #9db2dc; }
 .streakrow .sdots i { background: #e6eaf1; }
 .streakrow .sdots i.on { background: var(--brand); }
+/* 34일 차 — 자정 전후 첫 방문의 '대기 출석' 안내 줄 */
+.streakrow .sb span.pexp { color: var(--brand-ink); font-weight: 650; }
 .today-share .ts-i, .reviewrow .fl, .streakrow .fl { font-size: 15px; }
 .today-share .ts-t b, .reviewrow .sb b, .streakrow .sb b { font-size: 12.3px; }
 .today-share .ts-t span, .reviewrow .sb span, .streakrow .sb span { font-size: 10.5px; }

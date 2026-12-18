@@ -378,7 +378,7 @@
   var PACK_LOADING = {};
   var QDATA = {};             /* code → { seed-N: {q,o,e,a} } */
   var Q_LOADING = {};
-  var PACK_VERSION = 'i18n46-2026-12-17';
+  var PACK_VERSION = 'i18n47-2026-12-18';
   function fetchJson(path) {
     return fetch(path + '?v=' + PACK_VERSION, { cache: 'force-cache' })
       .then(function (r) { return r.ok ? r.json() : null; })
@@ -939,8 +939,8 @@
          ('__proto__' 같은 id가 Object.prototype을 건드리지 못하게) */
       solved: dict(), picks: dict(), usefulByMe: dict(), reportsByMe: dict(), tried: dict(), wrong: dict(), miss: dict(),
       created: dict(), paid: dict(), rankings: rankings, myPromo: '',
-      attend: serverFirst ? { last: '', days: 0, passes: 0, freezes: 0, lastTs: 0 }
-        : { last: ystKey, days: 4, passes: 0, freezes: 1, lastTs: now - 24 * HOUR },
+      attend: serverFirst ? { last: '', days: 0, passes: 0, freezes: 0, lastTs: 0, pend: '' }
+        : { last: ystKey, days: 4, passes: 0, freezes: 1, lastTs: now - 24 * HOUR, pend: '' },
       passes24: dict(), shortPass: dict(), shortUses: 0, passSpend: 0,
       /* 500P로 바꾼 열람권 — exchangedP는 '서버 잔액에서 빼야 할 몫'(새로고침 때 500P가
          되살아나지 않게), exchanges는 교환 내역(최대 30건, 표시 전용) */
@@ -1354,6 +1354,8 @@
     s.attend.passes = Math.floor(num(s.attend.passes, 0, 0, 99));
     s.attend.freezes = Math.floor(num(s.attend.freezes, 0, 0, FREEZE_MAX));
     s.attend.lastTs = num(s.attend.lastTs, 0, 0, now + 864e5);
+    /* 34일 차 — 자정 전후 첫 방문의 '대기 출석' 날짜(YYYY-MM-DD). 형식이 아니면 버린다 */
+    s.attend.pend = /^\d{4}-\d{2}-\d{2}$/.test(String(s.attend.pend || '')) ? s.attend.pend : '';
 
     s.usefulDay = s.usefulDay && typeof s.usefulDay === 'object' ? s.usefulDay : {};
     s.usefulDay.d = txt(s.usefulDay.d, 10);
@@ -1657,20 +1659,13 @@
 
   /* ---------- 연속 출석 ---------- */
   var freezeUsedToday = false;
-  function ensureAttendance() {
-    if (!state.attend) state.attend = { last: '', days: 0, passes: 0, freezes: 0, lastTs: 0 };
-    var a = state.attend, t = todayKey(), now = Date.now();
-    if (a.last === t) return false;
-    var diff = 99;
-    if (a.last) {
-      diff = Math.round((new Date(t + 'T00:00:00') - new Date(a.last + 'T00:00:00')) / 864e5);
-    }
-    /* 기기 시계를 돌려 하루씩 출석을 쌓는 것 차단:
-       날짜가 뒤로 가면 진행하지 않고, 실제 경과가 20시간 미만이면 새 날로 세지 않는다 */
-    var rollback = a.last && diff < 0;
-    var tooSoon = (a.lastTs || 0) > 0 && (now - a.lastTs) < DAY_MIN_MS;
-    if (rollback || tooSoon) return false;
-
+  var pendSettledDay = '';   /* 이번 실행에서 대기 출석이 정산된 날짜 — 시작 안내(toast)용 */
+  function attendDiff(fromKey, toKey) {
+    return Math.round((new Date(toKey + 'T00:00:00') - new Date(fromKey + 'T00:00:00')) / 864e5);
+  }
+  /* 한 날짜의 출석을 실제로 기록한다(diff는 a.last로부터의 날짜 차이, ts는 그 출석을 인정한 시각) */
+  function attendCommit(a, dayKey, ts) {
+    var diff = a.last ? attendDiff(a.last, dayKey) : 99;
     var usedFreeze = false;
     if (diff === 2 && (a.freezes || 0) > 0) {   /* 하루를 빠져도 보호권 1장으로 연속 유지 */
       a.freezes -= 1;
@@ -1679,12 +1674,55 @@
     } else {
       a.days = diff === 1 ? (a.days || 0) + 1 : 1;
     }
-    a.last = t;
-    a.lastTs = now;
+    a.last = dayKey;
+    a.lastTs = ts;
     var granted = false;
     if (a.days % 7 === 0) { a.passes = (a.passes || 0) + 1; granted = true; }
     if (a.days % FREEZE_EVERY === 0 && (a.freezes || 0) < FREEZE_MAX) a.freezes = (a.freezes || 0) + 1;
-    freezeUsedToday = usedFreeze;
+    if (usedFreeze) freezeUsedToday = true;
+    return granted;
+  }
+  function ensureAttendance() {
+    if (!state.attend) state.attend = { last: '', days: 0, passes: 0, freezes: 0, lastTs: 0, pend: '' };
+    var a = state.attend, t = todayKey(), now = Date.now();
+    if (a.last === t) {
+      if (a.pend) { a.pend = ''; save(); }   /* 오늘 출석은 이미 인정됐다 — 남은 대기값은 버린다 */
+      return false;
+    }
+    var diff = a.last ? attendDiff(a.last, t) : 99;
+    /* 기기 시계를 돌려 하루씩 출석을 쌓는 것 차단:
+       날짜가 뒤로 가면 진행하지 않고, 실제 경과가 20시간 미만이면 새 날로 세지 않는다 */
+    var rollback = a.last && diff < 0;
+    if (rollback) return false;
+
+    /* 34일 차 — 자정 전후 첫 방문(어제 23:30 출석 → 오늘 08:00 방문)은 20시간이 안 돼
+       오늘 출석을 바로 인정할 수 없다. 그런데 그냥 버리면 오늘 다시 안 열었을 때
+       내일 출석이 '하루 빠짐'으로 처리돼 연속이 끊긴다(Peak·Lumosity 리뷰 1순위 불만
+       '스트릭이 사라진다'). 그래서 '오늘 왔음'을 대기(pend)로 남겨 두고, 같은 날
+       20시간이 지난 뒤나 다음 날 다시 열었을 때 그 날짜의 출석을 인정한다.
+       20시간 간격 규칙은 그대로다 — 정산 시각(lastTs)은 '그 날짜가 인정될 수 있게 된
+       가장 이른 시각(이전 출석 + 20시간)'을 넘지 않는다. */
+    var pend = /^\d{4}-\d{2}-\d{2}$/.test(String(a.pend || '')) ? a.pend : '';
+    /* 출석한 날·그 이전·오늘 이후(시계 되돌림)는 대기로 인정하지 않는다 */
+    if (pend && (!a.last || pend <= a.last || pend > t)) pend = '';
+    var granted = false;
+    if (pend && (now - (a.lastTs || 0)) >= DAY_MIN_MS) {
+      var settleTs = Math.min(now, (a.lastTs || 0) + DAY_MIN_MS);
+      if (attendCommit(a, pend, settleTs)) granted = true;
+      pendSettledDay = pend;
+      pend = '';
+      a.pend = '';
+      if (a.last === t) { save(); return granted; }
+      diff = attendDiff(a.last, t);
+    }
+    var tooSoon = (a.lastTs || 0) > 0 && (now - a.lastTs) < DAY_MIN_MS;
+    if (tooSoon) {
+      if (diff >= 1 && pend !== t) a.pend = t;   /* 오늘 방문을 대기로 남긴다 */
+      save();
+      return granted;
+    }
+    if (attendCommit(a, t, now)) granted = true;
+    a.pend = '';
     save();
     return granted;
   }
@@ -2299,13 +2337,16 @@
     var a = state.attend || { days: 0, passes: 0 };
     var toGo = (7 - (a.days % 7 || 7)) % 7;
     if (a.days % 7 === 0 && a.days > 0) toGo = 7;
+    /* 자정 전후 첫 방문이 대기 상태면 — 오늘 방문이 버려진 게 아니라는 걸 보여 준다 */
+    var pendToday = !!(a.pend && a.pend === todayKey());
     var streakHtml = '<button class="streakrow" data-act="tab" data-tab="points">' +
       '<span class="fl">🔥</span>' +
       '<span class="sb"><b>' + esc(i18nTpl('{n}일 연속 출석', { n: a.days })) + '</b>' +
       '<span>' + (a.passes > 0
         ? esc(i18nTpl('무료 열람권 {n}장 보유 · 유료 챕터 24시간', { n: a.passes }))
         : (toGo === 7 ? '오늘 달성! 내일부터 새로 시작' : esc(i18nTpl('{n}일 더 → 챕터 24시간 열람권', { n: toGo })))) +
-        ((a.freezes || 0) > 0 ? ' · ' + esc(i18nTpl('보호권 {n}장', { n: a.freezes })) : '') + '</span></span>' +
+        ((a.freezes || 0) > 0 ? ' · ' + esc(i18nTpl('보호권 {n}장', { n: a.freezes })) : '') + '</span>' +
+      (pendToday ? '<span class="pexp">' + esc(i18nTpl('방문 확인 · 잠시 뒤 출석으로 인정돼요')) + '</span>' : '') + '</span>' +
       '<span class="sdots">' + [1,2,3,4,5,6,7].map(function (i) {
         return '<i class="' + (i <= ((a.days - 1) % 7) + 1 ? 'on' : '') + '"></i>';
       }).join('') + '</span>' +
@@ -8201,9 +8242,16 @@
   if (!isKO()) {
     /* 첫 화면은 한국어로 그려 두고, 언어팩이 도착하면 그 언어로 다시 그린다(i18n-wait로 가려 둔다) */
     Promise.all([loadPack(LANG), loadQuestions(LANG)]).then(function (res) {
-      if (!res[0]) { LANG = 'ko'; applyLang(); return; }
+      if (!res[0]) LANG = 'ko';
       applyLang();
+      showPendNote();
     });
+  }
+  /* 대기해 둔 방문이 출석으로 정산됐을 때 — 더 큰 소식(7일 달성·보호권)이 없으면 알린다.
+     다른 언어는 언어팩이 올라온 뒤에 번역된 문장으로 띄우기 위해 showPendNote를 미룬다. */
+  var pendNote = (pendSettledDay && !streakNow && !freezeUsedToday) ? state.attend.days : 0;
+  function showPendNote() {
+    if (pendNote) toast(i18nTpl('방문이 출석으로 인정됐어요 · {n}일 연속', { n: pendNote }));
   }
   if (ownerJustOn) toast('🔓 제작자 전체 열람 모드가 켜졌어요. 이 기기에서만 모든 잠금이 풀립니다.');
   if (streakNow) {
@@ -8212,6 +8260,7 @@
   if (freezeUsedToday) {
     toast('어제 하루를 빼먹었지만 출석 보호권 1장으로 연속 출석이 이어졌어요.');
   }
+  if (isKO()) showPendNote();
   handleDeepLink();
 
   /* 서버(api) 모드면 시작할 때 서버 스냅숏을 당겨온다. 실패하면 로컬 캐시로 그대로 동작한다. */
