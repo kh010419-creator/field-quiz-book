@@ -6,10 +6,10 @@
   var HOUR = 36e5;
   var REVEAL_MS = 48 * HOUR;
   var PRICE = 19000;
-  var PASS_PRICE = 2700;   /* 긴급 열람 3회 묶음 정가 · 1회 900원꼴 */
+  var PASS_PRICE = 3300;   /* 긴급 열람 3회 묶음 정가 · 1회 1,100원꼴 (2026-12-18 2,700 → 3,300) */
   var PASS_USES = 3;       /* 묶음 1건에 포함된 1시간 열람 횟수 */
-  /* 리필권 — 이미 묶음을 산 사람이 1회만 더 필요할 때. 묶음(1회 900원꼴)보다
-     비싸지만 2,700원을 다시 내지 않아도 되게 한 선택지다. */
+  /* 리필권 — 이미 묶음을 산 사람이 1회만 더 필요할 때. 묶음(1회 1,100원꼴)보다
+     비싸지만 3,300원을 다시 내지 않아도 되게 한 선택지다. */
   var REFILL_PRICE = 2200;
   var REFILL_USES = 1;
   /* 🎁 포인트 교환 — 500P를 1시간 긴급 열람 1회로 바꾼다. 출금 최소(5,000P)까지
@@ -33,7 +33,7 @@
   var LS_KEY = 'fqb.state.v2';
   /* 전자책 열람 안내 4줄 — 언어별 문장 틀(i18n/<언어>/ui.json 사전의 키가 되는 한국어 원문) */
   var EBOOK_RULE = [
-    '<b>긴급 열람 3회 묶음 · {a}원</b> — 1회 900원꼴, 1회당 1시간. 챕터에서 1회씩 사용합니다.',
+    '<b>긴급 열람 3회 묶음 · {a}원</b> — 1회 {b}원꼴, 1회당 1시간. 챕터에서 1회씩 사용합니다.',
     '<b>전체 소장판 · {a}원</b> — 모든 심화 챕터를 계속 열람합니다.',
     '3회 묶음을 산 뒤 소장판으로 바꾸면 <b>이미 낸 {a}원을 빼고 {b}원</b>만 결제합니다.',
     '{a}일 연속 출석하면 <b>24시간 무료 열람권</b> 1장을 받아 심화 챕터 하나를 열 수 있습니다.'
@@ -378,7 +378,7 @@
   var PACK_LOADING = {};
   var QDATA = {};             /* code → { seed-N: {q,o,e,a} } */
   var Q_LOADING = {};
-  var PACK_VERSION = 'i18n47-2026-12-18';
+  var PACK_VERSION = 'i18n48-2026-12-18';
   function fetchJson(path) {
     return fetch(path + '?v=' + PACK_VERSION, { cache: 'force-cache' })
       .then(function (r) { return r.ok ? r.json() : null; })
@@ -3442,7 +3442,7 @@
       '<h2>현장에서 배운 것들<br>2026 실무 지식</h2>' +
       '<div class="vol">' + chapters.length + '개 분야 · ' + verified.length + '문항 · 실시간 편찬</div>' +
       '<div class="bline"></div>' +
-      '<div class="bmeta"><div><b>' + verified.length + '</b>검증 문항</div><div><b>' + fmtNum(PASS_PRICE) + '원</b>긴급 3회</div><div><b>' + fmtNum(19000) + '원</b>전체 소장</div></div>' +
+      '<div class="bmeta"><div><b>' + verified.length + '</b>검증 문항</div><div><b>' + fmtNum(PASS_PRICE) + '원</b>긴급 3회</div><div><b>' + fmtNum(PRICE) + '원</b>전체 소장</div></div>' +
       /* 읽기 진행 — 어디까지 읽었는지 보이고, 다음에 볼 장을 화면이 정해 준다 */
       '<div class="readprog">' +
       '<div class="rp-bar"><i style="width:' + Math.round(rs.done / Math.max(1, rs.total) * 100) + '%"></i></div>' +
@@ -3495,7 +3495,7 @@
     var upAmt = PRICE - PASS_PRICE;
     html += '<section class="sec"><div class="sec-head"><h2>열람 안내</h2><span class="more">심화 챕터 기준</span></div>' +
       '<div class="rules" style="margin-top:0"><ul>' +
-      '<li>' + i18nTpl(EBOOK_RULE[0], { a: fmtNum(PASS_PRICE) }) + '</li>' +
+      '<li>' + i18nTpl(EBOOK_RULE[0], { a: fmtNum(PASS_PRICE), b: fmtNum(Math.round(PASS_PRICE / PASS_USES)) }) + '</li>' +
       '<li>' + i18nTpl(EBOOK_RULE[1], { a: fmtNum(PRICE) }) + '</li>' +
       '<li>' + i18nTpl(EBOOK_RULE[2], { a: fmtNum(PASS_PRICE), b: fmtNum(upAmt) }) + '</li>' +
       '<li>' + i18nTpl(EBOOK_RULE[3], { a: 7 }) + '</li>' +
@@ -5145,8 +5145,9 @@
       '</div>';
   }
 
-  /* 열람권(3회 2,700원)과 소장(19,000원)을 같은 화면에서 비교한다.
-     19,000 ÷ 2,700 = 7.04 → 묶음 7번(21회·18,900원)을 넘기면 소장이 이득이라는 사실을 숫자로 보여 준다. */
+  /* 열람권(3회 3,300원)과 소장(19,000원)을 같은 화면에서 비교한다.
+     19,000 ÷ 3,300 = 5.76 → 묶음 6번(18회·19,800원)째부터 소장(19,000원)이 더 싸다는 사실을
+     가격 상수에서 계산해 보여 준다(가격을 바꿔도 문구가 어긋나지 않게). */
   /* ---------- 📕 답을 본 직후의 심화 맛보기 CTA ----------
      Sololearn 리뷰(2026, Play 4.5/72.5만): "세 번째 레슨 전에 무료 연습이 끝났다",
      "돈을 내기 전에는 무엇이 열리는지 알 수 없다" — 무료 사용자가 값을 보기 전에
@@ -5195,15 +5196,19 @@
   }
 
   function passCompareHtml() {
-    var bundle7 = PASS_PRICE * 7;
+    /* 묶음을 n번 사면 처음으로 소장값을 넘는 n (3,300×6=19,800 > 19,000) */
+    var n = Math.floor(PRICE / PASS_PRICE) + 1;
+    var bundleN = PASS_PRICE * n;
+    var prevN = n - 1;
+    var prevAmt = PASS_PRICE * prevN;
     return '<div class="pv-cmp">' +
       '<div class="pv-cmp-row">' +
       '<div class="pv-cmp-o"><span class="k">열람권</span><b>' + fmtNum(PASS_PRICE) + '원</b><span>' + esc(i18nTpl('3회 · 회당 {p}원', { p: fmtNum(Math.round(PASS_PRICE / PASS_USES)) })) + '</span></div>' +
       '<span class="vs">vs</span>' +
       '<div class="pv-cmp-o best"><span class="k">소장 (추천)</span><b>' + fmtNum(PRICE) + '원</b><span>모든 분야 심화 계속</span></div>' +
       '</div>' +
-      '<div class="pv-cmp-tip"><b>묶음 7번 이상이면 소장이 이득</b>' +
-      '<span>' + esc(i18nTpl('{a}원 × 7 = {b}원({c}회)이 소장값과 맞먹고, 그보다 더 보면 소장이 더 쌉니다.', { a: fmtNum(PASS_PRICE), b: fmtNum(bundle7), c: PASS_USES * 7 })) + '</span></div>' +
+      '<div class="pv-cmp-tip"><b>' + esc(i18nTpl('묶음 {n}번째부터는 소장이 이득', { n: n })) + '</b>' +
+      '<span>' + esc(i18nTpl('{a}원 × {n} = {b}원({c}회). 소장 {d}원보다 비쌉니다. 묶음 {m}번({e}원)까지는 묶음이 더 쌉니다.', { a: fmtNum(PASS_PRICE), n: n, b: fmtNum(bundleN), c: PASS_USES * n, d: fmtNum(PRICE), m: prevN, e: fmtNum(prevAmt) })) + '</span></div>' +
       '</div>';
   }
 
@@ -5488,8 +5493,9 @@
             : (left > 0
             ? '긴급 열람 ' + left + '회 남음 · 1회를 써서 1시간 동안 엽니다'
               : (freePass > 0 ? '24시간 무료 열람권 ' + freePass + '장이 있어요 — 구매 시트에서 고를 수 있습니다'
-                : (refillEligible() ? '열람권이 없어요 · 2,700원 3회 묶음 또는 2,200원 리필권'
-                  : '열람권이 없어요 · 2,700원 3회 묶음으로 열 수 있어요')))) + '</div>';
+                : (refillEligible()
+                  ? esc(i18nTpl('열람권이 없어요 · {p}원 3회 묶음 또는 {r}원 리필권', { p: fmtNum(PASS_PRICE), r: fmtNum(REFILL_PRICE) }))
+                  : esc(i18nTpl('열람권이 없어요 · {p}원 3회 묶음으로 열 수 있어요', { p: fmtNum(PASS_PRICE) })))))) + '</div>';
       } else {
         body += '<div class="dl-note">이 분야는 심화 챕터를 아직 준비 중이에요. 대신 틀린 문제는 내일 복습으로 다시 나옵니다.</div>';
       }
@@ -5551,7 +5557,7 @@
       '</div>' +
       '<div class="pass-opts">';
     h += '<button class="pass-opt main" data-act="pass-buy-bundle" data-room="' + esc(roomId) + '">' +
-      '<span class="po-l"><span class="po-t">긴급 열람 3회 묶음</span><span class="po-s">한 번에 3회 · 1회 900원꼴</span></span>' +
+      '<span class="po-l"><span class="po-t">긴급 열람 3회 묶음</span><span class="po-s">' + esc(i18nTpl('한 번에 3회 · 1회 {p}원꼴', { p: fmtNum(Math.round(PASS_PRICE / PASS_USES)) })) + '</span></span>' +
       '<span class="po-p">' + fmtNum(PASS_PRICE) + '원</span></button>';
     if (refillEligible()) {
       h += '<button class="pass-opt" data-act="pass-buy-refill" data-room="' + esc(roomId) + '">' +
@@ -5689,8 +5695,8 @@
       ic: '📖', h: '전자책 · 심화 챕터',
       p: '검증된 문제가 분야별 챕터로 엮입니다. 심화 챕터는 유료로 열립니다.',
       li: [
-        '긴급 열람 <b>3회 2,700원</b> (1회 1시간)',
-        '전체 소장판 <b>19,000원</b> · 3회 산 뒤엔 차액 <b>16,300원</b>',
+        '긴급 열람 <b>3회 {p}원</b> (1회 1시간)',
+        '전체 소장판 <b>{f}원</b> · 3회 산 뒤엔 차액 <b>{u}원</b>',
         '7일 출석 무료 열람권으로 24시간 열람'
       ]
     }
@@ -5718,7 +5724,7 @@
       '<div class="tut-step">' + (i + 1) + ' / ' + TUT_SLIDES.length + '</div>' +
       '<h2 class="tut-h">' + s.h + '</h2>' +
       '<p class="tut-p">' + s.p + '</p>' +
-      '<ul class="tut-li">' + s.li.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>' +
+      '<ul class="tut-li">' + s.li.map(function (x) { return '<li>' + i18nTpl(x, { p: fmtNum(PASS_PRICE), f: fmtNum(PRICE), u: fmtNum(PRICE - PASS_PRICE) }) + '</li>'; }).join('') + '</ul>' +
       '</div>' +
       '<div class="tut-foot">' +
       '<div class="tut-dots" aria-hidden="true">' + dots + '</div>' +
@@ -8031,7 +8037,7 @@
     return d.getFullYear() + '.' + pad(d.getMonth() + 1) + '.' + pad(d.getDate()) +
       ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
   }
-  /* 금액 표기 — 한국어는 '2,700원', 다른 언어는 '₩2,700'(원화 기호는 그대로 쓴다) */
+  /* 금액 표기 — 한국어는 '3,300원', 다른 언어는 '₩3,300'(원화 기호는 그대로 쓴다) */
   function wonText(amt) { return isKO() ? fmtNum(amt) + '원' : '₩' + fmtNum(amt); }
   function orderList() {
     return Array.isArray(state.orders)
@@ -8121,7 +8127,7 @@
       : fmtNum(PRICE) + '원 전체 소장판 결제(시뮬레이션). 모든 심화 챕터가 계속 열립니다.');
   }
 
-  /* 긴급 열람 3회 묶음(2,700원) 결제 — 1회씩 챕터에서 사용 */
+  /* 긴급 열람 3회 묶음(3,300원) 결제 — 1회씩 챕터에서 사용 */
   function buyPassBundle() {
     state.shortUses = (state.shortUses || 0) + PASS_USES;
     state.passSpend = Math.min(PRICE, (state.passSpend || 0) + PASS_PRICE);
@@ -8134,7 +8140,7 @@
   }
 
   /* 리필권(2,200원 · 1회) — 이미 묶음을 산 사람이 1회만 더 필요할 때.
-     낸 금액은 누적에 더해 소장판 차액에서 빼 준다(2,700원 흐름과 같은 규칙). */
+     낸 금액은 누적에 더해 소장판 차액에서 빼 준다(3,300원 흐름과 같은 규칙). */
   function buyRefill() {
     state.shortUses = (state.shortUses || 0) + REFILL_USES;
     state.passSpend = Math.min(PRICE, (state.passSpend || 0) + REFILL_PRICE);
@@ -8180,7 +8186,7 @@
 
   function useShort(roomId) {
     if (chapterOpen(roomId) === 'paid') { toast('이미 소장 중인 챕터예요.'); return; }
-    if ((state.shortUses || 0) <= 0) { toast('남은 긴급 열람이 없어요. 3회 묶음(2,700원)을 먼저 구매해 주세요.'); return; }
+    if ((state.shortUses || 0) <= 0) { toast(i18nTpl('남은 긴급 열람이 없어요. 3회 묶음({p}원)을 먼저 구매해 주세요.', { p: fmtNum(PASS_PRICE) })); return; }
     state.shortUses -= 1;
     state.shortPass = state.shortPass || {};
     state.shortPass[roomId] = Date.now() + 60 * 60 * 1000;

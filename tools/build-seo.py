@@ -6,6 +6,8 @@ seeds/*.js(문항 원본)에서 **이미 누군가 정답을 맞힌 공개 문�
 
 원칙
   - 아무도 못 푼 문제(solves 0)는 절대 넣지 않는다. (앱과 같은 가림 규칙)
+  - 유료 심화 문항(deep: true)은 분야당 맛보기 1문항만 공개하고 나머지는 넣지 않는다.
+    (2026-12-18 — 유료 심화 정답·해설이 구글에 전부 노출되던 것을 막는다)
   - 실명·내부 정산 문구는 넣지 않는다. 출제자는 앱에 보이는 닉네임만.
   - 각 페이지 상단·하단에 앱 바로가기(../?src=seo)를 둔다.
   - 외부 스크립트·폰트 없이 인라인 CSS만 쓴다(정적 페이지, CSP 영향 없음).
@@ -290,6 +292,7 @@ section.sec > h2{{font-size:15px;margin:0 0 10px;letter-spacing:-.02em}}
 .qa figcaption{{margin-top:5px;font-size:11px;color:var(--muted)}}
 .qa .by{{margin-top:9px;font-size:11px;color:var(--muted)}}
 .qa .by b{{color:var(--ink2);font-weight:700}}
+.qa .bdg{{display:inline-block;margin-right:6px;padding:2px 8px;border-radius:99px;background:#eef2ff;color:var(--brand-ink);font-size:10.5px;font-weight:800;vertical-align:2px}}
 .cta-box{{margin-top:18px;padding:16px;border-radius:16px;background:#fff;border:1px solid #d6e0fb;text-align:center}}
 .cta-box b{{display:block;font-size:14px;letter-spacing:-.02em}}
 .cta-box p{{margin:4px 0 12px;font-size:11.5px;color:var(--muted)}}
@@ -308,7 +311,7 @@ footer.foot a{{color:var(--muted)}}
 <div class="wrap">
 {body}
 <footer class="foot">
-<p>이 페이지는 현장 실무자들이 직접 낸 문제 중 <b>이미 정답이 검증된 공개 문항</b>만 모아 자동 생성됩니다. 아직 아무도 못 푼 문제는 앱에서 도전하기 전까지 공개되지 않습니다.</p>
+<p>이 페이지는 현장 실무자들이 직접 낸 문제 중 <b>이미 정답이 검증된 공개 문항</b>만 모아 자동 생성됩니다. 아직 아무도 못 푼 문제는 앱에서 도전하기 전까지 공개되지 않습니다. 심화 챕터는 분야당 맛보기 1문항만 공개하며, 나머지 심화 문항은 앱에서 열람합니다.</p>
 <p><a href="../">앱 열기</a> · <a href="./">분야 전체 목록</a> · 문항·해설은 실제 현장 경험을 바탕으로 하지만 장비·브랜드마다 기준이 다를 수 있습니다.</p>
 </footer>
 </div>
@@ -344,17 +347,36 @@ def build():
     def public(s):
         return isinstance(s.get('solves'), (int, float)) and s['solves'] > 0
 
+    def is_deep(s):
+        return bool(s.get('deep'))
+
     today = datetime.date.today().isoformat()
     os.makedirs(OUT, exist_ok=True)
 
+    # 유료 심화 문항 표시(맛보기로 뽑힌 1문항만 _sample) — 나중에 누출 검사에 쓴다
+    for s in seeds:
+        s.pop('_sample', None)
+
     room_htmls = []
     total_pub = 0
+    total_deep_excluded = 0
     for r in rooms:
         if r.get('free'):
             continue
-        items = [s for s in by_room.get(r['id'], []) if public(s)]
-        total_pub += len(items)
+        room_seeds = by_room.get(r['id'], [])
+        # 무료·일반 공개 문항 — 지금까지처럼 모두 공개
+        items = [s for s in room_seeds if public(s) and not is_deep(s)]
         items.sort(key=lambda s: (-(s.get('useful') or 0), s['_no']))
+        # 유료 심화 문항 — 분야당 맛보기 1문항만 공개(가장 유익함이 높은 문항)
+        deep_pub = [s for s in room_seeds if public(s) and is_deep(s)]
+        deep_pub.sort(key=lambda s: (-(s.get('useful') or 0), s['_no']))
+        sample = deep_pub[:1]
+        for s in sample:
+            s['_sample'] = True
+        total_deep_excluded += len(deep_pub) - len(sample)
+        n_free = len(items)
+        items = items + sample
+        total_pub += len(items)
         name = r.get('name', r['id'])
         desc = ('%s 현장 Q&A %d문항. %s 분야 실무자들이 직접 낸 문제와 해설을 검색으로 찾아보고, '
                 '10초 퀴즈로 내 실력을 확인하세요.') % (name, len(items), name)
@@ -376,7 +398,8 @@ def build():
             useful = int(s.get('useful') or 0)
             solves = int(s.get('solves') or 0)
             body.append('<article class="qa" id="q-%d">' % s['_no'])
-            body.append('<h3>Q. %s</h3>' % esc(q))
+            body.append('<h3>%sQ. %s</h3>' % (
+                '<span class="bdg">심화 맛보기</span> ' if s.get('_sample') else '', esc(q)))
             body.append('<div class="a">정답 · %s</div>' % esc(ans))
             if ex:
                 body.append('<p class="ex">%s</p>' % esc(ex))
@@ -408,7 +431,7 @@ def build():
                     '@type': 'Answer',
                     'text': ((s.get('opts') or [''])[s['ans']]) + ('\n' + s.get('ex', '') if s.get('ex') else ''),
                 },
-            } for s in items[:20]],
+            } for s in [x for x in items if not x.get('_sample')][:20]],
         }
         extra = '<script type="application/ld+json">%s</script>' % json.dumps(faq, ensure_ascii=False)
         page = page_shell('%s 현장 Q&A %d문항 — 현장지식 퀴즈북' % (name, len(items)), desc, canonical, '\n'.join(body), extra)
@@ -456,22 +479,41 @@ def build():
     with open(os.path.join(ROOT, 'robots.txt'), 'w', encoding='utf-8') as f:
         f.write('User-agent: *\nAllow: /\n\nSitemap: %ssitemap.xml\n' % SITE)
 
-    # --- 자체 검증: 미해결 문제가 한 글자도 새지 않았는지, 금지 문구가 없는지
+    # --- 자체 검증: 미해결 문제·비공개 유료 심화가 한 글자도 새지 않았는지, 금지 문구가 없는지
+    all_guide_raw = ''
+    for fn in os.listdir(OUT):
+        if fn.endswith('.html'):
+            with open(os.path.join(OUT, fn), encoding='utf-8') as f:
+                all_guide_raw += '\n' + f.read()
+    all_guide = html.unescape(all_guide_raw)
     leaked = []
     for s in seeds:
-        if public(s):
+        if public(s) or is_deep(s):
             continue
         q = s.get('q', '')
         if len(q) < 12:
             continue
-        for fn in os.listdir(OUT):
-            if not fn.endswith('.html'):
-                continue
-            with open(os.path.join(OUT, fn), encoding='utf-8') as f:
-                if q[:40] in f.read():
-                    leaked.append((fn, s['_no']))
+        if q[:40] in all_guide:
+            leaked.append(s['_no'])
     if leaked:
-        sys.exit('미해결 문제가 새어 나갔습니다: %r' % leaked)
+        sys.exit('미해결 문제가 새어 나갔습니다: %r' % leaked[:5])
+    deep_leak = []
+    for s in seeds:
+        if not is_deep(s) or s.get('_sample'):
+            continue
+        q = s.get('q', '')
+        if len(q) < 12:
+            continue
+        if q[:40] in all_guide:
+            deep_leak.append(s['_no'])
+    if deep_leak:
+        sys.exit('비공개 유료 심화 문항이 새어 나갔습니다: %r' % deep_leak[:5])
+    # 분야별 페이지마다 심화 맛보기는 정확히 1문항 이하인지
+    for r, _ in room_htmls:
+        with open(os.path.join(OUT, r['id'] + '.html'), encoding='utf-8') as f:
+            t = f.read()
+        if t.count('class="bdg">심화 맛보기') > 1:
+            sys.exit('%s 페이지에 심화 맛보기가 2문항 이상 있습니다' % r['id'])
     for fn in os.listdir(OUT):
         if not fn.endswith('.html'):
             continue
@@ -481,9 +523,10 @@ def build():
             if w in text:
                 sys.exit('%s에 금지 문구(%s)가 있습니다' % (fn, w))
 
-    print('생성 완료: guide/index.html + %d개 분야, 합계 %d문항' % (len(room_htmls), total_pub))
+    print('생성 완료: guide/index.html + %d개 분야, 합계 %d문항 (심화 맛보기 %d문항 공개 · 유료 심화 %d문항 제외)'
+          % (len(room_htmls), total_pub, len(room_htmls), total_deep_excluded))
     print('sitemap URL %d개' % len(urls))
-    print('미해결 문항 노출 0건 · 금지 문구 0건')
+    print('미해결 문항 노출 0건 · 비공개 심화 노출 0건 · 금지 문구 0건')
 
 
 if __name__ == '__main__':

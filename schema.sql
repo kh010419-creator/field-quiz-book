@@ -326,7 +326,7 @@ end;
 $$;
 
 -- -----------------------------------------------------------------------------
--- 7) 구매 (긴급 열람 3회 묶음 2,700원 / 전체 소장 19,000원 / 차액 업그레이드 16,300원)
+-- 7) 구매 (긴급 열람 3회 묶음 3,300원 / 전체 소장 19,000원 / 차액 업그레이드 15,700원)
 --    금액·수수료는 앱의 수익 구조와 같은 값이다: PG 12.39%, 출제자 풀 60%.
 -- -----------------------------------------------------------------------------
 create table if not exists public.purchases (
@@ -346,7 +346,7 @@ create table if not exists public.purchases (
 
 create index if not exists purchases_user_idx on public.purchases (user_id, created_at desc);
 
-comment on table public.purchases is '2,700원(3회 묶음) / 19,000원(소장) / 16,300원(묶음 구매자 차액). 누적 결제가 19,000원을 넘지 않게 서버에서 검증한다.';
+comment on table public.purchases is '3,300원(3회 묶음) / 19,000원(소장) / 15,700원(묶음 구매자 차액). 누적 결제가 19,000원을 넘지 않게 서버에서 검증한다.';
 
 -- 열람 권한 (소장 / 24시간권 / 1시간권)
 create table if not exists public.chapter_unlocks (
