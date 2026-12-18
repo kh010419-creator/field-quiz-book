@@ -496,7 +496,7 @@ window.SF3D = (function () {
     /* ── 상태 ── */
     var STATE = {
       started: false, paused: false, speed: 1, clock: 0,
-      cfg: { hem: false, pweld: false, pqc: false, biw: false, spot: false, sealer: false, stud: false, inspect: false, hang: false, lineB: false, die: 'door', dieStop: false, pressStop: false, autozoom: true, taktMul: 1, mastery: {} },
+      cfg: { hem: false, pweld: false, pqc: false, biw: false, spot: false, sealer: false, stud: false, inspect: false, hang: false, lineB: false, die: 'door', dieStop: false, pressStop: false, autozoom: true, taktMul: 1, pressMul: 1, mastery: {} },
       alarm: null, alarmCode: '', collision: null, alarmT: 0,
       changed: 0, frames: 0
     };
@@ -692,7 +692,15 @@ window.SF3D = (function () {
       var g = laneGroups[id];
       if (g) { world.remove(g); g.traverse(function (o) { if (o.isMesh && o.geometry) o.geometry.dispose(); }); }
       laneGroups[id] = null;
-      lanes[id].stations.forEach(function (c) { if (c.beacon) c.beacon = null; });
+      lanes[id].stations.forEach(function (c) {
+        /* v3.6 — 비콘(알람·주의)은 world 에 붙으므로 라인 재건설 때 함께 치운다 */
+        [c.beacon, c.warnBeacon].forEach(function (bg) {
+          if (!bg) return;
+          world.remove(bg);
+          bg.traverse(function (o) { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
+        });
+        c.beacon = null; c.warnBeacon = null;
+      });
       lanes[id].stations = [];
       lanes[id].cars.length = 0;
       /* 이 라인의 인포뷰 라벨 제거 */
@@ -1134,6 +1142,11 @@ window.SF3D = (function () {
     templates();
 
     /* ═════════════════════════ 라인 시뮬레이션 ═════════════════════════ */
+    /* v3.6 — 오버드라이브는 프레스 라인(P)에만 적용한다.
+       taktMul 은 전 라인 공통(택트 단축 업그레이드·특성), pressMul 은 P 전용. */
+    function laneTakt(id) {
+      return (STATE.cfg.taktMul || 1) * (id === 'P' ? (STATE.cfg.pressMul || 1) : 1);
+    }
     function laneStopped(id) {
       if (STATE.collision && STATE.collision.lane === id) return true;
       if (id === 'P' && STATE.cfg.dieStop) return true;
@@ -1221,6 +1234,7 @@ window.SF3D = (function () {
         }
         if (stopped) continue;
 
+        var laneTm = laneTakt(lane.id);
         /* 프레스 안에서 램이 내려오는 동안 정지 */
         if (car.waitPress > 0) { car.waitPress -= dt; continue; }
 
@@ -1246,7 +1260,7 @@ window.SF3D = (function () {
             /* v3.4 — 공정 숙련도: 레벨당 그 스테이션 작업(정지) 시간 −1.5% */
             var mlv = (STATE.cfg.mastery && STATE.cfg.mastery[tgt.id]) || 0;
             var mdw = 1 - 0.015 * Math.min(5, mlv);
-            car.dwell = tgt.dwell * (STATE.cfg.taktMul || 1) * mdw;
+            car.dwell = tgt.dwell * laneTm * mdw;
             if (tgt.id === 'press') {
               car.waitPress = 1.05;
               pressPulse();
@@ -1263,7 +1277,7 @@ window.SF3D = (function () {
           car.x += 1.2 * dt * 6;
           continue;
         }
-        var sp = def.speed * (STATE.cfg.taktMul || 1);
+        var sp = def.speed * laneTm;
         car.x += Math.sign(dx) * Math.min(Math.abs(dx), sp * dt);
 
         /* 높이 보정 (프레스 안) */
@@ -1970,17 +1984,36 @@ window.SF3D = (function () {
       STATE.alarmCode = '';
     }
     var beaconGeo = null;
-    function makeBeacon(x, z) {
+    function makeBeacon(x, z, color, scale) {
+      var col = color || 0xff3b3b;
       var g = new T.Group();
-      var ring = new T.Mesh(new T.RingGeometry(0.9, 1.15, 28), new T.MeshBasicMaterial({ color: 0xff3b3b, transparent: true, opacity: 0.55, side: T.DoubleSide }));
+      var ring = new T.Mesh(new T.RingGeometry(0.9, 1.15, 28), new T.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.55, side: T.DoubleSide }));
       ring.rotation.x = -Math.PI / 2; ring.position.y = 0.03;
       g.add(ring);
-      var cone = new T.Mesh(new T.ConeGeometry(0.55, 2.6, 16, 1, true), new T.MeshBasicMaterial({ color: 0xff3b3b, transparent: true, opacity: 0.16, side: T.DoubleSide, depthWrite: false }));
+      var cone = new T.Mesh(new T.ConeGeometry(0.55, 2.6, 16, 1, true), new T.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.16, side: T.DoubleSide, depthWrite: false }));
       cone.position.y = 1.3;
       g.add(cone);
       g.position.set(x, 0, z);
+      if (scale && scale !== 1) g.scale.set(scale, scale, scale);
       world.add(g);
       return g;
+    }
+    /* v3.6 — 알람이 아닌 '주의' 상태(금형 수명 소진·연마)를 3D 씬에 호박색 비콘으로 표시 */
+    function setWarn(key, on) {
+      var c = cellByKey(key);
+      if (!c) return false;
+      if (on) {
+        if (!c.warnBeacon) {
+          c.warnBeacon = makeBeacon(c.x, c.z, 0xffb020, 0.82);
+          c.warnBeacon.children.forEach(function (m) { if (m.material) m.material.opacity = Math.min(m.material.opacity, 0.34); });
+        }
+        c.warn = true;
+        c.warnBeacon.visible = true;
+      } else {
+        c.warn = false;
+        if (c.warnBeacon) c.warnBeacon.visible = false;
+      }
+      return true;
     }
 
     /* ═════════════════ v3.2 — 티칭 궤적 · 간섭구역 · 인포뷰 오버레이 ═════════════════ */
@@ -2327,6 +2360,7 @@ window.SF3D = (function () {
       });
       if (cfg.die !== undefined) STATE.cfg.die = cfg.die;
       if (cfg.taktMul !== undefined) STATE.cfg.taktMul = cfg.taktMul;
+      if (cfg.pressMul !== undefined) STATE.cfg.pressMul = +cfg.pressMul || 1;
       if (cfg.mastery !== undefined) STATE.cfg.mastery = cfg.mastery || {};
       if (cfg.dieStop !== undefined) STATE.cfg.dieStop = !!cfg.dieStop;
       if (cfg.pressStop !== undefined) STATE.cfg.pressStop = !!cfg.pressStop;
@@ -2551,7 +2585,7 @@ window.SF3D = (function () {
     function theoryCycle(lane) {
       var def = lane.def;
       var maxDwell = 0, sumDwell = 0;
-      var tm = STATE.cfg.taktMul || 1, mm = STATE.cfg.mastery || {};
+      var tm = laneTakt(lane.id), mm = STATE.cfg.mastery || {};
       activeStations(lane.id).forEach(function (c) {
         var dw = c.dwell * (1 - 0.015 * Math.min(5, mm[c.id] || 0));
         maxDwell = Math.max(maxDwell, dw);
@@ -2564,11 +2598,12 @@ window.SF3D = (function () {
     function laneCycle(lane) {
       var def = lane.def;
       var maxDwell = 0;
-      activeStations(lane.id).forEach(function (c) { maxDwell = Math.max(maxDwell, c.dwell); });
+      var tmC = laneTakt(lane.id), mmC = STATE.cfg.mastery || {};
+      activeStations(lane.id).forEach(function (c) { maxDwell = Math.max(maxDwell, c.dwell * (1 - 0.015 * Math.min(5, mmC[c.id] || 0))); });
       var span = def.x1 - def.x0, sumDwell = 0;
-      activeStations(lane.id).forEach(function (c) { sumDwell += c.dwell; });
+      activeStations(lane.id).forEach(function (c) { sumDwell += c.dwell * (1 - 0.015 * Math.min(5, mmC[c.id] || 0)); });
       var theory = Math.max(def.gap / def.speed,
-        (span / def.speed + sumDwell) / Math.max(1, def.max), maxDwell * 1.18);
+        (span / def.speed + sumDwell) / Math.max(1, def.max), maxDwell * 1.18) * tmC;
       if (lane.ema > 0.4) theory = Math.max(theory * 0.8, lane.ema);
       /* 라인이 막혀 생산이 끊기면 체감 택트가 늘어난다 (HUD 수익률 과장 방지) */
       if (STATE.started && lane.lastExit && STATE.clock - lane.lastExit > 14) {
@@ -2591,6 +2626,7 @@ window.SF3D = (function () {
       setAlarm: setAlarm,
       setAlarmCode: function (c) { STATE.alarmCode = c || ''; },
       clearAlarm: clearAlarm,
+      setWarn: setWarn,
       setDieChange: function (on) { STATE.cfg.dieStop = !!on; },
       dispatchTruck: dispatchTruck,
       truck: function () { return { state: TRUCK.state, x: Math.round(TRUCK.x * 10) / 10, visible: TRUCK.g ? TRUCK.g.visible : false }; },
@@ -2603,7 +2639,9 @@ window.SF3D = (function () {
           return {
             id: id, built: true, stopped: laneStopped(id), cycle: laneCycle(l),
             cars: l.cars.length, alarmed: STATE.alarm && STATE.alarm.indexOf(id + ':') === 0,
-            dieStop: id === 'P' && !!STATE.cfg.dieStop
+            dieStop: id === 'P' && !!STATE.cfg.dieStop,
+            pressStop: id === 'P' && !!STATE.cfg.pressStop,
+            pressMul: id === 'P' ? (STATE.cfg.pressMul || 1) : 1
           };
         });
       },
@@ -2613,7 +2651,7 @@ window.SF3D = (function () {
           var l = lanes[id];
           if (!l.built) return;
           activeStations(id).forEach(function (c) {
-            cells.push({ x: c.x, z: c.z, lane: id, id: c.id, alarmed: !!c.alarmed });
+            cells.push({ x: c.x, z: c.z, lane: id, id: c.id, alarmed: !!c.alarmed, warn: !!c.warn });
           });
           l.cars.forEach(function (c) { cars.push({ x: c.x, z: l.def.z, biw: l.def.kind === 'biw' }); });
         });
@@ -2763,5 +2801,5 @@ window.SF3D = (function () {
     return api;
   }
 
-  return { available: true, create: create, version: '3.5' };
+  return { available: true, create: create, version: '3.6' };
 })();

@@ -11,7 +11,7 @@
 <title>스마트 팩토리 타이쿤 · Kroong Studio</title>
 <link rel="manifest" href="./manifest.json">
 <link rel="apple-touch-icon" href="./icon-192.png">
-<link rel="stylesheet" href="./game.css?v=3.5.0">
+<link rel="stylesheet" href="./game.css?v=3.6.0">
 </head>
 <body>
 <div id="app">
@@ -25,9 +25,9 @@
         <span class="brand-mark"></span>
         <div class="brand-txt">
           <b>SMART FACTORY</b>
-          <i>Kroong Studio · v3.5</i>
+          <i>Kroong Studio · v3.6</i>
         </div>
-        <em class="brand-ver">v3.5</em>
+        <em class="brand-ver">v3.6</em>
       </div>
       <div class="hud-tools">
         <button id="btnRobot" class="tool robot" type="button" aria-label="로봇 티치 펜던트"><span>🎛</span></button>
@@ -117,6 +117,13 @@
     <span class="d-ico" id="dieIco">🔧</span>
     <div class="d-txt"><b id="dieTitle">금형 교체 중</b><span id="dieTxt">도어 아우터</span></div>
     <span class="d-bar"><i id="dieFill"></i></span>
+  </div>
+
+  <!-- ───────── 번개 수주 (v3.6) ───────── -->
+  <div id="flashBar" class="flash-bar" hidden>
+    <span class="f-ico">⚡</span>
+    <div class="f-txt"><b id="flashTitle">번개 수주</b><span id="flashTxt">0/3EA · 34s</span></div>
+    <span class="f-bar"><i id="flashFill"></i></span>
   </div>
 
   <!-- ───────── 워킹 모드 UI ───────── -->
@@ -237,6 +244,11 @@
           <p>· <b>수주 품질 요건</b>은 A등급 비중입니다. 납품은 했어도 품질이 모자라면 클레임과 협력사 신뢰 하락이 붙습니다.</p>
           <p>· 리포트의 <b>SPC 관리도</b>는 판넬 치수 편차와 Cpk(공정 능력)를 보여줍니다. 추세가 7타 연속 상승하면 연마 시점입니다.</p>
           <p>· 납품을 마치면 <b>출하 트럭</b>이 도크로 들어와 짐을 싣고 나갑니다. 시점을 오른쪽으로 돌리거나 ‘전체’로 보면 볼 수 있습니다.</p>
+          <p>· <b>번개 수주</b>는 교대 중 짧게 뜨는 시간제 사이드 오더입니다. 시간 안에 해당 금형으로 수량을 채우면 보너스를 받습니다.</p>
+          <p>· <b>작업자 사기</b>는 알람 조치·수주 납품으로 오르고 클레임·야간·적체로 떨어집니다. 리포트에서 무드렛과 함께 확인하세요.</p>
+          <p>· <b>공장 조례</b>는 리포트에서 안전·야간·품질 3종 중 1개를 골라 적용합니다. <b>5S 현장 감사</b>는 4교대마다 실시됩니다.</p>
+          <p>· <b>특급 수주</b>는 A등급 85% 이상을 요구하지만 보수가 가장 큽니다. 금형 장착·연마 뒤 첫 2타는 <b>초물 검사</b>로 A등급이 보장됩니다.</p>
+          <p>· 상점 4 정비의 <b>자동 연마 예약</b>을 켜면 수명 95%에서 자동으로 연마합니다(수수료 +15%).</p>
           <p>· 시점은 버튼·두 손가락 비틀기·키보드 Q/E로 회전, 드래그로 이동, 휠/핀치로 확대합니다.</p>
         </div>
       </div>
@@ -438,23 +450,23 @@
         <li><b>🎛 펜던트</b> 6축 로봇을 조그로 티칭하고 AUTO로 생산합니다</li>
         <li><b>⚠ 간섭</b> 로봇 인터록을 켜지 않으면 실제로 부딪칩니다</li>
         <li><b>🖐 시점</b> 드래그로 이동 · 핀치/휠로 확대</li>
-        <li><b>🧰 수명</b> 금형 타발 수명·전력 요금·품질 요건까지 관리합니다</li>
+        <li><b>🧰 운영</b> 금형 수명·전력 요금·사기·5S 감사·조례까지 관리합니다</li>
       </ul>
       <button id="btnStart" type="button">공장 가동 시작</button>
-      <span class="intro-foot" id="introFoot">Kroong Studio · v3.5</span>
+      <span class="intro-foot" id="introFoot">Kroong Studio · v3.6</span>
     </div>
   </div>
 
   <div id="nogl" class="nogl" hidden>이 브라우저에서는 캔버스를 쓸 수 없습니다.</div>
 </div>
 
-<script src="./three.min.js?v=3.5.0"></script>
-<script src="./sf3d-lib.js?v=3.5.0"></script>
-<script src="./sf3d-rig.js?v=3.5.0"></script>
-<script src="./sf3d-machines.js?v=3.5.0"></script>
-<script src="./sf3d-pendant.js?v=3.5.0"></script>
-<script src="./sf3d.js?v=3.5.0"></script>
-<script src="./game.js?v=3.5.0"></script>
+<script src="./three.min.js?v=3.6.0"></script>
+<script src="./sf3d-lib.js?v=3.6.0"></script>
+<script src="./sf3d-rig.js?v=3.6.0"></script>
+<script src="./sf3d-machines.js?v=3.6.0"></script>
+<script src="./sf3d-pendant.js?v=3.6.0"></script>
+<script src="./sf3d.js?v=3.6.0"></script>
+<script src="./game.js?v=3.6.0"></script>
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () {
