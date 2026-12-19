@@ -11,7 +11,7 @@
 <title>스마트 팩토리 타이쿤 · Kroong Studio</title>
 <link rel="manifest" href="./manifest.json">
 <link rel="apple-touch-icon" href="./icon-192.png">
-<link rel="stylesheet" href="./game.css?v=3.6.0">
+<link rel="stylesheet" href="./game.css?v=3.7.0">
 </head>
 <body>
 <div id="app">
@@ -25,9 +25,9 @@
         <span class="brand-mark"></span>
         <div class="brand-txt">
           <b>SMART FACTORY</b>
-          <i>Kroong Studio · v3.6</i>
+          <i>Kroong Studio · v3.7</i>
         </div>
-        <em class="brand-ver">v3.6</em>
+        <em class="brand-ver">v3.7</em>
       </div>
       <div class="hud-tools">
         <button id="btnRobot" class="tool robot" type="button" aria-label="로봇 티치 펜던트"><span>🎛</span></button>
@@ -52,6 +52,7 @@
       <span class="pill ghost" id="uiPhase">1단계 · 프레스 단품</span>
       <span class="pill ghost" id="uiDie">금형 도어</span>
       <span class="pill ghost" id="uiWear" hidden>정비 필요</span>
+      <span class="pill ghost wear" id="uiPower" hidden>⚡ 계약 초과</span>
     </div>
     <button id="quest" class="quest" type="button">
       <span class="q-ico">🎯</span>
@@ -248,7 +249,11 @@
           <p>· <b>작업자 사기</b>는 알람 조치·수주 납품으로 오르고 클레임·야간·적체로 떨어집니다. 리포트에서 무드렛과 함께 확인하세요.</p>
           <p>· <b>공장 조례</b>는 리포트에서 안전·야간·품질 3종 중 1개를 골라 적용합니다. <b>5S 현장 감사</b>는 4교대마다 실시됩니다.</p>
           <p>· <b>특급 수주</b>는 A등급 85% 이상을 요구하지만 보수가 가장 큽니다. 금형 장착·연마 뒤 첫 2타는 <b>초물 검사</b>로 A등급이 보장됩니다.</p>
-          <p>· 상점 4 정비의 <b>자동 연마 예약</b>을 켜면 수명 95%에서 자동으로 연마합니다(수수료 +15%).</p>
+          <p>· 상점 4 정비의 <b>자동 연마 예약</b>을 켜면 수명 95% 또는 SPC 추세 이상에서 자동으로 연마합니다(수수료 +15%).</p>
+          <p>· <b>계약전력</b>(기본 60kW)을 넘는 부하가 10초 지속되면 <b>차단기 트립</b>으로 전 라인이 8초 정지하고, 최대수요(피크)가 계약전력을 넘으면 교대 정산에 초과부가금이 붙습니다. 상점 5 관리의 <b>계약전력 증설</b>로 올리세요.</p>
+          <p>· 리포트의 <b>SPC 관리도</b>는 <b>Nelson 8규칙</b>(3σ 이탈·9점 편중·6점 추세 등)으로 이상 패턴을 잡아냅니다. 추세 이상이면 자동 연마가 걸리고, 상점 3 금형 창고의 <b>새 금형 구매</b>로 연마 이력(비용 상승)을 초기화합니다.</p>
+          <p>· <b>콤보 피버</b>는 콤보 ×5부터 단가가 오르고, <b>번개 수주</b>를 연속 달성하면 보상이 ×1.25씩 커집니다(최대 ×2). <b>브랜드 품질</b>은 납품·클레임·5S에 따라 단가를 ±3% 움직입니다.</p>
+          <p>· <b>납품 컬렉션 바구니</b>를 채우면 보너스를 받고, 교대마다 <b>스폰서 보너스 미션</b>이 발행됩니다. <b>공장 등급</b>이 오르면 영구 혜택(수주·재작업·알람·연마·단가)이 열립니다.</p>
           <p>· 시점은 버튼·두 손가락 비틀기·키보드 Q/E로 회전, 드래그로 이동, 휠/핀치로 확대합니다.</p>
         </div>
       </div>
@@ -450,23 +455,23 @@
         <li><b>🎛 펜던트</b> 6축 로봇을 조그로 티칭하고 AUTO로 생산합니다</li>
         <li><b>⚠ 간섭</b> 로봇 인터록을 켜지 않으면 실제로 부딪칩니다</li>
         <li><b>🖐 시점</b> 드래그로 이동 · 핀치/휠로 확대</li>
-        <li><b>🧰 운영</b> 금형 수명·전력 요금·사기·5S 감사·조례까지 관리합니다</li>
+        <li><b>🧰 운영</b> 금형 수명·계약전력·SPC Nelson·사기·5S·조례·컬렉션까지 관리합니다</li>
       </ul>
       <button id="btnStart" type="button">공장 가동 시작</button>
-      <span class="intro-foot" id="introFoot">Kroong Studio · v3.6</span>
+      <span class="intro-foot" id="introFoot">Kroong Studio · v3.7</span>
     </div>
   </div>
 
   <div id="nogl" class="nogl" hidden>이 브라우저에서는 캔버스를 쓸 수 없습니다.</div>
 </div>
 
-<script src="./three.min.js?v=3.6.0"></script>
-<script src="./sf3d-lib.js?v=3.6.0"></script>
-<script src="./sf3d-rig.js?v=3.6.0"></script>
-<script src="./sf3d-machines.js?v=3.6.0"></script>
-<script src="./sf3d-pendant.js?v=3.6.0"></script>
-<script src="./sf3d.js?v=3.6.0"></script>
-<script src="./game.js?v=3.6.0"></script>
+<script src="./three.min.js?v=3.7.0"></script>
+<script src="./sf3d-lib.js?v=3.7.0"></script>
+<script src="./sf3d-rig.js?v=3.7.0"></script>
+<script src="./sf3d-machines.js?v=3.7.0"></script>
+<script src="./sf3d-pendant.js?v=3.7.0"></script>
+<script src="./sf3d.js?v=3.7.0"></script>
+<script src="./game.js?v=3.7.0"></script>
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () {

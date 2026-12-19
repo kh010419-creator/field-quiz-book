@@ -1042,3 +1042,18 @@ body.toasting .od-ctl{bottom:calc(180px + var(--safe-b))}
 
 .auto-polish-card.on{border-color:rgba(37,193,105,.5);background:linear-gradient(180deg,rgba(12,40,28,.9),rgba(8,24,18,.9))}
 .auto-polish-card .cbody b{color:#bff0d4}
+
+/* ── v3.7 계약전력 칩 · 새 금형 버튼 · SPC Nelson 규칙 · 콤보 피버 ── */
+.card-btns{display:flex;flex-direction:column;gap:5px;flex:none;align-items:stretch}
+.buy.rebuy{min-width:78px;height:30px;padding:0 8px;border-radius:9px;font-size:10px;font-weight:900;
+  background:linear-gradient(180deg,rgba(255,176,32,.92),rgba(196,118,10,.92));border-color:rgba(255,196,90,.55);color:#20160a}
+.buy.rebuy.no{background:rgba(30,42,62,.9);border-color:rgba(120,158,215,.2);color:#7f92af}
+.pill.fever{background:linear-gradient(180deg,rgba(255,110,26,.26),rgba(255,60,60,.18));border-color:rgba(255,140,60,.65);color:#ffd9a8}
+.spc-rules{display:flex;gap:4px;margin:6px 2px 0;flex-wrap:wrap}
+.rule-chip{display:inline-flex;align-items:center;justify-content:center;height:19px;min-width:27px;padding:0 5px;border-radius:6px;
+  font-size:9.5px;font-weight:900;letter-spacing:.01em;color:#7f93b0;background:rgba(15,25,42,.8);border:1px solid rgba(120,158,215,.18)}
+.rule-chip.on{color:#ffe1a8;background:rgba(255,176,32,.18);border-color:rgba(255,176,32,.6);box-shadow:0 0 8px rgba(255,176,32,.25)}
+.rep-sec .spc-rules+.set-note{margin-top:6px}
+.bundle-row b{width:auto;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bundle-row .wb{flex:none;width:64px}
+.bundle-row em{width:auto;min-width:96px}

@@ -496,7 +496,7 @@ window.SF3D = (function () {
     /* ── 상태 ── */
     var STATE = {
       started: false, paused: false, speed: 1, clock: 0,
-      cfg: { hem: false, pweld: false, pqc: false, biw: false, spot: false, sealer: false, stud: false, inspect: false, hang: false, lineB: false, die: 'door', dieStop: false, pressStop: false, autozoom: true, taktMul: 1, pressMul: 1, mastery: {} },
+      cfg: { hem: false, pweld: false, pqc: false, biw: false, spot: false, sealer: false, stud: false, inspect: false, hang: false, lineB: false, die: 'door', dieStop: false, pressStop: false, powerCut: false, autozoom: true, taktMul: 1, pressMul: 1, mastery: {} },
       alarm: null, alarmCode: '', collision: null, alarmT: 0,
       changed: 0, frames: 0
     };
@@ -1149,6 +1149,8 @@ window.SF3D = (function () {
     }
     function laneStopped(id) {
       if (STATE.collision && STATE.collision.lane === id) return true;
+      /* v3.7 — 계약전력 초과로 차단기가 트립되면 모든 라인이 선다 (Satisfactory식 파워 트립) */
+      if (STATE.cfg.powerCut) return true;
       if (id === 'P' && STATE.cfg.dieStop) return true;
       /* v3.5 — 금형 수명 소진(연마 필요)으로 프레스 라인을 세운다 */
       if (id === 'P' && STATE.cfg.pressStop) return true;
@@ -2363,6 +2365,7 @@ window.SF3D = (function () {
       if (cfg.pressMul !== undefined) STATE.cfg.pressMul = +cfg.pressMul || 1;
       if (cfg.mastery !== undefined) STATE.cfg.mastery = cfg.mastery || {};
       if (cfg.dieStop !== undefined) STATE.cfg.dieStop = !!cfg.dieStop;
+      if (cfg.powerCut !== undefined) STATE.cfg.powerCut = !!cfg.powerCut;
       if (cfg.pressStop !== undefined) STATE.cfg.pressStop = !!cfg.pressStop;
       if (cfg.autozoom !== undefined) STATE.cfg.autozoom = !!cfg.autozoom;
       if (!changed) return;
@@ -2801,5 +2804,5 @@ window.SF3D = (function () {
     return api;
   }
 
-  return { available: true, create: create, version: '3.6' };
+  return { available: true, create: create, version: '3.7' };
 })();
