@@ -378,7 +378,7 @@
   var PACK_LOADING = {};
   var QDATA = {};             /* code → { seed-N: {q,o,e,a} } */
   var Q_LOADING = {};
-  var PACK_VERSION = 'i18n48-2026-12-18';
+  var PACK_VERSION = 'i18n49-2026-12-19';
   function fetchJson(path) {
     return fetch(path + '?v=' + PACK_VERSION, { cache: 'force-cache' })
       .then(function (r) { return r.ok ? r.json() : null; })
@@ -954,6 +954,8 @@
       read: { at: dict(), done: dict(), last: { room: '', y: 0 } },
       /* 🔖 내 수첩(북마크) · 📊 실력 티어 (포인트와 무관한 재미 요소) */
       bookmarks: dict(),
+      /* 🔠 질문 카드 글자 크게 보기 — 보기 설정(boolean)만 저장, 권한·포인트와 무관 */
+      textBig: false,
       tier: { i: 0, xp: 0, placed: false, tries: 0 },
       /* ⚔️ 1:1 맞짱 전적 · 🆘 현장 SOS */
       duelRec: { w: 0, d: 0, l: 0 },
@@ -1248,6 +1250,8 @@
 
     /* 🔖 내 수첩 — 지금 존재하는 문제만 남긴다(지워진 문제의 id가 수첩에 남지 않게) */
     s.bookmarks = boolMap(s.bookmarks);
+    /* 🔠 글자 크게 보기 — true/false만 허용한다(문자열·숫자·객체·__proto__가 들어와도 꺼짐으로 되돌린다) */
+    s.textBig = s.textBig === true;
     var liveIds = dict();
     s.problems.forEach(function (p) { liveIds[p.id] = 1; });
     Object.keys(s.bookmarks).forEach(function (k) { if (!has(liveIds, k)) delete s.bookmarks[k]; });
@@ -1587,6 +1591,29 @@
     if (ui.reader && !ui.quiz && !ui.flash && !ui.tierQuiz) paintStarButtons(p);
     else render();
     toast(adding ? '내 수첩에 담았어요. 홈의 🔖 내 수첩에서 모아 볼 수 있어요.' : '내 수첩에서 뺐어요.');
+  }
+  /* ---------- 🔠 글자 크기 (기본 / 크게) ----------
+     AMBOSS Qbank 최신 리뷰 1순위 불만('질문 글자가 너무 작다 · 크기 조절이 없다')과
+     34일 차 UWorld '카드 글자 확대' 요청을 반영했다. 질문 카드(퀴즈·출퇴근 카드)의
+     문제·보기·해설 글자만 키우고 레이아웃·색은 그대로 둔다. 설정은 이 기기에만 저장하며
+     포인트·열람권·잠금 여부에는 어떤 영향도 주지 않는다. */
+  function textSizeBtn() {
+    var on = state.textBig === true;
+    return '<button class="txbtn' + (on ? ' on' : '') + '" data-act="text-size" aria-label="글자 크기" aria-pressed="' + (on ? 'true' : 'false') + '">' +
+      '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<path d="M2.5 19 7.7 5l5.2 14"/><path d="M4.4 14.2h6.6"/><path d="M15 19l3.2-8.5L21.4 19"/><path d="M16.1 16.3h4.2"/></svg></button>';
+  }
+  function toggleTextBig() {
+    state.textBig = !(state.textBig === true);
+    save();
+    var cards = document.querySelectorAll('.quiz');
+    for (var i = 0; i < cards.length; i++) cards[i].classList.toggle('bigtext', !!state.textBig);
+    var btns = document.querySelectorAll('[data-act="text-size"]');
+    for (var j = 0; j < btns.length; j++) {
+      btns[j].classList.toggle('on', !!state.textBig);
+      btns[j].setAttribute('aria-pressed', state.textBig ? 'true' : 'false');
+    }
+    toast(state.textBig ? '글자를 크게 표시해요' : '기본 글자 크기로 돌려놨어요');
   }
   function paintStarButtons(p) {
     var on = isBookmark(p);
@@ -4608,13 +4635,14 @@
     var dpos = (ui.daily && ui.daily.ids[ui.daily.i] === p.id)
       ? Math.min((ui.daily.total - ui.daily.ids.length) + ui.daily.i + 1, ui.daily.total) : 0;
 
-    var html = '<div class="quiz">';
+    var html = '<div class="quiz' + (state.textBig === true ? ' bigtext' : '') + '">';
     html += '<div class="quiz-top"><span class="roomtag">' + esc(r.emoji) + ' ' + esc(r.name) +
       (r.free ? ' · 무료 방' : '') + (ownerView ? ' · 🔓 제작자' : '') +
       (q.review ? ' · 복습' + (missOf(p.id) >= 2 ? ' · ' + missOf(p.id) + '번 틀림' : '') : '') +
       (q.study ? ' · 🎲 랜덤 공부' : '') +
       (!q.review && !answered && (state.combo || 0) >= 2 ? ' · 🔥' + state.combo + '연속' : '') +
-      (dpos ? ' · 오늘의 ' + ui.daily.total + '문제 ' + dpos + '/' + ui.daily.total : '') + '</span><span class="spacer"></span>' +
+      (dpos ? ' · ' + esc(i18nTpl('오늘의 {n}문제 {i}/{n}', { n: ui.daily.total, i: dpos })) : '') + '</span><span class="spacer"></span>' +
+      textSizeBtn() +
       '<button class="icon-btn" data-act="quiz-close" aria-label="닫기">' +
       '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>';
 
@@ -5902,9 +5930,10 @@
     var p = findProblem(ids[f.i]);
     if (!p) return '';
     var r = roomOf(p.roomId);
-    var html = '<div class="quiz flash" role="dialog" aria-modal="true" aria-label="출퇴근 카드">' +
+    var html = '<div class="quiz flash' + (state.textBig === true ? ' bigtext' : '') + '" role="dialog" aria-modal="true" aria-label="출퇴근 카드">' +
       '<div class="quiz-top"><span class="roomtag">⚡ 출퇴근 카드 · ' + ids.length + '장</span>' +
       '<span class="spacer"></span><span class="fx-n">' + (f.i + 1) + ' / ' + ids.length + '</span>' +
+      textSizeBtn() +
       '<button class="icon-btn" data-act="flash-close" aria-label="닫기">' +
       '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
       '<div class="catbar flash-cats" role="tablist" aria-label="분야 선택">' +
@@ -6998,6 +7027,9 @@
         break;
       case 'bookmark':
         toggleBookmark(t.getAttribute('data-pid'));
+        break;
+      case 'text-size':
+        toggleTextBig();
         break;
       case 'open-notebook':
         ui.tab = 'notebook';

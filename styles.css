@@ -507,7 +507,7 @@ button.more { padding: 0; cursor: pointer; text-decoration: underline; text-unde
 }
 .quiz-top .roomtag { font-size: 11.5px; font-weight: 700; color: var(--muted); }
 .quiz-top .spacer { flex: 1; }
-.icon-btn {
+.icon-btn, .txbtn {
   width: 34px; height: 34px;
   display: grid;
   place-items: center;
@@ -515,7 +515,20 @@ button.more { padding: 0; cursor: pointer; text-decoration: underline; text-unde
   color: var(--ink-2);
   background: var(--surface-2);
 }
-.icon-btn:active { background: #eceff4; }
+.icon-btn:active, .txbtn:active { background: #eceff4; }
+.icon-btn.on, .txbtn.on { color: var(--brand-ink); background: var(--brand-tint); }
+
+/* 🔠 글자 크게 — 질문 카드(퀴즈·출퇴근 카드)의 문제·보기·해설만 키운다. 색·레이아웃은 그대로 */
+.quiz.bigtext .q-big { font-size: 24px; line-height: 1.42; }
+.quiz.bigtext .opt { font-size: 17px; line-height: 1.5; }
+.quiz.bigtext .opt .key { width: 25px; height: 25px; font-size: 12px; }
+.quiz.bigtext .explain .ans { font-size: 16px; }
+.quiz.bigtext .explain p { font-size: 16px; line-height: 1.7; }
+.quiz.bigtext .qmeta { font-size: 12.5px; }
+.quiz.bigtext .flash-card .fc-q { font-size: 23px; }
+.quiz.bigtext .flash-card.open .fc-q { font-size: 16px; }
+.quiz.bigtext .flash-ans .fa-a { font-size: 17px; }
+.quiz.bigtext .flash-ans p { font-size: 15.5px; }
 
 .quiz-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 4px 20px 20px; display: flex; flex-direction: column; }
 .quiz-fill { flex: 1 1 auto; min-height: 14px; }
