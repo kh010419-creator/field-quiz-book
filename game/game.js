@@ -1,14 +1,14 @@
 /* =============================================================================
-   스마트 팩토리 타이쿤 v3.7 — 게임 루프 · 경제 · 테크트리 · 돌발 트러블슈팅
+   스마트 팩토리 타이쿤 v3.8 — 게임 루프 · 경제 · 테크트리 · 돌발 트러블슈팅
    (Kroong Studio)
    -----------------------------------------------------------------------------
-   v3.7 개편점
-   · 계약전력·최대수요·차단기 트립(Satisfactory 파워 트립 · 한전 최대수요 계량)
-   · SPC Nelson 8규칙 이상 패턴 감지 · 추세 기반 자동 연마
-   · 금형 폐기·새 금형 구매(연마 이력 초기화) · 번개 수주 연속 콤보
-   · 공장 등급 영구 혜택 · 작업자 복지·교육 · 콤보 피버
-   · 브랜드 품질(체감 품질) · 납품 컬렉션 바구니 · 스폰서 보너스 미션 · 불량 분석
-   · 새로고침 후 OEE·야간 알람 간격·알람 카운트다운 유지, 알람 중 전력/스트레스 고정
+   v3.8 개편점
+   · 수요 응답(DR) 피크 회피 정산 보너스 · 심야(경부하) 자동운전 예약
+   · 작업조(주간조/야간조) 육성 Lv.1~5 · 조례×특성×등급 시너지
+   · SPC Nelson 전용 트러블슈팅 미션 4종(N2·N3·N6·N8)
+   · ESS 축전(차단기 트립 흡수) · 명예 특허 교환소 · 공장 견학(버즈)
+   · 알람 코드 도감 마일스톤 · 교대 자동 수주 선택 · 초과 납품 보너스
+   · 재작업 부스 새로고침 소실·인증 후 알람 타이머 승계·리셋 시 일시정지 잔존 등 보완
    ============================================================================= */
 (function () {
   'use strict';
@@ -342,7 +342,78 @@
     }
   ];
 
-  var MISSIONS = M_PARTS.concat(M_BIW);
+  /* v3.8 — SPC Nelson 8규칙 전용 트러블슈팅 미션 (규칙 감지 시 현장 점검으로 연결한다).
+     현장 알람 코드 도감에는 24종(20 + SPC 4)이 등록되며, 이 4종은 무작위 알람이 아니라
+     SPC 관리도에서 규칙이 새로 감지될 때만 발생한다. */
+  var M_SPC = [
+    {
+      id: 'spcn2', cells: ['press'], reward: 150000, special: true,
+      title: 'SPC 규칙 2 · 9점 연속 평균 편중',
+      code: 'SPC · N2 RUN',
+      symptom: [
+        '최근 9타 이상 판넬 치수 편차가 모두 <b>평균 위쪽</b>에 몰려 있습니다.',
+        '평균 편차가 <b>+0.12mm</b> 쪽으로 밀려 있고 Cpk가 내려갑니다.',
+        '성형 후 판넬 플랜지 높이가 <b>한쪽으로 치우쳐</b> 보입니다.'
+      ],
+      hint: 'SPC 규칙 2 (9점 연속 같은 편) 대응\n· 상·하형 중심(센터링) 편심 확인\n· 좌우 클램프 압력 편차·다이 쿠션 압력 재확인\n· 편심 보정 후 시험 타발 3매로 평균 복귀 확인',
+      opts: [
+        { t: '금형 중심(센터링) 편심과 좌우 클램프·쿠션 압력 편차를 확인해 보정하고, 시험 타발 3매로 평균 복귀를 확인한다.', ok: true, why: '9점이 계속 같은 쪽에 있으면 우연이 아니라 공정 중심이 이동한 것입니다. 센터링·압력 편차를 잡고 시험 타발로 평균이 0으로 돌아오는지 봅니다.' },
+        { t: '규격 공차를 +0.20mm 넓혀 편차를 통과시킨다.', ok: false, why: '공차를 풀면 평균이 이동한 상태로 조립에 들어가 갭 불량이 됩니다.' },
+        { t: '측정기 전원을 껐다 켜서 값이 다시 나오게 한다.', ok: false, why: '값이 아니라 공정 중심이 이동한 것입니다. 측정 재시작은 원인을 덮습니다.' }
+      ]
+    },
+    {
+      id: 'spcn3', cells: ['press'], reward: 170000, special: true,
+      title: 'SPC 규칙 3 · 6점 연속 상승 추세',
+      code: 'SPC · N3 TREND',
+      symptom: [
+        '치수 편차가 <b>6타 연속</b> 우상향하며 규격 상한(<b>+0.30mm</b>)에 가까워집니다.',
+        '타발 수가 쌓일수록 판넬 플랜지가 <b>말려 올라가는</b> 추세입니다.',
+        '금형 연마 후 경과 타발 수가 <b>70% 이상</b>입니다.'
+      ],
+      hint: 'SPC 규칙 3 (6점 연속 상승/하락) 대응\n· 공구 마모 드리프트 여부 확인(타발 수·연마 이력)\n· 금형 연마 후 셋업·시험 타발 3매\n· 연마 후에도 추세면 성형유·냉각 온도 점검',
+      opts: [
+        { t: '타발 수와 연마 이력을 확인해 공구 마모 드리프트면 금형을 연마하고, 셋업 후 시험 타발 3매로 추세가 꺾이는지 본다.', ok: true, why: '연속 상승은 마모에 의한 드리프트의 전형입니다. 연마로 기준을 되돌린 뒤 시험 타발로 추세 종료를 확인합니다.' },
+        { t: '상한에 닿을 때까지 그대로 생산하고 그때 대책을 세운다.', ok: false, why: '추세를 두면 규격 이탈이 먼저 나오고 출하 불량으로 이어집니다.' },
+        { t: 'SPC 규칙 3을 꺼서 경고가 안 뜨게 한다.', ok: false, why: '경고를 끄는 것은 원인을 없애지 않습니다.' }
+      ]
+    },
+    {
+      id: 'spcn6', cells: ['press'], reward: 160000, special: true,
+      title: 'SPC 규칙 6 · 5점 중 4점 1σ 밖',
+      code: 'SPC · N6 SHIFT',
+      symptom: [
+        '최근 5타 중 <b>4타</b>가 1σ 밖에 같은 편으로 쏠립니다.',
+        '유압 압력계가 <b>180 → 162 bar</b>로 오르내리며 변동합니다.',
+        '다이 쿠션 공기압이 <b>주기적으로 떨어졌다</b> 회복됩니다.'
+      ],
+      hint: 'SPC 규칙 6 대응\n· 유압 유닛 압력 변동·펌프 토출압 확인\n· 다이 쿠션 공기압·레귤레이터 누설 점검\n· 압력 안정 후 시험 타발 3매',
+      opts: [
+        { t: '유압 유닛 압력 변동과 다이 쿠션 공기압·레귤레이터 누설을 점검해 압력을 안정시키고, 시험 타발 3매로 확인한다.', ok: true, why: '한쪽으로 쏠린 산포는 스트로크마다 성형력이 흔들려서 생깁니다. 유압·쿠션 압력 변동을 잡는 것이 먼저입니다.' },
+        { t: '판넬 소재 두께를 두껍게 바꾼다.', ok: false, why: '소재를 바꾸면 중량·강성 규격이 틀어지고 압력 변동은 남습니다.' },
+        { t: '성형 속도를 올려 편차가 생길 시간을 줄인다.', ok: false, why: '속도는 압력 맥동을 키워 산포를 더 넓힙니다.' }
+      ]
+    },
+    {
+      id: 'spcn8', cells: ['press'], reward: 180000, special: true,
+      title: 'SPC 규칙 8 · 8점 양쪽 1σ 밖 산포',
+      code: 'SPC · N8 STRADDLE',
+      symptom: [
+        '최근 8타가 <b>1σ 안쪽을 한 번도 지나지 않고</b> 위·아래로 넓게 흩어집니다.',
+        '같은 금형·같은 조건인데 치수가 <b>+0.25mm ~ −0.25mm</b>로 요동칩니다.',
+        '블랭크 입고 로트가 <b>어제 교체</b>되었습니다.'
+      ],
+      hint: 'SPC 규칙 8 대응\n· 블랭크 입고 로트 두께·재질 편차 확인\n· 로트 교체 시험 타발 3매\n· 문제 로트는 격리하고 이전 정상 로트로 생산',
+      opts: [
+        { t: '블랭크 입고 로트의 두께 편차를 측정하고 시험 타발로 확인해, 문제 로트를 격리하고 정상 로트로 돌린다.', ok: true, why: '한쪽 쏠림 없이 양쪽으로 넓게 흩어지는 것은 공정이 아니라 소재(로트) 산포입니다. 로트를 확인·격리해야 합니다.' },
+        { t: '금형을 연마하면 산포가 줄어든다.', ok: false, why: '마모는 평균을 한 방향으로 밀지 양쪽으로 넓히지 않습니다. 원인은 소재 로트입니다.' },
+        { t: '전수 선별로 규격 안 제품만 출하하면 된다.', ok: false, why: '선별만 하면 산포 원인이 남아 같은 일이 반복됩니다.' }
+      ]
+    }
+  ];
+  var SPC_MISSION = { 2: 'spcn2', 3: 'spcn3', 6: 'spcn6', 8: 'spcn8' };
+
+  var MISSIONS = M_PARTS.concat(M_BIW, M_SPC);
 
   var CELL_LABEL = {
     ds: '블랭크 공급 셀', press: '프레스 성형 셀', hem: '헴밍·조립 셀',
@@ -465,6 +536,22 @@
     { id: 'deliver', ico: '📦', name: '완납', desc: '수주 100% 달성', reward: 200000 }
   ];
   var SPONSOR_CHANCE = 0.65;
+  /* ───────── v3.8 — 수요 응답(DR) · 심야 자동운전 · 작업조 · ESS · 명예 특허 · 도감 마일스톤 ───────── */
+  var DR_REWARD_PER_KW = 1200;     /* 수요 응답(피크 회피) 정산: 계약전력 1kW당 보너스 */
+  var DR_PENALTY = 30000;          /* 수요 응답 예약 중 계약전력 초과 시 위약금 */
+  var NIGHT_AUTO_RATE_MUL = 0.90;  /* 심야 자동운전: 야간 경부하 단가 −10% */
+  var NIGHT_AUTO_OFF_MUL = 0.80;   /* 심야(22~08시) 오프라인 자동 가동 효율 (기본 50% → 80%) */
+  var TEAM_LV = [4, 12, 26, 46, 75];   /* 작업조 Lv.1~5 도달 XP */
+  var ESS_PRICE = [900000, 2200000];
+  var HONOR_PAT_MAX = 10;
+  var TOUR_BASE = 180000, TOUR_BRAND = 2, TOUR_STEP = 20000;
+  var CODEX_MILES = [
+    { n: 6, reward: 150000, brand: 1 },
+    { n: 12, reward: 350000, brand: 1.5 },
+    { n: 18, reward: 600000, brand: 2 },
+    { n: 24, reward: 1000000, brand: 3 }
+  ];
+  var OVERDELIVER_MUL = 0.12, OVERDELIVER_CAP = 0.3;
   var NELSON = {
     1: '1점이 3σ 밖', 2: '9점 연속 같은 편', 3: '6점 연속 상승·하락', 4: '14점 번갈아',
     5: '3점 중 2점 2σ 밖', 6: '5점 중 4점 1σ 밖', 7: '15점 1σ 안', 8: '8점 1σ 밖 양쪽'
@@ -479,7 +566,7 @@
     return {
       money: 500000, parts: 0, bodies: 0, combo: 1, bestCombo: 1,
       lines: {
-        hem: false, pweld: false, pqc: false,
+        hem: false, pweld: false, pqc: false, rework: false,
         biw: false, spot: false, sealer: false, stud: false, inspect: false, hang: false,
         lineB: false
       },
@@ -513,7 +600,10 @@
       contractLv: 0, peakKw: 0, overT: 0, breaker: 0, overWarned: false,
       flashStreak: 0, welfare: 0, brand: 60, reworkData: 0, spcAlert: '',
       bundle: { doorA: 0, hood: 0, fender: 0, roof: 0, bodies: 0, claimed: [] },
-      sponsor: null, shiftFlashDone: 0, shiftAlarmFail: 0
+      sponsor: null, shiftFlashDone: 0, shiftAlarmFail: 0,
+      /* v3.8 — 수요응답·심야 자동운전·작업조·공장 견학·ESS·명예 특허·도감 마일스톤·자동 수주 */
+      dr: false, nightAuto: false, teams: { day: 0, night: 0 }, tour: false, tourN: 0,
+      essLv: 0, essUse: 0, honorPat: 0, codexMile: [], autoOrder: false
     };
   }
   var S = freshState();
@@ -585,8 +675,67 @@
     if (S.od && S.od.on) kw *= 1.25;
     return Math.round(kw);
   }
-  function powerRate() { return S.shift && S.shift.night ? POWER_RATE.night : POWER_RATE.day; }
+  function powerRate() {
+    var r = (S.shift && S.shift.night) ? POWER_RATE.night : POWER_RATE.day;
+    /* v3.8 — 심야 자동운전 예약: 야간 경부하 단가 −10% */
+    if (S.shift && S.shift.night && S.nightAuto) r *= NIGHT_AUTO_RATE_MUL;
+    return r;
+  }
   function shiftPowerKwh() { return Math.round(powerKw() * POWER_HOURS * 10) / 10; }
+  /* ───────── v3.8 도우미: 수요응답 · 작업조 · 시너지 · ESS · 명예 특허 · 심야 겹침 ───────── */
+  function drReward() { return Math.round(contractKw() * DR_REWARD_PER_KW); }
+  function teamKey() { return (S.shift && S.shift.night) ? 'night' : 'day'; }
+  function teamXp(k) { return (S.teams && S.teams[k]) || 0; }
+  function teamLvOf(k) {
+    var xp = teamXp(k), lv = 0;
+    for (var i = 0; i < TEAM_LV.length; i++) if (xp >= TEAM_LV[i]) lv = i + 1;
+    return lv;
+  }
+  function teamLv() { return teamLvOf(teamKey()); }
+  function teamMul() { return 1 + 0.008 * teamLv(); }           /* 작업조 Lv당 단가 +0.8% */
+  function teamGradeBonus() { return 0.003 * teamLv(); }        /* 작업조 Lv당 A등급 +0.3%p */
+  function teamAlarmMul() { return 1 + 0.03 * teamLv(); }       /* 작업조 Lv당 알람 보상 +3% */
+  function addTeamXp(xp) {
+    if (!S.teams) S.teams = { day: 0, night: 0 };
+    var k = teamKey(), before = teamLvOf(k);
+    S.teams[k] = Math.min(999, (S.teams[k] || 0) + (xp || 0));
+    var after = teamLvOf(k);
+    if (after > before) {
+      toast('👷 ' + (k === 'night' ? '야간조' : '주간조') + ' Lv.' + after + ' · 단가 +' + (0.8 * after).toFixed(1) + '% · A등급 +' + (0.3 * after).toFixed(1) + '%p · 알람 보상 +' + (3 * after) + '%', 'good', 3200);
+      sfx('ok');
+    }
+  }
+  function synergyList() {
+    var out = [];
+    if (S.ordinance === 'quality' && hasPerk('quality')) out.push({ id: 'qual', name: '품질 시너지', desc: 'A등급 +2%p' });
+    if (S.ordinance === 'safety' && hasPerk('alarm')) out.push({ id: 'safety', name: '안전 시너지', desc: '알람 보상 +10%' });
+    if (S.ordinance === 'night' && hasPerk('takt')) out.push({ id: 'night', name: '야간 시너지', desc: '택트 −3%' });
+    if (rankIdx() >= 2 && hasPerk('care')) out.push({ id: 'care', name: '정비 시너지', desc: '마모 −10%' });
+    return out;
+  }
+  function hasSynergy(id) {
+    var l = synergyList();
+    for (var i = 0; i < l.length; i++) if (l[i].id === id) return true;
+    return false;
+  }
+  function honorCost() { return 10 + 2 * (S.honorPat || 0); }
+  function honorPatMul() { return 1 + 0.01 * (S.honorPat || 0); }
+  function tourReward() { return TOUR_BASE + TOUR_STEP * rankIdx(); }
+  /* 실제 시각 22:00~08:00 구간과 겹치는 초 — 심야 자동운전 복귀 보상 계산 */
+  function nightOverlapSec(fromMs, toMs) {
+    if (!(toMs > fromMs)) return 0;
+    var total = 0, cur = fromMs, guard = 0;
+    while (cur < toMs && guard++ < 400) {
+      var d = new Date(cur);
+      var h = d.getHours();
+      var hourEnd = new Date(d.getFullYear(), d.getMonth(), d.getDate(), h + 1, 0, 0, 0).getTime();
+      var seg = Math.min(toMs, hourEnd) - cur;
+      if (seg <= 0) seg = Math.min(toMs - cur, 1000);
+      if (h >= 22 || h < 8) total += seg / 1000;
+      cur += seg;
+    }
+    return total;
+  }
 
   function addDieStroke() {
     if (!S.dieLife) S.dieLife = {};
@@ -741,6 +890,7 @@
   function effectiveTaktMul() {
     var m = taktMul();
     if (hasPerk('takt')) m *= 0.94;
+    if (hasSynergy('night')) m *= 0.97;   /* v3.8 — 야간 조례 × 택트 최적화 시너지 */
     return m;
   }
   /* v3.6 — 오버드라이브는 프레스 라인(P) 전용 배율로 분리 */
@@ -826,6 +976,8 @@
       if (fresh) {
         toast('⚠ SPC 이상 · Nelson 규칙 ' + fresh.r + ' — ' + fresh.label + ' · 리포트에서 관리도 확인', 'warn', 3200);
         sfx('fail');
+        /* v3.8 — Nelson 규칙 2·3·6·8은 전용 트러블슈팅 미션을 예약한다(tickFactory에서 발생) */
+        if (SPC_MISSION[fresh.r] && !curMission && S.dieT <= 0 && (S.breaker || 0) <= 0) spcPending = fresh.r;
       }
       S.spcAlert = act;
       /* 추세·편중 계열 이상이면 자동 연마 예약(수명 40% 이상)이 연마를 시작한다 */
@@ -866,6 +1018,20 @@
       sfx('ok');
     });
   }
+  /* v3.8 — 알람 코드 도감 마일스톤 (6/12/18/24종) */
+  function checkCodexMile() {
+    if (!Array.isArray(S.codexMile)) S.codexMile = [];
+    var n = (S.codex || []).length;
+    CODEX_MILES.forEach(function (cm) {
+      if (n >= cm.n && S.codexMile.indexOf(cm.n) < 0) {
+        S.codexMile.push(cm.n);
+        S.money = Math.min(MAX_MONEY, S.money + cm.reward);
+        S.brand = Math.min(100, (S.brand == null ? 60 : S.brand) + cm.brand);
+        toast('📕 알람 코드 도감 ' + cm.n + '종 달성 · +' + wonShort(cm.reward) + ' · 브랜드 +' + cm.brand, 'good', 3600);
+        sfx('ok');
+      }
+    });
+  }
 
   /* 품질 등급 — 마모가 크고 라인을 과속하면 A등급 확률이 떨어진다 */
   function gradeChance() {
@@ -879,6 +1045,9 @@
     if (S.ordinance === 'quality') a += 0.04;
     /* v3.7 — 작업자 복지·교육(+0.6%p/Lv) · 불량 분석(+0.5%p/10건) · 특급 공장(+1%p) */
     a += (S.welfare || 0) * 0.006 + reworkBonus() + (rankIdx() >= 5 ? 0.01 : 0);
+    /* v3.8 — 작업조 숙련도(+0.3%p/Lv) · 품질 시너지(+2%p) */
+    a += teamGradeBonus();
+    if (hasSynergy('qual')) a += 0.02;
     return Math.max(0.32, Math.min(0.97, a));
   }
   function rollGrade() {
@@ -902,7 +1071,8 @@
     var v = partBase();
     if (S.shift && S.shift.night) v *= nightMul();   /* 야간 근무 수당 */
     /* v3.7 — 콤보 피버 · 브랜드 품질 · 특급 공장 단가 혜택 */
-    v *= feverMul() * brandMul() * (rankIdx() >= 5 ? 1.03 : 1);
+    /* v3.8 — 작업조 숙련도 · 명예 특허 단가 */
+    v *= feverMul() * brandMul() * (rankIdx() >= 5 ? 1.03 : 1) * teamMul() * honorPatMul();
     return Math.round(v * Math.pow(1.05, S.tune) * honorMul() * priceMuls(S.die));
   }
   /* 특정 금형 기준 단가 (수주 금액 산정용) */
@@ -913,7 +1083,7 @@
     if (S.lines.pweld) v += 7000;
     if (S.lines.pqc) v += 5000;
     if (S.shift && S.shift.night) v *= nightMul();
-    v *= feverMul() * brandMul() * (rankIdx() >= 5 ? 1.03 : 1);
+    v *= feverMul() * brandMul() * (rankIdx() >= 5 ? 1.03 : 1) * teamMul() * honorPatMul();
     return Math.round(v * Math.pow(1.05, S.tune) * honorMul() * priceMuls(die));
   }
   function ownedDies() { return DIE_KEYS.filter(function (k) { return !!S.dies[k]; }); }
@@ -923,7 +1093,7 @@
     if (S.lines.stud) v += 50000;
     if (S.lines.inspect) v += 40000;
     if (S.lines.hang) v += 70000;
-    v *= brandMul() * (rankIdx() >= 5 ? 1.03 : 1);
+    v *= brandMul() * (rankIdx() >= 5 ? 1.03 : 1) * teamMul() * honorPatMul();
     return Math.round(v * Math.pow(1.08, S.tune) * honorMul());
   }
   function laneRates() {
@@ -944,7 +1114,7 @@
     if (S.lines.hem) base += 9000;
     if (S.lines.pweld) base += 7000;
     if (S.lines.pqc) base += 5000;
-    var v = base * Math.pow(1.05, S.tune) * honorMul() * (S.shift && S.shift.night ? nightMul() : 1) * priceMuls(id) * feverMul() * brandMul() * (rankIdx() >= 5 ? 1.03 : 1);
+    var v = base * Math.pow(1.05, S.tune) * honorMul() * (S.shift && S.shift.night ? nightMul() : 1) * priceMuls(id) * feverMul() * brandMul() * (rankIdx() >= 5 ? 1.03 : 1) * teamMul() * honorPatMul();
     var cyc = (sf ? sf.partCycle() : 4.9) * (d.cycle / (dieDef().cycle || 1));
     return Math.round(v / Math.max(0.8, cyc));
   }
@@ -984,6 +1154,8 @@
   var reworkT = 0, achT = 0, paused = false, fpsAcc = 0, fpsN = 0, fpsT = 0, gfxTried = false;
   var shipSfxT = -9, pressSfxT = -9, weldSfxT = -9;
   var histAcc = 0, perkOpen = false, pressStopOn = false;
+  /* v3.8 — SPC Nelson 전용 미션 예약(규칙 번호) · 마지막 발생 시각(runSec) */
+  var spcPending = 0, spcMissionT = -999;
 
   /* ───────────────────────────── 유틸 ───────────────────────────── */
   function won(n) { return '₩' + Math.round(n).toLocaleString('ko-KR'); }
@@ -1169,7 +1341,7 @@
         money: Math.round(S.money), parts: S.parts, bodies: S.bodies,
         combo: S.combo, best: S.bestCombo, lines: S.lines,
         spd: S.spd, maint: S.maint, tune: S.tune, sound: S.sound,
-        claimed: S.claimed, seen: true, rate: Math.round(rateCache.total),
+        claimed: S.claimed, seen: !!(S.seen || started), rate: Math.round(rateCache.total),
         die: S.die, dies: S.dies, dieT: Math.round(S.dieT * 10) / 10,
         dieTMax: S.dieTMax || 0, dieTask: S.dieTask || '',
         dieLife: S.dieLife, dieHits: S.dieHits, polish: S.polish, smed: S.smed || 0,
@@ -1203,6 +1375,12 @@
         sponsor: S.sponsor || null, shiftFlashDone: S.shiftFlashDone || 0, shiftAlarmFail: S.shiftAlarmFail || 0,
         /* v3.7 — 알람 카운트다운(타이머·간격)도 저장해 새로고침으로 알람을 미룰 수 없게 한다 */
         alarmTimer: Math.round(alarmTimer * 10) / 10, alarmGap: Math.round(alarmGap * 10) / 10,
+        /* v3.8 — 돌발 쿨다운·알람 재발 방지 유예도 저장 */
+        manualCd: Math.round(manualCd * 10) / 10, alarmCooldown: Math.round(alarmCooldown * 10) / 10,
+        /* v3.8 — 수요응답·심야 자동운전·작업조·견학·ESS·명예 특허·도감 마일스톤·자동 수주 */
+        dr: !!S.dr, nightAuto: !!S.nightAuto, teams: S.teams || { day: 0, night: 0 },
+        tour: !!S.tour, tourN: S.tourN || 0, essLv: S.essLv || 0, essUse: S.essUse || 0,
+        honorPat: S.honorPat || 0, codexMile: S.codexMile || [], autoOrder: !!S.autoOrder,
         /* 미해결 알람은 새로고침으로 회피할 수 없게 저장한다 */
         pendingAlarm: (curMission && missionCell && !curMission.done) ?
           { id: curMission.id, key: missionCell.key, clock: Math.round(alarmClock * 10) / 10, forced: !!forcedMission } : null,
@@ -1274,7 +1452,14 @@
     if (d.lastPower && typeof d.lastPower === 'object') {
       out.lastPower = {
         kwh: Math.max(0, +d.lastPower.kwh || 0), rate: Math.max(0, +d.lastPower.rate || 0),
-        cost: Math.max(0, Math.round(+d.lastPower.cost || 0)), night: !!d.lastPower.night
+        cost: Math.max(0, Math.round(+d.lastPower.cost || 0)), night: !!d.lastPower.night,
+        /* v3.8 — 최대수요(피크)·계약전력·초과부가금·수요응답·ESS 정산 내역도 보존 */
+        peak: Math.max(0, Math.min(999, +d.lastPower.peak || 0)),
+        contract: Math.max(0, Math.min(999, +d.lastPower.contract || 0)),
+        excess: Math.max(0, Math.round(+d.lastPower.excess || 0)),
+        drBonus: Math.max(0, Math.round(+d.lastPower.drBonus || 0)),
+        drPenalty: Math.max(0, Math.round(+d.lastPower.drPenalty || 0)),
+        essUse: Math.max(0, Math.min(2, Math.round(+d.lastPower.essUse || 0)))
       };
     }
     if (d.handover && typeof d.handover === 'object') out.handover = d.handover;
@@ -1457,7 +1642,33 @@
     out.shiftFlashDone = Math.max(0, Math.round(+d.shiftFlashDone || 0));
     out.shiftAlarmFail = Math.max(0, Math.round(+d.shiftAlarmFail || 0));
     out.alarmTimer = Math.max(0, Math.min(120, +d.alarmTimer || 0));
-    out.alarmGap = Math.max(14, Math.min(64, +d.alarmGap || 34));
+    /* v3.8 — alarmGap이 없는 v3.6 이전 세이브는 기본값을 넣지 않는다(부팅 시 syncAlarmGap이 계산한
+       야간·난이도·사기 보정 간격을 34초가 덮어쓰지 않도록). 저장된 값이 있으면 그대로 복원한다. */
+    if (d.alarmGap != null && isFinite(+d.alarmGap) && +d.alarmGap >= 14) out.alarmGap = Math.max(14, Math.min(64, +d.alarmGap));
+    if (d.manualCd != null && isFinite(+d.manualCd)) out.manualCd = Math.max(0, Math.min(60, +d.manualCd));
+    if (d.alarmCooldown != null && isFinite(+d.alarmCooldown)) out.alarmCooldown = Math.max(0, Math.min(60, +d.alarmCooldown));
+    /* v3.8 — 수요응답·심야 자동운전·작업조·견학·ESS·명예 특허·도감 마일스톤·자동 수주 */
+    out.dr = !!d.dr;
+    out.nightAuto = !!d.nightAuto;
+    if (d.teams && typeof d.teams === 'object') {
+      out.teams = {
+        day: Math.max(0, Math.min(999, Math.round(+d.teams.day || 0))),
+        night: Math.max(0, Math.min(999, Math.round(+d.teams.night || 0)))
+      };
+    }
+    out.tour = !!d.tour;
+    out.tourN = Math.max(0, Math.min(9999, Math.round(+d.tourN || 0)));
+    out.essLv = Math.max(0, Math.min(2, Math.round(+d.essLv || 0)));
+    out.essUse = Math.max(0, Math.min(2, Math.round(+d.essUse || 0)));
+    out.honorPat = Math.max(0, Math.min(HONOR_PAT_MAX, Math.round(+d.honorPat || 0)));
+    if (Array.isArray(d.codexMile)) {
+      out.codexMile = d.codexMile.filter(function (n) {
+        var ok = false;
+        for (var ci = 0; ci < CODEX_MILES.length; ci++) if (CODEX_MILES[ci].n === +n) ok = true;
+        return ok;
+      }).map(function (n) { return +n; });
+    }
+    out.autoOrder = !!d.autoOrder;
     if (d.pendingAlarm && typeof d.pendingAlarm === 'object' && typeof d.pendingAlarm.id === 'string' && typeof d.pendingAlarm.key === 'string') {
       var pm = null;
       for (var pi = 0; pi < MISSIONS.length; pi++) if (MISSIONS[pi].id === d.pendingAlarm.id) { pm = MISSIONS[pi]; break; }
@@ -1523,6 +1734,7 @@
     S = freshState();
     histAcc = 0;
     curMission = null; missionCell = null; alarmQueue = [];
+    spcPending = 0; spcMissionT = -999;
     if (retryT) { clearInterval(retryT); retryT = null; }
     el.mission.hidden = true; el.alarmBar.hidden = true;
     if (el.dieBar) el.dieBar.hidden = true;
@@ -1530,6 +1742,8 @@
     pressStopOn = false;
     if (sf && sf.setWarn) sf.setWarn('P:press', false);
     alarmTimer = 0; alarmGap = 34; cooldownReset();
+    /* v3.8 — 초기화 뒤에도 일시정지·배속이 남으면 새 공장이 멈춘 채 시작한다 → 재생 상태 초기화 */
+    resetPlayback();
     applyCfg();
     startShift(1);
     syncHud();
@@ -1538,6 +1752,21 @@
     closeShop();
   }
   function cooldownReset() { alarmCooldown = 8; manualCd = 0; }
+  function resetPlayback() {
+    paused = false;
+    gameSpeed = 1;
+    if (sf) { sf.setPaused(false); sf.setSpeed(1); }
+    if (el.btnSpeed) {
+      var sp = el.btnSpeed.querySelector('span'); if (sp) sp.textContent = '1x';
+      el.btnSpeed.classList.remove('on');
+    }
+    if (el.btnPause) {
+      el.btnPause.classList.remove('on');
+      var sp2 = el.btnPause.querySelector('span'); if (sp2) sp2.textContent = '⏸';
+    }
+    if (el.pauseTxt) el.pauseTxt.textContent = '정지';
+    if (started && S.sound) ambient(true);
+  }
 
   /* ───────────────────────────── HUD ───────────────────────────── */
   function setText(node, txt) {
@@ -1848,6 +2077,8 @@
     var ids = {};
     cells.forEach(function (c) { ids[c.id] = true; });
     var avail = MISSIONS.filter(function (m) {
+      /* v3.8 — SPC 전용 미션은 관리도 규칙 감지로만 발생한다 */
+      if (m.special) return false;
       return m.cells.some(function (cid) { return ids[cid]; });
     });
     if (!avail.length) return null;
@@ -1875,6 +2106,8 @@
     if (hasPerk('alarm')) mul *= 1.25;
     if (S.ordinance === 'safety') mul *= 1.15;
     if (rankIdx() >= 3) mul *= 1.05;   /* v3.7 — 4급 공장 혜택: 알람 보상 +5% */
+    mul *= teamAlarmMul();             /* v3.8 — 작업조 숙련도 알람 보상 */
+    if (hasSynergy('safety')) mul *= 1.10;   /* v3.8 — 안전 시너지 */
     return Math.round(curMission.reward * decay * comboMul * maintMul * forcedMul * mul);
   }
 
@@ -1982,7 +2215,7 @@
       S.shiftAlarmSolved = (S.shiftAlarmSolved || 0) + 1;
       addMorale(4, 'alarm_ok', '알람 신속 조치', '🛠️', 120);
       var codexNew = S.codex.indexOf(m.id) < 0;
-      if (codexNew) S.codex.push(m.id);
+      if (codexNew) { S.codex.push(m.id); checkCodexMile(); }
       m.done = true;
       el.mResult.hidden = false;
       el.mResult.className = 'm-result good';
@@ -2168,6 +2401,7 @@
     if (hasPerk('care')) n *= 0.6;
     if (S.od && S.od.on) n *= 2.2;
     if (S.ordinance === 'quality') n *= 1.12;
+    if (hasSynergy('care')) n *= 0.9;    /* v3.8 — 정비 시너지 */
     S.wear.press = Math.min(100, (S.wear.press || 0) + n * 0.7 * k);
     if (S.lines.hem) S.wear.hem = Math.min(100, S.wear.hem + n * 0.85 * k);
     if (S.lines.pweld) S.wear.pweld = Math.min(100, S.wear.pweld + n * 1.05 * k);
@@ -2243,7 +2477,16 @@
     }
     return out;
   }
-  var questAction = 'shop', questRobot = null;
+  /* v3.8 — 자동 수주 선택: 현재 금형과 맞는 수주 우선, 그 안에서 성공 보수가 가장 큰 건 */
+  function pickBestOffer(offers) {
+    if (!offers || !offers.length) return null;
+    var best = null, bestScore = -1;
+    offers.forEach(function (o) {
+      var score = (o.pay || 0) + (o.die === S.die ? 1e9 : 0);
+      if (score > bestScore) { bestScore = score; best = o; }
+    });
+    return best;
+  }
   /* v3.7 — 알람 간격 배율: 난이도 적응(±)·사기(±12.5%)·조례·야간 근무(×0.86)를 한 곳에서 계산.
      예전엔 야간 ×0.86이 startShift에만 있어 알람을 해결하거나 새로고침하면 야간 페널티가 사라졌다. */
   function gapMul() {
@@ -2270,12 +2513,15 @@
     S.powerKwh = 0;
     S.odSec = 0;
     S.peakKw = 0; S.overT = 0; S.overWarned = false;
+    S.essUse = 0;   /* v3.8 — ESS 축전을 교대마다 충전 */
     if ((S.breaker || 0) > 0) { S.breaker = 0; if (sf) sf.setConfig({ powerCut: false }); }
     syncAlarmGap();
     S.market = rollMarket(n);
     S.offers = makeOffers(n);
     /* v3.7 — 수주 객체를 복사해 offers[0]와의 별칭을 끊는다(특성 '목표 완화'에서 두 번 깎이던 버그) */
     S.order = Object.assign({}, S.offers[0]);
+    /* v3.8 — 자동 수주 선택: 현재 금형에 맞는 수주 중 보수가 가장 큰 건 */
+    if (S.autoOrder) { var pb = pickBestOffer(S.offers); if (pb) S.order = Object.assign({}, pb); }
     S.shift.goal = S.order.qty;
     /* v3.7 — 스폰서 보너스 미션 (Motorsport Manager 레이스 보너스 목표): 교대마다 65% 확률 */
     S.sponsor = null;
@@ -2395,8 +2641,33 @@
     var peakKw = Math.max(0, Math.min(999, S.peakKw || 0));
     var excessKw = Math.max(0, peakKw - cKw);
     var excessCost = Math.round(excessKw * CONTRACT_EXCESS_PER_KW);
-    S.lastPower = { kwh: kwh, rate: pRate, cost: powerCost, night: !!sh.night, peak: peakKw, contract: cKw, excess: excessCost };
-    S.money = Math.min(MAX_MONEY, Math.max(0, S.money + bonus + qbonus - fine - claim - powerCost - excessCost));
+    /* v3.8 — ESS 축전 Lv.2: 초과부가금 −25% */
+    if ((S.essLv || 0) >= 2 && excessCost > 0) excessCost = Math.round(excessCost * 0.75);
+    /* v3.8 — 수요 응답(DR): 피크 ≤ 계약전력으로 교대를 마치고 납품했으면 계약전력×₩1,200 보너스,
+       예약 중 초과가 났으면 위약금과 브랜드 하락 */
+    var drBonus = 0, drPenalty = 0, drOk = false;
+    if (S.dr) {
+      if (delivered && peakKw <= cKw) { drOk = true; drBonus = drReward(); }
+      else if (excessKw > 0) { drPenalty = DR_PENALTY; S.brand = Math.max(0, (S.brand == null ? 60 : S.brand) - 0.3); }
+    }
+    /* v3.8 — 초과 납품 보너스: 수주 수량을 넘겨 납품한 만큼(최대 30%) 단가의 12% */
+    var overQty = 0, overBonus = 0;
+    if (delivered && o) {
+      overQty = Math.min(Math.ceil((o.qty || 0) * OVERDELIVER_CAP), Math.max(0, match - (o.qty || 0)));
+      if (overQty > 0) overBonus = Math.round(partValueFor(o.die) * overQty * OVERDELIVER_MUL);
+    }
+    /* v3.8 — 공장 견학(버즈): 납품·품질 충족·알람 오답 0회면 보너스와 브랜드 상승, 아니면 취소 */
+    var tourTried = !!S.tour, tourOk = false, tourPay = 0;
+    if (tourTried) {
+      tourOk = delivered && qOk && ((S.shiftAlarmFail || 0) === 0);
+      if (tourOk) { tourPay = tourReward(); S.tourN = (S.tourN || 0) + 1; }
+      S.tour = false;
+    }
+    S.lastPower = {
+      kwh: kwh, rate: pRate, cost: powerCost, night: !!sh.night, peak: peakKw, contract: cKw, excess: excessCost,
+      drBonus: drBonus, drPenalty: drPenalty, essUse: S.essUse || 0
+    };
+    S.money = Math.min(MAX_MONEY, Math.max(0, S.money + bonus + qbonus + overBonus + drBonus - drPenalty + tourPay - fine - claim - powerCost - excessCost));
     S.shifts++;
     if (sh.prod > S.shiftBest) S.shiftBest = sh.prod;
     var grade = ratio >= 1.15 ? 'S' : (ratio >= 1 ? 'A' : (ratio >= 0.75 ? 'B' : 'C'));
@@ -2422,6 +2693,16 @@
     var spReward = (sp && spOk) ? sp.reward : 0;
     if (S.sponsor && sp) S.sponsor.done = spOk;
     if (spReward) S.money = Math.min(MAX_MONEY, S.money + spReward);
+    /* v3.8 — 공장 견학 결과 반영(성공: 브랜드 +2·사기 +2 / 실패: 브랜드 −1). 견학 보수는 위 정산에 포함 */
+    if (tourOk) {
+      S.brand = Math.min(100, (S.brand == null ? 60 : S.brand) + TOUR_BRAND);
+      addMorale(2, 'tour', '공장 견학 성황', '🏭', 150);
+    } else if (tourTried) {
+      S.brand = Math.max(0, (S.brand == null ? 60 : S.brand) - 1);
+    }
+    /* v3.8 — 작업조(주간조/야간조) 경험치 */
+    addTeamXp(2 + (delivered ? 2 : 0) + (qOk ? 1 : 0));
+    var teamNow = { key: teamKey(), lv: teamLv(), xp: teamXp(teamKey()) };
     var audit = null;
     if (S.shifts % 4 === 0) {
       audit = run5SAudit(delivered, qOk);
@@ -2437,6 +2718,11 @@
     if (powerCost) line += ' · 전력 −' + wonShort(powerCost);
     if (excessCost) line += ' · 초과부가금 −' + wonShort(excessCost);
     if (spReward) line += ' · 스폰서 +' + wonShort(spReward);
+    if (overBonus) line += ' · 초과납품 ' + overQty + 'EA +' + wonShort(overBonus);
+    if (drBonus) line += ' · 수요응답 +' + wonShort(drBonus);
+    if (drPenalty) line += ' · DR 위약 −' + wonShort(drPenalty);
+    if (tourPay) line += ' · 견학 +' + wonShort(tourPay);
+    if (tourTried && !tourOk) line += ' · 견학 취소';
     /* v3.5 — 교대 인수인계 요약 (다음 교대 특성 모달 상단에 붙는다) */
     S.handover = {
       n: sh.n, night: !!sh.night, delivered: delivered, grade: grade,
@@ -2446,7 +2732,11 @@
       kwh: kwh, smed: S.smed || 0, life: Math.round(lifeOfCurrent() * 100),
       alarmSolved: S.shiftAlarmSolved || 0, audit: audit,
       /* v3.7 */ peakKw: peakKw, contractKw: cKw, excessCost: excessCost,
-      sponsor: sp ? { id: sp.id, name: sp.name, ok: spOk, reward: spReward } : null
+      sponsor: sp ? { id: sp.id, name: sp.name, ok: spOk, reward: spReward } : null,
+      /* v3.8 */ overQty: overQty, overBonus: overBonus,
+      dr: S.dr ? { ok: drOk, bonus: drBonus, penalty: drPenalty } : null,
+      tour: tourTried ? { ok: tourOk, pay: tourPay } : null,
+      team: teamNow, essUse: S.essUse || 0
     };
     dailyAdd('shift', 1);
     weekAdd('shifts', 1);
@@ -2456,6 +2746,9 @@
     if (delivered && !qOk) setTimeout(function () { toast('📉 품질 미달 · A등급 ' + Math.round(aShare * 100) + '% < 요건 ' + Math.round(qmin * 100) + '% · 클레임 −' + wonShort(claim), 'bad', 3800); }, 4400);
     if (excessCost) setTimeout(function () { toast('⚡ 계약전력 초과 · 최대수요 ' + peakKw + 'kW > ' + cKw + 'kW · 초과부가금 −' + wonShort(excessCost), 'bad', 3900); }, 3000);
     if (sp) setTimeout(function () { toast((spOk ? '🤝 스폰서 보너스 달성 · ' : '🤝 스폰서 미션 실패 · ') + sp.name + (spOk ? ' · +' + wonShort(sp.reward) : ''), spOk ? 'good' : 'warn', 3400); }, 3600);
+    if (S.lastPower.drBonus) setTimeout(function () { toast('🤝 수요 응답 정산 · 피크 ' + peakKw + 'kW ≤ 계약 ' + cKw + 'kW · +' + wonShort(S.lastPower.drBonus), 'good', 3400); }, 3900);
+    if (S.lastPower.drPenalty) setTimeout(function () { toast('🤝 수요 응답 위약 · 피크 ' + peakKw + 'kW > 계약 ' + cKw + 'kW · −' + wonShort(S.lastPower.drPenalty), 'bad', 3900); }, 3900);
+    if (tourTried) setTimeout(function () { toast(tourOk ? '🏭 공장 견학 성황 · 브랜드 +' + TOUR_BRAND + ' · +' + wonShort(tourPay) : '🏭 공장 견학 취소 · 납품·품질·무오답 조건 미충족 · 브랜드 −1', tourOk ? 'good' : 'warn', 3600); }, 4100);
     if (newTier > oldTier) {
       setTimeout(function () { toast('🏅 협력사 등급 상승 · ' + repTitle() + ' (수주 보수 +' + Math.round(repMul() * 100 - 100) + '%)', 'good', 3600); }, 4300);
     }
@@ -2531,7 +2824,8 @@
     syncHud();
     save();
     var p = PERK_BY_ID[S.perk];
-    toast(p ? '🎁 교대 특성 적용 · ' + p.name + ' — ' + p.desc : '이번 교대 특성은 건너뛰었습니다', p ? 'good' : '', 3200);
+    var synz = synergyList();
+    toast(p ? '🎁 교대 특성 적용 · ' + p.name + ' — ' + p.desc + (synz.length ? ' · ⚡시너지 ' + synz[0].name + ' (' + synz[0].desc + ')' : '') : '이번 교대 특성은 건너뛰었습니다', p ? 'good' : '', 3400);
     if (p) sfx('ok');
     setTimeout(shiftOrderToast, 600);
   }
@@ -2582,12 +2876,32 @@
       (ownedDies().length < 2 ? ' 금형을 더 사면 수주 차종이 늘어납니다.' : '') :
       '이번 교대 납품이 시작되어 수주를 바꿀 수 없습니다. 다음 교대에 새 수주가 발행됩니다.');
     if (el.ordFoot) setText(el.ordFoot, '협력사 등급 ' + repTitle() + ' · 누적 신뢰 ' + (S.rep || 0) + ' · 수주 보수 +' + Math.round(repMul() * 100 - 100) + '%');
+    /* v3.8 — 자동 수주 선택 버튼 상태 */
+    var oa = document.getElementById('ordAuto');
+    if (oa) {
+      oa.textContent = '🤖 자동 선택 ' + (S.autoOrder ? '켜짐' : '꺼짐');
+      oa.className = 'm-later' + (S.autoOrder ? ' on' : '');
+    }
+  }
+  /* v3.8 — 자동 수주 선택 토글: 켜는 순간 아직 납품 전이면 바로 적용한다 */
+  function toggleAutoOrder() {
+    S.autoOrder = !S.autoOrder;
+    if (S.autoOrder && orderCanSwitch()) {
+      var pb = pickBestOffer(S.offers);
+      if (pb) {
+        S.order = Object.assign({}, pb);
+        S.shift.goal = S.order.qty;
+      }
+    }
+    toast(S.autoOrder ? '🤖 자동 수주 선택 켜짐 · 교대마다 현재 금형에 맞는 가장 큰 수주를 자동 선택합니다' : '자동 수주 선택 꺼짐', S.autoOrder ? 'good' : '', 2800);
+    sfx('buy');
+    renderOrders(); syncHud(); save();
   }
   function acceptOffer(i) {
     if (!orderCanSwitch()) { toast('이번 교대 납품이 시작되어 수주를 바꿀 수 없습니다', 'warn', 2200); return; }
     var o = S.offers && S.offers[i];
     if (!o) return;
-    S.order = { die: o.die, kind: o.kind, qty: o.qty, pay: o.pay, fine: o.fine };
+    S.order = { die: o.die, kind: o.kind, qty: o.qty, pay: o.pay, fine: o.fine, qmin: o.qmin, qbonus: o.qbonus };
     S.shift.goal = o.qty;
     el.orders.hidden = true;
     refreshSheetState();
@@ -2863,13 +3177,19 @@
       /* v3.6 — 조례·알람 도감·자동 연마 예약은 승계, 금형 타발 수명은 정비 후 새 출발(수명 0) */
       codex: S.codex, ordinance: S.ordinance, autoPolish: S.autoPolish,
       /* v3.7 — 복지·교육·계약전력 설비·불량 분석·번개 연속은 영구 승계 */
-      welfare: S.welfare, contractLv: S.contractLv, reworkData: S.reworkData, flashStreak: S.flashStreak || 0
+    /* v3.8 — 작업조·명예 특허·도감 마일스톤·수요응답·심야 자동운전·자동 수주·ESS 설비는 승계,
+       금형 타발 수명·견학 예약·ESS 방전 횟수·알람 타이머는 새 출발 */
+      welfare: S.welfare, contractLv: S.contractLv, reworkData: S.reworkData, flashStreak: S.flashStreak || 0,
+      teams: S.teams || { day: 0, night: 0 }, honorPat: S.honorPat || 0, codexMile: S.codexMile || [],
+      tourN: S.tourN || 0, essLv: S.essLv || 0, autoOrder: !!S.autoOrder, dr: !!S.dr, nightAuto: !!S.nightAuto
     };
     S = freshState();
     Object.keys(keep).forEach(function (k) { S[k] = keep[k]; });
     S.dieLife = { door: 0, hood: 0, fender: 0, roof: 0 };
     S.spcDie = S.die;
     S.seen = true;
+    /* v3.8 — 이전 판의 알람 타이머·돌발 쿨다운·SPC 예약이 새 공장으로 승계되지 않게 초기화 */
+    alarmTimer = 0; alarmCooldown = 8; manualCd = 0; spcPending = 0; spcMissionT = -999;
     el.prestige.hidden = true;
     curMission = null; missionCell = null; alarmQueue = [];
     el.alarmBar.hidden = true; el.mission.hidden = true;
@@ -2917,6 +3237,9 @@
   /* ───────────────────── v2.2 : 공장 리포트 ───────────────────── */
   function openReport() { renderReport(); el.report.hidden = false; refreshSheetState(); }
   function adviceLine() {
+    /* v3.8 — 전력 위기(차단기 트립·계약전력 초과)를 최우선으로 안내 */
+    if ((S.breaker || 0) > 0) return '⚡ 차단기 트립 — ' + Math.ceil(S.breaker) + '초 뒤 재투입됩니다. 상점 5 관리의 계약전력 증설 또는 부하 절감이 필요합니다.';
+    if (powerOverKw() > 0) return '⚡ 계약전력 초과 +' + powerOverKw() + 'kW — ' + Math.max(0, Math.ceil(OVER_TRIP_SEC - (S.overT || 0))) + '초 뒤 차단기 트립. 증설하거나 오버드라이브를 끄세요.';
     if (isDieWorn()) return '⛔ 금형 수명 소진 — 상점 4번 정비에서 연마하면 프레스가 다시 돕니다.';
     if (curMission && !curMission.done) return '⚠ 알람 정지 중 — 배너의 [점검]으로 조치하세요.';
     if (S.dieT > 0) return (S.dieTask === 'polish' ? '🧰 금형 연마 중' : '🔧 금형 교체 중') + ' — ' + Math.ceil(S.dieT) + '초 뒤 재가동.';
@@ -3010,8 +3333,10 @@
         return;
       }
       var stop = l.stopped;
+      /* v3.8 — 정지 사유를 구분(전력 차단·금형 수명 소진·금형 작업을 모두 '알람 정지'로 묶었다) */
+      var stopTxt = l.dieStop ? '금형 교체' : (l.pressStop ? '금형 연마 필요' : ((S.breaker || 0) > 0 ? '전력 차단' : '알람 정지'));
       lh += '<div class="rep-line"><i class="led' + (stop ? ' stop' : '') + '"></i><b>' + names[l.id] + '</b>' +
-        '<span>' + (stop ? (l.dieStop ? '금형 교체' : '알람 정지') : '가동 중') + '</span>' +
+        '<span>' + (stop ? stopTxt : '가동 중') + '</span>' +
         '<span class="r">택트 ' + l.cycle.toFixed(1) + 's</span></div>';
     });
     lh += '</div>';
@@ -3068,8 +3393,12 @@
     ph += '<div class="rep-line"><b>단가</b><span>' + (S.shift.night ? '야간 경부하' : '주간 최대부하') + ' · 산업용(을) 고압A</span><span class="r">' + pR.toFixed(1) + '원/kWh</span></div>';
     ph += '<div class="rep-line"><b>이번 교대 요금</b><span>정산 시 차감</span><span class="r">' + won(costNow) + '</span></div>';
     ph += '<div class="rep-line"><b>' + (S.shift.night ? '주간 전환 시' : '야간 전환 시') + '</b><span>' + (S.shift.night ? '최대부하 적용' : '경부하 할인') + '</span><span class="r " style="color:' + (diff > 0 ? '#ff8f8f' : '#8ff0b6') + '">' + (diff > 0 ? '+' : '−') + won(Math.abs(diff)) + '</span></div>';
-    if (S.lastPower) ph += '<div class="rep-line"><b>지난 정산</b><span>' + (S.lastPower.night ? '야간' : '주간') + ' · ' + S.lastPower.kwh.toFixed(1) + ' kWh' + (S.lastPower.peak ? ' · 피크 ' + S.lastPower.peak + 'kW' + (S.lastPower.excess ? ' (부가금 ' + won(S.lastPower.excess) + ')' : '') : '') + '</span><span class="r">' + won(S.lastPower.cost) + '</span></div>';
-    ph += '<p class="set-note" style="margin:6px 4px 0">교대 1회를 8시간 가동으로 환산했습니다. 단가는 한전 산업용(을) 고압A 겨울철 계시별(경부하 123.0 · 최대부하 204.6원/kWh) 기준입니다. <b>계약전력</b>을 넘는 부하가 ' + OVER_TRIP_SEC + '초 지속되면 차단기 트립으로 전 라인이 ' + BREAKER_SEC + '초 정지하며, 피크가 계약전력을 넘으면 교대 정산에 초과부가금이 붙습니다. 상점 5 관리의 <b>계약전력 증설</b>로 올리세요.</p></div>';
+    if (S.lastPower) ph += '<div class="rep-line"><b>지난 정산</b><span>' + (S.lastPower.night ? '야간' : '주간') + ' · ' + S.lastPower.kwh.toFixed(1) + ' kWh' + (S.lastPower.peak ? ' · 피크 ' + S.lastPower.peak + 'kW' + (S.lastPower.excess ? ' (부과금 ' + won(S.lastPower.excess) + ')' : '') : '') + (S.lastPower.drBonus ? ' · DR +' + wonShort(S.lastPower.drBonus) : '') + (S.lastPower.drPenalty ? ' · DR 위약 −' + wonShort(S.lastPower.drPenalty) : '') + '</span><span class="r">' + won(S.lastPower.cost) + '</span></div>';
+    /* v3.8 — 수요 응답(DR) · 심야 자동운전 · ESS 축전 */
+    ph += '<div class="rep-line"><b>🤝 수요 응답</b><span>' + (S.dr ? '예약 중 · 피크 ≤ 계약전력 납품 시 +' + wonShort(drReward()) + ' · 초과 시 −' + wonShort(DR_PENALTY) : '피크를 계약전력 이내로 묶으면 정산 보너스 +' + wonShort(drReward()) + ' · 초과 시 −' + wonShort(DR_PENALTY)) + '</span><button type="button" class="opt-toggle' + (S.dr ? ' on' : '') + '" data-act="dr">' + (S.dr ? '예약 켜짐' : '예약') + '</button></div>';
+    ph += '<div class="rep-line"><b>🌙 심야 자동운전</b><span>' + (S.nightAuto ? '야간 전력 단가 −10% (' + (POWER_RATE.night * NIGHT_AUTO_RATE_MUL).toFixed(1) + '원/kWh) · 22~08시 복귀 보상 80%' : '켜면 야간 경부하 단가 −10% · 심야(22~08시) 오프라인 가동 80%(기본 50%)') + '</span><button type="button" class="opt-toggle' + (S.nightAuto ? ' on' : '') + '" data-act="night">' + (S.nightAuto ? '켜짐' : '꺼짐') + '</button></div>';
+    ph += '<div class="rep-line"><b>🔋 ESS 축전</b><span>' + ((S.essLv || 0) > 0 ? 'Lv.' + S.essLv + ' · 이번 교대 ' + (S.essUse || 0) + '/' + S.essLv + '회 방전' + (S.essLv >= 2 ? ' · 초과부과금 −25%' : '') : '미설치 · 상점 5 관리에서 차단기 트립을 흡수합니다') + '</span><span class="r">' + ((S.essLv || 0) > 0 ? (S.essLv - (S.essUse || 0)) + '회 남음' : '–') + '</span></div>';
+    ph += '<p class="set-note" style="margin:6px 4px 0">교대 1회를 8시간 가동으로 환산했습니다. 단가는 한전 산업용(을) 고압A 겨울철 계시별(경부하 123.0 · 최대부하 204.6원/kWh) 기준입니다. <b>계약전력</b>을 넘는 부하가 ' + OVER_TRIP_SEC + '초 지속되면 차단기 트립으로 전 라인이 ' + BREAKER_SEC + '초 정지하며, 피크가 계약전력을 넘으면 교대 정산에 초과부가금이 붙습니다. 상점 5 관리의 <b>계약전력 증설</b>로 올리세요. <b>수요 응답</b>을 예약하면 피크를 계약전력 이내로 유지한 교대에 계약전력×' + won(DR_REWARD_PER_KW) + ' 정산 보너스가 붙습니다.</p></div>';
     h.push(ph);
 
     /* v3.3 수주 */
@@ -3106,6 +3435,9 @@
     if (S.perk && PERK_BY_ID[S.perk]) {
       oh += '<div class="rep-line"><b>🎁 교대 특성</b><span>이번 교대 적용 중</span><span class="r">' + PERK_BY_ID[S.perk].name + '</span></div>';
     }
+    /* v3.8 — 조례 · 교대 특성 · 공장 등급 시너지 */
+    var synList = synergyList();
+    oh += '<div class="rep-line"><b>⚡ 시너지</b><span>' + (synList.length ? synList.map(function (s) { return s.name + ' (' + s.desc + ')'; }).join(' · ') : '조례 · 교대 특성 · 공장 등급을 조합하면 시너지가 열립니다 (품질×정밀검사 · 안전×신속대응 · 야간×택트 · 3급×예방정비)') + '</span><span class="r">' + (synList.length ? synList.length + '개' : '–') + '</span></div>';
     /* v3.7 — 번개 수주 연속 콤보 · 스폰서 보너스 미션 */
     var fStr = S.flashStreak || 0;
     oh += '<div class="rep-line"><b>⚡ 번개 연속</b><span>' + (S.flash ? '진행 중 ' + S.flash.prog + '/' + S.flash.qty + 'EA · ' + Math.max(0, Math.ceil(S.flash.left)) + 's' : '번개 수주는 교대마다 28% 확률로 발생') + '</span><span class="r">' + (fStr > 0 ? '연속 ×' + fStr + ' · 보상 +' + Math.round(Math.min(4, fStr) * 25) + '%' : '×0') + '</span></div>';
@@ -3148,6 +3480,17 @@
     mh += '<p class="set-note" style="margin:6px 4px 0">스테이션을 실제로 통과한 유닛만큼 숙련도가 쌓입니다. 레벨당 작업 시간 −1.5% · 단품 A등급 +0.3%p.</p></div>';
     h.push(mh);
 
+    /* v3.8 — 작업조 육성 (주간조 / 야간조) */
+    var tmh = '<div class="rep-sec"><h3>작업조 육성 · 주간조 / 야간조</h3>';
+    [['day', '☀️ 주간조'], ['night', '🌙 야간조']].forEach(function (t) {
+      var tk = t[0], txp = teamXp(tk), tlv = teamLvOf(tk);
+      var tnx = TEAM_LV[tlv] || TEAM_LV[TEAM_LV.length - 1], tpv = tlv > 0 ? TEAM_LV[tlv - 1] : 0;
+      var tpm = tlv >= TEAM_LV.length ? 100 : Math.max(0, Math.min(100, Math.round((txp - tpv) / Math.max(1, tnx - tpv) * 100)));
+      tmh += '<div class="mas-row"><b>' + t[1] + (teamKey() === tk ? ' ●' : '') + '</b><span class="mb"><i style="width:' + tpm + '%"></i></span><em>Lv.' + tlv + (tlv < TEAM_LV.length ? ' · ' + txp + '/' + tnx : ' MAX') + '</em></div>';
+    });
+    tmh += '<p class="set-note" style="margin:6px 4px 0">교대를 마칠 때마다 그 조가 XP를 얻습니다(기본 2 · 납품 +2 · 품질 충족 +1). 레벨당 단가 +0.8% · A등급 +0.3%p · 알람 보상 +3%. 현재 교대 조: ' + (teamKey() === 'night' ? '야간조' : '주간조') + ' Lv.' + teamLv() + '.</p></div>';
+    h.push(tmh);
+
     /* v3.3 재작업 */
     h.push('<div class="rep-sec"><h3>품질 · 재작업</h3>' +
       '<div class="rep-line"><b>재작업 부스</b><span>' + (S.lines.rework ? '가동 중 · 1건/' + REWORK_SEC + 's' : '미설치 · 상점 1번 항목') + '</span><span class="r">' + (S.lines.rework ? 'ON' : '–') + '</span></div>' +
@@ -3165,7 +3508,10 @@
       '<div class="rep-line"><b>누적 교대</b><span>완료 ' + S.shifts + '회</span><span class="r">최고 ' + S.shiftBest + ' EA</span></div>' +
       '<div class="rep-line"><b>다음 교대</b><span>' + nxtTxt + '</span><span class="r">' + nxState + '</span></div>' +
       '<div class="rep-line"><b>난이도 적응</b><span>잘 풀수록 알람이 잦아짐</span><span class="r">' + (S.diff > 0 ? '+' : '') + S.diff + '</span></div>' +
-      '<div class="rep-line"><b>명예</b><span>프레스티지 점수</span><span class="r">' + S.honor.toLocaleString('ko-KR') + '점</span></div></div>');
+      /* v3.8 — 작업조 · 공장 견학 */
+      '<div class="rep-line"><b>👷 작업조</b><span>' + (S.shift.night ? '야간조' : '주간조') + ' Lv.' + teamLv() + ' · 단가 +' + (0.8 * teamLv()).toFixed(1) + '% · A등급 +' + (0.3 * teamLv()).toFixed(1) + '%p · 알람 +' + (3 * teamLv()) + '%</span><span class="r">' + teamXp(teamKey()) + ' XP</span></div>' +
+      '<div class="rep-line"><b>🏭 공장 견학</b><span>' + (S.tour ? '이번 교대 예약됨 · 납품·품질 충족·알람 오답 0이면 +' + wonShort(tourReward()) + ' · 브랜드 +' + TOUR_BRAND : '예약 시 무결점 교대에 +' + wonShort(tourReward()) + ' · 브랜드 +' + TOUR_BRAND + ' · 누적 ' + (S.tourN || 0) + '회') + '</span><button type="button" class="opt-toggle' + (S.tour ? ' on' : '') + '" data-act="tour">' + (S.tour ? '예약됨' : '예약') + '</button></div>' +
+      '<div class="rep-line"><b>명예</b><span>프레스티지 점수 · 명예 특허 ×' + (S.honorPat || 0) + ' (+' + (S.honorPat || 0) + '% 단가)</span><span class="r">' + S.honor.toLocaleString('ko-KR') + '점</span></div></div>');
 
     /* v3.5 예지보전 · 권장 조치 */
     var nx = Math.max(0, alarmGap - alarmTimer);
@@ -3217,9 +3563,16 @@
     var ch2 = '<div class="rep-sec"><h3>알람 코드 도감 ' + codex.length + ' / ' + MISSIONS.length + '</h3><div class="codex-grid">';
     MISSIONS.forEach(function (m2) {
       var got = codex.indexOf(m2.id) >= 0;
-      ch2 += '<span class="codex' + (got ? ' on' : '') + '"><b>' + m2.code.split(' · ')[0] + '</b><i>' + (got ? m2.title : '???') + '</i></span>';
+      /* v3.8 — SPC 전용 미션은 코드 앞머리가 모두 'SPC'라 구분되게 규칙 번호까지 표시 */
+      var cTag = m2.special ? m2.code.replace('SPC · ', 'SPC ') : m2.code.split(' · ')[0];
+      ch2 += '<span class="codex' + (got ? ' on' : '') + '"><b>' + cTag + '</b><i>' + (got ? m2.title : '???') + '</i></span>';
     });
-    ch2 += '</div><p class="set-note" style="margin:6px 4px 0">알람을 올바른 조치로 해결하면 해당 코드가 도감에 등록됩니다.</p></div>';
+    ch2 += '</div>' +
+      '<div class="rep-line" style="margin-top:6px"><b>도감 마일스톤</b><span>' + CODEX_MILES.map(function (cm) {
+        var gotM = (S.codexMile || []).indexOf(cm.n) >= 0;
+        return cm.n + '종 ' + wonShort(cm.reward) + (gotM ? ' ✓' : '');
+      }).join(' · ') + '</span><span class="r">' + (S.codexMile || []).length + '/' + CODEX_MILES.length + '</span></div>' +
+      '<p class="set-note" style="margin:6px 4px 0">알람(SPC 전용 미션 포함)을 올바른 조치로 해결하면 해당 코드가 도감에 등록됩니다. 6·12·18·24종을 모으면 보상과 브랜드 상승이 있습니다.</p></div>';
     h.push(ch2);
 
     /* v3.5 교대 인수인계 */
@@ -3228,10 +3581,12 @@
     if (ho) {
       hh2 += '<div class="rep-line"><b>교대 ' + ho.n + ' · ' + (ho.night ? '야간' : '주간') + '</b><span>' + (DIES[ho.die] || DIES.door).name + ' ' + ho.match + '/' + ho.qty + ' · 평가 ' + ho.grade + '</span><span class="r">' + (ho.delivered ? '납품' : '미달') + '</span></div>';
       hh2 += '<div class="rep-line"><b>품질</b><span>A등급 ' + ho.aShare + '% / 요건 ' + ho.qmin + '%</span><span class="r" style="color:' + (ho.qOk ? '#8ff0b6' : '#ff8f8f') + '">' + (ho.qOk ? '충족' : '미달') + '</span></div>';
-      hh2 += '<div class="rep-line"><b>정산</b><span>보수 ' + wonShort(ho.bonus + ho.qbonus) + ' · 위약 ' + wonShort(ho.fine) + ' · 클레임 ' + wonShort(ho.claim) + (ho.excessCost ? ' · 초과부가금 ' + wonShort(ho.excessCost) : '') + '</span><span class="r">전력 −' + wonShort(ho.powerCost) + '</span></div>';
+      hh2 += '<div class="rep-line"><b>정산</b><span>보수 ' + wonShort(ho.bonus + ho.qbonus) + ' · 위약 ' + wonShort(ho.fine) + ' · 클레임 ' + wonShort(ho.claim) + (ho.excessCost ? ' · 초과부가금 ' + wonShort(ho.excessCost) : '') + (ho.overBonus ? ' · 초과납품 +' + wonShort(ho.overBonus) : '') + (ho.dr && ho.dr.bonus ? ' · DR +' + wonShort(ho.dr.bonus) : '') + (ho.dr && ho.dr.penalty ? ' · DR 위약 −' + wonShort(ho.dr.penalty) : '') + (ho.tour && ho.tour.pay ? ' · 견학 +' + wonShort(ho.tour.pay) : '') + '</span><span class="r">전력 −' + wonShort(ho.powerCost) + '</span></div>';
       hh2 += '<p class="set-note" style="margin:6px 4px 0">금형 수명 ' + ho.life + '% · SMED Lv.' + ho.smed + ' · 이번 교대 알람 ' + (ho.alarmSolved || 0) + '건' + (ho.audit ? ' · 5S ' + ho.audit.grade + ' (' + ho.audit.score + '점)' : '') +
         (ho.peakKw ? ' · 최대수요 ' + ho.peakKw + 'kW / 계약 ' + ho.contractKw + 'kW' : '') +
-        (ho.sponsor ? ' · 스폰서 ' + ho.sponsor.name + (ho.sponsor.ok ? ' ✓ +' + wonShort(ho.sponsor.reward) : ' 미달') : '') + '.</p>';
+        (ho.sponsor ? ' · 스폰서 ' + ho.sponsor.name + (ho.sponsor.ok ? ' ✓ +' + wonShort(ho.sponsor.reward) : ' 미달') : '') +
+        (ho.team ? ' · ' + (ho.team.key === 'night' ? '야간조' : '주간조') + ' Lv.' + ho.team.lv + ' (+' + ho.team.xp + ' XP)' : '') +
+        (ho.tour ? ' · 견학 ' + (ho.tour.ok ? '성황 ✓ +' + wonShort(ho.tour.pay) : '취소') : '') + '.</p>';
     } else {
       hh2 += '<p class="set-note" style="margin:4px 4px 6px">첫 교대가 끝나면 정산·품질·전력 인수인계가 여기에 남습니다.</p>';
     }
@@ -3451,12 +3806,15 @@
     if (S.maint < 3 && S.money >= MAINT_PRICE[S.maint]) n++;
     if ((S.contractLv || 0) < CONTRACT_MAX && S.money >= contractCost()) n++;
     if ((S.welfare || 0) < 3 && S.money >= WELFARE_PRICE[S.welfare || 0]) n++;
+    if ((S.essLv || 0) < 2 && S.money >= ESS_PRICE[S.essLv || 0]) n++;
+    if ((S.honorPat || 0) < HONOR_PAT_MAX && (S.honor || 0) >= honorCost()) n++;
     if (S.money >= tuneCost()) n++;
     if (lifeOfCurrent() >= 0.15 && S.money >= polishCost(S.die)) n++;
     DIE_KEYS.forEach(function (id) {
       if (!S.dies[id] && S.money >= DIES[id].price) n++;
     });
-    if (wearMax() > 20 && S.money >= kitCost()) n++;
+    /* v3.8 — 정비 키트는 마모 15%부터 살 수 있다(예전에는 20% 초과만 세어 15~20% 구간에서 '살 수 있는 것'이 빠졌다) */
+    if (wearMax() >= 15 && S.money >= kitCost()) n++;
     return n;
   }
   function reqOk(id) {
@@ -3504,6 +3862,13 @@
       if (S.money < wp) { toast('자금이 부족합니다', 'bad'); sfx('fail'); return; }
       S.money -= wp; S.welfare = (S.welfare || 0) + 1;
       toast('🎓 작업자 복지·교육 Lv.' + S.welfare + ' · 사기 기준선 ' + moraleBase() + ' · A등급 +' + (S.welfare * 0.6).toFixed(1) + '%p', 'good', 3000);
+    } else if (id === 'ess') {
+      /* v3.8 — ESS 축전: 교대당 차단기 트립을 Lv회까지 흡수(부하가 그대로면 10초 뒤 재시도), Lv.2 초과부과금 −25% */
+      if ((S.essLv || 0) >= 2) return;
+      var esp = ESS_PRICE[S.essLv || 0];
+      if (S.money < esp) { toast('자금이 부족합니다', 'bad'); sfx('fail'); return; }
+      S.money -= esp; S.essLv = (S.essLv || 0) + 1;
+      toast('🔋 ESS 축전 Lv.' + S.essLv + ' · 교대당 차단기 트립 ' + S.essLv + '회 흡수' + (S.essLv >= 2 ? ' · 초과부과금 −25%' : ''), 'good', 3000);
     } else if (PRICE[id] != null) {
       if (!reqOk(id)) { toast('선행 공정을 먼저 증설하세요', 'bad'); sfx('fail'); return; }
       if (S.lines[id]) return;
@@ -3527,6 +3892,16 @@
     save();
   }
 
+  function buyHonorPat() {
+    /* v3.8 — 명예 특허 교환소: 명예 포인트로 영구 단가 +1% (최대 10회) */
+    if ((S.honorPat || 0) >= HONOR_PAT_MAX) return;
+    var cost = honorCost();
+    if ((S.honor || 0) < cost) { toast('명예가 부족합니다 · 필요 ' + cost + '점 (보유 ' + (S.honor || 0) + '점)', 'bad', 2400); sfx('fail'); return; }
+    S.honor -= cost; S.honorPat = (S.honorPat || 0) + 1;
+    toast('🏅 명예 특허 ×' + S.honorPat + ' · 영구 단가 +' + S.honorPat + '% · 남은 명예 ' + S.honor + '점', 'good', 3000);
+    sfx('buy'); vibrate(16);
+    renderShop(); syncHud(); save();
+  }
   function renderShop() {
     var keepTop = el.shopList ? el.shopList.scrollTop : 0;
     el.shopList.innerHTML = '';
@@ -3634,6 +4009,20 @@
     sec2.appendChild(upgradeCard('welfare', '🎓', '작업자 복지·교육',
       '사기 기준선 +4 (현재 ' + moraleBase() + ') · A등급 +0.6%p/Lv · 알람·품질 안정',
       WELFARE_PRICE[Math.min(2, S.welfare || 0)], S.welfare || 0, 3));
+    /* v3.8 — ESS 축전 · 명예 특허 교환소 */
+    sec2.appendChild(upgradeCard('ess', '🔋', 'ESS 축전',
+      ((S.essLv || 0) < 2 ? '교대당 차단기 트립 ' + ((S.essLv || 0) + 1) + '회 흡수' : '교대당 2회 흡수 · 초과부과금 −25%') + ' · 부하가 그대로면 10초 뒤 재시도',
+      ESS_PRICE[Math.min(1, S.essLv || 0)], S.essLv || 0, 2));
+    var hcard = document.createElement('div');
+    var hMax = (S.honorPat || 0) >= HONOR_PAT_MAX;
+    var hCan = !hMax && (S.honor || 0) >= honorCost();
+    hcard.className = 'card' + (hMax ? ' max' : (hCan ? '' : ' locked'));
+    hcard.innerHTML =
+      '<div class="cico">🏅</div>' +
+      '<div class="cbody"><b>명예 특허 ×' + (S.honorPat || 0) + '</b><span>영구 단가 +1%/회 (현재 +' + (S.honorPat || 0) + '%) · 보유 명예 ' + (S.honor || 0) + '점</span></div>' +
+      '<button class="buy ' + (hMax ? 'done' : (hCan ? '' : 'no')) + '" type="button">' + (hMax ? '최대' : honorCost() + '점') + '</button>';
+    if (!hMax) hcard.querySelector('.buy').addEventListener('click', buyHonorPat);
+    sec2.appendChild(hcard);
     el.shopList.appendChild(sec2);
 
     /* 공장 인증 */
@@ -3970,6 +4359,10 @@
     /* v3.7 — 저장된 알람 카운트다운·간격을 그대로 복원(새로고침으로 알람을 미루거나 야간 페널티를 날리지 않게) */
     if (isFinite(+S.alarmGap) && +S.alarmGap >= 14) alarmGap = Math.max(14, Math.min(64, +S.alarmGap));
     if (isFinite(+S.alarmTimer) && +S.alarmTimer >= 0) alarmTimer = Math.max(0, Math.min(120, +S.alarmTimer));
+    /* v3.8 — 돌발 쿨다운·알람 유예도 저장값에서 복원(새로고침으로 쿨다운을 지울 수 없게) */
+    if (isFinite(+S.manualCd) && +S.manualCd > 0) manualCd = Math.max(0, Math.min(60, +S.manualCd));
+    if (isFinite(+S.alarmCooldown) && +S.alarmCooldown >= 0) alarmCooldown = Math.max(0, Math.min(60, +S.alarmCooldown));
+    S.manualCd = undefined; S.alarmCooldown = undefined;
     syncHud();
     renderShop();
     /* v3.5 — 특성 선택 도중 새로고침했으면 같은 3장으로 다시 띄운다 */
@@ -4002,12 +4395,16 @@
 
     var offInfo = null;
     if (S.seen && S.lastTs) {
-      var away = (Date.now() - S.lastTs) / 1000;
-      if (away > 120) {
-        var gain = Math.min(away, 8 * 3600) * Math.max(0, S.rate) * 0.5;
+      var awayMs = Math.max(0, Date.now() - S.lastTs);
+      var capMs = Math.min(awayMs, 8 * 3600 * 1000);
+      if (capMs / 1000 > 120) {
+        /* v3.8 — 심야(22~08시) 자동운전 예약: 기본 50% 대신 심야 시간대 80% 효율로 가산 */
+        var offNightSec = S.nightAuto ? Math.min(capMs / 1000, nightOverlapSec(S.lastTs, S.lastTs + capMs)) : 0;
+        var offDaySec = capMs / 1000 - offNightSec;
+        var gain = (offDaySec * 0.5 + offNightSec * NIGHT_AUTO_OFF_MUL) * Math.max(0, S.rate);
         if (gain > 300) {
           S.money = Math.min(MAX_MONEY, S.money + gain);
-          offInfo = { sec: Math.min(away, 8 * 3600), gain: gain, capped: away > 8 * 3600 };
+          offInfo = { sec: capMs / 1000, gain: gain, capped: awayMs > 8 * 3600 * 1000, nightSec: offNightSec };
         }
       }
     }
@@ -4036,6 +4433,7 @@
           if (el.offTxt) {
             el.offTxt.innerHTML = '약 <b>' + ago + '</b> 동안 라인을 비웠습니다.<br>' +
               '복귀 보상 <b>' + won(offInfo.gain) + '</b> (50% 효율' + (offInfo.capped ? ' · 최대 8시간' : '') + ')<br>' +
+              (offInfo.nightSec > 0 ? '<span style="color:#ffe1a8;font-size:11.5px">🌙 심야 자동운전 · 야간 ' + Math.round(offInfo.nightSec / 60) + '분을 80% 효율로 가산</span><br>' : '') +
               '<span style="color:#8ea3c1;font-size:11.5px">예지보전을 올리면 알람이 덜 몰리고, 금형 교체를 줄이면 택트가 살아납니다.</span>';
           }
           el.offline.hidden = false;
@@ -4209,6 +4607,8 @@
       });
     }
     if (el.ordClose) el.ordClose.addEventListener('click', function () { el.orders.hidden = true; refreshSheetState(); });
+    var ordAutoBtn = document.getElementById('ordAuto');
+    if (ordAutoBtn) ordAutoBtn.addEventListener('click', toggleAutoOrder);
     if (el.perkSkip) el.perkSkip.addEventListener('click', function () { choosePerk(null); });
     if (el.btnOD) el.btnOD.addEventListener('click', toggleOD);
     var od = document.getElementById('btnRotL'), od2 = document.getElementById('btnRotR');
@@ -4218,6 +4618,23 @@
     if (el.btnReport) el.btnReport.addEventListener('click', openReport);
     /* v3.6 — 리포트의 공장 조례 버튼 (이벤트 위임: 리포트가 2.5초마다 다시 그려져도 동작) */
     if (el.reportBody) el.reportBody.addEventListener('click', function (e) {
+      /* v3.8 — 수요 응답 · 심야 자동운전 · 공장 견학 토글 */
+      var tg = e.target && e.target.closest ? e.target.closest('.opt-toggle') : null;
+      if (tg) {
+        var act = tg.getAttribute('data-act');
+        if (act === 'dr') {
+          S.dr = !S.dr;
+          toast(S.dr ? '🤝 수요 응답 예약 켜짐 · 피크 ≤ 계약전력 납품 시 +' + wonShort(drReward()) + ' · 초과 시 −' + wonShort(DR_PENALTY) : '수요 응답 예약 꺼짐', S.dr ? 'good' : '', 3000);
+        } else if (act === 'night') {
+          S.nightAuto = !S.nightAuto;
+          toast(S.nightAuto ? '🌙 심야 자동운전 켜짐 · 야간 전력 단가 −10% · 22~08시 복귀 보상 80%' : '심야 자동운전 꺼짐', S.nightAuto ? 'good' : '', 3000);
+        } else if (act === 'tour') {
+          S.tour = !S.tour;
+          toast(S.tour ? '🏭 공장 견학 예약 · 이번 교대 납품·품질 충족·오답 0이면 +' + wonShort(tourReward()) + ' · 브랜드 +' + TOUR_BRAND : '공장 견학 예약 취소', S.tour ? 'good' : '', 3000);
+        }
+        sfx('buy'); syncHud(); save(); renderReport();
+        return;
+      }
       var b = e.target && e.target.closest ? e.target.closest('.ord-pick') : null;
       if (!b) return;
       var oid = b.dataset.ord;
@@ -4225,7 +4642,8 @@
       S.ordinance = (S.ordinance === oid) ? null : oid;
       syncAlarmGap();
       if (sf) sf.setConfig({ taktMul: effectiveTaktMul(), pressMul: pressTaktMul() });
-      toast(S.ordinance ? ORD_BY_ID[S.ordinance].ico + ' 공장 조례 적용 · ' + ORD_BY_ID[S.ordinance].name : '공장 조례 해제', 'good', 2600);
+      var synNow = synergyList();
+      toast(S.ordinance ? ORD_BY_ID[S.ordinance].ico + ' 공장 조례 적용 · ' + ORD_BY_ID[S.ordinance].name + (synNow.length ? ' · ⚡시너지 ' + synNow[0].name + ' (' + synNow[0].desc + ')' : '') : '공장 조례 해제', S.ordinance ? 'good' : '', 2800);
       sfx('buy');
       syncHud(); save(); renderReport();
     });
@@ -4317,6 +4735,14 @@
   /* ───────────────────────────── 메인 루프 ───────────────────────────── */
   /* v3.7 — 계약전력 초과 지속 → 차단기 트립(Satisfactory 파워 트립) */
   function tripBreaker() {
+    /* v3.8 — ESS 축전: 교대당 Lv회까지 차단기 트립을 흡수한다(부하가 그대로면 10초 뒤 다시 시도) */
+    if ((S.essLv || 0) > 0 && (S.essUse || 0) < S.essLv) {
+      S.essUse = (S.essUse || 0) + 1;
+      S.overT = 0; S.overWarned = false;
+      toast('🔋 ESS 축전 방전 · 차단기 트립 방지 (' + (S.essLv - (S.essUse || 0)) + '회 남음)', 'good', 3200);
+      sfx('buy'); syncHud(); save();
+      return;
+    }
     S.breaker = BREAKER_SEC;
     S.overT = 0; S.overWarned = false;
     if (sf) sf.setConfig({ powerCut: true });
@@ -4452,6 +4878,21 @@
     /* v3.6 — 자동 연마 예약: 수명 95% 도달 시 자동 시작 (수수료 +15%) */
     if (S.autoPolish && S.dieT <= 0 && (S.breaker || 0) <= 0 && !isDieWorn() && lifeOfCurrent() >= 0.95 && !(curMission && !curMission.done)) {
       startPolish(true);
+    }
+    /* v3.8 — SPC Nelson 규칙 2·3·6·8 전용 트러블슈팅 미션 발생 (규칙 감지 후 최소 25초 간격) */
+    if (spcPending) {
+      var srr = spcPending; spcPending = 0;
+      var smid = SPC_MISSION[srr];
+      if (smid && !curMission && S.dieT <= 0 && (S.breaker || 0) <= 0 && (S.runSec - spcMissionT) > 25) {
+        var sm = null;
+        for (var mi2 = 0; mi2 < M_SPC.length; mi2++) if (M_SPC[mi2].id === smid) { sm = M_SPC[mi2]; break; }
+        var pcells = availableCells().filter(function (c) { return c.id === 'press'; });
+        if (sm && pcells.length) {
+          spcMissionT = S.runSec;
+          beginAlarm({ mission: sm, cell: pcells[0] }, false);
+          toast('📐 SPC 이상 패턴 감지 → 현장 점검 필요 · ' + sm.code, 'warn', 2800);
+        }
+      }
     }
     /* v3.6 — 사기 완만 수렴 + 재작업 적체 무드렛 (v3.7 — 복지·교육 기준선으로 수렴, 브랜드 품질도 60으로 완만히) */
     if (S.morale == null) S.morale = 55;

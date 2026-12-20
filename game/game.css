@@ -1057,3 +1057,16 @@ body.toasting .od-ctl{bottom:calc(180px + var(--safe-b))}
 .bundle-row b{width:auto;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bundle-row .wb{flex:none;width:64px}
 .bundle-row em{width:auto;min-width:96px}
+
+/* ───────── v3.8 — 리포트 토글 버튼(수요 응답·심야 자동운전·공장 견학) · 수주 보드 자동 선택 ───────── */
+.opt-toggle{flex:none;margin-left:auto;border:1px solid rgba(120,150,200,.42);background:rgba(30,50,84,.55);color:#cfe2ff;
+  font-size:10.5px;font-weight:800;border-radius:9px;padding:5px 9px;cursor:pointer;font-family:inherit;white-space:nowrap;
+  line-height:1.15;-webkit-tap-highlight-color:transparent}
+.opt-toggle:active{transform:scale(.96)}
+.opt-toggle.on{background:linear-gradient(180deg,#2f6dff,#1c4fd8);border-color:#5b93ff;color:#fff}
+.rep-line .opt-toggle{margin-left:6px}
+.ord-head-btns{display:flex;align-items:center;gap:6px;flex:none}
+.m-later.on{border-color:rgba(94,200,255,.65);background:rgba(47,109,255,.28);color:#d6e8ff}
+/* v3.8 — 리포트 라벨이 단어 중간에서 줄바꿈되지 않게(새 토글 버튼 줄 포함) */
+.rep-line b{flex:none;white-space:nowrap;word-break:keep-all}
+.rep-line span{min-width:0;word-break:keep-all}
