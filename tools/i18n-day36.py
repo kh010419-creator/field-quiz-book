@@ -242,6 +242,18 @@ NEW = {
 }
 
 
+# 자리표시자 깨짐 수리(36일 차 발견) — 힌디어·아랍어 사전 일부 문장 틀에
+# {a}·{b}·{n}·{l}·{c} 를 현지 문자로 음차한 값({ए}/{बी}/{एन}/{एल}/{सी}, {أ}/{ب}/{ن}/{ل}/{ج})이
+# 들어가 숫자 대신 글자가 보였다. i18nTpl 은 ASCII 중괄호만 채우므로 이를 되돌린다.
+PLACEHOLDER_FIX = {
+    'hi': {'{ए}': '{a}', '{बी}': '{b}', '{एन}': '{n}', '{एल}': '{l}', '{सी}': '{c}'},
+    'ar': {'{أ}': '{a}', '{ب}': '{b}', '{ج}': '{c}', '{ن}': '{n}', '{ل}': '{l}'},
+    # 스페인어·포르투갈어는 관사 un/um이 자리표시자처럼 중괄호에 싸여 i18nTpl이 지웠다({a} 자리)
+    'es': {'{un}': '{a}'},
+    'pt': {'{um}': '{a}'},
+}
+
+
 def main():
     check = '--check' in sys.argv
     bad = 0
@@ -255,6 +267,19 @@ def main():
             if d.get(ko) != want:
                 d[ko] = want
                 changed.append(ko)
+        if lang in PLACEHOLDER_FIX:
+            mp = PLACEHOLDER_FIX[lang]
+            for ko in list(d.keys()):
+                v = d.get(ko)
+                if not isinstance(v, str):
+                    continue
+                nv = v
+                for a, b in mp.items():
+                    if a in nv:
+                        nv = nv.replace(a, b)
+                if nv != v:
+                    d[ko] = nv
+                    changed.append(ko)
         if not changed:
             continue
         if check:
