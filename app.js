@@ -378,7 +378,7 @@
   var PACK_LOADING = {};
   var QDATA = {};             /* code → { seed-N: {q,o,e,a} } */
   var Q_LOADING = {};
-  var PACK_VERSION = 'i18n49-2026-12-19';
+  var PACK_VERSION = 'i18n50-2026-12-20';
   function fetchJson(path) {
     return fetch(path + '?v=' + PACK_VERSION, { cache: 'force-cache' })
       .then(function (r) { return r.ok ? r.json() : null; })
@@ -1506,7 +1506,7 @@
     } catch (e) { /* file:// 등 — 주소는 그대로 둔다 */ }
   }
 
-  ui = { tab: 'rooms', roomId: null, quiz: null, reader: null, sheet: null, addRoom: 'robot', correct: -1, rankKind: 'correct', rankOpen: false, reportPid: null, reportReason: '', reportNote: '', tut: null, admin: false, zoom: null, roomCat: 'all', roomQuery: '', bookCat: 'all', bookQuery: '', readerJump: null, readerDeep: false, readerResume: false, daily: null, dailyResult: null, addPhoto: '', sosPhoto: '', sosRoom: 'robot', sosWrite: false, sosOpen: null, duel: null, duelIntro: null, duelResult: null, wsSheet: null, nbTab: 'save' };
+  ui = { tab: 'rooms', roomId: null, quiz: null, reader: null, sheet: null, addRoom: 'robot', correct: -1, rankKind: 'correct', rankOpen: false, reportPid: null, reportReason: '', reportNote: '', tut: null, admin: false, zoom: null, roomCat: 'all', roomQuery: '', bookCat: 'all', bookQuery: '', readerJump: null, readerDeep: false, readerResume: false, daily: null, dailyResult: null, retry: null, addPhoto: '', sosPhoto: '', sosRoom: 'robot', sosWrite: false, sosOpen: null, duel: null, duelIntro: null, duelResult: null, wsSheet: null, nbTab: 'save' };
   state = load();
   ensureDaily();
 
@@ -4002,12 +4002,13 @@
     startQuizTimer();
   }
 
-  function recordAnswer(p, idx, timedOut, ms, review, rapid) {
+  function recordAnswer(p, idx, timedOut, ms, review, rapid, retry) {
     var correct = !timedOut && idx === p.answer;
     weekLogPush(p, correct);   /* 📈 이번 주 리포트 — 내 문제는 세지 않는다 */
     /* 티어 경험치 — 정답을 맞힐 때마다 쌓인다. 포인트·문제 풀이 수와 무관한 재미 요소다.
-       (내가 낸 문제는 제외 — 자기 문제로 게이지를 채우는 것은 실력이 아니다) */
-    if (correct && !p.mine) tierGain();
+       (내가 낸 문제는 제외 — 자기 문제로 게이지를 채우는 것은 실력이 아니다.
+        다시 풀기도 제외 — 같은 문제를 반복해 게이지를 채우지 못한다) */
+    if (correct && !p.mine && !retry) tierGain();
     /* 사람이 30자 넘는 현장 문제를 읽고 0.4초 안에 고를 수는 없다. 직전 제출과 0.7초 안에
        이어진 제출도 사람의 풀이로 보지 않는다. 적립만 막고 풀이 기록은 남긴다(서버도 같은 기준). */
     var tooFast = correct && ((ms != null && ms < SUBMIT_MIN_MS) || !!rapid);
@@ -4019,9 +4020,26 @@
       if (state.reveals) delete state.reveals[p.id];
       return { correct: correct, gain: 0, self: true };
     }
+    var prevPick = has(state.picks, p.id) ? state.picks[p.id] : null;
     state.solved[p.id] = true;
     state.picks[p.id] = idx;
     if (state.reveals) delete state.reveals[p.id];
+
+    /* 🔁 다시 풀기(36일 차 · Knowt '틀린 것만 다시'·Vocabulary.com '찜한 목록 연습') —
+       방금 틀렸거나 수첩에 찜해 둔 문제를 그 자리에서 한 번 더 푼다.
+       적립·풀이 수·방어 수·티어·콤보·간격 반복 승급은 건드리지 않는다(포인트는 문제당 한 번,
+       오늘 틀린 문제는 내일 복습 그대로). 틀리면 오답 노트에 담아 내일 다시 나오게 한다.
+       이전에 고른 답(state.picks)은 그대로 둬 오늘의 결과 기록이 바뀌지 않게 한다. */
+    if (retry) {
+      if (prevPick == null) delete state.picks[p.id]; else state.picks[p.id] = prevPick;
+      if (!correct) {
+        state.wrong[p.id] = true;
+        missBump(p.id);
+        srsSchedule(p.id, SRS_IV[1]);
+        return { correct: false, gain: 0, retry: true };
+      }
+      return { correct: true, gain: 0, retry: true };
+    }
 
     /* 복습 모드 — 이미 한 번 본 문제를 다시 푸는 것.
        문제의 풀이 수·방어 수는 건드리지 않고, 맞히면 복습 목록에서 빠지며
@@ -4212,6 +4230,85 @@
     var list = wrongList().filter(function (p) { return p.id !== excludeId; });
     list.sort(function (a, b) { return b.createdAt - a.createdAt; });
     return list[0] || null;
+  }
+
+  /* ---------- 🔁 다시 풀기 (36일 차) ----------
+     Knowt 리뷰(2026-10-12 App Store): "세트를 마치자마자 틀린 것이나 별표 한 것을 다시 보고 싶다",
+     Knowt 도움말의 '틀린 문제만 다시 응시' 와 Vocabulary.com 의 '찜한 목록을 언제든 다시 연습,
+     어려운 항목은 자동으로 복습 목록에' 에서 착안했다.
+     · 오늘의 5문제 완주 결과 → 틀린 문제만 다시 풀기
+     · 내 수첩(찜한 문제) → 다시 풀기
+     적립·풀이 수·간격 반복 승급은 그대로이고(내일 복습 일정 불변), 틀리면 오답 노트에 담긴다.
+     미해결 문제(가림 대상)는 수첩에서도 다시 풀기 대상이 아니다 — 10초 도전 게이트를 우회하지 못한다. */
+  function openRetry(pid) {
+    var p = findProblem(pid);
+    if (!p || isHidden(p) || mustBlind(p) || !state.solved[pid]) return;
+    clearInterval(quizTimer);
+    ui.daily = null;
+    ui.quiz = {
+      id: pid, answered: false, blind: false, choice: null, timedOut: false,
+      retry: true, retryFrom: ui.retry ? ui.retry.from : '', gain: 0
+    };
+    renderOverlay();
+    startQuizTimer();
+  }
+  function startDailyRetry() {
+    var d = ui.dailyResult;
+    if (!d) return;
+    var ids = [];
+    d.rows.forEach(function (r) {
+      if (!r.done || r.ok) return;
+      var p = findProblem(r.id);
+      if (p && !isHidden(p) && !mustBlind(p) && state.solved[r.id]) ids.push(r.id);
+    });
+    if (!ids.length) { toast(i18nTpl('지금 다시 풀 수 있는 틀린 문제가 없어요')); return; }
+    /* 결과 시트는 잠시 숨기고(시트가 퀴즈 위에 깔린다) 세션에 담아 둔다 — 나가거나 마치면 돌아온다 */
+    ui.retry = { ids: ids, i: 0, from: 'daily', sheet: d };
+    ui.dailyResult = null;
+    openRetry(ids[0]);
+  }
+  function startNotebookRetry(pid) {
+    var p = findProblem(pid);
+    if (!p || isHidden(p) || mustBlind(p) || !state.solved[pid] || p.mine || !isBookmark(p)) {
+      toast(i18nTpl('지금은 이 문제를 다시 풀 수 없어요'));
+      return;
+    }
+    var ids = notebookList().filter(function (x) {
+      return !x.mine && !!state.solved[x.id] && !mustBlind(x);
+    }).map(function (x) { return x.id; });
+    var i = ids.indexOf(pid);
+    if (i < 0) { ids = [pid]; i = 0; }
+    ui.retry = { ids: ids, i: i, from: 'notebook' };
+    openRetry(pid);
+  }
+  function retryHasNext() {
+    var s = ui.retry;
+    if (!s) return null;
+    for (var i = s.i + 1; i < s.ids.length; i++) {
+      var p = findProblem(s.ids[i]);
+      if (p && !isHidden(p) && !mustBlind(p)) return p;
+    }
+    return null;
+  }
+  function retryNext() {
+    var s = ui.retry;
+    if (!s) return;
+    for (var i = s.i + 1; i < s.ids.length; i++) {
+      var p = findProblem(s.ids[i]);
+      if (p && !isHidden(p) && !mustBlind(p)) { s.i = i; openRetry(p.id); return; }
+    }
+    finishRetry();
+  }
+  function finishRetry() {
+    var s = ui.retry;
+    clearInterval(quizTimer);
+    ui.quiz = null;
+    ui.retry = null;
+    /* 오늘의 세트에서 시작했으면 결과 시트로, 수첩에서 시작했으면 수첩으로 돌아간다 */
+    if (s && s.from === 'daily' && s.sheet) ui.dailyResult = s.sheet;
+    save();
+    render();
+    toast(i18nTpl('다시 풀기를 마쳤어요'));
   }
 
   /* ---------- 오늘의 5문제 (매일 바뀌는 짧은 세트) ----------
@@ -4583,8 +4680,9 @@
        화면을 막지 않아 정상 사용자는 그대로 풀 수 있고, 매크로로 문제를 쓸어담는 적립만 끊긴다. */
     var rapid = !!lastSubmitMono && (mono() - lastSubmitMono) < SUBMIT_GAP_MS;
     var promoBefore = canPromo();
-    var res = recordAnswer(p, idx, timedOut, elapsed, !!ui.quiz.review, rapid);
-    if (!ui.quiz.review) cloudAttempt(p, res.correct, timedOut, elapsed, idx);
+    var retryMode = !!ui.quiz.retry;
+    var res = recordAnswer(p, idx, timedOut, elapsed, !!ui.quiz.review, rapid, retryMode);
+    if (!ui.quiz.review && !retryMode) cloudAttempt(p, res.correct, timedOut, elapsed, idx);
     if (!ui.quiz.review && res.correct && res.fast) {
       toast('정답이지만 너무 빨라서 적립되지 않았어요. 문제를 읽고 고르면 적립됩니다.');
     }
@@ -4599,7 +4697,7 @@
     ui.quiz.reviewDone = !!res.done;
     /* 📕 심화 맛보기 카드 — 답을 본 이 순간에만, 분야당 한 번(세션) 결정해 둔다.
        렌더 때마다 판단하면 재렌더에서 카드가 사라지거나 두 번 세어진다. */
-    if (!ui.quiz.review && !ui.quiz.study && deepCtaEligible(p)) {
+    if (!ui.quiz.review && !ui.quiz.study && !retryMode && deepCtaEligible(p)) {
       ui.quiz.deepCta = true;
       deepCtaSeen[p.roomId] = 1;
       deepCtaShown += 1;
@@ -4610,6 +4708,10 @@
     save();
     render();
     if (res.self) toast(res.correct ? '정답입니다. 내가 낸 문제는 직접 풀어도 적립되지 않아요.' : '내가 낸 문제는 직접 풀어도 적립되지 않아요.');
+    else if (res.retry) {
+      if (res.correct) toast(i18nTpl(res.correct && ui.quiz.retryFrom === 'daily' ? '다시 맞혔어요 · 내일 복습에서 한 번 더 확인해요' : '다시 맞혔어요'));
+      else toast(i18nTpl('아직이에요. 해설을 보고 한 번 더 풀어 보세요'));
+    }
     else if (res.review) {
       if (res.correct) toast(res.gain ? i18nTpl('복습 완료 · +{n}P', { n: res.gain }) : i18nTpl('복습 완료. 이 문제는 복습 목록에서 빠졌어요.'));
       else if (timedOut) toast('시간 초과! 해설을 보고 다시 도전해 보세요.');
@@ -4630,17 +4732,21 @@
     var r = roomOf(p.roomId);
     var answered = q.answered;
     var ownerView = !!q.ownerView;
+    var retry = !!q.retry;   /* 🔁 다시 풀기 모드(오늘의 세트 틀린 문제 · 수첩 찜한 문제) */
     var correct = answered && q.choice === p.answer;
     /* 세트 안에서 지금 몇 번째인지 — 이미 푼 것까지 포함한 오늘 진행 위치 */
     var dpos = (ui.daily && ui.daily.ids[ui.daily.i] === p.id)
       ? Math.min((ui.daily.total - ui.daily.ids.length) + ui.daily.i + 1, ui.daily.total) : 0;
+    /* 다시 풀기 세션 안에서 몇 번째인지 */
+    var rpos = (retry && ui.retry && ui.retry.ids[ui.retry.i] === p.id) ? Math.min(ui.retry.i + 1, ui.retry.ids.length) : 0;
 
     var html = '<div class="quiz' + (state.textBig === true ? ' bigtext' : '') + '">';
     html += '<div class="quiz-top"><span class="roomtag">' + esc(r.emoji) + ' ' + esc(r.name) +
       (r.free ? ' · 무료 방' : '') + (ownerView ? ' · 🔓 제작자' : '') +
-      (q.review ? ' · 복습' + (missOf(p.id) >= 2 ? ' · ' + missOf(p.id) + '번 틀림' : '') : '') +
+      (retry ? ' · ' + esc(rpos && ui.retry && ui.retry.ids.length > 1 ? i18nTpl('다시 풀기 {i}/{n}', { i: rpos, n: ui.retry.ids.length }) : i18nTpl('다시 풀기')) :
+        (q.review ? ' · 복습' + (missOf(p.id) >= 2 ? ' · ' + missOf(p.id) + '번 틀림' : '') : '')) +
       (q.study ? ' · 🎲 랜덤 공부' : '') +
-      (!q.review && !answered && (state.combo || 0) >= 2 ? ' · 🔥' + state.combo + '연속' : '') +
+      (!q.review && !retry && !answered && (state.combo || 0) >= 2 ? ' · 🔥' + state.combo + '연속' : '') +
       (dpos ? ' · ' + esc(i18nTpl('오늘의 {n}문제 {i}/{n}', { n: ui.daily.total, i: dpos })) : '') + '</span><span class="spacer"></span>' +
       textSizeBtn() +
       '<button class="icon-btn" data-act="quiz-close" aria-label="닫기">' +
@@ -4686,12 +4792,14 @@
     } else if (!answered) {
       if (q.review) {
         html += '<div class="review-note">🔁 <b>복습</b> · 이미 본 문제예요. 맞히면 사흘 뒤 한 번 더 보고 <b>+' + REVIEW_POINT + 'P</b>(하루 ' + REVIEW_DAILY + '문제까지)를 받습니다.</div>';
+      } else if (retry) {
+        html += '<div class="review-note">🔁 <b>' + esc(i18nTpl('다시 풀기')) + '</b> · ' + esc(i18nTpl('지금 한 번 더 풀어 보는 연습이에요. 적립은 없고, 틀리면 오답 노트에 담겨 내일 다시 나와요.')) + '</div>';
       }
       html += '<div class="timer-wrap"><div class="timer" id="timerWrap">' +
         '<svg width="54" height="54" viewBox="0 0 54 54"><circle cx="27" cy="27" r="23" fill="none" stroke="#eef0f4" stroke-width="4"/>' +
         '<circle id="timerRing" cx="27" cy="27" r="23" fill="none" stroke="#2b59ff" stroke-width="4" stroke-linecap="round" stroke-dasharray="144.5" stroke-dashoffset="0"/></svg>' +
         '<div class="num" id="timerNum">10</div></div>' +
-        '<div class="timer-label">' + (q.review ? '10초 안에 다시 고르면 복습 완료' : (q.study ? '처음 푸는 문제만 10초 안에 적립' : '10초 안에 고르면 적립')) + '</div></div>';
+        '<div class="timer-label">' + (q.review ? '10초 안에 다시 고르면 복습 완료' : (retry ? esc(i18nTpl('10초 안에 다시 고르면 돼요')) : (q.study ? '처음 푸는 문제만 10초 안에 적립' : '10초 안에 고르면 적립'))) + '</div></div>';
 
       html += '<h1 class="q-big">' + esc(p.question) + '</h1>';
       html += '<div class="qmeta"><span>출제 ' + (p.mine ? '내가 낸 문제' : esc(p.author) + authorBadges(p.author, p.promo, p.author)) + '</span><span>유익함 ' + p.useful + '</span><span>푼 사람 ' + p.solves + '</span></div>';
@@ -4706,7 +4814,9 @@
       html += '</div>';
       if (q.study) html += '<button class="study-skip" data-act="study-next">🎲 이 문제 건너뛰고 다음 문제</button>';
       var rate = r.free ? 1 : 5;
-      html += q.review
+      html += retry
+        ? '<div class="quiz-note"><div>' + esc(i18nTpl('정답·해설은 그대로 · 포인트 적립 없음')) + '</div></div>'
+        : (q.review
         ? '<div class="quiz-note"><div>복습 · 정답을 맞히면 <b>+' + REVIEW_POINT + 'P</b>, 틀리면 해설만 열립니다</div>' +
           '<div>이미 ' + p.solves + '명이 맞힌 문제입니다 · 유익함 ' + p.useful + '개</div></div>'
         : '<div class="quiz-note">' +
@@ -4714,14 +4824,15 @@
           (p.solves === 0
             ? '<div><b>' + fmtHMS(p.createdAt + REVEAL_MS - Date.now()) + '</b> 뒤 정답 자동 공개</div>'
             : '') +
-          '</div>';
+          '</div>');
     } else {
       var verdict = correct ? '정답입니다' : (q.timedOut ? '시간 초과' : '오답입니다');
       if (q.review) verdict = correct ? '복습 완료' : '아직이에요';
-      var shownGain = q.reopen ? 0 : (q.review ? (q.gain || 0) : (q.study ? (correct ? (q.gain || 0) : 0) : (correct ? (r.free ? 1 : 5) : 0)));
+      if (retry) verdict = correct ? '다시 맞혔어요' : '아직이에요';
+      var shownGain = (q.reopen || retry) ? 0 : (q.review ? (q.gain || 0) : (q.study ? (correct ? (q.gain || 0) : 0) : (correct ? (r.free ? 1 : 5) : 0)));
       html += '<div class="result-head"><span class="verdict ' + (correct ? 'ok' : 'no') + '">' + verdict + '</span>' +
         (shownGain > 0 ? '<span class="gain">+' + shownGain + 'P</span>' : '') + '</div>';
-      if (!q.reopen && !q.review && correct && (state.combo || 0) >= 2) {
+      if (!q.reopen && !q.review && !retry && correct && (state.combo || 0) >= 2) {
         html += '<div class="combo">🔥 ' + state.combo + '연속 정답' +
           ((state.bestCombo || 0) === state.combo ? ' · 최고 기록!' : '') + '</div>';
       }
@@ -4734,6 +4845,10 @@
         html += '<div class="review-res">' + (correct
           ? '사흘 뒤 마지막 복습이 예약됐습니다.' + (q.gain ? ' +' + q.gain + 'P 적립.' : '')
           : '아직 복습 목록에 남아 있어요. 해설을 보고 다시 도전해 보세요.') + '</div>';
+      } else if (retry) {
+        html += '<div class="review-res">' + (correct
+          ? esc(i18nTpl(q.retryFrom === 'daily' ? '내일 복습에서 한 번 더 확인해요' : '다시 맞혔어요'))
+          : esc(i18nTpl('해설을 보고 한 번 더 풀어 보세요'))) + '</div>';
       }
       html += '<h1 class="q-big" style="margin-top:10px">' + esc(p.question) + '</h1>';
       /* Chegg 리뷰: 무료 AI가 답을 대신 쓰는 시대에 값을 갖는 것은 '누가 이 답을 세웠나'다.
@@ -4804,6 +4919,16 @@
         var dleft = dailyProgress().left.length;
         html += '<button class="btn sec" data-act="quiz-close">나가기</button>' +
           '<button class="btn" data-act="daily-next">' + (dleft ? '다음 문제 (' + dleft + '남음)' : '오늘의 세트 마치기') + '</button>';
+      } else if (q.retry) {
+        var rnext = retryHasNext();
+        html += '<button class="btn sec" data-act="quiz-close">나가기</button>';
+        if (!correct) {
+          html += '<button class="btn" data-act="retry" data-pid="' + esc(p.id) + '">' + esc(i18nTpl('다시 도전')) + '</button>';
+        } else if (rnext) {
+          html += '<button class="btn" data-act="retry-next">' + esc(i18nTpl('다음 문제')) + '</button>';
+        } else {
+          html += '<button class="btn" data-act="retry-end">' + esc(i18nTpl('다시 풀기 마치기')) + '</button>';
+        }
       } else if (q.review) {
         var nextRev = nextReview(p.id);
         html += '<button class="btn sec" data-act="quiz-close">닫기</button>';
@@ -4822,7 +4947,7 @@
       }
     } else {
       html += '<button class="btn sec" data-act="quiz-close" style="flex:0 0 auto;padding-left:22px;padding-right:22px">나가기</button>' +
-        '<button class="btn" data-act="skip" disabled id="skipBtn">답을 고르면 적립</button>';
+        '<button class="btn" data-act="skip" disabled id="skipBtn">' + (retry ? esc(i18nTpl('답을 고르면 돼요')) : '답을 고르면 적립') + '</button>';
     }
     html += '</div></div>';
     return html;
@@ -5508,6 +5633,14 @@
       body += '<div class="dl-deep">' +
         '<div class="dl-dt">오늘 틀린 분야</div>' +
         '<div class="dl-chips">' + names + '</div>';
+      /* 🔁 틀린 문제만 지금 다시 풀기 — Knowt 리뷰('세트를 마치자마자 틀린 것을 다시')에서 착안.
+         적립·내일 복습 예약은 그대로, 결과 시트는 세션에 담아 두었다가 마치면 돌아온다. */
+      var retryN = 0;
+      d.rows.forEach(function (r) { if (r.done && !r.ok) retryN++; });
+      if (retryN > 0) {
+        body += '<button class="btn sec block dl-retry" data-act="daily-retry">' +
+          esc(i18nTpl('틀린 문제만 다시 풀기 ({n}개)', { n: retryN })) + '</button>';
+      }
       if (d.deepRoom) {
         var left = state.shortUses || 0;
         var freePass = (state.attend && state.attend.passes) || 0;
@@ -6010,6 +6143,11 @@
           : '<span class="nb-q">' + esc(p.question) + '</span>') +
         '<span class="nb-meta">유익함 ' + p.useful + ' · 푼 사람 ' + p.solves +
         (p.firstSolver ? ' · 🏆 ' + esc(p.firstSolver) : '') + '</span></button>' +
+        /* 🔁 다시 풀기 — Vocabulary.com 리뷰('마스터한 단어도 다시 학습하고 싶다')·'찜한 목록 연습'에서 착안.
+           이미 푼 문제만(가림 대상 제외, 내가 낸 문제 제외) 연다 — 미해결 문제의 10초 게이트를 우회하지 않는다. */
+        ((mineSolved && !blind && !p.mine)
+          ? '<button class="sk-btn" data-act="nb-retry" data-pid="' + esc(p.id) + '">' + esc(i18nTpl('다시 풀기')) + '</button>'
+          : '') +
         starBtn(p, 'mini') + '</div>';
     });
     html += '</div>';
@@ -6247,6 +6385,7 @@
     ui.flash = null;
     ui.daily = null;
     ui.study = null;
+    ui.retry = null;
     ui.tierResult = null;
     ui.tierQuiz = { kind: kind, ids: studyIds().slice(0, n), i: 0, got: 0, answered: false, choice: null, timedOut: false, startedAt: null };
     renderOverlay();
@@ -7417,6 +7556,21 @@
       case 'review':
         openReview(t.getAttribute('data-pid'));
         break;
+      case 'retry':
+        openRetry(t.getAttribute('data-pid'));
+        break;
+      case 'retry-next':
+        retryNext();
+        break;
+      case 'retry-end':
+        finishRetry();
+        break;
+      case 'daily-retry':
+        startDailyRetry();
+        break;
+      case 'nb-retry':
+        startNotebookRetry(t.getAttribute('data-pid') || '');
+        break;
       case 'review-all-waiting':
         /* 예약 대기 문항은 아직 시간이 안 된 것 — 눌러도 예약 화면(없음) 대신 안내만 한다 */
         toast('예약된 복습은 잊을 때쯤 자동으로 나옵니다. 오늘 틀린 문제는 내일, 맞힌 문제는 사흘 뒤예요.');
@@ -7443,6 +7597,9 @@
         ui.quiz = null;
         ui.daily = null;
         ui.study = null;
+        /* 다시 풀기 중에 나가면: 오늘의 세트에서 시작했으면 완주 결과 시트로 돌아간다 */
+        if (ui.retry && ui.retry.from === 'daily' && ui.retry.sheet) ui.dailyResult = ui.retry.sheet;
+        ui.retry = null;
         render();
         break;
       case 'answer':
@@ -8265,7 +8422,11 @@
     else if (ui.duel) { duelQuit(); }
     else if (ui.tierQuiz) { tierQuit(); }
     else if (ui.flash) { closeFlash(); }
-    else if (ui.quiz) { clearInterval(quizTimer); ui.quiz = null; ui.daily = null; ui.study = null; render(); }
+    else if (ui.quiz) {
+      clearInterval(quizTimer); ui.quiz = null; ui.daily = null; ui.study = null;
+      if (ui.retry && ui.retry.from === 'daily' && ui.retry.sheet) ui.dailyResult = ui.retry.sheet;
+      ui.retry = null; render();
+    }
     else if (ui.reader) { ui.reader = null; renderOverlay(); }
   });
 

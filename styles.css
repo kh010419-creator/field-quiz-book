@@ -3387,6 +3387,9 @@ html[dir="rtl"] .dl-chev { transform: scaleX(-1); }
 }
 .dl-chip b { color: #c9741f; }
 .dl-buy { margin-top: 11px; }
+/* 36일 차 — 틀린 문제만 다시 풀기(무료 보조 버튼) · 같은 카드 안에서 결제 CTA 위에 둔다 */
+.dl-retry { margin-top: 10px; }
+.dl-retry + .dl-note.free { margin-top: 9px; }
 .dl-note { font-size: 10.8px; color: #8a8172; margin-top: 8px; line-height: 1.45; }
 .dl-note.free { color: #2f5d4a; font-weight: 700; margin: 0 0 2px; }
 .dl-all {
