@@ -18,6 +18,9 @@
  14) '지금 다시 풀 수 있는 틀린 문제가 없어요'
  15) '지금은 이 문제를 다시 풀 수 없어요'
  16) '답을 고르면 돼요'                 다시 풀기 하단 버튼('답을 고르면 적립' 대신)
+ 17) '오늘의 {n}문제 보너스는 이미 지급됐어요.'  서버가 '오늘 이미 지급'을 돌려줄 때 토스트
+     (기존에는 '오늘의 ' + 5 + '문제 보너스는…' 문자열 붙이기라 다른 언어에서 규칙이 조각만 바꿔
+      아랍어 화면에 아랍어+한국어가 섞여 보였습니다 — 36일 차 라이브 검수에서 발견)
 
 자리표시자는 반드시 ASCII 중괄호로 둔다.
 
@@ -238,6 +241,19 @@ NEW = {
         'id': 'Pilih jawaban',
         'hi': 'उत्तर चुनें',
         'ar': 'اختر إجابة',
+    },
+    '오늘의 {n}문제 보너스는 이미 지급됐어요.': {
+        'en': "Today's {n}-question bonus has already been awarded",
+        'ja': '今日の{n}問ボーナスはすでに付与済みです',
+        'zh': '今天的 {n} 题奖励已经发放过了',
+        'es': 'El bono de las {n} preguntas de hoy ya se otorgó',
+        'de': 'Der Bonus für die heutigen {n} Fragen wurde bereits gutgeschrieben',
+        'fr': 'Le bonus des {n} questions du jour a déjà été attribué',
+        'pt': 'O bônus das {n} perguntas de hoje já foi concedido',
+        'vi': 'Thưởng {n} câu hỏi hôm nay đã được cộng rồi',
+        'id': 'Bonus {n} soal hari ini sudah diberikan',
+        'hi': 'आज के {n} प्रश्नों का बोनस पहले ही दिया जा चुका है',
+        'ar': 'مكافأة أسئلة اليوم الـ {n} مُنحت بالفعل',
     },
 }
 
