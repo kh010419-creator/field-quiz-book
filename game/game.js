@@ -2791,9 +2791,13 @@
     if (el.perkSum) {
       var ho = S.handover;
       if (ho) {
+        /* v3.8 — 정산 요약에 초과납품·수요응답·견학·초과부과금까지 합쳐 순액으로 보여준다 */
+        var hoAdd = (ho.overBonus || 0) + (ho.dr && ho.dr.bonus ? ho.dr.bonus : 0) + (ho.tour && ho.tour.pay ? ho.tour.pay : 0);
+        var hoSub = (ho.dr && ho.dr.penalty ? ho.dr.penalty : 0);
+        var hoNet = Math.max(0, (ho.bonus || 0) + (ho.qbonus || 0) + hoAdd - hoSub - (ho.fine || 0) - (ho.claim || 0));
         el.perkSum.innerHTML = '<div class="ps-row"><span>교대 ' + ho.n + ' · ' + (ho.night ? '야간' : '주간') + ' · ' + (DIES[ho.die] || DIES.door).name + '</span><em>' + ho.match + '/' + ho.qty + ' · ' + ho.grade + '</em></div>' +
           '<div class="ps-row"><span>품질 A ' + ho.aShare + '% (요건 ' + ho.qmin + '%)</span><em>' + (ho.qOk ? '충족' : '미달') + '</em></div>' +
-          '<div class="ps-row"><span>정산</span><em>+' + wonShort(ho.bonus + ho.qbonus) + ' / 전력 −' + wonShort(ho.powerCost) + '</em></div>';
+          '<div class="ps-row"><span>정산</span><em>+' + wonShort(hoNet) + ' / 전력 −' + wonShort(ho.powerCost) + (ho.excessCost ? ' · 부가금 −' + wonShort(ho.excessCost) : '') + '</em></div>';
         el.perkSum.hidden = false;
       } else el.perkSum.hidden = true;
     }
