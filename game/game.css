@@ -1070,3 +1070,5 @@ body.toasting .od-ctl{bottom:calc(180px + var(--safe-b))}
 /* v3.8 — 리포트 라벨이 단어 중간에서 줄바꿈되지 않게(새 토글 버튼 줄 포함) */
 .rep-line b{flex:none;white-space:nowrap;word-break:keep-all}
 .rep-line span{min-width:0;word-break:keep-all}
+/* v3.8 — 상점 카드 설명도 단어 중간 줄바꿈 방지(계약전력 '다음', ESS '부하가' 등) */
+.card .cbody span{word-break:keep-all}
