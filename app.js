@@ -3927,7 +3927,7 @@
     render();
     renderOverlay();
     var info = backupInfo(state);
-    toast(i18nTpl('백업을 불러왔어요 · 푼 문제 {a} · {p}P', { a: info.solved, p: fmtNum(info.points) }));
+    toast(i18nTpl('백업을 불러왔어요 · 푼 문제 {a} · 수첩 {b}', { a: info.solved, b: info.bookmarks }));
   }
   function backupSheet() {
     var b = ui.backup;
@@ -3941,7 +3941,6 @@
       '<div class="sub">' + esc(i18nTpl('이 백업으로 이 기기의 기록을 바꿀까요?')) + '</div>' +
       '<div class="bk-sum">' +
       row('푼 문제', inf.solved) +
-      row('포인트', fmtNum(inf.points) + 'P') +
       row('내 수첩', inf.bookmarks) +
       row('오답 노트', inf.wrong) +
       row('연속 출석', esc(i18nTpl('{n}일 연속', { n: inf.days }))) +
@@ -3960,8 +3959,8 @@
     return '<section class="sec"><div class="sec-head"><h2>📦 ' + esc(i18nTpl('내 기록 백업')) + '</h2>' +
       '<span class="more">' + esc(i18nTpl('기기 변경·저장값 삭제 대비')) + '</span></div>' +
       '<div class="card bk-card" style="padding:14px 16px">' +
-      '<p class="small muted" style="line-height:1.55">' + esc(i18nTpl('푼 문제·포인트·수첩·오답 노트·출석·티어·내가 낸 문제·영수증을 파일 하나로 내려받아, 다른 기기에서 불러올 수 있어요.')) + '</p>' +
-      '<div class="bk-now">' + esc(i18nTpl('푼 문제 {a} · 포인트 {p}P · 수첩 {b} · 출석 {d}일', { a: inf.solved, p: fmtNum(inf.points), b: inf.bookmarks, d: inf.days })) + '</div>' +
+      '<p class="small muted" style="line-height:1.55">' + esc(i18nTpl('푼 문제·수첩·오답 노트·출석·티어·내가 낸 문제·영수증을 파일 하나로 내려받아, 다른 기기에서 불러올 수 있어요.')) + '</p>' +
+      '<div class="bk-now">' + esc(i18nTpl('푼 문제 {a} · 수첩 {b} · 출석 {d}일', { a: inf.solved, b: inf.bookmarks, d: inf.days })) + '</div>' +
       '<div class="bk-acts">' +
       '<button class="btn block" data-act="backup-export">' + esc(i18nTpl('내 기록 내보내기 (.json)')) + '</button>' +
       '<button class="btn block sec" data-act="backup-import">' + esc(i18nTpl('백업 파일 불러오기')) + '</button>' +

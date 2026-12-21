@@ -2,10 +2,12 @@
 """37일 차(2026-12-21) 언어팩 — '내 기록 백업·복원'(기기 변경·저장값 삭제 대비) 문구 19개.
 
 새 문구(사람이 쓴 번역표 — 기계번역을 그대로 쓰지 않는다)
+  ※ 포인트는 라이브(익명 로그인)에서 서버 잔액이 정본이라 '포인트 이전'을 약속하지 않는다 —
+    백업 파일의 state 에는 남지만 화면 문구·요약 줄에는 넣지 않는다(오프라인/로컬 모드에서만 그대로 복원).
   1) '내 기록 백업'                       내 포인트 화면 섹션 제목
   2) '기기 변경·저장값 삭제 대비'          섹션 오른쪽 작은 말
-  3) '푼 문제·포인트·수첩·오답 노트·출석·티어·내가 낸 문제·영수증을 파일 하나로 내려받아, 다른 기기에서 불러올 수 있어요.'
-  4) '푼 문제 {a} · 포인트 {p}P · 수첩 {b} · 출석 {d}일'   지금 기록 한 줄
+  3) '푼 문제·수첩·오답 노트·출석·티어·내가 낸 문제·영수증을 파일 하나로 내려받아, 다른 기기에서 불러올 수 있어요.'
+  4) '푼 문제 {a} · 수첩 {b} · 출석 {d}일'   지금 기록 한 줄
   5) '내 기록 내보내기 (.json)'            내보내기 버튼
   6) '백업 파일 불러오기'                  불러오기 버튼
   7) '백업 파일에는 이 기기에 저장된 내 기록만 들어 있어요. 남에게 공유하지 마세요.'
@@ -16,11 +18,10 @@
  12) '이 백업으로 이 기기의 기록을 바꿀까요?'
  13) '지금 이 기기의 기록은 백업 내용으로 바뀝니다. 되돌릴 수 없어요.'
  14) '이 백업 불러오기'                   확인 시트의 확인 버튼
- 15) '백업을 불러왔어요 · 푼 문제 {a} · {p}P'   불러오기 완료 토스트
- 16) '포인트'                             확인 시트 요약 줄 이름
- 17) '백업 날짜'                          확인 시트 요약 줄 이름
- 18) '불러올 백업이 없어요'                확인할 백업이 없을 때 토스트
- 19) '백업 파일을 읽지 못했어요'           파일 읽기 실패 토스트
+ 15) '백업을 불러왔어요 · 푼 문제 {a} · 수첩 {b}'   불러오기 완료 토스트
+ 16) '백업 날짜'                          확인 시트 요약 줄 이름
+ 17) '불러올 백업이 없어요'                확인할 백업이 없을 때 토스트
+ 18) '백업 파일을 읽지 못했어요'           파일 읽기 실패 토스트
 
 자리표시자는 반드시 ASCII 중괄호로 둔다(36일 차 불변식).
 
@@ -60,31 +61,31 @@ NEW = {
         'hi': 'फ़ोन बदलने या डेटा मिटने से बचाव',
         'ar': 'لتغيير الجهاز أو مسح البيانات',
     },
-    '푼 문제·포인트·수첩·오답 노트·출석·티어·내가 낸 문제·영수증을 파일 하나로 내려받아, 다른 기기에서 불러올 수 있어요.': {
-        'en': 'Download your solved questions, points, notebook, miss notes, attendance, tier, authored questions and receipts as one file, then load it on another device.',
-        'ja': '解いた問題・ポイント・ノート・間違いノート・出席・ティア・出題した問題・レシートを1つのファイルに保存し、別の端末で読み込めます。',
-        'zh': '把做过的题、积分、笔记本、错题本、出席、段位、我出的题和收据下载为一个文件，可在另一台设备上导入。',
-        'es': 'Descarga en un solo archivo tus preguntas resueltas, puntos, cuaderno, notas de errores, asistencia, nivel, preguntas creadas y recibos, y cárgalo en otro dispositivo.',
-        'de': 'Gelöste Fragen, Punkte, Notizbuch, Fehlernotizen, Anwesenheit, Stufe, eigene Fragen und Belege als eine Datei herunterladen und auf einem anderen Gerät laden.',
-        'fr': 'Téléchargez en un seul fichier vos questions résolues, points, carnet, notes d’erreurs, assiduité, palier, questions créées et reçus, puis chargez-le sur un autre appareil.',
-        'pt': 'Baixe em um único arquivo as questões resolvidas, pontos, caderno, notas de erros, presença, nível, questões criadas e recibos, e carregue em outro aparelho.',
-        'vi': 'Tải xuống trong một tệp: câu đã làm, điểm, sổ tay, sổ câu sai, điểm danh, cấp bậc, câu bạn đặt và biên lai — rồi mở trên máy khác.',
-        'id': 'Unduh dalam satu berkas: soal yang dikerjakan, poin, buku catatan, catatan salah, kehadiran, tingkat, soal yang kamu buat, dan kuitansi — lalu muat di perangkat lain.',
-        'hi': 'हल किए सवाल, अंक, नोटबुक, ग़लत नोट्स, उपस्थिति, टियर, आपके बनाए सवाल और रसीदें एक ही फ़ाइल में डाउनलोड करें और दूसरे फ़ोन पर खोलें।',
-        'ar': 'نزّل الأسئلة التي حللتها والنقاط والدفتر وملاحظات الأخطاء والحضور والمستوى والأسئلة التي كتبتها والإيصالات في ملف واحد، ثم حمّله على جهاز آخر.',
+    '푼 문제·수첩·오답 노트·출석·티어·내가 낸 문제·영수증을 파일 하나로 내려받아, 다른 기기에서 불러올 수 있어요.': {
+        'en': 'Download your solved questions, notebook, miss notes, attendance, tier, authored questions and receipts as one file, then load it on another device.',
+        'ja': '解いた問題・ノート・間違いノート・出席・ティア・出題した問題・レシートを1つのファイルに保存し、別の端末で読み込めます。',
+        'zh': '把做过的题、笔记本、错题本、出席、段位、我出的题和收据下载为一个文件，可在另一台设备上导入。',
+        'es': 'Descarga en un solo archivo tus preguntas resueltas, cuaderno, notas de errores, asistencia, nivel, preguntas creadas y recibos, y cárgalo en otro dispositivo.',
+        'de': 'Gelöste Fragen, Notizbuch, Fehlernotizen, Anwesenheit, Stufe, eigene Fragen und Belege als eine Datei herunterladen und auf einem anderen Gerät laden.',
+        'fr': 'Téléchargez en un seul fichier vos questions résolues, carnet, notes d’erreurs, assiduité, palier, questions créées et reçus, puis chargez-le sur un autre appareil.',
+        'pt': 'Baixe em um único arquivo as questões resolvidas, caderno, notas de erros, presença, nível, questões criadas e recibos, e carregue em outro aparelho.',
+        'vi': 'Tải xuống trong một tệp: câu đã làm, sổ tay, sổ câu sai, điểm danh, cấp bậc, câu bạn đặt và biên lai — rồi mở trên máy khác.',
+        'id': 'Unduh dalam satu berkas: soal yang dikerjakan, buku catatan, catatan salah, kehadiran, tingkat, soal yang kamu buat, dan kuitansi — lalu muat di perangkat lain.',
+        'hi': 'हल किए सवाल, नोटबुक, ग़लत नोट्स, उपस्थिति, टियर, आपके बनाए सवाल और रसीदें एक ही फ़ाइल में डाउनलोड करें और दूसरे फ़ोन पर खोलें।',
+        'ar': 'نزّل الأسئلة التي حللتها والدفتر وملاحظات الأخطاء والحضور والمستوى والأسئلة التي كتبتها والإيصالات في ملف واحد، ثم حمّله على جهاز آخر.',
     },
-    '푼 문제 {a} · 포인트 {p}P · 수첩 {b} · 출석 {d}일': {
-        'en': '{a} solved · {p}P · {b} saved · {d}-day streak',
-        'ja': '解いた問題 {a} · {p}P · ノート {b} · 連続 {d}日',
-        'zh': '已做 {a} 题 · {p}P · 笔记本 {b} · 连续 {d} 天',
-        'es': '{a} resueltas · {p}P · cuaderno {b} · racha {d} días',
-        'de': '{a} gelöst · {p}P · Notizbuch {b} · {d} Tage in Folge',
-        'fr': '{a} résolues · {p}P · carnet {b} · {d} jours de suite',
-        'pt': '{a} resolvidas · {p}P · caderno {b} · sequência {d} dias',
-        'vi': 'Đã làm {a} câu · {p}P · sổ tay {b} · chuỗi {d} ngày',
-        'id': '{a} dikerjakan · {p}P · catatan {b} · {d} hari beruntun',
-        'hi': '{a} हल · {p}P · नोटबुक {b} · लगातार {d} दिन',
-        'ar': '{a} سؤالًا محلولًا · {p}P · الدفتر {b} · {d} يومًا متتاليًا',
+    '푼 문제 {a} · 수첩 {b} · 출석 {d}일': {
+        'en': '{a} solved · {b} saved · {d}-day streak',
+        'ja': '解いた問題 {a} · ノート {b} · 連続 {d}日',
+        'zh': '已做 {a} 题 · 笔记本 {b} · 连续 {d} 天',
+        'es': '{a} resueltas · cuaderno {b} · racha {d} días',
+        'de': '{a} gelöst · Notizbuch {b} · {d} Tage in Folge',
+        'fr': '{a} résolues · carnet {b} · {d} jours de suite',
+        'pt': '{a} resolvidas · caderno {b} · sequência {d} dias',
+        'vi': 'Đã làm {a} câu · sổ tay {b} · chuỗi {d} ngày',
+        'id': '{a} dikerjakan · catatan {b} · {d} hari beruntun',
+        'hi': '{a} हल · नोटबुक {b} · लगातार {d} दिन',
+        'ar': '{a} سؤالًا محلولًا · الدفتر {b} · {d} يومًا متتاليًا',
     },
     '내 기록 내보내기 (.json)': {
         'en': 'Export my record (.json)',
@@ -216,31 +217,18 @@ NEW = {
         'hi': 'यह बैकअप खोलें',
         'ar': 'تحميل هذه النسخة الاحتياطية',
     },
-    '백업을 불러왔어요 · 푼 문제 {a} · {p}P': {
-        'en': 'Backup loaded · {a} solved · {p}P',
-        'ja': 'バックアップを読み込みました · 解いた問題 {a} · {p}P',
-        'zh': '已导入备份 · 已做 {a} 题 · {p}P',
-        'es': 'Copia cargada · {a} resueltas · {p}P',
-        'de': 'Backup geladen · {a} gelöst · {p}P',
-        'fr': 'Sauvegarde chargée · {a} résolues · {p}P',
-        'pt': 'Backup carregado · {a} resolvidas · {p}P',
-        'vi': 'Đã mở bản sao lưu · {a} câu đã làm · {p}P',
-        'id': 'Cadangan dimuat · {a} dikerjakan · {p}P',
-        'hi': 'बैकअप खुल गया · {a} हल · {p}P',
-        'ar': 'تم تحميل النسخة الاحتياطية · {a} محلول · {p}P',
-    },
-    '포인트': {
-        'en': 'Points',
-        'ja': 'ポイント',
-        'zh': '积分',
-        'es': 'Puntos',
-        'de': 'Punkte',
-        'fr': 'Points',
-        'pt': 'Pontos',
-        'vi': 'Điểm',
-        'id': 'Poin',
-        'hi': 'अंक',
-        'ar': 'النقاط',
+    '백업을 불러왔어요 · 푼 문제 {a} · 수첩 {b}': {
+        'en': 'Backup loaded · {a} solved · {b} saved',
+        'ja': 'バックアップを読み込みました · 解いた問題 {a} · ノート {b}',
+        'zh': '已导入备份 · 已做 {a} 题 · 笔记本 {b}',
+        'es': 'Copia cargada · {a} resueltas · cuaderno {b}',
+        'de': 'Backup geladen · {a} gelöst · Notizbuch {b}',
+        'fr': 'Sauvegarde chargée · {a} résolues · carnet {b}',
+        'pt': 'Backup carregado · {a} resolvidas · caderno {b}',
+        'vi': 'Đã mở bản sao lưu · {a} câu đã làm · sổ tay {b}',
+        'id': 'Cadangan dimuat · {a} dikerjakan · catatan {b}',
+        'hi': 'बैकअप खुल गया · {a} हल · नोटबुक {b}',
+        'ar': 'تم تحميل النسخة الاحتياطية · {a} محلول · الدفتر {b}',
     },
     '백업 날짜': {
         'en': 'Backup date',
@@ -283,6 +271,14 @@ NEW = {
     },
 }
 
+# 37일 차 초안에서 썼다가 '포인트 이전'을 약속해 부정확했던 키 — 사전에서 지운다.
+OLD_KEYS = [
+    '푼 문제·포인트·수첩·오답 노트·출석·티어·내가 낸 문제·영수증을 파일 하나로 내려받아, 다른 기기에서 불러올 수 있어요.',
+    '푼 문제 {a} · 포인트 {p}P · 수첩 {b} · 출석 {d}일',
+    '백업을 불러왔어요 · 푼 문제 {a} · {p}P',
+    '포인트',
+]
+
 
 def main():
     check = '--check' in sys.argv
@@ -292,6 +288,10 @@ def main():
         pack = json.load(open(p, encoding='utf-8'))
         d = pack['dict']
         changed = []
+        for ok_ in OLD_KEYS:
+            if ok_ in d:
+                del d[ok_]
+                changed.append(ok_)
         for ko, table in NEW.items():
             want = table[lang]
             if d.get(ko) != want:
