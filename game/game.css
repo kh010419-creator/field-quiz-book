@@ -1030,6 +1030,11 @@ body.toasting .od-ctl{bottom:calc(180px + var(--safe-b))}
 .ord-pick.on{border-color:rgba(255,176,32,.6);background:linear-gradient(180deg,rgba(52,38,8,.9),rgba(26,19,6,.9))}
 .ord-pick.on b{color:#ffe1a8}
 .ord-pick.on em{background:rgba(255,176,32,.24);color:#ffe1a8}
+/* v3.9 — 기술 연구·반장·쿠폰·사내보·홍보·대출 버튼 비활성(opacity)과 단어 중간 줄바꿈 방지 */
+.ord-pick.dim{opacity:.5}
+.ord-pick:disabled{cursor:default}
+.ord-pick b,.ord-pick span{word-break:keep-all}
+button.ord-pick{font-family:inherit;cursor:pointer}
 
 .codex-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px}
 .codex{display:flex;flex-direction:column;gap:1px;padding:6px 8px;border-radius:9px;

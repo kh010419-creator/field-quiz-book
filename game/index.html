@@ -11,7 +11,7 @@
 <title>스마트 팩토리 타이쿤 · Kroong Studio</title>
 <link rel="manifest" href="./manifest.json">
 <link rel="apple-touch-icon" href="./icon-192.png">
-<link rel="stylesheet" href="./game.css?v=3.8.0">
+<link rel="stylesheet" href="./game.css?v=3.9.0">
 </head>
 <body>
 <div id="app">
@@ -25,9 +25,9 @@
         <span class="brand-mark"></span>
         <div class="brand-txt">
           <b>SMART FACTORY</b>
-          <i>Kroong Studio · v3.8</i>
+          <i>Kroong Studio · v3.9</i>
         </div>
-        <em class="brand-ver">v3.8</em>
+        <em class="brand-ver">v3.9</em>
       </div>
       <div class="hud-tools">
         <button id="btnRobot" class="tool robot" type="button" aria-label="로봇 티치 펜던트"><span>🎛</span></button>
@@ -257,6 +257,10 @@
           <p>· 리포트의 전력 섹션에서 <b>🤝 수요 응답(DR)</b>을 예약하면 피크를 계약전력 이내로 유지한 교대에 보너스가 붙고, <b>🌙 심야 자동운전</b>을 켜면 야간 전력 단가 −10%와 심야(22~08시) 복귀 보상 80%를 받습니다. 상점 5 관리의 <b>🔋 ESS 축전</b>은 차단기 트립을 흡수합니다.</p>
           <p>· <b>작업조(주간조·야간조)</b>는 교대를 마칠 때마다 XP가 쌓여 레벨이 오르고 단가·A등급·알람 보상이 커집니다. <b>⚡ 시너지</b>는 품질 조례×정밀 검사, 안전 조례×신속 대응, 야간 조례×택트 최적화, 3급 공장×예방 정비 조합에서 열립니다.</p>
           <p>· SPC 관리도에서 <b>Nelson 규칙 2·3·6·8</b>이 감지되면 전용 트러블슈팅 미션이 발생합니다. <b>공장 견학</b>을 예약하면 무결점 교대에 보너스와 브랜드 상승, 수주 보드의 <b>🤖 자동 선택</b>은 금형에 맞는 가장 큰 수주를 자동으로 고릅니다. <b>명예 특허</b>는 명예 점수로 영구 단가 +1%를 삽니다.</p>
+          <p>· <b>🔬 기술 연구</b>(리포트)는 교대 완료·알람 조치·차체 완성으로 쌓는 연구 포인트로 시장 예측·비전 검사 AI·직접 영업(수주 4건)·예방정비·물류 최적화·전력 관리·SPC 자동 분석을 해금합니다.</p>
+          <p>· <b>👷 현장 반장</b>(리포트)은 공장 등급이 오를 때마다 열리는 4명 중 1명을 임명해 마모·품질·택트·알람을 보조합니다. <b>🔩 스크랩 싱크</b>는 수주 수량을 넘긴 잉여 단품을 포인트로 모아 인쇄할수록 비싸지는 <b>쿠폰</b>으로 정비·브랜드·영구 단가 특허를 교환합니다.</p>
+          <p>· <b>📣 공장 방송</b>·<b>📰 사내보</b>(3교대마다, 악재는 보도 조정 가능)·<b>🎯 주간 도전</b>·<b>📣 홍보 캠페인</b>(다음 교대 보수 +10%/회)·<b>🏦 단기 대출</b>(₩100만 · 5교대 상환 ₩110만)도 리포트에서 다룹니다. <b>유지보수율</b>(100 − 최대 마모)이 75% 아래로 내려가면 고장 위험으로 알람이 잦아집니다.</p>
+          <p>· <b>수요 응답·심야 자동운전·공장 견학</b> 예약은 <b>다음 교대부터</b> 적용됩니다(교대 중 변경해도 이번 교대 정산은 교대 시작 시점 기준).</p>
           <p>· 시점은 버튼·두 손가락 비틀기·키보드 Q/E로 회전, 드래그로 이동, 휠/핀치로 확대합니다.</p>
         </div>
       </div>
@@ -464,20 +468,20 @@
         <li><b>🧰 운영</b> 금형 수명·계약전력·SPC Nelson·사기·5S·조례·컬렉션까지 관리합니다</li>
       </ul>
       <button id="btnStart" type="button">공장 가동 시작</button>
-      <span class="intro-foot" id="introFoot">Kroong Studio · v3.8</span>
+      <span class="intro-foot" id="introFoot">Kroong Studio · v3.9</span>
     </div>
   </div>
 
   <div id="nogl" class="nogl" hidden>이 브라우저에서는 캔버스를 쓸 수 없습니다.</div>
 </div>
 
-<script src="./three.min.js?v=3.8.0"></script>
-<script src="./sf3d-lib.js?v=3.8.0"></script>
-<script src="./sf3d-rig.js?v=3.8.0"></script>
-<script src="./sf3d-machines.js?v=3.8.0"></script>
-<script src="./sf3d-pendant.js?v=3.8.0"></script>
-<script src="./sf3d.js?v=3.8.0"></script>
-<script src="./game.js?v=3.8.0"></script>
+<script src="./three.min.js?v=3.9.0"></script>
+<script src="./sf3d-lib.js?v=3.9.0"></script>
+<script src="./sf3d-rig.js?v=3.9.0"></script>
+<script src="./sf3d-machines.js?v=3.9.0"></script>
+<script src="./sf3d-pendant.js?v=3.9.0"></script>
+<script src="./sf3d.js?v=3.9.0"></script>
+<script src="./game.js?v=3.9.0"></script>
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () {
