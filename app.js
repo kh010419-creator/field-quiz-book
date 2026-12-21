@@ -378,7 +378,7 @@
   var PACK_LOADING = {};
   var QDATA = {};             /* code → { seed-N: {q,o,e,a} } */
   var Q_LOADING = {};
-  var PACK_VERSION = 'i18n50-2026-12-20';
+  var PACK_VERSION = 'i18n51-2026-12-21';
   function fetchJson(path) {
     return fetch(path + '?v=' + PACK_VERSION, { cache: 'force-cache' })
       .then(function (r) { return r.ok ? r.json() : null; })
@@ -1506,7 +1506,7 @@
     } catch (e) { /* file:// 등 — 주소는 그대로 둔다 */ }
   }
 
-  ui = { tab: 'rooms', roomId: null, quiz: null, reader: null, sheet: null, addRoom: 'robot', correct: -1, rankKind: 'correct', rankOpen: false, reportPid: null, reportReason: '', reportNote: '', tut: null, admin: false, zoom: null, roomCat: 'all', roomQuery: '', bookCat: 'all', bookQuery: '', readerJump: null, readerDeep: false, readerResume: false, daily: null, dailyResult: null, retry: null, addPhoto: '', sosPhoto: '', sosRoom: 'robot', sosWrite: false, sosOpen: null, duel: null, duelIntro: null, duelResult: null, wsSheet: null, nbTab: 'save' };
+  ui = { tab: 'rooms', roomId: null, quiz: null, reader: null, sheet: null, addRoom: 'robot', correct: -1, rankKind: 'correct', rankOpen: false, reportPid: null, reportReason: '', reportNote: '', tut: null, admin: false, zoom: null, roomCat: 'all', roomQuery: '', bookCat: 'all', bookQuery: '', readerJump: null, readerDeep: false, readerResume: false, daily: null, dailyResult: null, retry: null, addPhoto: '', sosPhoto: '', sosRoom: 'robot', sosWrite: false, sosOpen: null, duel: null, duelIntro: null, duelResult: null, wsSheet: null, nbTab: 'save', backup: null };
   state = load();
   ensureDaily();
 
@@ -3769,6 +3769,9 @@
       '<button class="btn block sec" style="margin-top:8px" data-act="ord-open">' + esc(i18nTpl('영수증 보기')) + '</button>' +
       '</div></section>';
 
+    /* 📦 내 기록 백업·복원 — 기기 변경·저장값 삭제 대비(37일 차) */
+    html += backupSectionHtml();
+
     html += '<section class="sec"><div class="sec-head"><h2>분야별 실력</h2><span class="more">약한 분야부터</span></div>' +
       '<div class="card" style="padding:12px 16px">' + skillRowsHtml() + '</div></section>';
 
@@ -3812,6 +3815,160 @@
       '</section>';
 
     return html;
+  }
+
+  /* ---------- 📦 내 기록 백업·복원 (37일 차) ----------
+     Pocket Prep·Brainscape 리뷰의 단골 불만: 기기 변경·앱 업데이트·로그인 풀림으로
+     '쌓아 둔 진도와 기록이 사라진다'(2026-11 PissedConsumer '진도 유실' · justuseapp 'progress erased').
+     이 앱의 기록은 이 기기 브라우저에만 저장되므로, 파일 하나로 내려받아 다른 기기에서
+     그대로 불러올 수 있게 한다.
+     · 내보내기: 이 앱 표식(app/format)이 든 .json — 서버 세션 값(cloudUser 등)은 뺀다.
+     · 불러오기: 파일 크기(8MB)·표식·problems 배열 수를 먼저 확인한 뒤 normalize()로 전부 다시 다듬는다.
+       임의의 JSON을 통째로 state에 넣지 않는다 — 포인트·열람권 범위·XSS 문자·__proto__는 normalize가 거른다.
+     · 불러오기는 확인 시트에서 한 번 더 동의해야 바뀐다. 포인트·열람권·소장 규칙은 그대로다. */
+  var BACKUP_APP = 'field-quiz-book';
+  var BACKUP_FORMAT = 1;
+  var BACKUP_MAX_BYTES = 8 * 1024 * 1024;
+  var BACKUP_MAX_PROBLEMS = 3000;
+  /* 기기·세션에 딸린 서버 값은 백업 파일에 넣지 않는다(다른 기기에서 덮어쓰면 안 되는 값) */
+  var BACKUP_SKIP = { cloudUser: 1, cloudPushed: 1, cloudPending: 1, pointsAt: 1, cloudLedger: 1, dailyClaimedServer: 1, visitDay: 1, _wAmt: 1 };
+
+  function backupText() {
+    var plain = {};
+    Object.keys(state).forEach(function (k) {
+      if (BACKUP_SKIP[k]) return;
+      plain[k] = state[k];
+    });
+    return JSON.stringify({ app: BACKUP_APP, format: BACKUP_FORMAT, exportedAt: new Date().toISOString(), state: plain });
+  }
+  function backupFileName() {
+    var d = new Date();
+    return 'field-quiz-book-backup-' + d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + '.json';
+  }
+  function backupInfo(st) {
+    var solved = 0, mine = 0;
+    (st.problems || []).forEach(function (p) {
+      if (!p) return;
+      if (st.solved && st.solved[p.id]) solved++;
+      if (p.mine) mine++;
+    });
+    var bm = 0, wr = 0;
+    Object.keys(st.bookmarks || {}).forEach(function (k) { if (st.bookmarks[k]) bm++; });
+    Object.keys(st.wrong || {}).forEach(function (k) { if (st.wrong[k]) wr++; });
+    return {
+      solved: solved, mine: mine, points: st.points || 0, bookmarks: bm, wrong: wr,
+      days: (st.attend && st.attend.days) || 0, orders: (st.orders || []).length
+    };
+  }
+  function exportBackup() {
+    try {
+      var blob = new Blob([backupText()], { type: 'application/json' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = backupFileName();
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () {
+        try { document.body.removeChild(a); } catch (e) { /* 무시 */ }
+        try { URL.revokeObjectURL(url); } catch (e2) { /* 무시 */ }
+      }, 1500);
+      toast(i18nTpl('백업 파일을 내려받았어요'));
+    } catch (e) {
+      toast(i18nTpl('백업 파일을 읽지 못했어요'));
+    }
+  }
+  function backupReject() {
+    ui.backup = null;
+    toast(i18nTpl('백업 파일을 읽을 수 없어요. 이 앱에서 내보낸 .json 파일을 골라 주세요.'));
+  }
+  function parseBackup(text) {
+    if (typeof text !== 'string' || !text || text.length > BACKUP_MAX_BYTES) return null;
+    var obj;
+    try { obj = JSON.parse(text); } catch (e) { return null; }
+    if (!obj || typeof obj !== 'object' || obj.app !== BACKUP_APP || obj.format !== BACKUP_FORMAT) return null;
+    var st = obj.state;
+    if (!st || typeof st !== 'object' || Array.isArray(st)) return null;
+    if (!Array.isArray(st.problems) || !st.problems.length || st.problems.length > BACKUP_MAX_PROBLEMS) return null;
+    var clean;
+    try { clean = normalize(st); } catch (e2) { return null; }
+    if (!clean) return null;
+    if (clean._wAmt != null) delete clean._wAmt;
+    var at = '';
+    if (typeof obj.exportedAt === 'string' && /^\d{4}-\d{2}-\d{2}/.test(obj.exportedAt)) at = obj.exportedAt.slice(0, 10);
+    return { state: clean, at: at, info: backupInfo(clean) };
+  }
+  function handleBackupFile(file) {
+    if (!file) return;
+    if (file.size > BACKUP_MAX_BYTES) { toast(i18nTpl('백업 파일이 너무 커요 (최대 8MB)')); return; }
+    var reader = new FileReader();
+    reader.onload = function () {
+      var got = parseBackup(String(reader.result || ''));
+      if (!got) { backupReject(); return; }
+      ui.backup = got;
+      ui.sheet = 'backup';
+      renderOverlay();
+    };
+    reader.onerror = function () { toast(i18nTpl('백업 파일을 읽지 못했어요')); };
+    reader.readAsText(file);
+  }
+  function applyBackup() {
+    var b = ui.backup;
+    if (!b || !b.state) { toast(i18nTpl('불러올 백업이 없어요')); return; }
+    ui.backup = null;
+    ui.sheet = null;
+    ui.quiz = null; ui.reader = null; ui.flash = null;
+    clearInterval(quizTimer);
+    state = b.state;
+    ensureAttendance();
+    ensureDaily();
+    save();
+    render();
+    renderOverlay();
+    var info = backupInfo(state);
+    toast(i18nTpl('백업을 불러왔어요 · 푼 문제 {a} · {p}P', { a: info.solved, p: fmtNum(info.points) }));
+  }
+  function backupSheet() {
+    var b = ui.backup;
+    if (!b) return '';
+    var inf = b.info;
+    function row(label, val) {
+      return '<div class="stat-line"><span>' + esc(i18nTpl(label)) + '</span><b>' + val + '</b></div>';
+    }
+    return '<div class="sheet-wrap" data-act="sheet-close"><div class="sheet bk-sheet" data-stop="1" role="dialog" aria-modal="true" aria-label="' + esc(i18nTpl('백업 불러오기')) + '">' +
+      '<h3>📦 ' + esc(i18nTpl('백업 불러오기')) + '</h3>' +
+      '<div class="sub">' + esc(i18nTpl('이 백업으로 이 기기의 기록을 바꿀까요?')) + '</div>' +
+      '<div class="bk-sum">' +
+      row('푼 문제', inf.solved) +
+      row('포인트', fmtNum(inf.points) + 'P') +
+      row('내 수첩', inf.bookmarks) +
+      row('오답 노트', inf.wrong) +
+      row('연속 출석', esc(i18nTpl('{n}일 연속', { n: inf.days }))) +
+      row('내가 낸 문제', inf.mine) +
+      row('구매 영수증', esc(i18nTpl('{n}건', { n: inf.orders }))) +
+      (b.at ? row('백업 날짜', esc(b.at)) : '') +
+      '</div>' +
+      '<div class="ord-note bk-warn">' + esc(i18nTpl('지금 이 기기의 기록은 백업 내용으로 바뀝니다. 되돌릴 수 없어요.')) + '</div>' +
+      '<div class="acts" style="margin-top:12px">' +
+      '<button class="btn sec" data-act="sheet-close">' + esc(i18nTpl('취소')) + '</button>' +
+      '<button class="btn" data-act="backup-confirm">' + esc(i18nTpl('이 백업 불러오기')) + '</button>' +
+      '</div></div></div>';
+  }
+  function backupSectionHtml() {
+    var inf = backupInfo(state);
+    return '<section class="sec"><div class="sec-head"><h2>📦 ' + esc(i18nTpl('내 기록 백업')) + '</h2>' +
+      '<span class="more">' + esc(i18nTpl('기기 변경·저장값 삭제 대비')) + '</span></div>' +
+      '<div class="card bk-card" style="padding:14px 16px">' +
+      '<p class="small muted" style="line-height:1.55">' + esc(i18nTpl('푼 문제·포인트·수첩·오답 노트·출석·티어·내가 낸 문제·영수증을 파일 하나로 내려받아, 다른 기기에서 불러올 수 있어요.')) + '</p>' +
+      '<div class="bk-now">' + esc(i18nTpl('푼 문제 {a} · 포인트 {p}P · 수첩 {b} · 출석 {d}일', { a: inf.solved, p: fmtNum(inf.points), b: inf.bookmarks, d: inf.days })) + '</div>' +
+      '<div class="bk-acts">' +
+      '<button class="btn block" data-act="backup-export">' + esc(i18nTpl('내 기록 내보내기 (.json)')) + '</button>' +
+      '<button class="btn block sec" data-act="backup-import">' + esc(i18nTpl('백업 파일 불러오기')) + '</button>' +
+      '</div>' +
+      '<p class="small muted" style="margin-top:9px;line-height:1.5">' + esc(i18nTpl('백업 파일에는 이 기기에 저장된 내 기록만 들어 있어요. 남에게 공유하지 마세요.')) + '</p>' +
+      '<input id="backupFile" class="bk-file" type="file" accept="application/json,.json" hidden aria-hidden="true" tabindex="-1">' +
+      '</div></section>';
   }
 
   /* ---------- 렌더 ---------- */
@@ -5524,6 +5681,7 @@
     if (ui.dailyResult) html += viewDailyResult();
     if (ui.sheet === 'withdraw') html += withdrawSheet();
     else if (ui.sheet === 'orders') html += ordersSheet();
+    else if (ui.sheet === 'backup') html += backupSheet();
     else if (ui.sheet === 'report') html += reportSheet();
     else if (ui.sheet === 'paydone') html += payDoneSheet();
     else if (ui.sheet === 'pass') html += passSheet();
@@ -7033,6 +7191,14 @@
     if (btn) btn.click();
   });
 
+  /* 📦 백업 파일 선택 — 화면이 다시 그려져도 동작하도록 document에 맡는다 */
+  document.addEventListener('change', function (ev) {
+    var el = ev.target;
+    if (el && el.id === 'backupFile') {
+      handleBackupFile(el.files && el.files[0]);
+    }
+  });
+
   document.addEventListener('click', function (ev) {
     var t = ev.target.closest('[data-act]');
     if (!t) return;
@@ -7815,6 +7981,19 @@
         ui.sheet = 'orders';
         renderOverlay();
         break;
+      case 'backup-export':
+        exportBackup();
+        break;
+      case 'backup-import': {
+        var bkFile = $('#backupFile');
+        if (!bkFile) { toast(i18nTpl('백업 파일을 읽지 못했어요')); break; }
+        bkFile.value = '';
+        bkFile.click();
+        break;
+      }
+      case 'backup-confirm':
+        applyBackup();
+        break;
       case 'ord-copy':
         copyText(ordersText()).then(function (ok) {
           toast(ok ? '영수증을 복사했어요. 메모나 카톡에 붙여넣어 두세요.' : '복사가 막혔어요. 화면을 캡처해 주세요.');
@@ -7853,6 +8032,7 @@
         break;
       }
       case 'sheet-close':
+        if (ui.sheet === 'backup') ui.backup = null;
         ui.sheet = null;
         renderOverlay();
         break;
