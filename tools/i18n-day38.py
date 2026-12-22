@@ -7,6 +7,7 @@
   3) '{a}개 찾음 · 전체 {b}개'              검색 중 결과 수 줄
   4) '수첩에서 찾는 문제가 없어요'          검색 결과 없음 제목
   5) '다른 말로 찾아보세요.'                검색 결과 없음 안내
+  6) '내가 찜한 문제 {n}개'               수첩 제목(문자열 붙이기로 '내가 Saved 3'처럼 섞이던 것 — 문장 틀)
   ※ '검색어 지우기'는 기존 키(홈·전자책 검색에서 이미 11개 언어로 번역됨)를 그대로 쓴다.
 
 자리표시자는 반드시 ASCII 중괄호로 둔다(36일 차 불변식).
@@ -72,6 +73,19 @@ NEW = {
         'id': 'Tidak ada soal yang cocok di buku catatan',
         'hi': 'नोटबुक में मेल खाता कोई सवाल नहीं',
         'ar': 'لا توجد أسئلة مطابقة في الدفتر',
+    },
+    '내가 찜한 문제 {n}개': {
+        'en': 'Saved questions: {n}',
+        'ja': '保存した問題 {n}件',
+        'zh': '我收藏的题目 {n} 个',
+        'es': 'Preguntas guardadas: {n}',
+        'de': 'Gespeicherte Fragen: {n}',
+        'fr': 'Questions enregistrées : {n}',
+        'pt': 'Questões salvas: {n}',
+        'vi': 'Câu đã lưu: {n}',
+        'id': 'Soal tersimpan: {n}',
+        'hi': 'सहेजे गए सवाल: {n}',
+        'ar': 'الأسئلة المحفوظة: {n}',
     },
     '다른 말로 찾아보세요.': {
         'en': 'Try another word.',

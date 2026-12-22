@@ -6382,7 +6382,7 @@
     var list = st.save, weak = st.wrong, tab = st.tab;
     var html = '<section class="nb-hero">' +
       '<div class="nb-k">🔖 나만의 현장 수첩</div>' +
-      '<h1>' + (tab === 'wrong' ? '오답 노트' : '내가 찜한 문제 ' + list.length + '개') + '</h1>' +
+      '<h1>' + (tab === 'wrong' ? '오답 노트' : esc(i18nTpl('내가 찜한 문제 {n}개', { n: list.length }))) + '</h1>' +
       '<p>' + (tab === 'wrong'
         ? '틀린 문제가 많이 틀린 순으로 모입니다.'
         : '문제를 풀고 해설 화면의 ⭐를 누르면 여기에 모입니다. 누르면 바로 다시 풀거나 해설을 볼 수 있어요.') + '</p>' +
