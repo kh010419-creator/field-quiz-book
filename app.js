@@ -378,7 +378,7 @@
   var PACK_LOADING = {};
   var QDATA = {};             /* code → { seed-N: {q,o,e,a} } */
   var Q_LOADING = {};
-  var PACK_VERSION = 'i18n51-2026-12-21';
+  var PACK_VERSION = 'i18n52-2026-12-22';
   function fetchJson(path) {
     return fetch(path + '?v=' + PACK_VERSION, { cache: 'force-cache' })
       .then(function (r) { return r.ok ? r.json() : null; })
@@ -1244,8 +1244,10 @@
     s.answerLog = (Array.isArray(s.answerLog) ? s.answerLog : []).slice(-20)
       .map(function (t) { return Math.round(num(t, 0, 0, 6e5)); });
     s.created = numMap(s.created, 0, 99);
-    s.passes24 = numMap(s.passes24, 0, now + 7 * 864e5);
-    s.shortPass = numMap(s.shortPass, 0, now + 7 * 864e5);
+    /* 열람권 만료 시각 — 실제로 발급하는 값은 24시간권(now+24h)·긴급 1회권(now+1h)뿐이다.
+       저장값·백업 파일을 고쳐 7일짜리로 늘리지 못하게 실제 상한으로 자른다. */
+    s.passes24 = numMap(s.passes24, 0, now + 24 * HOUR);
+    s.shortPass = numMap(s.shortPass, 0, now + HOUR);
     s.reveals = numMap(s.reveals, 0, now + 864e5);
 
     /* 🔖 내 수첩 — 지금 존재하는 문제만 남긴다(지워진 문제의 id가 수첩에 남지 않게) */
@@ -1506,7 +1508,7 @@
     } catch (e) { /* file:// 등 — 주소는 그대로 둔다 */ }
   }
 
-  ui = { tab: 'rooms', roomId: null, quiz: null, reader: null, sheet: null, addRoom: 'robot', correct: -1, rankKind: 'correct', rankOpen: false, reportPid: null, reportReason: '', reportNote: '', tut: null, admin: false, zoom: null, roomCat: 'all', roomQuery: '', bookCat: 'all', bookQuery: '', readerJump: null, readerDeep: false, readerResume: false, daily: null, dailyResult: null, retry: null, addPhoto: '', sosPhoto: '', sosRoom: 'robot', sosWrite: false, sosOpen: null, duel: null, duelIntro: null, duelResult: null, wsSheet: null, nbTab: 'save', backup: null };
+  ui = { tab: 'rooms', roomId: null, quiz: null, reader: null, sheet: null, addRoom: 'robot', correct: -1, rankKind: 'correct', rankOpen: false, reportPid: null, reportReason: '', reportNote: '', tut: null, admin: false, zoom: null, roomCat: 'all', roomQuery: '', bookCat: 'all', bookQuery: '', readerJump: null, readerDeep: false, readerResume: false, daily: null, dailyResult: null, retry: null, addPhoto: '', sosPhoto: '', sosRoom: 'robot', sosWrite: false, sosOpen: null, duel: null, duelIntro: null, duelResult: null, wsSheet: null, nbTab: 'save', nbQuery: '', backup: null };
   state = load();
   ensureDaily();
 
@@ -3918,8 +3920,15 @@
     if (!b || !b.state) { toast(i18nTpl('불러올 백업이 없어요')); return; }
     ui.backup = null;
     ui.sheet = null;
+    /* 화면·세션을 함께 정리한다 — 복원 전에 열려 있던 문제·다시 풀기·오늘의 세트·맞짱·티어·SOS
+       세션이 남아 이전 상태의 문제 id를 가리키지 않게(진행 중 타이머도 멈춘다). */
     ui.quiz = null; ui.reader = null; ui.flash = null;
-    clearInterval(quizTimer);
+    ui.retry = null; ui.daily = null; ui.dailyResult = null;
+    ui.duel = null; ui.duelIntro = null; ui.duelResult = null;
+    ui.tierQuiz = null; ui.tierResult = null;
+    ui.sosOpen = null; ui.zoom = null;
+    ui.nbQuery = '';
+    clearInterval(quizTimer); clearInterval(tierTimer); clearInterval(duelTimer);
     state = b.state;
     ensureAttendance();
     ensureDaily();
@@ -6256,36 +6265,44 @@
   }
 
   /* ---------- 🔖 내 수첩 화면 ---------- */
-  function viewNotebook() {
-    var list = notebookList();
-    var weak = weakList();
-    var tab = (ui.nbTab === 'wrong' && weak.length) ? 'wrong' : 'save';
-    var html = '<section class="nb-hero">' +
-      '<div class="nb-k">🔖 나만의 현장 수첩</div>' +
-      '<h1>' + (tab === 'wrong' ? '오답 노트' : '내가 찜한 문제 ' + list.length + '개') + '</h1>' +
-      '<p>' + (tab === 'wrong'
-        ? '틀린 문제가 많이 틀린 순으로 모입니다.'
-        : '문제를 풀고 해설 화면의 ⭐를 누르면 여기에 모입니다. 누르면 바로 다시 풀거나 해설을 볼 수 있어요.') + '</p>' +
-      '<div class="nb-note">' + (tab === 'wrong'
-        ? '예약된 복습은 잊을 때쯤 자동으로 나옵니다. 오늘 틀린 문제는 내일, 맞힌 문제는 사흘 뒤예요.'
-        : '아직 아무도 못 푼 문제는 수첩에서도 본문을 가려 둡니다. 누르면 10초 도전이 시작됩니다.') + '</div>' +
-      '</section>';
-    /* 찜 / 오답 — 한 화면에서 두 노트를 오간다(오답이 있을 때만 단추를 보여 준다) */
-    if (list.length || weak.length) {
-      html += '<div class="nb-seg" role="tablist" aria-label="수첩 종류">' +
-        '<button role="tab" aria-selected="' + (tab === 'save' ? 'true' : 'false') + '" class="nb-segbtn' + (tab === 'save' ? ' on' : '') + '" data-act="nb-tab" data-nbtab="save">찜한 문제 <b>' + list.length + '</b></button>' +
-        (weak.length
-          ? '<button role="tab" aria-selected="' + (tab === 'wrong' ? 'true' : 'false') + '" class="nb-segbtn' + (tab === 'wrong' ? ' on' : '') + '" data-act="nb-tab" data-nbtab="wrong">오답 <b>' + weak.length + '</b></button>'
-          : '') +
-        '</div>';
-    }
-    if (tab === 'wrong') return html + weakListHtml(weak);
-    if (!list.length) {
-      return html + '<div class="empty nb-empty">아직 담은 문제가 없어요.<br>' +
-        '<span class="small muted">문제를 풀고 해설 화면의 ⭐ 내 수첩을 눌러 보세요.</span>' +
-        '<div style="margin-top:12px"><button class="sim-btn" data-act="tab" data-tab="rooms">문제 풀러 가기</button></div></div>';
-    }
-    html += '<div class="nb-list">';
+  /* 🔎 수첩 검색 (38일 차 — Vaia(구 StudySmarter) App Store 리뷰 2024-10-17: "세트가 쌓이면
+     검색창이 없어 컴퓨터에서 Ctrl+F까지 해야 했다"). 찜한 문제·오답 노트를 질문·보기·해설·분야 이름으로 거른다.
+     · 검색어는 이 화면을 보는 동안만 메모리(ui.nbQuery)에 둔다 — 새 저장 키 0.
+     · 가려진 미해결 문제(도전 전)는 본문·보기·해설을 검색 대상에 넣지 않고 분야 이름만 본다.
+       검색 결과의 유무로 가린 문제의 내용을 미리 알아내지 못하게 한다.
+     · 입력할 때마다 목록 영역(#nbListArea)만 다시 그려 입력 포커스가 끊기지 않는다. */
+  function nbQueryKey() { return normKey(String(ui.nbQuery || '').slice(0, 60)); }
+  function nbMatches(p) {
+    var q = nbQueryKey();
+    if (!q) return true;
+    var r = roomOf(p.roomId);
+    var hay = [r.name, r.emoji];
+    if (!mustBlind(p)) hay = hay.concat([p.question, p.options.join(' '), p.explain]);
+    return normKey(hay.join(' ')).indexOf(q) >= 0;
+  }
+  function nbTabState() {
+    var save = notebookList();
+    var wrong = weakList();
+    var tab = (ui.nbTab === 'wrong' && wrong.length) ? 'wrong' : 'save';
+    var all = tab === 'wrong' ? wrong : save;
+    return { tab: tab, save: save, wrong: wrong, all: all, shown: all.filter(nbMatches) };
+  }
+  function nbCountText() {
+    var st = nbTabState();
+    return i18nTpl('{a}개 찾음 · 전체 {b}개', { a: st.shown.length, b: st.all.length });
+  }
+  function nbSearchBoxHtml() {
+    return '<div class="nb-tools">' +
+      '<div class="searchbox nb-search">' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>' +
+      '<input id="nbSearch" type="search" inputmode="search" autocomplete="off" enterkeyhint="search" maxlength="60" placeholder="' + esc(i18nTpl('수첩 검색 · 예: 용접, 지게차, 안전')) + '" value="' + esc(ui.nbQuery || '') + '" aria-label="' + esc(i18nTpl('수첩 검색')) + '">' +
+      '<button class="sx" data-act="nb-search-clear" aria-label="' + esc(i18nTpl('검색어 지우기')) + '"' + (ui.nbQuery ? '' : ' hidden') + '>✕</button></div>' +
+      '<div class="nb-found" id="nbCount"' + (ui.nbQuery ? '' : ' hidden') + '>' + esc(nbCountText()) + '</div>' +
+      '</div>';
+  }
+  /* 찜한 문제 목록 — 미해결은 가린 채로, 이미 푼 문제만 '다시 풀기' 버튼 */
+  function nbSaveRowsHtml(list) {
+    var html = '<div class="nb-list">';
     list.forEach(function (p) {
       var r = roomOf(p.roomId);
       var blind = mustBlind(p);
@@ -6310,14 +6327,9 @@
     html += '</div>';
     return html;
   }
-
   /* 오답 노트 목록 — 지금 복습할 문제는 '다시 풀기', 예약 대기 문제는 남은 시간을 보여 준다.
      본문은 수첩과 같은 규칙으로 가린다(아직 아무도 못 푼 문제는 미리보기만). */
-  function weakListHtml(list) {
-    if (!list.length) {
-      return '<div class="empty nb-empty">아직 오답이 없어요.<br>' +
-        '<div style="margin-top:12px"><button class="sim-btn" data-act="tab" data-tab="rooms">문제 풀러 가기</button></div></div>';
-    }
+  function nbWeakRowsHtml(list) {
     var html = '<div class="nb-list">';
     list.forEach(function (p) {
       var r = roomOf(p.roomId);
@@ -6337,6 +6349,58 @@
         '</div>';
     });
     html += '</div>';
+    return html;
+  }
+  function nbListHtml() {
+    var st = nbTabState();
+    if (!st.all.length) {
+      return st.tab === 'wrong'
+        ? '<div class="empty nb-empty">아직 오답이 없어요.<br>' +
+          '<div style="margin-top:12px"><button class="sim-btn" data-act="tab" data-tab="rooms">문제 풀러 가기</button></div></div>'
+        : '<div class="empty nb-empty">아직 담은 문제가 없어요.<br>' +
+          '<span class="small muted">문제를 풀고 해설 화면의 ⭐ 내 수첩을 눌러 보세요.</span>' +
+          '<div style="margin-top:12px"><button class="sim-btn" data-act="tab" data-tab="rooms">문제 풀러 가기</button></div></div>';
+    }
+    if (!st.shown.length) {
+      return '<div class="empty nb-empty">' + esc(i18nTpl('수첩에서 찾는 문제가 없어요')) +
+        '<br><span class="small muted">' + esc(i18nTpl('다른 말로 찾아보세요.')) + '</span>' +
+        '<div style="margin-top:12px"><button class="sim-btn" data-act="nb-search-clear">' + esc(i18nTpl('검색어 지우기')) + '</button></div></div>';
+    }
+    return st.tab === 'wrong' ? nbWeakRowsHtml(st.shown) : nbSaveRowsHtml(st.shown);
+  }
+  /* 검색은 입력할 때마다 목록 영역만 갈아 끼운다 — 입력창 포커스가 끊기지 않게 */
+  function patchNotebookList() {
+    var area = document.getElementById('nbListArea');
+    if (area) area.innerHTML = nbListHtml();
+    var cnt = document.getElementById('nbCount');
+    if (cnt) { cnt.hidden = !ui.nbQuery; cnt.textContent = nbCountText(); }
+    var sx = document.querySelector('.nb-search .sx');
+    if (sx) sx.hidden = !ui.nbQuery;
+  }
+  function viewNotebook() {
+    var st = nbTabState();
+    var list = st.save, weak = st.wrong, tab = st.tab;
+    var html = '<section class="nb-hero">' +
+      '<div class="nb-k">🔖 나만의 현장 수첩</div>' +
+      '<h1>' + (tab === 'wrong' ? '오답 노트' : '내가 찜한 문제 ' + list.length + '개') + '</h1>' +
+      '<p>' + (tab === 'wrong'
+        ? '틀린 문제가 많이 틀린 순으로 모입니다.'
+        : '문제를 풀고 해설 화면의 ⭐를 누르면 여기에 모입니다. 누르면 바로 다시 풀거나 해설을 볼 수 있어요.') + '</p>' +
+      '<div class="nb-note">' + (tab === 'wrong'
+        ? '예약된 복습은 잊을 때쯤 자동으로 나옵니다. 오늘 틀린 문제는 내일, 맞힌 문제는 사흘 뒤예요.'
+        : '아직 아무도 못 푼 문제는 수첩에서도 본문을 가려 둡니다. 누르면 10초 도전이 시작됩니다.') + '</div>' +
+      '</section>';
+    /* 찜 / 오답 — 한 화면에서 두 노트를 오간다(오답이 있을 때만 단추를 보여 준다) */
+    if (list.length || weak.length) {
+      html += '<div class="nb-seg" role="tablist" aria-label="수첩 종류">' +
+        '<button role="tab" aria-selected="' + (tab === 'save' ? 'true' : 'false') + '" class="nb-segbtn' + (tab === 'save' ? ' on' : '') + '" data-act="nb-tab" data-nbtab="save">찜한 문제 <b>' + list.length + '</b></button>' +
+        (weak.length
+          ? '<button role="tab" aria-selected="' + (tab === 'wrong' ? 'true' : 'false') + '" class="nb-segbtn' + (tab === 'wrong' ? ' on' : '') + '" data-act="nb-tab" data-nbtab="wrong">오답 <b>' + weak.length + '</b></button>'
+          : '') +
+        '</div>';
+    }
+    if (st.all.length) html += nbSearchBoxHtml();
+    html += '<div id="nbListArea">' + nbListHtml() + '</div>';
     return html;
   }
 
@@ -7339,11 +7403,17 @@
         ui.tab = 'notebook';
         ui.roomId = null;
         ui.nbTab = 'save';
+        ui.nbQuery = '';
         $('#screen').scrollTop = 0;
         render();
         break;
       case 'nb-tab':
         ui.nbTab = t.getAttribute('data-nbtab') === 'wrong' ? 'wrong' : 'save';
+        ui.nbQuery = '';
+        render();
+        break;
+      case 'nb-search-clear':
+        ui.nbQuery = '';
         render();
         break;
       case 'open-me':
@@ -8128,6 +8198,10 @@
     if (ev.target.id === 'bookSearch') {
       ui.bookQuery = ev.target.value;
       patchBookList();
+    }
+    if (ev.target.id === 'nbSearch') {
+      ui.nbQuery = ev.target.value;
+      patchNotebookList();
     }
     if (ev.target.id === 'reportNote') {
       ui.reportNote = ev.target.value;
