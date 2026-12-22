@@ -1077,3 +1077,13 @@ button.ord-pick{font-family:inherit;cursor:pointer}
 .rep-line span{min-width:0;word-break:keep-all}
 /* v3.8 — 상점 카드 설명도 단어 중간 줄바꿈 방지(계약전력 '다음', ESS '부하가' 등) */
 .card .cbody span{word-break:keep-all}
+
+/* ───────── v3.10 — 리포트 바로가기 칩 바(33섹션 긴 리포트) ───────── */
+.rep-nav{position:sticky;top:-10px;z-index:6;display:flex;gap:5px;overflow-x:auto;padding:9px 2px 7px;margin:-12px -2px 10px;
+  background:linear-gradient(180deg,#0c1626 82%,rgba(12,22,38,0));scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.rep-nav::-webkit-scrollbar{display:none}
+.rep-nav button{flex:none;height:27px;padding:0 9px;border-radius:14px;border:1px solid rgba(120,158,215,.26);
+  background:rgba(20,34,56,.88);color:#b9cce6;font-size:10.5px;font-weight:800;white-space:nowrap;
+  font-family:inherit;line-height:1.15;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.rep-nav button:active{transform:scale(.96)}
+.rep-nav button.on{background:linear-gradient(180deg,#2f6dff,#1c4fd8);border-color:#5b93ff;color:#fff}

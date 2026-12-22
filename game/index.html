@@ -11,7 +11,7 @@
 <title>스마트 팩토리 타이쿤 · Kroong Studio</title>
 <link rel="manifest" href="./manifest.json">
 <link rel="apple-touch-icon" href="./icon-192.png">
-<link rel="stylesheet" href="./game.css?v=3.9.0">
+<link rel="stylesheet" href="./game.css?v=3.10.0">
 </head>
 <body>
 <div id="app">
@@ -25,9 +25,9 @@
         <span class="brand-mark"></span>
         <div class="brand-txt">
           <b>SMART FACTORY</b>
-          <i>Kroong Studio · v3.9</i>
+          <i>Kroong Studio · v3.10</i>
         </div>
-        <em class="brand-ver">v3.9</em>
+        <em class="brand-ver">v3.10</em>
       </div>
       <div class="hud-tools">
         <button id="btnRobot" class="tool robot" type="button" aria-label="로봇 티치 펜던트"><span>🎛</span></button>
@@ -261,6 +261,12 @@
           <p>· <b>👷 현장 반장</b>(리포트)은 공장 등급이 오를 때마다 열리는 4명 중 1명을 임명해 마모·품질·택트·알람을 보조합니다. <b>🔩 스크랩 싱크</b>는 수주 수량을 넘긴 잉여 단품을 포인트로 모아 인쇄할수록 비싸지는 <b>쿠폰</b>으로 정비·브랜드·영구 단가 특허를 교환합니다.</p>
           <p>· <b>📣 공장 방송</b>·<b>📰 사내보</b>(3교대마다, 악재는 보도 조정 가능)·<b>🎯 주간 도전</b>·<b>📣 홍보 캠페인</b>(다음 교대 보수 +10%/회)·<b>🏦 단기 대출</b>(₩100만 · 5교대 상환 ₩110만)도 리포트에서 다룹니다. <b>유지보수율</b>(100 − 최대 마모)이 75% 아래로 내려가면 고장 위험으로 알람이 잦아집니다.</p>
           <p>· <b>수요 응답·심야 자동운전·공장 견학</b> 예약은 <b>다음 교대부터</b> 적용됩니다(교대 중 변경해도 이번 교대 정산은 교대 시작 시점 기준).</p>
+          <p>· <b>👷 현장 반장 육성</b> — 임명된 채 교대를 마치면 반장이 XP(기본 1 · 납품 +1)를 얻어 Lv.1~3(3/8/15)으로 오르고 효과가 레벨당 +25% 강해집니다. 반장×조례 시너지 4종(품질반장×품질 조례 · 생산반장×야간 조례 · 정비반장×안전 조례 · 안전반장×안전 조례)이 새로 열렸고, 공장 등급이 내려가 잠긴 반장은 효과가 멈춥니다.</p>
+          <p>· <b>📰 사내보</b>는 기사 8종 중 공장 상태(브랜드·마모·클레임·사기)에 맞춰 뽑힙니다. <b>보도 조정</b>은 이번 주 2회까지 가능하고, 2회째는 여론 역풍(브랜드 −2.5 · 사기 −2)이 붙습니다.</p>
+          <p>· <b>🎯 주간 도전</b>에 무교체 주간(금형 교체 없이 3교대 납품)·번개 수집 주간(번개 수주 완료 2교대)이 추가되고, 도전 달성과 도감 28종 완성으로 <b>칭호</b>를 받습니다. SPC Nelson 규칙 1·4·5·7 전용 미션도 추가돼 도감이 28종이 됐습니다.</p>
+          <p>· <b>🔩 싱크 쿠폰 교환소</b>에 연구 포인트·번개 연장(+12초)·알람 부스트(+30%) 쿠폰이 늘었고, <b>쿠폰 일괄 인쇄</b>(최대 5장)로 포인트를 한 번에 쓸 수 있습니다. 브랜드 최대·마모 부족·최대 중첩처럼 쓸 수 없는 상태에서는 쿠폰이 소모되지 않습니다.</p>
+          <p>· <b>🏦 단기 대출</b>은 리포트에서 <b>조기 상환</b>(남은 원금만 · 잔여 이자 절약)할 수 있고, 정산 자금이 모자라면 가진 만큼만 갚고 연체료 ₩30,000과 브랜드 −1.5·사기 −3이 붙습니다. 공장 인증을 해도 대출·홍보 캠페인은 그대로 승계됩니다.</p>
+          <p>· 리포트 상단의 <b>바로가기 칩</b>으로 33개 섹션을 한 번에 이동할 수 있고, 리포트를 누르거나 포커스한 직후 1.2초는 자동 새로고침을 멈춥니다.</p>
           <p>· 시점은 버튼·두 손가락 비틀기·키보드 Q/E로 회전, 드래그로 이동, 휠/핀치로 확대합니다.</p>
         </div>
       </div>
@@ -468,20 +474,20 @@
         <li><b>🧰 운영</b> 금형 수명·계약전력·SPC Nelson·사기·5S·조례·컬렉션까지 관리합니다</li>
       </ul>
       <button id="btnStart" type="button">공장 가동 시작</button>
-      <span class="intro-foot" id="introFoot">Kroong Studio · v3.9</span>
+      <span class="intro-foot" id="introFoot">Kroong Studio · v3.10</span>
     </div>
   </div>
 
   <div id="nogl" class="nogl" hidden>이 브라우저에서는 캔버스를 쓸 수 없습니다.</div>
 </div>
 
-<script src="./three.min.js?v=3.9.0"></script>
-<script src="./sf3d-lib.js?v=3.9.0"></script>
-<script src="./sf3d-rig.js?v=3.9.0"></script>
-<script src="./sf3d-machines.js?v=3.9.0"></script>
-<script src="./sf3d-pendant.js?v=3.9.0"></script>
-<script src="./sf3d.js?v=3.9.0"></script>
-<script src="./game.js?v=3.9.0"></script>
+<script src="./three.min.js?v=3.10.0"></script>
+<script src="./sf3d-lib.js?v=3.10.0"></script>
+<script src="./sf3d-rig.js?v=3.10.0"></script>
+<script src="./sf3d-machines.js?v=3.10.0"></script>
+<script src="./sf3d-pendant.js?v=3.10.0"></script>
+<script src="./sf3d.js?v=3.10.0"></script>
+<script src="./game.js?v=3.10.0"></script>
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () {
