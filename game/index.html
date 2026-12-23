@@ -11,7 +11,7 @@
 <title>스마트 팩토리 타이쿤 · Kroong Studio</title>
 <link rel="manifest" href="./manifest.json">
 <link rel="apple-touch-icon" href="./icon-192.png">
-<link rel="stylesheet" href="./game.css?v=3.10.0">
+<link rel="stylesheet" href="./game.css?v=3.11.0">
 </head>
 <body>
 <div id="app">
@@ -25,9 +25,9 @@
         <span class="brand-mark"></span>
         <div class="brand-txt">
           <b>SMART FACTORY</b>
-          <i>Kroong Studio · v3.10</i>
+          <i>Kroong Studio · v3.11</i>
         </div>
-        <em class="brand-ver">v3.10</em>
+        <em class="brand-ver">v3.11</em>
       </div>
       <div class="hud-tools">
         <button id="btnRobot" class="tool robot" type="button" aria-label="로봇 티치 펜던트"><span>🎛</span></button>
@@ -51,6 +51,7 @@
       <span class="pill ghost" id="uiCombo">콤보 ×1</span>
       <span class="pill ghost" id="uiPhase">1단계 · 프레스 단품</span>
       <span class="pill ghost" id="uiDie">금형 도어</span>
+      <span class="pill ghost title-pill" id="uiTitle" hidden></span>
       <span class="pill ghost" id="uiWear" hidden>정비 필요</span>
       <span class="pill ghost wear" id="uiPower" hidden>⚡ 계약 초과</span>
     </div>
@@ -267,6 +268,11 @@
           <p>· <b>🔩 싱크 쿠폰 교환소</b>에 연구 포인트·번개 연장(+12초)·알람 부스트(+30%) 쿠폰이 늘었고, <b>쿠폰 일괄 인쇄</b>(최대 5장)로 포인트를 한 번에 쓸 수 있습니다. 브랜드 최대·마모 부족·최대 중첩처럼 쓸 수 없는 상태에서는 쿠폰이 소모되지 않습니다.</p>
           <p>· <b>🏦 단기 대출</b>은 리포트에서 <b>조기 상환</b>(남은 원금만 · 잔여 이자 절약)할 수 있고, 정산 자금이 모자라면 가진 만큼만 갚고 연체료 ₩30,000과 브랜드 −1.5·사기 −3이 붙습니다. 공장 인증을 해도 대출·홍보 캠페인은 그대로 승계됩니다.</p>
           <p>· 리포트 상단의 <b>바로가기 칩</b>으로 33개 섹션을 한 번에 이동할 수 있고, 리포트를 누르거나 포커스한 직후 1.2초는 자동 새로고침을 멈춥니다.</p>
+          <p>· <b>💳 신용 등급 · 대출 2호</b> — 매 교대 정상 상환 시 신용이 오르고, 연체 2회 누적 후 신용이 60점 미만이면 신규 대출이 잠깁니다. 신용 B(65점) 이상은 <b>설비 확장 대출</b>(₩300만 · 10교대 × ₩345,000)을 받을 수 있고, A등급(85점)은 이자가 10% 할인됩니다. 연체 중 부분 상환액은 <b>선상환 크레딧</b>으로 남아 다음 회차·조기 상환에서 차감됩니다.</p>
+          <p>· <b>👷 현장 반장 Lv.4</b> — 반장은 26 XP에 Lv.4로 승급하며, Lv.4가 되면 교대 특성과 연계 시너지가 열립니다(정비반장×예방 정비 마모 −10% · 품질반장×정밀 검사 A등급 +3%p · 생산반장×택트 최적화 택트 −3% · 안전반장×신속 대응 알람 보상 +15%). 반장 교체·해임에는 인수인계 비용 ₩10만이 들고 교대당 1회만 바꿀 수 있습니다.</p>
+          <p>· <b>📰 사내보 버프 · 🔥 열정 경영</b> — 품질상·설비 투자·무재해 호평 기사는 다음 교대 버프(A등급 +2%p · 연마비 −20% · 알람 간격 +8%)를 주고, 기술 도입은 연구 +3pt를 줍니다. 여론 역풍이 2회 누적되면 3교대 동안 <b>열정 경영</b> 패널티(A등급 −1%p · 알람 보상 −8%)가 붙습니다.</p>
+          <p>· <b>🏷 대표 칭호</b>를 리포트 공장 등급에서 골라 HUD에 표시할 수 있고, <b>🔩 싱크 교환소</b>에는 <b>특성 리롤 쿠폰</b>(교대 특성 3택1에서 교대당 1회 다시 뽑기)과 <b>번개 즉시 완료 쿠폰</b>(다음 번개 수주를 조건 없이 완료)이 추가됐습니다. <b>📐 SPC 전용 미션</b>은 규칙별 난도 보상(N1 ×1.00 → N8 ×1.35)과 연속 해결 스트릭(최대 +50%)이 붙습니다.</p>
+          <p>· 명예 특허를 최대까지 산 뒤에도 명예를 쓸 수 있는 <b>🏛️ 사내 명예 기부</b>(명예 15점 → 사기 +3 · 브랜드 +1.5 · 반복)가 상점 5 관리에 추가됐습니다.</p>
           <p>· 시점은 버튼·두 손가락 비틀기·키보드 Q/E로 회전, 드래그로 이동, 휠/핀치로 확대합니다.</p>
         </div>
       </div>
@@ -456,6 +462,7 @@
       </div>
       <div id="perkSum" hidden></div>
       <div class="perk-cards" id="perkCards"></div>
+      <button class="perk-reroll" id="perkReroll" type="button" hidden>🎁 특성 다시 뽑기</button>
       <button class="perk-skip" id="perkSkip" type="button">이번 특성은 건너뛰기</button>
     </div>
   </div>
@@ -474,20 +481,20 @@
         <li><b>🧰 운영</b> 금형 수명·계약전력·SPC Nelson·사기·5S·조례·컬렉션까지 관리합니다</li>
       </ul>
       <button id="btnStart" type="button">공장 가동 시작</button>
-      <span class="intro-foot" id="introFoot">Kroong Studio · v3.10</span>
+      <span class="intro-foot" id="introFoot">Kroong Studio · v3.11</span>
     </div>
   </div>
 
   <div id="nogl" class="nogl" hidden>이 브라우저에서는 캔버스를 쓸 수 없습니다.</div>
 </div>
 
-<script src="./three.min.js?v=3.10.0"></script>
-<script src="./sf3d-lib.js?v=3.10.0"></script>
-<script src="./sf3d-rig.js?v=3.10.0"></script>
-<script src="./sf3d-machines.js?v=3.10.0"></script>
-<script src="./sf3d-pendant.js?v=3.10.0"></script>
-<script src="./sf3d.js?v=3.10.0"></script>
-<script src="./game.js?v=3.10.0"></script>
+<script src="./three.min.js?v=3.11.0"></script>
+<script src="./sf3d-lib.js?v=3.11.0"></script>
+<script src="./sf3d-rig.js?v=3.11.0"></script>
+<script src="./sf3d-machines.js?v=3.11.0"></script>
+<script src="./sf3d-pendant.js?v=3.11.0"></script>
+<script src="./sf3d.js?v=3.11.0"></script>
+<script src="./game.js?v=3.11.0"></script>
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () {
