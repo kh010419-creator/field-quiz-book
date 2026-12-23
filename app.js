@@ -71,6 +71,9 @@
   var SRS_DAY = 864e5;
   var SRS_IV = { 1: 1, 2: 3 };   /* 1단계 → 하루 뒤, 2단계 → 사흘 뒤, 3단계 = 완전 정복 */
   var SRS_MAX = 300;            /* 기기에 보관하는 복습 예약 최대 수 */
+  /* 📝 내 메모 (39일 차) — 문제별 한 줄 정리 길이 상한. 기기 로컬(state.notes)에만 남기고
+     포인트·열람권·랭킹과는 무관하다. */
+  var MEMO_MAX = 80;
   var SOS_MAX = 60;            /* 기기에 보관하는 SOS 글 수 */
   var SOS_ANSWERS_MAX = 20;    /* 글 하나에 붙는 답변 수 */
   var SOS_ANSWERS_DAILY = 10;  /* 하루 답변 상한 — 여러 글에 같은 답을 뿌리는 도배를 완화 */
@@ -378,7 +381,7 @@
   var PACK_LOADING = {};
   var QDATA = {};             /* code → { seed-N: {q,o,e,a} } */
   var Q_LOADING = {};
-  var PACK_VERSION = 'i18n52-2026-12-22';
+  var PACK_VERSION = 'i18n53-2026-12-23';
   function fetchJson(path) {
     return fetch(path + '?v=' + PACK_VERSION, { cache: 'force-cache' })
       .then(function (r) { return r.ok ? r.json() : null; })
@@ -954,6 +957,8 @@
       read: { at: dict(), done: dict(), last: { room: '', y: 0 } },
       /* 🔖 내 수첩(북마크) · 📊 실력 티어 (포인트와 무관한 재미 요소) */
       bookmarks: dict(),
+      /* 📝 내 메모 — 문제 id → 한 줄 정리(최대 80자). 표시 전용, 권한과 무관 */
+      notes: dict(),
       /* 🔠 질문 카드 글자 크게 보기 — 보기 설정(boolean)만 저장, 권한·포인트와 무관 */
       textBig: false,
       tier: { i: 0, xp: 0, placed: false, tries: 0 },
@@ -1135,6 +1140,18 @@
       if (mn > 0) missOut[txt(k, 40)] = mn;
     });
     s.miss = missOut;
+    /* 📝 내 메모 — 지금 존재하는 문제 id만, 한 줄·80자까지만 남긴다.
+       dict()에 담고 has()로만 꺼내 '__proto__'·constructor 같은 키가 프로토타입을 건드리지 못하게 하고,
+       제어문자·연속 공백은 clean()으로 지운다(저장값 변조 대비). */
+    var notesIn = (s.notes && typeof s.notes === 'object' && !Array.isArray(s.notes)) ? s.notes : {};
+    var notesOut = dict();
+    Object.keys(notesIn).slice(0, SRS_MAX * 2).forEach(function (k) {
+      if (!has(present, k)) return;
+      if (typeof notesIn[k] !== 'string') return;   /* 문자열만 — 객체·숫자가 '[object Object]'로 굳지 않게 */
+      var nv = clean(notesIn[k]).replace(/\s+/g, ' ').slice(0, MEMO_MAX);
+      if (nv) notesOut[txt(k, 40)] = nv;
+    });
+    s.notes = notesOut;
     /* 오늘의 세트도 지금 있는 문제만 — 변조된 '__proto__'·없는 id가 저장값에 남지 않게 */
     s.dailyIds = s.dailyIds.filter(function (id) { return has(present, id); });
     /* 신고 사유 기록 — 운영자 검토 화면과 reports 테이블로 넘길 값 */
@@ -3859,6 +3876,7 @@
     Object.keys(st.wrong || {}).forEach(function (k) { if (st.wrong[k]) wr++; });
     return {
       solved: solved, mine: mine, points: st.points || 0, bookmarks: bm, wrong: wr,
+      memos: Object.keys(st.notes || {}).length,
       days: (st.attend && st.attend.days) || 0, orders: (st.orders || []).length
     };
   }
@@ -3952,6 +3970,7 @@
       row('푼 문제', inf.solved) +
       row('내 수첩', inf.bookmarks) +
       row('오답 노트', inf.wrong) +
+      row('내 메모', inf.memos) +
       row('연속 출석', esc(i18nTpl('{n}일 연속', { n: inf.days }))) +
       row('내가 낸 문제', inf.mine) +
       row('구매 영수증', esc(i18nTpl('{n}건', { n: inf.orders }))) +
@@ -5038,6 +5057,8 @@
         '<button class="fn-btn" data-act="supplement" data-pid="' + esc(p.id) + '">보충 의견·예외 제보</button></div></div>';
       /* 해설을 본 뒤 내 수첩에 담기/빼기 */
       html += '<div class="q-actions">' + starBtn(p) + '</div>';
+      /* 📝 내 메모 — 해설을 읽고 내 말로 남기는 한 줄(기기 로컬 · 수첩 검색에 걸림) */
+      html += memoBoxHtml(p);
 
       var usefulOn = !!state.usefulByMe[p.id];
       var reportOn = !!state.reportsByMe[p.id];
@@ -6271,13 +6292,60 @@
      · 가려진 미해결 문제(도전 전)는 본문·보기·해설을 검색 대상에 넣지 않고 분야 이름만 본다.
        검색 결과의 유무로 가린 문제의 내용을 미리 알아내지 못하게 한다.
      · 입력할 때마다 목록 영역(#nbListArea)만 다시 그려 입력 포커스가 끊기지 않는다. */
+  /* ---------- 📝 내 메모 (39일 차) ----------
+     Busuu 리뷰: 무료 사용자가 남기는 '보정(corrections)'이 짧고 틀려서 배울 게 없다는 불만이 반복되고,
+     NeuroNation 리뷰: '개인화된 훈련(내 기록에 맞춰진 계획)'이 호평의 축이었다.
+     남이 쓴 한 줄이 아니라 **내가 해설을 읽고 남기는 한 줄**을 그 문제에 붙여, 다시 볼 때 내 말로
+     기억나게 한다. state.notes(문제 id → 80자)에만 저장하고 포인트·열람권·랭킹·서버와는 무관하다. */
+  function memoOf(pid) { return has(state.notes, pid) ? String(state.notes[pid] || '') : ''; }
+  function memoClean(raw) { return clean(raw).replace(/\s+/g, ' ').slice(0, MEMO_MAX); }
+  function paintMemoBox(pid) {
+    var box = document.getElementById('memoBox');
+    var clr = document.querySelector('[data-act="memo-clear"]');
+    var inp = document.getElementById('memoInput');
+    var m = memoOf(pid);
+    if (box) box.classList.toggle('has', !!m);
+    if (clr) clr.hidden = !m;
+    if (inp) { inp.value = m; }
+  }
+  function saveMemo(pid, raw) {
+    var p = findProblem(pid);
+    if (!p || isHidden(p)) return;
+    var v = memoClean(raw);
+    if (!v) { toast(i18nTpl('메모를 입력해 주세요')); return; }
+    if (!state.notes || typeof state.notes !== 'object') state.notes = dict();
+    state.notes[pid] = v;
+    save();
+    paintMemoBox(pid);
+    toast(i18nTpl('메모를 저장했어요'));
+  }
+  function clearMemo(pid) {
+    if (state.notes && has(state.notes, pid)) { delete state.notes[pid]; save(); }
+    paintMemoBox(pid);
+    toast(i18nTpl('메모를 지웠어요'));
+  }
+  function memoBoxHtml(p) {
+    var m = memoOf(p.id);
+    return '<div class="memo' + (m ? ' has' : '') + '" id="memoBox">' +
+      '<div class="memo-h"><b>📝 ' + esc(i18nTpl('내 메모')) + '</b><span>' + esc(i18nTpl('한 줄 정리 · 최대 80자')) + '</span></div>' +
+      '<input id="memoInput" class="memo-in" type="text" maxlength="' + MEMO_MAX + '" autocomplete="off" enterkeyhint="done" ' +
+      'placeholder="' + esc(i18nTpl('한 줄 정리 · 예: 우리 라인은 3초')) + '" value="' + esc(m) + '" aria-label="' + esc(i18nTpl('내 메모')) + '">' +
+      '<div class="memo-acts">' +
+      '<button class="memo-btn" data-act="memo-save" data-pid="' + esc(p.id) + '">' + esc(i18nTpl('메모 저장')) + '</button>' +
+      '<button class="memo-btn ghost" data-act="memo-clear" data-pid="' + esc(p.id) + '"' + (m ? '' : ' hidden') + '>' + esc(i18nTpl('메모 지우기')) + '</button>' +
+      '</div>' +
+      '<div class="memo-tip">' + esc(i18nTpl('이 기기에만 저장돼요 · 수첩 검색에도 걸려요')) + '</div>' +
+      '</div>';
+  }
+
   function nbQueryKey() { return normKey(String(ui.nbQuery || '').slice(0, 60)); }
   function nbMatches(p) {
     var q = nbQueryKey();
     if (!q) return true;
     var r = roomOf(p.roomId);
     var hay = [r.name, r.emoji];
-    if (!mustBlind(p)) hay = hay.concat([p.question, p.options.join(' '), p.explain]);
+    /* 가림(미해결) 문제는 분야 이름만 — 내 메모도 같은 규칙으로 검색에 넣지 않는다 */
+    if (!mustBlind(p)) hay = hay.concat([p.question, p.options.join(' '), p.explain, memoOf(p.id)]);
     return normKey(hay.join(' ')).indexOf(q) >= 0;
   }
   function nbTabState() {
@@ -6315,6 +6383,7 @@
         (blind
           ? '<span class="nb-q blind">' + blindPreview(false) + '</span>'
           : '<span class="nb-q">' + esc(p.question) + '</span>') +
+        ((!blind && memoOf(p.id)) ? '<span class="nb-memo">📝 ' + esc(memoOf(p.id)) + '</span>' : '') +
         '<span class="nb-meta">유익함 ' + p.useful + ' · 푼 사람 ' + p.solves +
         (p.firstSolver ? ' · 🏆 ' + esc(p.firstSolver) : '') + '</span></button>' +
         /* 🔁 다시 풀기 — Vocabulary.com 리뷰('마스터한 단어도 다시 학습하고 싶다')·'찜한 목록 연습'에서 착안.
@@ -6338,6 +6407,7 @@
       var miss = missOf(p.id);
       var q = blind ? '<span class="nb-q blind">' + blindPreview(false) + '</span>'
         : '<span class="nb-q">' + esc(p.question) + '</span>';
+      if (!blind && memoOf(p.id)) q += '<span class="nb-memo">📝 ' + esc(memoOf(p.id)) + '</span>';
       var meta = miss >= 2 ? '<span class="nb-meta"><b class="nb-miss">' + miss + '번 틀림</b></span>' : '';
       var tags = '<span class="nb-top"><span class="tag">' + esc(r.emoji) + ' ' + esc(r.name) + '</span>' +
         (due ? '<span class="tag brand">복습</span>' : '<span class="tag warn">예약</span>') + '</span>';
@@ -7248,6 +7318,12 @@
   document.addEventListener('keydown', function (ev) {
     if (ev.key !== 'Enter') return;
     var el = ev.target;
+    if (el && el.id === 'memoInput') {
+      ev.preventDefault();
+      var mbtn = document.querySelector('[data-act="memo-save"]');
+      if (mbtn) mbtn.click();
+      return;
+    }
     if (!el || el.id !== 'owner-code') return;
     ev.preventDefault();
     var btn = document.querySelector('[data-act="admin-submit"]');
@@ -7415,6 +7491,15 @@
       case 'nb-search-clear':
         ui.nbQuery = '';
         render();
+        break;
+      case 'memo-save': {
+        var memoPid = t.getAttribute('data-pid') || '';
+        var memoInp = document.getElementById('memoInput');
+        saveMemo(memoPid, memoInp ? memoInp.value : '');
+        break;
+      }
+      case 'memo-clear':
+        clearMemo(t.getAttribute('data-pid') || '');
         break;
       case 'open-me':
       case 'open-tier':

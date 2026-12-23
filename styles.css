@@ -3730,3 +3730,29 @@ body.ws3-big { overflow: hidden; }
 .bk-sum { margin-top: 4px; }
 .bk-warn { margin-top: 10px; background: #fdf2e4; border-color: #f3dcae; color: #7a4a06; }
 .bk-file { display: none; }
+
+/* ---------- 📝 내 메모 (39일 차) — 해설 아래 한 줄 정리 ---------- */
+.memo {
+  margin-top: 12px; padding: 12px 13px; border-radius: 14px;
+  background: var(--surface-2); border: 1px solid var(--line);
+}
+.memo.has { background: #f7f9ff; border-color: #cfd9ff; }
+.memo-h { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.memo-h b { font-size: 12px; font-weight: 800; color: var(--ink); letter-spacing: -.01em; }
+.memo-h span { font-size: 10.5px; color: var(--muted); font-weight: 600; }
+.memo-in {
+  width: 100%; margin-top: 8px; padding: 10px 11px; border-radius: 11px;
+  border: 1.5px solid var(--line); background: #fff; font-size: 13px; line-height: 1.4; outline: none;
+}
+.memo-in:focus { border-color: #b9c6ff; box-shadow: 0 0 0 3px rgba(43, 89, 255, .1); }
+.memo-in::placeholder { color: #a6acb8; }
+.memo-acts { display: flex; gap: 7px; margin-top: 8px; flex-wrap: wrap; }
+.memo-btn {
+  padding: 8px 12px; border-radius: 10px; border: 1px solid var(--brand);
+  background: var(--brand); color: #fff; font-size: 11.5px; font-weight: 800; letter-spacing: -.01em;
+}
+.memo-btn.ghost { background: #fff; color: var(--ink-2); border-color: var(--line); }
+.memo-btn.ghost[hidden] { display: none; }
+.memo-btn:active { transform: scale(.98); }
+.memo-tip { margin-top: 7px; font-size: 10.5px; color: var(--muted); line-height: 1.45; }
+.nb-memo { font-size: 11.5px; font-weight: 700; color: #1c3ec8; line-height: 1.45; word-break: break-word; }
