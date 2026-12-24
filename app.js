@@ -74,6 +74,9 @@
   /* 📝 내 메모 (39일 차) — 문제별 한 줄 정리 길이 상한. 기기 로컬(state.notes)에만 남기고
      포인트·열람권·랭킹과는 무관하다. */
   var MEMO_MAX = 80;
+  /* ↩ 되돌리기 (40일 차) — 실수로 지운 메모·뺀 수첩을 토스트에서 한 번 눌러 되돌리는 시간 창(ms).
+     되돌리기 함수는 메모리(undoCtx)에만 두고 저장 키·서버·포인트·권한과는 무관하다. */
+  var UNDO_MS = 5000;
   var SOS_MAX = 60;            /* 기기에 보관하는 SOS 글 수 */
   var SOS_ANSWERS_MAX = 20;    /* 글 하나에 붙는 답변 수 */
   var SOS_ANSWERS_DAILY = 10;  /* 하루 답변 상한 — 여러 글에 같은 답을 뿌리는 도배를 완화 */
@@ -381,7 +384,7 @@
   var PACK_LOADING = {};
   var QDATA = {};             /* code → { seed-N: {q,o,e,a} } */
   var Q_LOADING = {};
-  var PACK_VERSION = 'i18n53-2026-12-23';
+  var PACK_VERSION = 'i18n54-2026-12-24';
   function fetchJson(path) {
     return fetch(path + '?v=' + PACK_VERSION, { cache: 'force-cache' })
       .then(function (r) { return r.ok ? r.json() : null; })
@@ -1609,7 +1612,21 @@
        그 밖의 화면(문제·카드·수첩·홈)은 수첩 개수까지 함께 새로 그린다. */
     if (ui.reader && !ui.quiz && !ui.flash && !ui.tierQuiz) paintStarButtons(p);
     else render();
-    toast(adding ? '내 수첩에 담았어요. 홈의 🔖 내 수첩에서 모아 볼 수 있어요.' : '내 수첩에서 뺐어요.');
+    if (adding) {
+      toast('내 수첩에 담았어요. 홈의 🔖 내 수첩에서 모아 볼 수 있어요.');
+    } else {
+      /* 40일 차 — 실수로 수첩에서 뺀 문제는 5초 안에 [되돌리기]로 다시 담는다 */
+      toastUndo(i18nTpl('내 수첩에서 뺐어요.'), function () {
+        var q = findProblem(pid);
+        if (!q || isHidden(q)) return;
+        state.bookmarks = state.bookmarks || dict();
+        state.bookmarks[q.id] = true;
+        save();
+        if (ui.reader && !ui.quiz && !ui.flash && !ui.tierQuiz) paintStarButtons(q);
+        else render();
+        toast(i18nTpl('내 수첩에 다시 담았어요.'));
+      });
+    }
   }
   /* ---------- 🔠 글자 크기 (기본 / 크게) ----------
      AMBOSS Qbank 최신 리뷰 1순위 불만('질문 글자가 너무 작다 · 크기 조절이 없다')과
@@ -1908,6 +1925,7 @@
   function toast(msg) {
     var root = $('#toasts');
     if (!root) return;
+    undoCtx = null;   /* 새 토스트가 이전 되돌리기 토스트를 밀어낸다 — 그 되돌리기는 더 이상 유효하지 않다 */
     var el = document.createElement('div');
     el.className = 'toast';
     el.textContent = msg;
@@ -1919,6 +1937,41 @@
       setTimeout(function () { el.remove(); }, 260);
     }, 2400);
     while (root.children.length > 1) root.removeChild(root.firstChild);
+  }
+  /* ---------- ↩ 되돌리기 토스트 (40일 차) ----------
+     Mochi 최근 리뷰 108건 분석(2026-12-07): '스와이프가 실수로 눌려 카드를 넘긴다 · 되돌리기가 없다'.
+     Clozemaster 저평점 50건 분석(SayMei 2026-12-02): '실수로 초기화되는 불편' 18%.
+     실수로 지운 메모·뺀 수첩을 같은 자리 토스트의 [되돌리기] 한 번으로 되돌린다.
+     되돌리기 동작은 메모리의 undoCtx 에만 잠시 두고(저장 안 함) 포인트·열람권·권한과 무관하다. */
+  var undoCtx = null;
+  function toastUndo(msg, fn, ms) {
+    var root = $('#toasts');
+    if (!root) return;
+    var el = document.createElement('div');
+    el.className = 'toast toast-undo';
+    var sp = document.createElement('span');
+    sp.className = 'toast-t';
+    sp.textContent = msg;
+    el.appendChild(sp);
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'toast-undo-btn';
+    btn.setAttribute('data-act', 'undo');
+    btn.textContent = i18nTpl('되돌리기');
+    el.appendChild(btn);
+    root.appendChild(el);
+    while (root.children.length > 1) root.removeChild(root.firstChild);
+    var mine = { fn: fn };
+    undoCtx = mine;
+    setTimeout(function () {
+      if (undoCtx === mine) undoCtx = null;
+      if (el.parentNode) el.remove();
+    }, ms || UNDO_MS);
+  }
+  function clearUndo() {
+    undoCtx = null;
+    var els = document.querySelectorAll('.toast-undo');
+    for (var i = 0; i < els.length; i++) els[i].remove();
   }
 
   /* 🔓 화면 상단 제작자 칩 — 켜져 있을 때만 그려진다(일반 사용자 화면에는 나오지 않는다).
@@ -3946,6 +3999,7 @@
     ui.tierQuiz = null; ui.tierResult = null;
     ui.sosOpen = null; ui.zoom = null;
     ui.nbQuery = '';
+    clearUndo();   /* 40일 차 — 백업으로 상태를 갈아 끼우면 이전 상태를 가리키던 되돌리기는 버린다 */
     clearInterval(quizTimer); clearInterval(tierTimer); clearInterval(duelTimer);
     state = b.state;
     ensureAttendance();
@@ -6308,21 +6362,37 @@
     if (clr) clr.hidden = !m;
     if (inp) { inp.value = m; }
   }
+  /* 40일 차 — 메모 저장·삭제 뒤 5초 동안 [되돌리기]. 되돌리기 때도 같은 정리(clean·80자)를 다시 거친다. */
+  function undoMemo(pid, prev) {
+    var p = findProblem(pid);
+    if (!p || isHidden(p)) return;
+    var v = memoClean(prev);
+    if (!v) return;
+    if (!state.notes || typeof state.notes !== 'object') state.notes = dict();
+    state.notes[pid] = v;
+    save();
+    paintMemoBox(pid);
+    toast(i18nTpl('메모를 되돌렸어요'));
+  }
   function saveMemo(pid, raw) {
     var p = findProblem(pid);
     if (!p || isHidden(p)) return;
     var v = memoClean(raw);
     if (!v) { toast(i18nTpl('메모를 입력해 주세요')); return; }
     if (!state.notes || typeof state.notes !== 'object') state.notes = dict();
+    var prev = memoOf(pid);
     state.notes[pid] = v;
     save();
     paintMemoBox(pid);
-    toast(i18nTpl('메모를 저장했어요'));
+    if (prev && prev !== v) toastUndo(i18nTpl('메모를 저장했어요'), function () { undoMemo(pid, prev); });
+    else toast(i18nTpl('메모를 저장했어요'));
   }
   function clearMemo(pid) {
+    var prev = memoOf(pid);
     if (state.notes && has(state.notes, pid)) { delete state.notes[pid]; save(); }
     paintMemoBox(pid);
-    toast(i18nTpl('메모를 지웠어요'));
+    if (prev) toastUndo(i18nTpl('메모를 지웠어요'), function () { undoMemo(pid, prev); });
+    else toast(i18nTpl('메모를 지웠어요'));
   }
   function memoBoxHtml(p) {
     var m = memoOf(p.id);
@@ -7501,6 +7571,16 @@
       case 'memo-clear':
         clearMemo(t.getAttribute('data-pid') || '');
         break;
+      case 'undo': {
+        /* 40일 차 — 방금 한 동작(메모 삭제·덮어쓰기·수첩 빼기)을 한 번만 되돌린다 */
+        ev.preventDefault();
+        var undoFn = undoCtx ? undoCtx.fn : null;
+        undoCtx = null;
+        var utoast = t.closest ? t.closest('.toast') : null;
+        if (utoast) utoast.remove();
+        if (typeof undoFn === 'function') undoFn();
+        break;
+      }
       case 'open-me':
       case 'open-tier':
         ui.tab = 'tier';
@@ -9263,6 +9343,7 @@
     roomCatalog: function () { return ROOMS.slice(); },
     sync: function () { return store ? store.sync() : null; },
     reset: function () {
+      clearUndo();
       clearStore();
       state = seedState(); ensureAttendance(); ensureDaily(); save(); render();
     }

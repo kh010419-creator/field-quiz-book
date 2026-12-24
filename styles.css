@@ -1389,6 +1389,22 @@ textarea.field { min-height: 84px; }
   animation: toastIn .22s ease both;
 }
 @keyframes toastIn { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
+/* 40일 차 — ↩ 되돌리기 토스트: 글자는 입력을 막지 않고(pointer-events none) 버튼만 누를 수 있다 */
+.toast-undo {
+  display: flex; align-items: center; justify-content: center; flex-wrap: wrap;
+  gap: 4px 10px;
+  pointer-events: none;
+}
+.toast-undo .toast-t { min-width: 0; }
+.toast-undo-btn {
+  flex: 0 0 auto;
+  pointer-events: auto;
+  border: 0; background: transparent; margin: -4px -6px -4px 0; padding: 4px 6px;
+  min-height: 32px;
+  color: #9ec5ff; font: inherit; font-weight: 800; font-size: 12.5px;
+  text-decoration: underline; text-underline-offset: 2px; cursor: pointer;
+}
+.toast-undo-btn:active { color: #dbeafe; }
 
 /* sheet */
 .sheet-wrap {
