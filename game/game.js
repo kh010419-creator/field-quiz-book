@@ -1,16 +1,17 @@
 /* =============================================================================
-   스마트 팩토리 타이쿤 v3.11 — 게임 루프 · 경제 · 테크트리 · 돌발 트러블슈팅
+   스마트 팩토리 타이쿤 v3.12 — 게임 루프 · 경제 · 테크트리 · 돌발 트러블슈팅
    (Kroong Studio)
    -----------------------------------------------------------------------------
-   v3.11 개편점
-   · 대출 신용 등급·장기 대출 2호(설비 확장 대출)·연체 누적 잠금·선(先)상환 크레딧(AirlineSim·ColoTycoon·STONKS-9800)
-   · 현장 반장 Lv.4 승급·교대 특성 연계 시너지 4종·반장 교체/해임 인수인계 비용·교대당 1회 제한(Idle Miner Tycoon·Two Point Hospital)
-   · 사내보 호평 기사 다음 교대 버프 4종·여론 역풍 누적 '열정 경영' 패널티(Anno 1800)
-   · 대표 칭호 HUD 표시·칭호 선택(War Thunder·Dueling Nexus) · 싱크 교환소에 특성 리롤·번개 즉시 완료 쿠폰(Balatro·RCT Touch·Alterna Vvelt)
-   · SPC 전용 미션 규칙별 보상 차등·연속 해결 스트릭(Phaser Combo Multiplier) · 명예 기부 소비처(Prestige Upgrade Economy)
-   · 보완: 인증 시 브랜드·품질 미달 누적 승계, 연체 부분 상환액 크레딧, 금형 소진 중 교대 시계 정지, 저장 문자열 XSS,
-     새 금형 카운트 누락, 도감·업적 변조 검증, B라인 대기 알람 동작, 정지 시간 이중 계상, 리포트 포커스 자동 갱신,
-     목표 바 상태 클래스, 로봇 이력 검증
+   v3.12 개편점
+   · 현장 반장 2명 체제(4급 공장)·반장 듀오 조합 시너지 6종·반장별 전용 돌발 미션 4종(TFT Traits·Reigns)
+   · 반장 Lv.5 승급·전용 특성 해금 4종(Idle Miner Tycoon Promote Passive)
+   · 사내보 연속 호평 '히트작 스트릭'·기자 간담회(열정 경영 해제)(Game Dev Tycoon·Football Manager Press Conference)
+   · 신용 A 전용 무이자 '신용 브릿지 대출'·연체 회복 퀘스트(정상 교대 2회 → 연체 1회 차감·신용 +6)(AirlineSim)
+   · 대표 칭호 패시브 6종(OSRS Achievement Diary Rewards)·도감 분석 보너스(32종 확장)(Monster Hunter World·Hollow Knight)
+   · 일일 미션 연속 3일 마일스톤 리롤 쿠폰(Duolingo Streak Society)·교대 특성 2종 추가(안전 리더십·번개 사냥꾼)·사내보 기사 2종 추가
+   · 보완: 인증 시 열정 경영·역풍 누적·사내보 버프 승계, 연체 자동 완납 신용 회복, 완납 신용 표기, 조기 상환 상품명,
+     도감 마일스톤·컬렉션 바구니 변조 검증, 수주 품질 요건 '측정 전' 표시, B라인 대기 알람 저장·복원,
+     토스트 큐 상한 확대, 인수인계 반장 레벨 검증(Lv.4 유지), 인수인계 loanDue 검증, 미니맵 DPR 보정
    ============================================================================= */
 (function () {
   'use strict';
@@ -480,7 +481,78 @@
   ];
   var SPC_MISSION = { 1: 'spcn1', 2: 'spcn2', 3: 'spcn3', 4: 'spcn4', 5: 'spcn5', 6: 'spcn6', 7: 'spcn7', 8: 'spcn8' };
 
-  var MISSIONS = M_PARTS.concat(M_BIW, M_SPC);
+  /* v3.12 — 현장 반장 전용 돌발 미션 4종(Reigns 사건 가방·TFT Traits처럼 임명한 반장에 따라 열리는 전용 사건).
+     관리도 규칙(SPC)이나 일반 알람 풀에서는 나오지 않고, 해당 반장이 임명 중일 때만 일반 알람 자리에 대체 발동한다. */
+  var M_MGR = [
+    {
+      id: 'mgrmaint', mgr: 'maint', cells: ['press'], reward: 190000, cTag: 'MGR PM',
+      title: '예방정비 지연 · 급유·체결 누락',
+      code: 'MGR · PM OVERDUE',
+      symptom: [
+        '정비반장이 잡아 둔 <b>월간 예방정비(PM)</b>가 밀려 급유·볼트 체결이 2주째 빠졌습니다.',
+        '프레스 클러치와 컨베이어 감속기에서 <b>금속성 소음</b>이 간헐적으로 납니다.',
+        '그리스 잔량은 정상인데 <b>급유 기록</b>만 비어 있습니다.'
+      ],
+      hint: '예방정비(PM) 지연 대응\n· PM 일정과 급유 기록을 대조해 누락 부위 확인\n· 감속기 오일·클러치 급유, 볼트를 규정 토크로 재체결\n· 10분 시운전 후 온도·소음 재확인',
+      opts: [
+        { t: 'PM 기록과 대조해 누락된 급유·체결 부위를 채우고, 규정 토크로 재체결한 뒤 10분 시운전으로 소음·온도를 확인한다.', ok: true, why: '기록과 실물을 맞추는 것이 예방정비의 기본입니다. 급유·체결을 마치고 짧게 돌려 열과 소리로 검증합니다.' },
+        { t: '소리가 크지 않으니 다음 정기 점검까지 그대로 둔다.', ok: false, why: '급유·체결 누락은 감속기와 클러치를 한 번에 태우는 전형적인 원인입니다.' },
+        { t: '그리스를 2배로 더 넣고 기록은 나중에 정리한다.', ok: false, why: '과다 급유는 교반열과 씰 손상을 부릅니다. 누락 부위를 정확히 채워야 합니다.' }
+      ]
+    },
+    {
+      id: 'mgrquality', mgr: 'quality', cells: ['pqc', 'press'], reward: 200000, cTag: 'MGR GAUGE',
+      title: '측정기 편차 · 캘리퍼 영점 이탈',
+      code: 'MGR · GAUGE DRIFT',
+      symptom: [
+        '품질반장이 쓰는 버니어 캘리퍼스와 마이크로미터 <b>영점이 0.02mm</b> 어긋난 채 검사가 이어졌습니다.',
+        '같은 판넬을 두 번 재면 <b>값이 다르게</b> 나옵니다.',
+        '표준 게이지 블록과 대조하면 편차가 그대로 보입니다.'
+      ],
+      hint: '측정기 영점 점검\n· 표준 게이지로 영점·반복성 확인\n· 편차가 있으면 교정하거나 예비 측정기로 교체\n· 편차 기간 검사분은 재측정해 소급 판정',
+      opts: [
+        { t: '표준 게이지로 영점·반복성을 확인하고, 편차가 있는 측정기는 교정하거나 예비품으로 바꾼 뒤 편차 기간 검사분을 재측정한다.', ok: true, why: '측정기가 틀리면 공정이 맞아도 판정이 틀립니다. 측정기 확인 → 교체 → 소급 재측정 순서가 맞습니다.' },
+        { t: '측정기를 두드려 영점을 맞추고 그대로 쓴다.', ok: false, why: '충격으로 맞춘 영점은 금방 다시 틀어집니다. 표준 게이지로 확인해야 합니다.' },
+        { t: '편차가 검사 결과를 더 좋게 보이게 하니 그대로 둔다.', ok: false, why: '측정기 편차를 모르는 채 출하하면 고객 측에서 불량이 터집니다.' }
+      ]
+    },
+    {
+      id: 'mgrspeed', mgr: 'speed', cells: ['biw_in', 'ds'], reward: 210000, cTag: 'MGR TAKT',
+      title: '라인 밸런스 붕괴 · 셀 간 대기 적체',
+      code: 'MGR · TAKT IMBALANCE',
+      symptom: [
+        '생산반장이 짠 <b>택트 밸런스</b>가 무너져 앞 셀 완제품이 다음 셀 입구에 쌓입니다.',
+        '한 셀만 계속 대기하고 뒤 셀은 놀고 있습니다.',
+        '셀마다 실제 사이클 타임이 크게 다릅니다.'
+      ],
+      hint: '라인 밸런싱\n· 셀별 실제 사이클 타임 측정\n· 병목 셀 작업 분배·로봇 속도 재조정\n· 버퍼 크기 조정 후 흐름 재확인',
+      opts: [
+        { t: '셀별 실제 사이클 타임을 재서 병목 셀의 작업을 나누고 로봇 속도·버퍼를 다시 잡은 뒤 흐름을 확인한다.', ok: true, why: '밸런스는 이론 택트가 아니라 실측 사이클로 맞춥니다. 병목을 옮기고 버퍼로 흔들림을 흡수합니다.' },
+        { t: '병목 셀 로봇만 최고 속도로 올린다.', ok: false, why: '한 셀만 올리면 대기가 다음 셀로 밀려 적체와 충돌 위험만 커집니다.' },
+        { t: '버퍼를 전부 없애 흐름을 단순하게 만든다.', ok: false, why: '버퍼가 없으면 작은 지연도 라인 전체를 세웁니다.' }
+      ]
+    },
+    {
+      id: 'mgrsafety', mgr: 'safety', cells: ['spot', 'jig'], reward: 220000, cTag: 'MGR SAFE',
+      title: '안전 인터록 무력화 · 도어 스위치 바이패스',
+      code: 'MGR · SAFETY INTERLOCK',
+      symptom: [
+        '안전반장이 점검한 안전 도어 스위치가 <b>바이패스(점퍼)</b>된 채 가동 중입니다.',
+        '도어를 열어도 로봇이 <b>멈추지 않습니다</b>.',
+        '작업자가 안쪽에서 볼트를 조이고 있었습니다.'
+      ],
+      hint: '안전 인터록 조치\n· 즉시 라인 정지·전원 차단(LOTO)\n· 바이패스 점퍼 제거, 도어 스위치 접점·배선 복구\n· 도어 개방 시 정지 시험 후 재가동',
+      opts: [
+        { t: '라인을 세우고 전원을 차단한 뒤 바이패스 점퍼를 제거하고 도어 스위치 접점·배선을 복구한다. 도어를 열어 정지하는지 시험하고 재가동한다.', ok: true, why: '인터록 무력화는 중대 재해 1순위입니다. 정지·차단(LOTO) → 복구 → 동작 시험 순서를 지킵니다.' },
+        { t: '작업자에게 도어를 열지 말라고 말하고 계속 가동한다.', ok: false, why: '인터록이 죽은 라인은 사람이 실수하는 순간 그대로 사고가 됩니다.' },
+        { t: '점퍼를 단단히 고정해 접촉 불량만 막는다.', ok: false, why: '점퍼를 고정하는 것은 바이패스를 영구화하는 조치입니다.' }
+      ]
+    }
+  ];
+  var MGR_MISSION = { maint: 'mgrmaint', quality: 'mgrquality', speed: 'mgrspeed', safety: 'mgrsafety' };
+  var MGR_ALARM_CHANCE = 0.25;   /* 반장 임명 중 일반 알람이 반장 전용 미션으로 대체될 확률 */
+
+  var MISSIONS = M_PARTS.concat(M_BIW, M_SPC, M_MGR);
 
   var CELL_LABEL = {
     ds: '블랭크 공급 셀', press: '프레스 성형 셀', hem: '헴밍·조립 셀',
@@ -544,7 +616,10 @@
     { id: 'takt', ico: '⚡', name: '택트 최적화', desc: '이번 교대 모든 라인 택트 −6%' },
     { id: 'goal', ico: '🎯', name: '목표 완화', desc: '이번 교대 수주 수량 −10% (보수는 그대로)' },
     { id: 'rework', ico: '♻️', name: '재작업 숙련', desc: '이번 교대 재작업 2배 빠름 · 회수 +50%' },
-    { id: 'combo', ico: '🛡️', name: '콤보 보험', desc: '이번 교대 오답 시 콤보가 1만 줄어듭니다' }
+    { id: 'combo', ico: '🛡️', name: '콤보 보험', desc: '이번 교대 오답 시 콤보가 1만 줄어듭니다' },
+    /* v3.12 — 교대 특성 풀 확장(Slay the Spire 카드·포션 풀처럼 선택지 다양성 추가) */
+    { id: 'safety', ico: '🦺', name: '안전 리더십', desc: '이번 교대 알람 간격 +12%' },
+    { id: 'flash', ico: '⚡', name: '번개 사냥꾼', desc: '이번 교대 번개 수주 보상 +50%' }
   ];
   var PERK_BY_ID = {};
   PERKS.forEach(function (p) { PERK_BY_ID[p.id] = p; });
@@ -617,7 +692,8 @@
     { n: 12, reward: 350000, brand: 1.5 },
     { n: 18, reward: 600000, brand: 2 },
     { n: 24, reward: 1000000, brand: 3 },
-    { n: 28, reward: 1500000, brand: 3 }
+    { n: 28, reward: 1500000, brand: 3 },
+    { n: 32, reward: 2000000, brand: 3 }
   ];
   var OVERDELIVER_MUL = 0.12, OVERDELIVER_CAP = 0.3;
   /* ───────── v3.9 — 스크랩 싱크 · 현장 반장 · 기술 연구 · 사내보 · 주간 도전 · 홍보 · 대출 ───────── */
@@ -636,10 +712,39 @@
   ];
   var REROLL_MAX = 3, FLASHGO_MAX = 3;
   /* ───────── v3.10 — 반장 육성 · 칭호 · 사내보 역풍 · 대출 연체/조기상환 ───────── */
-  var MGR_LV = [3, 8, 15, 26];          /* v3.11 — 현장 반장 Lv.1~4 도달 교대 XP (Lv.4 승급 시 교대 특성 연계) */
+  var MGR_LV = [3, 8, 15, 26, 42];      /* v3.12 — 현장 반장 Lv.1~5 도달 교대 XP (Lv.4 교대 특성 연계 · Lv.5 전용 특성 해금) */
   var MGR_LV_STEP = 0.25;               /* 레벨당 효과 +25% */
   var MGR_SWAP_COST = 100000;           /* v3.11 — 반장 교체·해임 인수인계 비용 (Two Point Hospital 채용·해고 비용) */
+  var MGR_SLOT2_RANK = 3;               /* v3.12 — 반장 2번째 슬롯: 4급 공장(300pt)부터 */
+  var MGR_DUO = [                       /* v3.12 — 반장 2명 조합 시너지 6종(TFT Traits·Fated/Rival 듀오) */
+    { a: 'maint', b: 'quality', ico: '🛠️', name: '완벽 라인 듀오', desc: 'A등급 +1%p · 마모 −4%', grade: 0.01, wear: 0.04 },
+    { a: 'maint', b: 'speed', ico: '⚙️', name: '가동률 듀오', desc: '택트 −2% · 마모 −3%', takt: 0.02, wear: 0.03 },
+    { a: 'maint', b: 'safety', ico: '🦺', name: '무재해 정비 듀오', desc: '알람 보상 +8% · 마모 −3%', alarm: 0.08, wear: 0.03 },
+    { a: 'quality', b: 'speed', ico: '🔬', name: '품질 생산 듀오', desc: 'A등급 +1%p · 택트 −1.5%', grade: 0.01, takt: 0.015 },
+    { a: 'quality', b: 'safety', ico: '📋', name: '품질 감시 듀오', desc: 'A등급 +1%p · 알람 간격 +5%', grade: 0.01, gap: 0.05 },
+    { a: 'speed', b: 'safety', ico: '⚡', name: '안전 생산 듀오', desc: '택트 −2% · 알람 보상 +6%', takt: 0.02, alarm: 0.06 }
+  ];
+  var MGR_LV5 = {                      /* v3.12 — 반장 Lv.5 전용 특성(Idle Miner Tycoon Promote Passive Skill) */
+    maint: { ico: '🧰', name: '완전 정비', desc: '마모 −10% · 정비 키트 비용 −20%' },
+    quality: { ico: '🔬', name: '전수 검사', desc: 'A등급 +2%p · 초물 검사 3타' },
+    speed: { ico: '⚡', name: '라인 최적화', desc: '택트 −2% · 오버드라이브 스트레스 −15%' },
+    safety: { ico: '🦺', name: '무재해 관리', desc: '알람 간격 +6% · 알람 보상 +8%' }
+  };
   var TITLES = ['🛡️ 무결점 수호자', '🔬 품질 명장', '🔌 절전 달인', '🔧 금형 명인', '⚡ 번개 손', '📕 도감 마스터'];
+  /* v3.12 — 대표 칭호 패시브(OSRS Achievement Diary Rewards처럼 완성 보상이 영구 효과를 준다) */
+  var TITLE_PERKS = {
+    '🛡️ 무결점 수호자': { key: 'alarm', desc: '알람 보상 +4%' },
+    '🔬 품질 명장': { key: 'grade', desc: 'A등급 +0.5%p' },
+    '🔌 절전 달인': { key: 'power', desc: '전력 요금 −3%' },
+    '🔧 금형 명인': { key: 'polish', desc: '금형 연마비 −10%' },
+    '⚡ 번개 손': { key: 'flash', desc: '번개 수주 보상 +10%' },
+    '📕 도감 마스터': { key: 'res', desc: '교대 연구 포인트 +1' }
+  };
+  var CODEX_ANALYSIS_STEP = 0.0025;   /* v3.12 — 도감 1종당 알람 보상 +0.25%(최대 32종 +8%) */
+  var NEWS_STREAK_MAX = 5, NEWS_STREAK_BONUS = 120000, NEWS_STREAK_BRAND = 0.5;   /* v3.12 — 연속 호평 히트작 스트릭 */
+  var PRESS_CONF_COST = 250000;       /* v3.12 — 기자 간담회(열정 경영·역풍 누적 해제) */
+  var CREDIT_ON_FIX = 6, CREDIT_FIX_SHIFTS = 2;   /* v3.12 — 연체 회복 퀘스트 */
+  var DAILY_COUPON_STREAK = 3, DAILY_COUPON_FALLBACK = 50000;   /* v3.12 — 일일 연속 3일마다 리롤 쿠폰 */
   var NEWS_ADJ_WEEK = 2;                /* 주당 보도 조정 한도 — 2회째는 여론 역풍 */
   var NEWS_BACKLASH_BRAND = 2.5, NEWS_BACKLASH_MORALE = 2;
   /* v3.11 — 여론 역풍 누적 '열정 경영' 패널티(Anno 1800 선전 남용) · 호평 기사 다음 교대 버프 */
@@ -653,7 +758,9 @@
   /* v3.11 — 대출 2호(장기) · 신용 등급 (AirlineSim Credit System · ColoTycoon Loans · STONKS-9800 tiers) */
   var LOAN_TYPES = {
     short: { id: 'short', ico: '🏦', name: '단기 대출', amt: 1000000, shifts: 5, per: 220000, prin: 200000 },
-    long: { id: 'long', ico: '🏗️', name: '설비 확장 대출', amt: 3000000, shifts: 10, per: 345000, prin: 300000 }
+    long: { id: 'long', ico: '🏗️', name: '설비 확장 대출', amt: 3000000, shifts: 10, per: 345000, prin: 300000 },
+    /* v3.12 — 신용 A(85점) 전용 무이자 1교대 브릿지(AirlineSim 신용 등급별 조건 차등) */
+    bridge: { id: 'bridge', ico: '🌉', name: '신용 브릿지 대출', amt: 600000, shifts: 1, per: 600000, prin: 600000 }
   };
   var CREDIT_INIT = 70, CREDIT_B = 65, CREDIT_A = 85, CREDIT_LOCK = 60;
   var CREDIT_ON_PAY = 3, CREDIT_ON_OVERDUE = -12, CREDIT_ON_DONE = 5, CREDIT_ON_SHIFT = 1, CREDIT_DOWN = 15;
@@ -695,10 +802,13 @@
     /* v3.10 — 기사 풀 확장(Game Dev Tycoon Random Events처럼 공장 상태 조건·가중치로 고른다) */
     { id: 'safety', ico: '🦺', tone: 'good', head: '무재해 100일 달성 · 안전 관리 모범', desc: '사기 +3 · 브랜드 +1 · 다음 교대 알람 간격 +8%', eff: { morale: 3, brand: 1 }, buff: 'safety' },
     { id: 'tech', ico: '🔬', tone: 'good', head: '스마트 팩토리 기술 도입 성공', desc: '브랜드 +2 · 연구 포인트 +3', eff: { brand: 2, res: 3 } },
+    /* v3.12 — 기사 2종 추가(수출 상담 호평 · 품질 감사 예고 악재) */
+    { id: 'export', ico: '🚢', tone: 'good', head: '해외 부품 수출 상담 성사 · 공장 견학 요청', desc: '브랜드 +2 · 연구 포인트 +2', eff: { brand: 2, res: 2 } },
     { id: 'delay', ico: '⏰', tone: 'bad', head: '납기 지연 논란 · 현장 관리 허점 지적', desc: '사기 −5', eff: { morale: -5 } },
     { id: 'claim', ico: '📨', tone: 'bad', head: '고객 클레임 보도 · 출하 품질 도마 위', desc: '브랜드 −1.5 · 사기 −2', eff: { brand: -1.5, morale: -2 } },
     { id: 'fine', ico: '📋', tone: 'bad', head: '안전 수칙 미준수 적발 · 행정 지적', desc: '사기 −3 · 브랜드 −1', eff: { morale: -3, brand: -1 } },
-    { id: 'waste', ico: '♻️', tone: 'bad', head: '잉여 판넬 폐기 논란 · 환경 단체 성명', desc: '브랜드 −1 · 사기 −2', eff: { brand: -1, morale: -2 } }
+    { id: 'waste', ico: '♻️', tone: 'bad', head: '잉여 판넬 폐기 논란 · 환경 단체 성명', desc: '브랜드 −1 · 사기 −2', eff: { brand: -1, morale: -2 } },
+    { id: 'audit', ico: '📝', tone: 'bad', head: '협력사 품질 감사 예고 · 관리 부실 우려', desc: '사기 −2 · 브랜드 −1', eff: { morale: -2, brand: -1 } }
   ];
   var NEWS_BY_ID = {};
   NEWS.forEach(function (n) { NEWS_BY_ID[n.id] = n; });
@@ -737,7 +847,7 @@
       die: 'door', dies: { door: true, hood: false, fender: false, roof: false }, dieT: 0,
       wear: { press: 0, hem: 0, pweld: 0, sealer: 0 },
       qa: { A: 0, B: 0, C: 0 },
-      shift: { n: 1, night: false, left: SHIFT_LEN, goal: 18, prod: 0, match: 0, dr: false, nightAuto: false, tour: false, swaps: 0, mgrSwaps: 0, newsBuff: null },
+      shift: { n: 1, night: false, left: SHIFT_LEN, goal: 18, prod: 0, match: 0, dr: false, nightAuto: false, tour: false, swaps: 0, mgrSwaps: 0, mgr2Swaps: 0, newsBuff: null },
       shifts: 0, shiftBest: 0, honor: 0, cert: 0,
       alarmSolved: 0, alarmFailed: 0, stoppedSec: 0,
       vol: { sfx: 0.85, amb: 0.55 }, haptic: true, autozoom: true,
@@ -772,7 +882,9 @@
       mgrXp: {}, titles: [], newsAdj: null, flashExt: 0, alarmBoost: 0, retryLeft: 0,
       /* v3.11 — 신용 등급·대출 선상환·사내보 버프/열정 경영·대표 칭호·리롤/즉시완료 쿠폰·SPC 스트릭·명예 기부·재롤 여부 */
       credit: CREDIT_INIT, overdueN: 0, newsBuff: null, newsBackN: 0, passion: 0, heroTitle: null,
-      rerollCoupons: 0, flashAuto: 0, perkRerolled: false, spcStreak: 0, honorDon: 0
+      rerollCoupons: 0, flashAuto: 0, perkRerolled: false, spcStreak: 0, honorDon: 0,
+      /* v3.12 — 반장 2번째 슬롯 · 연체 회복 퀘스트 진행 · 사내보 연속 호평 스트릭 */
+      mgr2: null, creditFix: 0, newsGoodStreak: 0
     };
   }
   var S = freshState();
@@ -835,6 +947,8 @@
     var c = Math.round((POLISH_BASE[d] || POLISH_BASE.door) * (1 + 0.35 * n));
     if (rankIdx() >= 4) c = Math.round(c * 0.9);
     if (hasNewsBuff('invest')) c = Math.round(c * 0.8);   /* v3.11 — 사내보 설비 투자 호평: 다음 교대 연마비 −20% */
+    var tp = titlePerk();   /* v3.12 — 대표 칭호 🔧 금형 명인: 연마비 −10% */
+    if (tp && tp.key === 'polish') c = Math.round(c * 0.9);
     return c;
   }
   function powerKw() {
@@ -878,6 +992,9 @@
   }
   function synergyList() {
     var out = [];
+    /* v3.12 — 반장 듀오 조합 시너지(TFT Traits) */
+    var duo = activeDuo();
+    if (duo) out.push({ id: 'duo', name: duo.name, desc: duo.desc });
     if (S.ordinance === 'quality' && hasPerk('quality')) out.push({ id: 'qual', name: '품질 시너지', desc: 'A등급 +2%p' });
     if (S.ordinance === 'safety' && hasPerk('alarm')) out.push({ id: 'safety', name: '안전 시너지', desc: '알람 보상 +10%' });
     if (S.ordinance === 'night' && hasPerk('takt')) out.push({ id: 'night', name: '야간 시너지', desc: '택트 −3%' });
@@ -945,12 +1062,57 @@
     if (!S.newsAdj || S.newsAdj.key !== k) return 0;
     return Math.max(0, Math.min(NEWS_ADJ_WEEK, S.newsAdj.n || 0));
   }
-  function hasMgr(id) { return S.mgr === id && mgrUnlocked(id); }   /* v3.10 — 등급이 내려가 잠긴 반장은 효과 정지 */
+  /* v3.12 — 반장 2명 체제: S.mgr(1번 슬롯) · S.mgr2(2번 슬롯, 4급 공장부터) */
+  function mgrSlot2Unlocked() { return rankIdx() >= MGR_SLOT2_RANK; }
+  function activeMgrs() {
+    var out = [];
+    ['mgr', 'mgr2'].forEach(function (k) {
+      var id = S[k];
+      if (id && MG_BY_ID[id] && mgrUnlocked(id) && out.indexOf(id) < 0) out.push(id);
+    });
+    return out;
+  }
+  function hasMgr(id) { return activeMgrs().indexOf(id) >= 0; }   /* v3.10 — 등급이 내려가 잠긴 반장은 효과 정지 */
   function mgrUnlocked(id) { var d = MG_BY_ID[id]; return !!d && rankIdx() >= d.rank; }
-  /* v3.10 — 현장 반장 육성 Lv.1~3(Idle Miner Tycoon·Idle Frontier): 임명된 채 교대를 마치면 XP가 쌓인다 */
+  /* v3.10 — 현장 반장 육성(Idle Miner Tycoon·Idle Frontier): 임명된 채 교대를 마치면 XP가 쌓인다 */
   function mgrXp(id) { return (S.mgrXp && S.mgrXp[id]) || 0; }
   function mgrLv(id) { var xp = mgrXp(id), lv = 0; for (var i = 0; i < MGR_LV.length; i++) if (xp >= MGR_LV[i]) lv = i + 1; return lv; }
   function mgrPow(id) { return 1 + MGR_LV_STEP * mgrLv(id); }
+  /* v3.12 — Lv.5 전용 특성 해금 */
+  function mgrLv5(id) { return hasMgr(id) && mgrLv(id) >= MGR_LV.length; }
+  /* v3.12 — 반장 2명 조합 듀오 시너지(TFT Traits) */
+  function activeDuo() {
+    var a = activeMgrs();
+    for (var i = 0; i < MGR_DUO.length; i++) {
+      var d = MGR_DUO[i];
+      if (a.indexOf(d.a) >= 0 && a.indexOf(d.b) >= 0) return d;
+    }
+    return null;
+  }
+  function duoEffects() {
+    var d = activeDuo(), o = { grade: 0, wear: 0, takt: 0, alarm: 0, gap: 0, def: d };
+    if (!d) return o;
+    if (d.grade) o.grade += d.grade;
+    if (d.wear) o.wear += d.wear;
+    if (d.takt) o.takt += d.takt;
+    if (d.alarm) o.alarm += d.alarm;
+    if (d.gap) o.gap += d.gap;
+    return o;
+  }
+  /* v3.12 — 대표 칭호 패시브(OSRS Achievement Diary 보상처럼 영구 효과) */
+  function titlePerk() {
+    var ht = heroTitleNow();
+    return (ht && TITLE_PERKS[ht]) ? { key: TITLE_PERKS[ht].key, desc: TITLE_PERKS[ht].desc, title: ht } : null;
+  }
+  function powerCostMul() { var tp = titlePerk(); return (tp && tp.key === 'power') ? 0.97 : 1; }
+  function flashPayMul() {
+    var m = hasPerk('flash') ? 1.5 : 1;
+    var tp = titlePerk();
+    if (tp && tp.key === 'flash') m *= 1.10;
+    return m;
+  }
+  /* v3.12 — 도감 분석 보너스(Monster Hunter World Ecological Research · Hollow Knight Hunter's Journal): 1종당 알람 보상 +0.25% */
+  function codexBonus() { return 1 + CODEX_ANALYSIS_STEP * Math.min(MISSIONS.length, (S.codex || []).length); }
   /* v3.10 — 칭호(Two Point Hospital Awards): 주간 도전 달성·도감 완성으로 획득 */
   function grantTitle(t, silent) {
     if (!Array.isArray(S.titles)) S.titles = [];
@@ -1006,6 +1168,7 @@
     if (S.loan && S.loan.left > 0) return { ok: false, why: '상환 중인 대출 있음' };
     if (loanLocked()) return { ok: false, why: '신용 잠김 · ' + (S.overdueN || 0) + '회 연체' };
     if (kind === 'long' && (S.credit == null ? CREDIT_INIT : S.credit) < CREDIT_B) return { ok: false, why: '신용 B(65점) 이상 필요' };
+    if (kind === 'bridge' && (S.credit == null ? CREDIT_INIT : S.credit) < CREDIT_A) return { ok: false, why: '신용 A(85점) 이상 필요' };
     return { ok: true, why: '' };
   }
   function loanPayoff() {
@@ -1223,6 +1386,9 @@
     if (hasMgr('speed')) m *= Math.max(0.8, 1 - 0.03 * mgrPow('speed'));   /* v3.9 — 생산반장: 택트 −3% (v3.10 — 레벨별 강화) */
     if (hasSynergy('mgrs')) m *= 0.98;    /* v3.10 — 생산반장 × 야간 근무 조례 */
     if (hasSynergy('lv4s')) m *= 0.97;    /* v3.11 — 생산반장 Lv.4 승급 × 택트 최적화 특성 */
+    /* v3.12 — 반장 듀오 · 생산반장 Lv.5 라인 최적화 */
+    var de = duoEffects(); if (de.takt) m *= (1 - de.takt);
+    if (mgrLv5('speed')) m *= 0.98;
     return m;
   }
   /* v3.6 — 오버드라이브는 프레스 라인(P) 전용 배율로 분리 */
@@ -1390,6 +1556,10 @@
     if (hasNewsBuff('award')) a += 0.02;
     if (hasPassion()) a -= NEWS_PASSION_GRADE;
     if (hasSynergy('lv4q')) a += 0.03;
+    /* v3.12 — 반장 듀오 · 품질반장 Lv.5 전용 특성 · 대표 칭호 🔬 품질 명장 */
+    var deG = duoEffects(); if (deG.grade) a += deG.grade;
+    if (mgrLv5('quality')) a += 0.02;
+    var tpG = titlePerk(); if (tpG && tpG.key === 'grade') a += 0.005;
     return Math.max(0.32, Math.min(0.97, a));
   }
   function rollGrade() {
@@ -1514,7 +1684,8 @@
   function toast(msg, kind, ms) {
     var now = Date.now();
     if (now < toastUntil - 350) {
-      if (toastQ.length < 3) toastQ.push([msg, kind, ms]);
+      /* v3.12 — 교대 종료 때 정산·연체·완납·도전 등이 한꺼번에 예약돼 4건 이상이 대기하면 뒤쪽이 사라졌다 → 상한 6 */
+      if (toastQ.length < 6) toastQ.push([msg, kind, ms]);
       return;
     }
     showToast(msg, kind, ms);
@@ -1737,7 +1908,11 @@
         newsBuff: S.newsBuff || null, newsBackN: S.newsBackN || 0, passion: S.passion || 0,
         heroTitle: S.heroTitle || null, rerollCoupons: S.rerollCoupons || 0, flashAuto: S.flashAuto || 0,
         perkRerolled: !!S.perkRerolled, spcStreak: S.spcStreak || 0, honorDon: S.honorDon || 0,
+        /* v3.12 — 반장 2번째 슬롯·연체 회복 진행·히트작 스트릭 */
+        mgr2: S.mgr2 || null, creditFix: S.creditFix || 0, newsGoodStreak: S.newsGoodStreak || 0,
         retryLeft: (retryUntil > performance.now()) ? Math.round((retryUntil - performance.now()) / 10) / 100 : 0,
+        /* v3.12 — B라인 대기 알람도 저장(예전엔 새로고침으로 대기줄이 사라졌다) */
+        alarmQueue: (alarmQueue || []).map(function (q) { return { id: (q.mission && q.mission.id) || '', key: (q.cell && q.cell.key) || '' }; }),
         /* 미해결 알람은 새로고침으로 회피할 수 없게 저장한다 */
         pendingAlarm: (curMission && missionCell && !curMission.done) ?
           { id: curMission.id, key: missionCell.key, clock: Math.round(alarmClock * 10) / 10, forced: !!forcedMission } : null,
@@ -1845,10 +2020,15 @@
         essUse: Math.max(0, Math.min(2, Math.round(+dh.essUse || 0))),
         campBonus: Math.max(0, Math.round(+dh.campBonus || 0)), loanPay: Math.max(0, Math.round(+dh.loanPay || 0)),
         /* v3.10 — 대출 연체·반장 육성 승계 */
-        loanOverdue: !!dh.loanOverdue
+        loanOverdue: !!dh.loanOverdue,
+        /* v3.12 — 인수인계 loanDue 는 v3.11에서 빠져 새로고침 후 사라졌다 · 반장 레벨 한도 3 → 4(Lv.4 유지) */
+        loanDue: Math.max(0, Math.min(2000000, Math.round(+dh.loanDue || 0)))
       };
       if (dh.mgr && typeof dh.mgr === 'object' && MG_BY_ID[dh.mgr.id]) {
-        hoOut.mgr = { id: dh.mgr.id, lv: Math.max(0, Math.min(3, Math.round(+dh.mgr.lv || 0))), xp: Math.max(0, Math.min(999, Math.round(+dh.mgr.xp || 0))) };
+        hoOut.mgr = { id: dh.mgr.id, lv: Math.max(0, Math.min(MGR_LV.length, Math.round(+dh.mgr.lv || 0))), xp: Math.max(0, Math.min(999, Math.round(+dh.mgr.xp || 0))) };
+      }
+      if (dh.mgr2 && typeof dh.mgr2 === 'object' && MG_BY_ID[dh.mgr2.id] && (!hoOut.mgr || hoOut.mgr.id !== dh.mgr2.id)) {
+        hoOut.mgr2 = { id: dh.mgr2.id, lv: Math.max(0, Math.min(MGR_LV.length, Math.round(+dh.mgr2.lv || 0))), xp: Math.max(0, Math.min(999, Math.round(+dh.mgr2.xp || 0))) };
       }
       if (dh.audit && typeof dh.audit === 'object') {
         hoOut.audit = {
@@ -1898,6 +2078,7 @@
       out.shift.swaps = Math.max(0, Math.min(99, Math.round(+d.shift.swaps || 0)));
       /* v3.11 — 이번 교대 반장 교체 횟수·사내보 버프 스냅샷 */
       out.shift.mgrSwaps = Math.max(0, Math.min(9, Math.round(+d.shift.mgrSwaps || 0)));
+      out.shift.mgr2Swaps = Math.max(0, Math.min(9, Math.round(+d.shift.mgr2Swaps || 0)));   /* v3.12 */
       out.shift.newsBuff = (typeof d.shift.newsBuff === 'string' && NEWS_BUFF[d.shift.newsBuff]) ? d.shift.newsBuff : null;
     }
     out.shifts = Math.max(0, Math.round(+d.shifts || 0));
@@ -2066,11 +2247,17 @@
     out.reworkData = Math.max(0, Math.round(+d.reworkData || 0));
     out.spcAlert = typeof d.spcAlert === 'string' ? d.spcAlert.slice(0, 32) : '';
     if (d.bundle && typeof d.bundle === 'object') {
+      var bIds = {}; BUNDLES.forEach(function (bd) { bIds[bd.id] = 1; });
+      var seenB = {};
       out.bundle = {
         doorA: Math.max(0, Math.round(+d.bundle.doorA || 0)), hood: Math.max(0, Math.round(+d.bundle.hood || 0)),
         fender: Math.max(0, Math.round(+d.bundle.fender || 0)), roof: Math.max(0, Math.round(+d.bundle.roof || 0)),
         bodies: Math.max(0, Math.round(+d.bundle.bodies || 0)),
-        claimed: Array.isArray(d.bundle.claimed) ? d.bundle.claimed.filter(function (x) { return typeof x === 'string'; }) : []
+        /* v3.12 — 컬렉션 claimed 검증(임의 문자열·중복으로 3/3을 넘기지 못하게) */
+        claimed: Array.isArray(d.bundle.claimed) ? d.bundle.claimed.filter(function (x) {
+          if (typeof x !== 'string' || !bIds[x] || seenB[x]) return false;
+          seenB[x] = 1; return true;
+        }) : []
       };
     }
     if (d.sponsor && typeof d.sponsor === 'object' && typeof d.sponsor.id === 'string') {
@@ -2101,10 +2288,12 @@
     out.essUse = Math.max(0, Math.min(2, Math.round(+d.essUse || 0)));
     out.honorPat = Math.max(0, Math.min(HONOR_PAT_MAX, Math.round(+d.honorPat || 0)));
     if (Array.isArray(d.codexMile)) {
+      var seenM = {};
       out.codexMile = d.codexMile.filter(function (n) {
         var ok = false;
         for (var ci = 0; ci < CODEX_MILES.length; ci++) if (CODEX_MILES[ci].n === +n) ok = true;
-        return ok;
+        if (!ok || seenM[+n]) return false;
+        seenM[+n] = 1; return true;
       }).map(function (n) { return +n; });
     }
     out.autoOrder = !!d.autoOrder;
@@ -2145,7 +2334,7 @@
     out.camp = Math.max(0, Math.min(CAMP_MAX, Math.round(+d.camp || 0)));
     if (d.loan && typeof d.loan === 'object' && +d.loan.left > 0) {
       /* v3.11 — 대출 2종(단기·설비 확장)·선상환 크레딧(prepaid) 검증 */
-      var lnKind = (d.loan.kind === 'long') ? 'long' : 'short';
+      var lnKind = (d.loan.kind === 'long') ? 'long' : (d.loan.kind === 'bridge' ? 'bridge' : 'short');
       var lnDef = LOAN_TYPES[lnKind];
       out.loan = {
         kind: lnKind,
@@ -2183,6 +2372,23 @@
     out.perkRerolled = !!d.perkRerolled;
     out.spcStreak = Math.max(0, Math.min(SPC_STREAK_MAX, Math.round(+d.spcStreak || 0)));
     out.honorDon = Math.max(0, Math.min(99999, Math.round(+d.honorDon || 0)));
+    /* v3.12 — 반장 2번째 슬롯(1번과 중복 불가) · 연체 회복 진행 · 사내보 히트작 스트릭 */
+    out.mgr2 = (typeof d.mgr2 === 'string' && MG_BY_ID[d.mgr2] && d.mgr2 !== out.mgr) ? d.mgr2 : null;
+    out.creditFix = Math.max(0, Math.min(CREDIT_FIX_SHIFTS - 1, Math.round(+d.creditFix || 0)));
+    out.newsGoodStreak = Math.max(0, Math.min(NEWS_STREAK_MAX, Math.round(+d.newsGoodStreak || 0)));
+    out.alarmQueue = [];
+    if (Array.isArray(d.alarmQueue)) {
+      var qSeen = {};
+      out.alarmQueue = d.alarmQueue.filter(function (q) {
+        if (!q || typeof q !== 'object' || typeof q.id !== 'string' || typeof q.key !== 'string') return false;
+        var mm2 = null;
+        for (var qi = 0; qi < MISSIONS.length; qi++) if (MISSIONS[qi].id === q.id) { mm2 = MISSIONS[qi]; break; }
+        if (!mm2 || qSeen[q.id + '|' + q.key]) return false;
+        qSeen[q.id + '|' + q.key] = 1;
+        q.id = mm2.id; q.key = q.key.slice(0, 24);
+        return true;
+      }).slice(0, 2);
+    }
     out.retryLeft = Math.max(0, Math.min(20, +d.retryLeft || 0));
     if (d.pendingAlarm && typeof d.pendingAlarm === 'object' && typeof d.pendingAlarm.id === 'string' && typeof d.pendingAlarm.key === 'string') {
       var pm = null;
@@ -2455,7 +2661,7 @@
         var hudF = document.getElementById('hud');
         el.flashBar.style.top = Math.max(96, (hudF ? hudF.offsetHeight : 0) + 4) + 'px';
         var fStr = S.flashStreak || 0;
-        var fMul = 1 + 0.25 * Math.min(4, fStr);
+        var fMul = (1 + 0.25 * Math.min(4, fStr)) * flashPayMul();
         setText(el.flashTitle, '⚡ 번개 수주' + (fStr > 0 ? ' · 연속 ×' + fStr : '') + ' · ' + (DIES[fl.die] || DIES.door).name.replace(' 아우터', '').replace(' 패널', ''));
         setText(el.flashTxt, fl.prog + '/' + fl.qty + 'EA · ' + Math.max(0, Math.ceil(fl.left)) + 's · +' + wonShort(Math.round(fl.reward * fMul)));
         if (el.flashFill) el.flashFill.style.width = Math.max(0, Math.min(100, fl.prog / Math.max(1, fl.qty) * 100)).toFixed(0) + '%';
@@ -2616,11 +2822,20 @@
     cells.forEach(function (c) { ids[c.id] = true; });
     var avail = MISSIONS.filter(function (m) {
       /* v3.8 — SPC 전용 미션은 관리도 규칙 감지로만 발생한다 */
-      if (m.special) return false;
+      /* v3.12 — 반장 전용 미션은 해당 반장이 임명 중일 때만 아래에서 따로 골라 대체한다 */
+      if (m.special || m.mgr) return false;
       return m.cells.some(function (cid) { return ids[cid]; });
     });
     if (!avail.length) return null;
     var m = avail[Math.floor(Math.random() * avail.length)];
+    /* v3.12 — 반장 전용 돌발 미션(Reigns 상태 조건 사건 가방): 임명 중인 반장이 있으면 25% 확률로 대체 */
+    var actM = activeMgrs().filter(function (id) { return MGR_MISSION[id]; });
+    if (actM.length && Math.random() < MGR_ALARM_CHANCE) {
+      var pickId = actM[Math.floor(Math.random() * actM.length)];
+      var mm = null;
+      for (var mi3 = 0; mi3 < M_MGR.length; mi3++) if (M_MGR[mi3].id === MGR_MISSION[pickId]) { mm = M_MGR[mi3]; break; }
+      if (mm && mm.cells.some(function (cid) { return ids[cid]; })) m = mm;
+    }
     var cellIds = m.cells.filter(function (cid) { return ids[cid]; });
     var cid = cellIds[Math.floor(Math.random() * cellIds.length)];
     var cand = cells.filter(function (c) { return c.id === cid; });
@@ -2653,6 +2868,11 @@
     if (curMission.special) mul *= spcRuleMul(curMission.id) * spcStreakMul();
     if (hasPassion()) mul *= 1 - NEWS_PASSION_ALARM;   /* 열정 경영 패널티: 알람 보상 −8% */
     if ((S.alarmBoost || 0) > 0) mul *= 1 + ALARM_BOOST;   /* v3.10 — 알람 부스트 쿠폰 */
+    /* v3.12 — 반장 듀오 · 안전반장 Lv.5 · 대표 칭호 🛡️ 무결점 수호자 · 도감 분석 보너스 */
+    var deM = duoEffects(); if (deM.alarm) mul *= 1 + deM.alarm;
+    if (mgrLv5('safety')) mul *= 1.08;
+    var tpM = titlePerk(); if (tpM && tpM.key === 'alarm') mul *= 1.04;
+    mul *= codexBonus();
     return Math.round(curMission.reward * decay * comboMul * maintMul * forcedMul * mul);
   }
 
@@ -2983,12 +3203,18 @@
     if (hasRes('r_maint')) n *= 0.90;    /* v3.9 — 예방정비 프로토콜 */
     if (hasSynergy('mgrm')) n *= 0.95;   /* v3.10 — 정비반장 × 안전 조례 */
     if (hasSynergy('lv4m')) n *= 0.90;   /* v3.11 — 정비반장 Lv.4 승급 × 예방 정비 특성 */
+    var deW = duoEffects(); if (deW.wear) n *= (1 - deW.wear);   /* v3.12 — 반장 듀오(마모 감소) */
+    if (mgrLv5('maint')) n *= 0.90;     /* v3.12 — 정비반장 Lv.5 완전 정비 */
     S.wear.press = Math.min(100, (S.wear.press || 0) + n * 0.7 * k);
     if (S.lines.hem) S.wear.hem = Math.min(100, S.wear.hem + n * 0.85 * k);
     if (S.lines.pweld) S.wear.pweld = Math.min(100, S.wear.pweld + n * 1.05 * k);
     if (S.lines.biw && S.lines.sealer) S.wear.sealer = Math.min(100, S.wear.sealer + n * 0.8 * k);
   }
-  function kitCost() { return 120000 + 80000 * S.maint; }
+  function kitCost() {
+    var c = 120000 + 80000 * S.maint;
+    if (mgrLv5('maint')) c = Math.round(c * 0.8);   /* v3.12 — 정비반장 Lv.5 완전 정비: 키트 −20% */
+    return c;
+  }
   function buyKit() {
     var p = kitCost();
     if (wearMax() < 15) { toast('아직 정비할 곳이 없습니다 · 마모 15%부터 정비할 수 있습니다', '', 2400); return; }
@@ -3078,6 +3304,9 @@
     if (S.shift && S.shift.night && S.maint < 3) m *= 0.86;
     if (hasMgr('safety')) m *= 1 + 0.06 * mgrPow('safety');   /* v3.9 — 안전반장 (v3.10 — 레벨별) */
     if (hasNewsBuff('safety')) m *= 1.08;   /* v3.11 — 사내보 무재해 호평: 다음 교대 알람 간격 +8% */
+    if (hasPerk('safety')) m *= 1.12;    /* v3.12 — 교대 특성 안전 리더십: 알람 간격 +12% */
+    var deGap = duoEffects(); if (deGap.gap) m *= (1 + deGap.gap);   /* v3.12 — 반장 듀오(알람 간격) */
+    if (mgrLv5('safety')) m *= 1.06;     /* v3.12 — 안전반장 Lv.5 무재해 관리 */
     m *= maintGapMul();                  /* v3.9 — 유지보수율 75% 미만 고장 위험 */
     return m;
   }
@@ -3094,7 +3323,7 @@
        정산을 소급해 받거나 회피하지 못하게). 견학 예약(S.tour)은 다음 교대 1회만 적용하고 소모한다. */
     S.shift = { n: n, night: night, left: SHIFT_LEN, goal: 1, prod: 0, match: 0,
       dr: !!S.dr, nightAuto: !!S.nightAuto, tour: !!S.tour, swaps: 0,
-      mgrSwaps: 0, newsBuff: (S.newsBuff && NEWS_BUFF[S.newsBuff]) ? S.newsBuff : null };
+      mgrSwaps: 0, mgr2Swaps: 0, newsBuff: (S.newsBuff && NEWS_BUFF[S.newsBuff]) ? S.newsBuff : null };
     S.newsBuff = null;
     S.tour = false;
     S.shiftQa = { A: 0, B: 0, C: 0 };
@@ -3139,7 +3368,7 @@
       if ((S.flashAuto || 0) > 0) {
         S.flashAuto--;
         var faMul = 1 + 0.25 * Math.min(4, S.flashStreak || 0);
-        var faPay = Math.round(S.flash.reward * faMul);
+        var faPay = Math.round(S.flash.reward * faMul * flashPayMul());   /* v3.12 — 번개 사냥꾼 특성·칭호 반영 */
         var faName = (DIES[fd] || DIES.door).name.replace(' 아우터', '').replace(' 패널', '');
         S.flash = null;
         S.flashStreak = Math.min(8, (S.flashStreak || 0) + 1);
@@ -3236,8 +3465,23 @@
     if (eff.res) resAdd(eff.res);   /* v3.11 — 기술 도입 호평: 연구 포인트 +3 즉시 */
     /* v3.11 — 호평 기사 다음 교대 버프(Anno 1800 긍정 기사 효과) */
     if (pick.buff && NEWS_BUFF[pick.buff]) S.newsBuff = pick.buff;
+    /* v3.12 — 연속 호평 '히트작 스트릭'(Game Dev Tycoon 흥행 연속): 호평 2회 연속부터 보너스 · 악재 기사에 리셋 */
+    var streakHit = 0, streakMoney = 0;
+    if (pick.tone === 'good') {
+      S.newsGoodStreak = Math.min(NEWS_STREAK_MAX, (S.newsGoodStreak || 0) + 1);
+      if (S.newsGoodStreak >= 2) {
+        streakHit = S.newsGoodStreak;
+        streakMoney = NEWS_STREAK_BONUS * (streakHit - 1);
+        S.money = Math.min(MAX_MONEY, (S.money || 0) + streakMoney);
+        S.brand = Math.min(100, (S.brand == null ? 60 : S.brand) + NEWS_STREAK_BRAND);
+        feedAdd('🔥', '히트작 스트릭 ×' + streakHit + ' · +' + wonShort(streakMoney), 6);
+      }
+    } else S.newsGoodStreak = 0;
     feedAdd('📰', '사내보 제' + n + '호 · ' + pick.head, 3);
-    setTimeout(function () { toast('📰 사내보 제' + n + '호 · ' + pick.head + ' (' + pick.desc + (pick.buff && NEWS_BUFF[pick.buff] ? ' · 다음 교대 버프: ' + NEWS_BUFF[pick.buff].desc : '') + ')', pick.tone === 'good' ? 'good' : 'warn', 4200); }, 4800);
+    setTimeout(function () {
+      toast('📰 사내보 제' + n + '호 · ' + pick.head + ' (' + pick.desc + (pick.buff && NEWS_BUFF[pick.buff] ? ' · 다음 교대 버프: ' + NEWS_BUFF[pick.buff].desc : '') +
+        (streakHit ? ' · 🔥 히트작 스트릭 ×' + streakHit + ' +' + wonShort(streakMoney) : '') + ')', pick.tone === 'good' ? 'good' : 'warn', 4200);
+    }, 4800);
     return pick;
   }
   function endShift() {
@@ -3267,7 +3511,7 @@
     /* v3.5 — 전력 요금 정산 (주간 최대부하 / 야간 경부하) */
     var kwh = Math.round((S.powerKwh || 0) * 10) / 10;
     var pRate = powerRate();
-    var powerCost = Math.round(kwh * pRate);
+    var powerCost = Math.round(kwh * pRate * powerCostMul());   /* v3.12 — 대표 칭호 🔌 절전 달인: 전력 요금 −3% */
     /* v3.7 — 최대수요(피크)가 계약전력을 넘으면 초과부가금 (한전 최대수요 계량 계열) */
     var cKw = contractKw();
     var peakKw = Math.max(0, Math.min(999, S.peakKw || 0));
@@ -3341,9 +3585,24 @@
         /* 적립 크레딧이 남은 원금+연체료를 모두 덮으면 자동 완료 */
         if (lnNow.prepaid >= Math.round(lnNow.left * prinNow) + (lnNow.extra || 0)) {
           S.loan = null; loanDone = true;
+          /* v3.12 — 연체 중 자동 완납에도 정상상환+완납 신용을 반영(예전엔 토스트만 '+5'이고 신용은 그대로였다) */
+          S.credit = Math.min(100, (S.credit == null ? CREDIT_INIT : S.credit) + CREDIT_ON_PAY + CREDIT_ON_DONE);
         }
       }
     }
+    /* v3.12 — 연체 회복 퀘스트(AirlineSim 재융자 조건처럼 정상 복귀 기간을 요구): 연체 없이 교대 2회 완료 시 연체 1회 차감·신용 +6 */
+    var creditFixMsg = false, overdueAfterFix = S.overdueN || 0;
+    if (loanOverdue) { S.creditFix = 0; }
+    else if ((S.overdueN || 0) > 0) {
+      S.creditFix = (S.creditFix || 0) + 1;
+      if (S.creditFix >= CREDIT_FIX_SHIFTS) {
+        S.overdueN = Math.max(0, (S.overdueN || 0) - 1);
+        S.credit = Math.min(100, (S.credit == null ? CREDIT_INIT : S.credit) + CREDIT_ON_FIX);
+        S.creditFix = 0;
+        creditFixMsg = true;
+        overdueAfterFix = S.overdueN;
+      }
+    } else S.creditFix = 0;
     /* v3.11 — 열정 경영 패널티 교대 차감 */
     if ((S.passion || 0) > 0) S.passion = Math.max(0, S.passion - 1);
     /* v3.9 — 교대가 끝나며 사라진 미완료 번개 수주는 연속 콤보를 끊는다 */
@@ -3392,21 +3651,30 @@
     /* v3.8 — 작업조(주간조/야간조) 경험치 */
     addTeamXp(2 + (delivered ? 2 : 0) + (qOk ? 1 : 0));
     var teamNow = { key: teamKey(), lv: teamLv(), xp: teamXp(teamKey()) };
-    /* v3.10 — 현장 반장 육성: 임명 중인 반장이 교대를 마치면 XP(기본 1 · 납품 +1) → Lv.1~3(3/8/15) */
-    var mgrNow = null;
-    if (S.mgr && mgrUnlocked(S.mgr)) {
+    /* v3.10 — 현장 반장 육성: 임명 중인 반장이 교대를 마치면 XP(기본 1 · 납품 +1)
+       v3.12 — 2명 체제: 두 슬롯 반장 모두 XP · Lv.5 승급 시 전용 특성 해금 */
+    var mgrNow = null, mgr2Now = null, mgrLevelEvt = null;
+    ['mgr', 'mgr2'].forEach(function (slotKey) {
+      var mid0 = S[slotKey];
+      if (!mid0 || !mgrUnlocked(mid0)) return;
       if (!S.mgrXp || typeof S.mgrXp !== 'object') S.mgrXp = {};
-      var mid0 = S.mgr, mLv0 = mgrLv(mid0);
+      var mLv0 = mgrLv(mid0);
       S.mgrXp[mid0] = Math.min(999, (S.mgrXp[mid0] || 0) + (delivered ? 2 : 1));
       var mLv1 = mgrLv(mid0);
-      mgrNow = { id: mid0, lv: mLv1, xp: S.mgrXp[mid0] };
+      var rec = { id: mid0, lv: mLv1, xp: S.mgrXp[mid0] };
+      if (slotKey === 'mgr') mgrNow = rec; else mgr2Now = rec;
       if (mLv1 > mLv0) {
-        toast('👷 ' + MG_BY_ID[mid0].name + ' Lv.' + mLv1 + ' · 효과 +' + Math.round(mLv1 * MGR_LV_STEP * 100) + '%', 'good', 3200);
+        var lv5 = (mLv1 >= MGR_LV.length);
+        mgrLevelEvt = { name: MG_BY_ID[mid0].name, lv: mLv1, lv5: lv5, id: mid0 };
+        (function (evx) {
+          setTimeout(function () {
+            toast('👷 ' + evx.name + ' Lv.' + evx.lv + (evx.lv5 ? ' 승급 · 전용 특성 ' + MGR_LV5[evx.id].name + ' 해금 — ' + MGR_LV5[evx.id].desc : ' · 효과 +' + Math.round(evx.lv * MGR_LV_STEP * 100) + '%'), 'good', 3600);
+          }, 5500);
+        })(mgrLevelEvt);
         feedAdd('👷', MG_BY_ID[mid0].name + ' Lv.' + mLv1 + ' 달성', 5);
-        if (sf) sf.setConfig({ taktMul: effectiveTaktMul(), pressMul: pressTaktMul() });
-        syncAlarmGap();
       }
-    }
+    });
+    if (mgrLevelEvt) { if (sf) sf.setConfig({ taktMul: effectiveTaktMul(), pressMul: pressTaktMul() }); syncAlarmGap(); }
     var audit = null;
     if (S.shifts % 4 === 0) {
       audit = run5SAudit(delivered, qOk);
@@ -3414,7 +3682,7 @@
     }
     syncAlarmGap();
     /* v3.9 — 교대 완료 연구 포인트 · 공장 방송 · 사내보(3교대마다) · 주간 도전 */
-    resAdd(delivered ? 3 : 2);
+    resAdd((delivered ? 3 : 2) + ((titlePerk() && titlePerk().key === 'res') ? 1 : 0));   /* v3.12 — 대표 칭호 📕 도감 마스터: 연구 +1 */
     feedAdd(delivered && qOk ? '📦' : (delivered ? '⚠️' : '⏱️'),
       '교대 ' + sh.n + ' 종료 · ' + (o ? (DIES[o.die] || DIES.door).name.replace(' 아우터', '') + ' ' + match + '/' + o.qty + ' · ' : '') + '평가 ' + grade + (delivered ? ' 납품' : ' 미달'),
       2 + Math.round((S.brand == null ? 60 : S.brand) / 20));
@@ -3477,6 +3745,7 @@
       team: teamNow, essUse: S.essUse || 0,
       /* v3.9 */ campBonus: campBonus, loanPay: loanPay
       /* v3.10 */, loanOverdue: loanOverdue, loanDue: loanDue, mgr: mgrNow
+      /* v3.12 */, mgr2: mgr2Now
     };
     dailyAdd('shift', 1);
     weekAdd('shifts', 1);
@@ -3492,7 +3761,8 @@
     if (newTier > oldTier) {
       setTimeout(function () { toast('🏅 협력사 등급 상승 · ' + repTitle() + ' (수주 보수 +' + Math.round(repMul() * 100 - 100) + '%)', 'good', 3600); }, 4300);
     }
-    if (loanDone) setTimeout(function () { toast('🏦 대출 상환 완료 · 신용 등급 +' + CREDIT_ON_DONE, 'good', 3400); feedAdd('🏦', '대출 상환 완료', 4); }, 4900);
+    if (loanDone) setTimeout(function () { toast('🏦 대출 상환 완료 · 신용 등급 +' + (CREDIT_ON_PAY + CREDIT_ON_DONE), 'good', 3400); feedAdd('🏦', '대출 상환 완료', 4); }, 4900);
+    if (creditFixMsg) setTimeout(function () { toast('💪 신용 회복 · 연체 없이 ' + CREDIT_FIX_SHIFTS + '교대 완료 → 연체 1회 차감·신용 +' + CREDIT_ON_FIX + ' (연체 ' + overdueAfterFix + '회)', 'good', 3800); feedAdd('💪', '신용 회복 · 연체 1회 차감', 5); }, 5400);
     if (loanOverdue) setTimeout(function () { toast('🏦 대출 연체 · 상환 ' + wonShort(loanPay) + '만 처리 · 연체료 +' + wonShort(LOAN_OVERDUE) + ' · 브랜드 −1.5 · 사기 −3', 'bad', 4200); feedAdd('🏦', '대출 연체 · 연체료 +' + wonShort(LOAN_OVERDUE), 1); }, 4600);
     sfx('shift');
     setTimeout(function () { sfx(delivered ? 'ok' : 'fail'); }, 260);
@@ -3603,6 +3873,7 @@
       if (ord && !inOff) cut(ord);
       if (S.order) S.shift.goal = S.order.qty;
     }
+    syncAlarmGap();   /* v3.12 — 안전 리더십 특성 등 알람 간격에 즉시 반영 */
     if (sf) sf.setPaused(!!paused);
     applyCfg();
     refreshSheetState();
@@ -3727,8 +3998,16 @@
       var bonus = dd.reward + Math.min(5, S.streak - 1) * 15000;
       S.money = Math.min(MAX_MONEY, S.money + bonus);
       dd.bonus = bonus;
+      /* v3.12 — 연속 3일 마일스톤(Duolingo Streak Society 스트릭 보상): 리롤 쿠폰 +1(가득이면 ₩5만) */
+      var couponGot = false, couponCash = 0;
+      if (S.streak % DAILY_COUPON_STREAK === 0) {
+        if ((S.rerollCoupons || 0) < REROLL_MAX) { S.rerollCoupons = (S.rerollCoupons || 0) + 1; couponGot = true; }
+        else { couponCash = DAILY_COUPON_FALLBACK; S.money = Math.min(MAX_MONEY, S.money + couponCash); }
+        feedAdd('🎁', '연속 ' + S.streak + '일 마일스톤 · ' + (couponGot ? '특성 리롤 쿠폰 +1' : '보너스 +' + wonShort(couponCash)), 5);
+      }
       setTimeout(function () {
-        toast('🏆 오늘의 현장 미션 달성 · +' + wonShort(bonus) + ' · 연속 ' + S.streak + '일', 'good', 3800);
+        toast('🏆 오늘의 현장 미션 달성 · +' + wonShort(bonus) + ' · 연속 ' + S.streak + '일' +
+          (couponGot ? ' · 🎁 연속 ' + S.streak + '일 마일스톤 리롤 쿠폰 +1 (보유 ' + S.rerollCoupons + '장)' : (couponCash ? ' · 🎁 마일스톤 보너스 +' + wonShort(couponCash) : '')), 'good', 4200);
         sfx('ok');
       }, 300);
     }
@@ -3925,7 +4204,7 @@
     /* v3.10 — 칭호·반장 육성·도감 완성 */
     { id: 'title1', t: '칭호 보유', d: '주간 도전·도감 칭호 획득', f: function () { return (S.titles || []).length >= 1; } },
     { id: 'mgr3', t: '베테랑 반장', d: '현장 반장 Lv.3 달성', f: function () { for (var k in (S.mgrXp || {})) if (mgrLv(k) >= 3) return true; return false; } },
-    { id: 'codex28', t: '알람 도감 마스터', d: '알람 코드 28종 등록', f: function () { return (S.codex || []).length >= MISSIONS.length; } }
+    { id: 'codex28', t: '알람 도감 마스터', d: '알람 코드 32종 등록', f: function () { return (S.codex || []).length >= MISSIONS.length; } }
   ];
   function achList() { return ACH; }
   function achCheck() {
@@ -3984,7 +4263,10 @@
       /* v3.11 — 브랜드 품질·품질 미달 누적·신용 기록·대표 칭호·리롤/즉시완료 쿠폰·SPC 스트릭·명예 기부 승계 */
       brand: S.brand == null ? 60 : S.brand, qaFails: S.qaFails || 0, credit: S.credit == null ? CREDIT_INIT : S.credit,
       overdueN: S.overdueN || 0, heroTitle: S.heroTitle || null, rerollCoupons: S.rerollCoupons || 0, flashAuto: S.flashAuto || 0,
-      spcStreak: S.spcStreak || 0, honorDon: S.honorDon || 0
+      spcStreak: S.spcStreak || 0, honorDon: S.honorDon || 0,
+      /* v3.12 — 열정 경영·역풍 누적·다음 교대 사내보 버프도 승계(예전엔 인증으로 패널티를 지울 수 있었다) · 반장 2번째 슬롯·신용 회복·히트작 스트릭 */
+      passion: S.passion || 0, newsBackN: S.newsBackN || 0, newsBuff: S.newsBuff || null,
+      mgr2: S.mgr2 || null, creditFix: S.creditFix || 0, newsGoodStreak: S.newsGoodStreak || 0
     };
     S = freshState();
     Object.keys(keep).forEach(function (k) { S[k] = keep[k]; });
@@ -4101,7 +4383,8 @@
       '<div class="rep-line"><b>' + rk.cur.ico + ' 공장 등급</b><span>' + rk.cur.name + ' · ' + rk.pts + 'pt' + (rk.next ? ' → ' + rk.next.name + ' (' + rk.next.p + ')' : ' · 최고 등급') + '</span><span class="r">' + (rk.next ? rk.pct + '%' : 'MAX') + '</span></div>' +
       '<div class="life-bar big"><i style="width:' + rk.pct + '%"></i></div>' +
       (rIdx > 0 ? '<div class="rep-line"><b>등급 혜택</b><span>' + RANKS.slice(1, rIdx + 1).map(function (r2) { return r2.perk; }).join(' · ') + '</span></div>' : '') +
-      '<div class="rep-line"><b>🏷 대표 칭호</b><span>' + (heroTitleNow() ? '🏷 ' + heroTitleNow() + ' · HUD에 표시 중' : '주간 도전 달성·알람 도감 28종 완성으로 받습니다') + '</span><span class="r">' + (S.titles || []).length + ' / ' + TITLES.length + '</span></div>' +
+      '<div class="rep-line"><b>🏷 대표 칭호</b><span>' + (heroTitleNow() ? '🏷 ' + heroTitleNow() + ' · HUD에 표시 중' : '주간 도전 달성·알람 도감 ' + MISSIONS.length + '종 완성으로 받습니다') + '</span><span class="r">' + (S.titles || []).length + ' / ' + TITLES.length + '</span></div>' +
+      '<div class="rep-line"><b>✨ 칭호 효과</b><span>' + (titlePerk() ? titlePerk().title + ' — ' + titlePerk().desc + ' (대표 칭호로 장착 중)' : '대표 칭호를 고르면 영구 패시브가 붙습니다') + '</span><span class="r">' + (titlePerk() ? '적용 중' : '–') + '</span></div>' +
       '<div class="title-picks">' + TITLES.map(function (tt) {
         var ownT = (S.titles || []).indexOf(tt) >= 0;
         if (!ownT) return '<span class="title-pick off">🔒 ' + tt + '</span>';
@@ -4205,7 +4488,7 @@
 
     /* v3.5 전력 · 에너지 */
     var kw = powerKw(), kwhNow = shiftPowerKwh(), pR = powerRate();
-    var costNow = Math.round(kwhNow * pR);
+    var costNow = Math.round(kwhNow * pR * powerCostMul());
     var altRate = S.shift.night ? POWER_RATE.day : POWER_RATE.night * (S.nightAuto ? NIGHT_AUTO_RATE_MUL : 1);
     var diff = Math.round(kwhNow * altRate) - costNow;
     var cKw = contractKw(), overNow = powerOverKw(), pkKw = Math.max(S.peakKw || 0, kw);
@@ -4244,9 +4527,11 @@
       var qq2 = S.shiftQa || { A: 0, B: 0, C: 0 };
       var qtn = (qq2.A || 0) + (qq2.B || 0) + (qq2.C || 0);
       var aNow = qtn ? Math.round((qq2.A || 0) / qtn * 100) : 0;
-      var qPass = !qtn || aNow / 100 >= qm - 0.0001;
+      var qPass = qtn > 0 && aNow / 100 >= qm - 0.0001;
+      /* v3.12 — 생산 전(샘플 0건)에는 '측정 전'으로 중립 표시(예전엔 충족 초록색으로 보였다) */
       oh += '<div class="rep-line"><b>품질 요건</b><span>A등급 ' + Math.round(qm * 100) + '% 이상 · 현재 ' +
-        (qtn ? aNow + '%' : '–') + '</span><span class="r" style="color:' + (qPass ? '#8ff0b6' : '#ff8f8f') + '">+' + Math.round(qb2 * 100) + '%</span></div>';
+        (qtn ? aNow + '%' : '측정 전') + '</span><span class="r" style="color:' + (qtn ? (qPass ? '#8ff0b6' : '#ff8f8f') : '#8ea3c1') + '">' +
+        (qtn ? '+' + Math.round(qb2 * 100) + '%' : '측정 전') + '</span></div>';
       oh += '<div class="rep-line"><b>납기</b><span>교대 ' + S.shift.n + ' 종료까지</span><span class="r">' + Math.max(0, Math.ceil(S.shift.left)) + 's</span></div>';
       /* v3.6 — 납품 예측 */
       var fcp = forecastFor(oo);
@@ -4395,7 +4680,7 @@
     MISSIONS.forEach(function (m2) {
       var got = codex.indexOf(m2.id) >= 0;
       /* v3.8 — SPC 전용 미션은 코드 앞머리가 모두 'SPC'라 구분되게 규칙 번호까지 표시 */
-      var cTag = m2.special ? m2.code.replace('SPC · ', 'SPC ') : m2.code.split(' · ')[0];
+      var cTag = m2.special ? m2.code.replace('SPC · ', 'SPC ') : (m2.cTag || m2.code.split(' · ')[0]);
       ch2 += '<span class="codex' + (got ? ' on' : '') + '"><b>' + cTag + '</b><i>' + (got ? m2.title : '???') + '</i></span>';
     });
     ch2 += '</div>' +
@@ -4403,7 +4688,8 @@
         var gotM = (S.codexMile || []).indexOf(cm.n) >= 0;
         return cm.n + '종 ' + wonShort(cm.reward) + (gotM ? ' ✓' : '');
       }).join(' · ') + '</span><span class="r">' + (S.codexMile || []).length + '/' + CODEX_MILES.length + '</span></div>' +
-      '<p class="set-note" style="margin:6px 4px 0">알람(SPC 전용 미션 포함)을 올바른 조치로 해결하면 해당 코드가 도감에 등록됩니다. 6·12·18·24·28종을 모으면 보상과 브랜드 상승이 있고, 28종을 완성하면 칭호 <b>' + TITLES[TITLES.length - 1] + '</b>을 받습니다.</p></div>';
+      '<div class="rep-line"><b>📚 도감 분석</b><span>등록 1종당 알람 보상 +' + (CODEX_ANALYSIS_STEP * 100).toFixed(2) + '% (최대 ' + MISSIONS.length + '종 +' + Math.round(CODEX_ANALYSIS_STEP * MISSIONS.length * 100) + '%)</span><span class="r">+' + Math.round((codexBonus() - 1) * 100) + '%</span></div>' +
+      '<p class="set-note" style="margin:6px 4px 0">알람(SPC 전용·반장 전용 미션 포함)을 올바른 조치로 해결하면 해당 코드가 도감에 등록됩니다. ' + CODEX_MILES.map(function (cm) { return cm.n; }).join('·') + '종을 모으면 보상과 브랜드 상승이 있고, ' + MISSIONS.length + '종을 완성하면 칭호 <b>' + TITLES[TITLES.length - 1] + '</b>을 받습니다. 등록할수록 <b>도감 분석</b> 보너스로 알람 보상이 오릅니다.</p></div>';
     h.push(ch2);
 
     /* v3.9 — 공장 방송 · 기술 연구 · 현장 반장 · 스크랩 싱크 · 사내보 · 주간 도전 · 홍보 · 단기 대출 */
@@ -4432,32 +4718,53 @@
     h.push(rsh);
 
     var mgrSwapsUsed = (S.shift && S.shift.mgrSwaps) || 0;
+    var mgr2SwapsUsed = (S.shift && S.shift.mgr2Swaps) || 0;
     var mgrCanPay = S.money >= MGR_SWAP_COST;
+    var slot2On = mgrSlot2Unlocked();
     var mgrLv4Hint = {
-      maint: 'Lv.4 승급: 예방 정비 특성과 마모 −10% 시너지',
-      quality: 'Lv.4 승급: 정밀 검사 특성과 A등급 +3%p 시너지',
-      speed: 'Lv.4 승급: 택트 최적화 특성과 택트 −3% 시너지',
-      safety: 'Lv.4 승급: 신속 대응 특성과 알람 보상 +15% 시너지'
+      maint: 'Lv.4: 예방 정비 특성과 마모 −10% 시너지',
+      quality: 'Lv.4: 정밀 검사 특성과 A등급 +3%p 시너지',
+      speed: 'Lv.4: 택트 최적화 특성과 택트 −3% 시너지',
+      safety: 'Lv.4: 신속 대응 특성과 알람 보상 +15% 시너지'
     };
-    var mgh = '<div class="rep-sec"><h3>👷 현장 반장 · 1명 임명 · Lv.1~4</h3><div class="ord-picks">';
-    var mgrCanAct = mgrSwapsUsed < 1 && mgrCanPay;
-    MGRS.forEach(function (m) {
-      var mLv = mgrLv(m.id), mXp = mgrXp(m.id);
-      var mEffTxt = ' · Lv.' + mLv + '/' + MGR_LV.length + ' (효과 +' + Math.round(mLv * MGR_LV_STEP * 100) + '%)' + (mLv < MGR_LV.length ? ' · 다음 ' + mXp + '/' + MGR_LV[mLv] + ' XP' : ' · MAX');
-      if (!mgrUnlocked(m.id)) {
-        var wasM = (S.mgr === m.id);
-        mgh += '<button type="button" class="ord-pick dim" disabled><b>' + m.ico + ' ' + m.name + (mLv > 0 ? ' · Lv.' + mLv : '') + '</b><span>' + m.desc + (wasM ? ' · 등급 회복까지 효과 대기' : '') + ' · ' + mgrLv4Hint[m.id] + '</span><em>' + RANKS[m.rank].name + ' 필요' + (wasM ? ' · 임명됨' : '') + '</em></button>';
-      } else {
-        var onM = hasMgr(m.id);
-        var emLbl;
-        if (onM) emLbl = mgrCanAct ? '임명 중 · 해임 −' + wonShort(MGR_SWAP_COST) : '임명 중';
-        else if (mgrSwapsUsed >= 1) emLbl = '다음 교대';
-        else if (!mgrCanPay) emLbl = '자금 부족';
-        else emLbl = '임명 −' + wonShort(MGR_SWAP_COST);
-        mgh += '<button type="button" class="ord-pick' + (onM ? ' on' : '') + (mgrCanAct ? '' : ' dim') + '"' + (mgrCanAct ? ' data-act="mgr" data-id="' + m.id + '"' : ' disabled') + '><b>' + m.ico + ' ' + m.name + (mLv > 0 ? ' · Lv.' + mLv : '') + '</b><span>' + m.desc + (onM ? mEffTxt : '') + ' · ' + mgrLv4Hint[m.id] + '</span><em>' + emLbl + '</em></button>';
+    /* v3.12 — 반장 2번째 슬롯(4급 공장) · Lv.5 전용 특성 · 반장 듀오 6종 */
+    var mgh = '<div class="rep-sec"><h3>👷 현장 반장 · ' + (slot2On ? '2명 체제' : '1명 임명') + ' · Lv.1~' + MGR_LV.length + '</h3>';
+    [1, 2].forEach(function (slot) {
+      var keyM = slot === 2 ? 'mgr2' : 'mgr', otherM = slot === 2 ? 'mgr' : 'mgr2';
+      var used = slot === 2 ? mgr2SwapsUsed : mgrSwapsUsed;
+      mgh += '<div class="mgr-slot-h">' + (slot === 2 ? '2번 슬롯' : '1번 슬롯') +
+        (slot === 2 && !slot2On ? ' · ' + RANKS[MGR_SLOT2_RANK].name + ' (' + RANKS[MGR_SLOT2_RANK].p + 'pt)에서 개방' : ' · 이번 교대 변경 ' + used + '/1회') + '</div><div class="ord-picks">';
+      if (slot === 2 && !slot2On) {
+        mgh += '<button type="button" class="ord-pick dim" disabled><b>🔒 2번째 반장 슬롯 잠김</b><span>공장 등급 ' + RANKS[MGR_SLOT2_RANK].name + ' 달성 시 열립니다 · 4명 중 2명을 임명해 듀오 시너지 6종을 발동하세요</span><em>' + RANKS[MGR_SLOT2_RANK].p + ' pt</em></button></div>';
+        return;
       }
+      var canActSlot = used < 1 && mgrCanPay;
+      MGRS.forEach(function (m) {
+        var mLv = mgrLv(m.id), mXp = mgrXp(m.id);
+        var here = S[keyM] === m.id, there = S[otherM] === m.id;
+        var mEffTxt = ' · Lv.' + mLv + '/' + MGR_LV.length + ' (효과 +' + Math.round(mLv * MGR_LV_STEP * 100) + '%)' +
+          (mLv < MGR_LV.length ? ' · 다음 ' + mXp + '/' + MGR_LV[mLv] + ' XP' : ' · MAX') +
+          (mgrLv5(m.id) ? ' · Lv.5 ' + MGR_LV5[m.id].ico + ' ' + MGR_LV5[m.id].name + ' 해금 (' + MGR_LV5[m.id].desc + ')' : '');
+        if (!mgrUnlocked(m.id)) {
+          var wasM = (S.mgr === m.id || S.mgr2 === m.id);
+          mgh += '<button type="button" class="ord-pick dim" disabled><b>' + m.ico + ' ' + m.name + (mLv > 0 ? ' · Lv.' + mLv : '') + '</b><span>' + m.desc + (wasM ? ' · 등급 회복까지 효과 대기' : '') + ' · ' + mgrLv4Hint[m.id] + '</span><em>' + RANKS[m.rank].name + ' 필요' + (wasM ? ' · 임명됨' : '') + '</em></button>';
+        } else if (there) {
+          mgh += '<button type="button" class="ord-pick dim" disabled><b>' + m.ico + ' ' + m.name + (mLv > 0 ? ' · Lv.' + mLv : '') + '</b><span>' + m.desc + ' · ' + (slot === 2 ? '1번' : '2번') + ' 슬롯에 임명 중 · 한 반장은 한 슬롯만 맡을 수 있습니다</span><em>다른 슬롯</em></button>';
+        } else {
+          var onM = here && mgrUnlocked(m.id);
+          var emLbl;
+          if (onM) emLbl = canActSlot ? '임명 중 · 해임 −' + wonShort(MGR_SWAP_COST) : '임명 중';
+          else if (used >= 1) emLbl = '다음 교대';
+          else if (!mgrCanPay) emLbl = '자금 부족';
+          else emLbl = '임명 −' + wonShort(MGR_SWAP_COST);
+          mgh += '<button type="button" class="ord-pick' + (onM ? ' on' : '') + (canActSlot ? '' : ' dim') + '"' + (canActSlot ? ' data-act="mgr" data-id="' + m.id + '" data-slot="' + slot + '"' : ' disabled') + '><b>' + m.ico + ' ' + m.name + (mLv > 0 ? ' · Lv.' + mLv : '') + '</b><span>' + m.desc + (onM ? mEffTxt : '') + ' · ' + mgrLv4Hint[m.id] + '</span><em>' + emLbl + '</em></button>';
+        }
+      });
+      mgh += '</div>';
     });
-    mgh += '</div><p class="set-note" style="margin:6px 4px 0">공장 등급이 오르면 새 반장이 열립니다(2급 정비 · 3급 품질 · 4급 생산 · 5급 안전). 한 번에 1명만 임명할 수 있고, 반장 교체·해임에는 인수인계 비용 ' + wonShort(MGR_SWAP_COST) + '이 들며 교대당 1회만 바꿀 수 있습니다(이번 교대 ' + mgrSwapsUsed + '/1회). 임명된 채 교대를 마치면 XP(기본 1 · 납품 +1)가 쌓여 Lv.1~4(' + MGR_LV.join('/') + ' XP)로 오르고 효과가 레벨당 +25% 강해집니다. <b>Lv.4 승급</b> 시 교대 특성과 연계 시너지가 열립니다(정비×예방 정비 · 품질×정밀 검사 · 생산×택트 최적화 · 안전×신속 대응). 등급이 내려가면 임명은 남지만 효과는 등급 회복까지 멈춥니다.</p></div>';
+    var duoNow = activeDuo();
+    mgh += '<div class="rep-line" style="margin-top:6px"><b>🤝 반장 듀오</b><span>' + (duoNow ? duoNow.ico + ' ' + duoNow.name + ' — ' + duoNow.desc : (slot2On ? MGR_DUO.map(function (d) { return d.name + ' (' + d.desc + ')'; }).join(' · ') : '4급 공장에서 2번째 슬롯이 열리면 반장 2명 조합 듀오 시너지 6종이 발동합니다')) + '</span><span class="r">' + (duoNow ? '발동 중' : (slot2On ? '0/1' : '–')) + '</span></div>';
+    mgh += '<p class="set-note" style="margin:6px 4px 0">공장 등급이 오르면 새 반장이 열립니다(2급 정비 · 3급 품질 · 4급 생산 · 5급 안전). <b>4급 공장</b>부터 2번째 슬롯이 열려 반장 2명을 함께 임명할 수 있고, 2명 조합에 따라 <b>듀오 시너지 6종</b>이 발동합니다(같은 반장을 두 슬롯에 둘 수 없음). 슬롯마다 교체·해임에는 인수인계 비용 ' + wonShort(MGR_SWAP_COST) + '이 들고 교대당 1회만 바꿀 수 있습니다(1번 ' + mgrSwapsUsed + '/1회 · 2번 ' + mgr2SwapsUsed + '/1회). 임명된 채 교대를 마치면 두 반장 모두 XP(기본 1 · 납품 +1)가 쌓여 Lv.1~' + MGR_LV.length + '(' + MGR_LV.join('/') + ' XP)로 오르고 효과가 레벨당 +25% 강해집니다. <b>Lv.4</b>엔 교대 특성 연계 시너지, <b>Lv.5</b>엔 반장 전용 특성(' + MGRS.map(function (m) { return MGR_LV5[m.id].name; }).join(' · ') + ')이 열립니다. 반장이 임명 중이면 25% 확률로 <b>반장 전용 돌발 미션</b>(도감 ' + M_MGR.length + '종)이 발생합니다. 등급이 내려가면 임명은 남지만 효과는 등급 회복까지 멈춥니다.</p></div>';
     h.push(mgh);
 
     var sk = S.sink || { pts: 0, coupons: 0, pat: 0 };
@@ -4496,7 +4803,13 @@
     }
     nwh += '<div class="rep-line"><b>🎁 다음 교대 버프</b><span>' + (S.newsBuff && NEWS_BUFF[S.newsBuff] ? NEWS_BUFF[S.newsBuff].ico + ' ' + NEWS_BUFF[S.newsBuff].name + ' — ' + NEWS_BUFF[S.newsBuff].desc : (S.shift && S.shift.newsBuff && NEWS_BUFF[S.shift.newsBuff] ? NEWS_BUFF[S.shift.newsBuff].ico + ' 이번 교대 적용 중 — ' + NEWS_BUFF[S.shift.newsBuff].desc : '호평 기사(품질상·설비 투자·무재해)가 나오면 다음 교대에 적용됩니다')) + '</span><span class="r">' + (S.shift && S.shift.newsBuff ? '적용 중' : (S.newsBuff ? '대기' : '–')) + '</span></div>';
     nwh += '<div class="rep-line"><b>🔥 열정 경영</b><span>' + (hasPassion() ? '여론 역풍 누적 ' + NEWS_PASSION_N + '회 → ' + S.passion + '교대 남음 · A등급 −' + Math.round(NEWS_PASSION_GRADE * 100) + '%p · 알람 보상 −' + Math.round(NEWS_PASSION_ALARM * 100) + '%' : '여론 역풍 누적 ' + (S.newsBackN || 0) + ' / ' + NEWS_PASSION_N + ' · 누적 시 ' + NEWS_PASSION_SHIFTS + '교대 열정 경영 페널티') + '</span><span class="r">' + (hasPassion() ? S.passion + '교대' : '–') + '</span></div>';
-    nwh += '<p class="set-note" style="margin:6px 4px 0">기사는 공장 상태에 따라 고릅니다(브랜드가 높으면 호평, 마모·클레임·낮은 사기는 악재). 보도 조정은 이번 주 ' + newsAdjUsed() + '/' + NEWS_ADJ_WEEK + '회 사용 — 2회째는 여론 역풍이 붙습니다.</p></div>';
+    /* v3.12 — 연속 호평 히트작 스트릭 · 기자 간담회 */
+    nwh += '<div class="rep-line"><b>🔥 히트작 스트릭</b><span>호평 기사 2회 연속부터 보너스 +' + wonShort(NEWS_STREAK_BONUS) + '/연속 (최대 ×' + NEWS_STREAK_MAX + ' · 브랜드 +' + NEWS_STREAK_BRAND + ') · 악재 기사에 리셋</span><span class="r">×' + (S.newsGoodStreak || 0) + ' / ' + NEWS_STREAK_MAX + '</span></div>';
+    if (hasPassion() || (S.newsBackN || 0) > 0) {
+      var pcCan = S.money >= PRESS_CONF_COST;
+      nwh += '<div class="ord-picks" style="margin-top:6px"><button type="button" class="ord-pick' + (pcCan ? '' : ' dim') + '"' + (pcCan ? ' data-act="press-conf"' : ' disabled') + '><b>🎤 기자 간담회' + (hasPassion() ? ' · 열정 경영 ' + S.passion + '교대 해제' : ' · 역풍 누적 ' + (S.newsBackN || 0) + '회 정리') + '</b><span>열정 경영 페널티와 역풍 누적을 모두 정리하고 브랜드 +1</span><em>' + (pcCan ? wonShort(PRESS_CONF_COST) : '자금 부족') + '</em></button></div>';
+    }
+    nwh += '<p class="set-note" style="margin:6px 4px 0">기사는 공장 상태에 따라 고릅니다(브랜드가 높으면 호평, 마모·클레임·낮은 사기는 악재). 보도 조정은 이번 주 ' + newsAdjUsed() + '/' + NEWS_ADJ_WEEK + '회 사용 — 2회째는 여론 역풍이 붙습니다. 호평을 연이어 내면 히트작 스트릭 보너스가 붙고, 열정 경영·역풍은 <b>기자 간담회</b>(' + wonShort(PRESS_CONF_COST) + ')로 정리할 수 있습니다.</p></div>';
     h.push(nwh);
 
     var wkk = ensureWeek();
@@ -4519,7 +4832,11 @@
     var ln = S.loan;
     var cg = creditGrade();
     var lnh = '<div class="rep-sec"><h3>🏦 대출 · 신용 등급</h3>';
-    lnh += '<div class="rep-line"><b>💳 신용 등급</b><span>' + cg.name + ' · ' + (S.credit == null ? CREDIT_INIT : S.credit) + '점 · 연체 ' + (S.overdueN || 0) + '회' + (loanLocked() ? ' · 신규 대출 잠김(신용 ' + CREDIT_LOCK + '점 미만)' : '') + (cg.key === 'A' ? ' · 이자 10% 할인' : (cg.key === 'B' || cg.key === 'C' ? ' · 설비 확장 대출은 신용 B(65점)부터' : '')) + '</span><span class="r" style="color:' + cg.color + '">' + cg.key + '</span></div>';
+    lnh += '<div class="rep-line"><b>💳 신용 등급</b><span>' + cg.name + ' · ' + (S.credit == null ? CREDIT_INIT : S.credit) + '점 · 연체 ' + (S.overdueN || 0) + '회' + (loanLocked() ? ' · 신규 대출 잠김(신용 ' + CREDIT_LOCK + '점 미만)' : '') + (cg.key === 'A' ? ' · 이자 10% 할인 · 브릿지 대출 해금' : (cg.key === 'B' || cg.key === 'C' ? ' · 설비 확장 대출은 신용 B(65점)부터' : '')) + '</span><span class="r" style="color:' + cg.color + '">' + cg.key + '</span></div>';
+    /* v3.12 — 연체 회복 퀘스트 */
+    if ((S.overdueN || 0) > 0) {
+      lnh += '<div class="rep-line"><b>💪 신용 회복</b><span>연체 없이 교대 ' + CREDIT_FIX_SHIFTS + '회 완료 시 연체 1회 차감 · 신용 +' + CREDIT_ON_FIX + ' (진행 ' + (S.creditFix || 0) + ' / ' + CREDIT_FIX_SHIFTS + ')</span><span class="r">' + (S.creditFix || 0) + ' / ' + CREDIT_FIX_SHIFTS + '</span></div>';
+    }
     if (ln && ln.left > 0) {
       var lnDef2 = loanDef(ln.kind);
       var lnPer = ln.per || lnDef2.per, lnPrin = ln.prin || lnDef2.prin;
@@ -4531,15 +4848,16 @@
       if ((ln.prepaid || 0) > 0) lnh += '<div class="rep-line"><b>선상환 크레딧</b><span>연체 중 부분 상환액 적립 · 다음 회차와 조기 상환에서 차감됩니다</span><span class="r" style="color:#8ff0b6">−' + won(ln.prepaid) + '</span></div>';
       lnh += '<div class="ord-picks" style="margin-top:6px"><button type="button" class="ord-pick' + (S.money >= loPay ? '' : ' dim') + '"' + (S.money >= loPay ? ' data-act="loan-pay"' : ' disabled') + '><b>🏦 조기 상환</b><span>남은 원금' + ((ln.extra || 0) > 0 ? '+연체료' : '') + ((ln.prepaid || 0) > 0 ? '−선상환 크레딧' : '') + '만 갚습니다 · 남은 교대 이자 ' + wonShort(loSaved) + ' 절약</span><em>' + (S.money >= loPay ? wonShort(loPay) : '자금 부족') + '</em></button></div>';
     } else {
-      ['short', 'long'].forEach(function (lk) {
+      ['short', 'long', 'bridge'].forEach(function (lk) {
         var ldef = LOAN_TYPES[lk];
         var elg2 = loanEligible(lk);
         var per2 = loanPerFor(lk);
         var totInt = (per2 - ldef.prin) * ldef.shifts;
-        lnh += '<div class="ord-picks" style="margin-top:6px"><button type="button" class="ord-pick' + (elg2.ok ? '' : ' dim') + '"' + (elg2.ok ? ' data-act="loan" data-id="' + lk + '"' : ' disabled') + '><b>' + ldef.ico + ' ' + ldef.name + (lk === 'long' ? ' · 장기' : '') + '</b><span>' + wonShort(ldef.amt) + ' 입금 · ' + ldef.shifts + '교대마다 ' + wonShort(per2) + '씩 총 ' + wonShort(per2 * ldef.shifts) + ' 상환 (이자 ' + wonShort(totInt) + ')' + (lk === 'long' ? ' · 신용 B 이상' : '') + (elg2.ok ? '' : ' · ' + elg2.why) + '</span><em>' + (elg2.ok ? '이자 ' + wonShort(totInt) : elg2.why) + '</em></button></div>';
+        var lreq = lk === 'long' ? ' · 신용 B 이상' : (lk === 'bridge' ? ' · 신용 A 이상 · 무이자' : '');
+        lnh += '<div class="ord-picks" style="margin-top:6px"><button type="button" class="ord-pick' + (elg2.ok ? '' : ' dim') + '"' + (elg2.ok ? ' data-act="loan" data-id="' + lk + '"' : ' disabled') + '><b>' + ldef.ico + ' ' + ldef.name + (lk === 'long' ? ' · 장기' : (lk === 'bridge' ? ' · 1교대 브릿지' : '')) + '</b><span>' + wonShort(ldef.amt) + ' 입금 · ' + ldef.shifts + '교대마다 ' + wonShort(per2) + '씩 총 ' + wonShort(per2 * ldef.shifts) + ' 상환 (이자 ' + wonShort(totInt) + ')' + lreq + (elg2.ok ? '' : ' · ' + elg2.why) + '</span><em>' + (elg2.ok ? '이자 ' + wonShort(totInt) : elg2.why) + '</em></button></div>';
       });
     }
-    lnh += '<p class="set-note" style="margin:6px 4px 0">교대 정산에서 자동 상환됩니다. 가용 자금이 모자라면 가진 만큼만 갚고 연체료 ' + wonShort(LOAN_OVERDUE) + '가 붙으며(브랜드 −1.5 · 사기 −3 · 신용 −' + Math.abs(CREDIT_ON_OVERDUE) + '), 부분 상환액은 <b>선상환 크레딧</b>으로 남아 다음 회차·조기 상환에서 차감됩니다. 정상 상환 시 신용 +' + CREDIT_ON_PAY + ' · 완납 +' + CREDIT_ON_DONE + ' · 무대출 교대 +' + CREDIT_ON_SHIFT + '. 연체 2회 누적 후 신용이 ' + CREDIT_LOCK + '점 미만이면 신규 대출이 잠기고, 정상 상환으로 회복합니다. <b>조기 상환</b>하면 남은 원금만 내고 잔여 이자를 아낍니다.</p>';
+    lnh += '<p class="set-note" style="margin:6px 4px 0">교대 정산에서 자동 상환됩니다. 가용 자금이 모자라면 가진 만큼만 갚고 연체료 ' + wonShort(LOAN_OVERDUE) + '가 붙으며(브랜드 −1.5 · 사기 −3 · 신용 −' + Math.abs(CREDIT_ON_OVERDUE) + '), 부분 상환액은 <b>선상환 크레딧</b>으로 남아 다음 회차·조기 상환에서 차감됩니다. 정상 상환 시 신용 +' + CREDIT_ON_PAY + ' · 완납 +' + CREDIT_ON_DONE + ' · 무대출 교대 +' + CREDIT_ON_SHIFT + '. 연체 2회 누적 후 신용이 ' + CREDIT_LOCK + '점 미만이면 신규 대출이 잠기고, <b>연체 없이 교대 ' + CREDIT_FIX_SHIFTS + '회</b>를 마치면 연체 1회가 차감되며 신용 +' + CREDIT_ON_FIX + '됩니다(신용 회복 퀘스트). 신용 A(85점) 이상은 무이자 1교대 <b>신용 브릿지 대출</b>을 쓸 수 있습니다. <b>조기 상환</b>하면 남은 원금만 내고 잔여 이자를 아낍니다.</p>';
     lnh += '</div>';
     h.push(lnh);
 
@@ -4554,7 +4872,9 @@
         (ho.peakKw ? ' · 최대수요 ' + ho.peakKw + 'kW / 계약 ' + ho.contractKw + 'kW' : '') +
         (ho.sponsor ? ' · 스폰서 ' + ho.sponsor.name + (ho.sponsor.ok ? ' ✓ +' + wonShort(ho.sponsor.reward) : ' 미달') : '') +
         (ho.mgr ? ' · 반장 ' + ((MG_BY_ID[ho.mgr.id] || {}).name || '') + ' Lv.' + ho.mgr.lv + ' (+' + ho.mgr.xp + ' XP)' : '') +
+        (ho.mgr2 ? ' · 2번 반장 ' + ((MG_BY_ID[ho.mgr2.id] || {}).name || '') + ' Lv.' + ho.mgr2.lv + ' (+' + ho.mgr2.xp + ' XP)' : '') +
         (ho.loanOverdue ? ' · 대출 연체 (연체료 +' + wonShort(LOAN_OVERDUE) + ')' : '') +
+        (ho.loanDue ? ' · 다음 회차 상환액 ' + wonShort(ho.loanDue) + (ho.loanPay ? ' (이번 상환 ' + wonShort(ho.loanPay) + ')' : ' 미납') : '') +
         (ho.team ? ' · ' + (ho.team.key === 'night' ? '야간조' : '주간조') + ' Lv.' + ho.team.lv + ' (+' + ho.team.xp + ' XP)' : '') +
         (ho.tour ? ' · 견학 ' + (ho.tour.ok ? '성황 ✓ +' + wonShort(ho.tour.pay) : '취소') : '') + '.</p>';
     } else {
@@ -4615,7 +4935,7 @@
     h.push('<div class="rep-sec"><h3>오늘의 현장 미션 · 연속 ' + (S.streak || 0) + '일</h3>' +
       '<div class="daily-box"><div class="drow"><b>' + escHtml(dd.ico || '📅') + ' ' + escHtml(dd.name) + '</b><em>' + (dd.prog || 0) + ' / ' + dd.target + ' ' + escHtml(dd.unit || '') + (dd.done ? ' · 달성' : '') + '</em></div>' +
       '<div class="dbar"><i class="' + (dd.done ? 'ok' : '') + '" style="width:' + dpct + '%"></i></div>' +
-      '<p>보상 ' + wonShort(dd.reward || 0) + ' + 연속 출근 보너스(최대 +' + wonShort(75000) + ') · 매일 0시에 새 미션이 발행됩니다.</p></div></div>');
+      '<p>보상 ' + wonShort(dd.reward || 0) + ' + 연속 출근 보너스(최대 +' + wonShort(75000) + ') · 연속 ' + DAILY_COUPON_STREAK + '일마다 특성 리롤 쿠폰 +1 · 매일 0시에 새 미션이 발행됩니다.</p></div></div>');
     ACH.forEach(function (a) {
       var on = S.ach.indexOf(a.id) >= 0;
       ag += '<span class="ach' + (on ? ' on' : '') + '"><b>' + (on ? '✓ ' : '') + a.t + '</b><i>' + a.d + '</i></span>';
@@ -5283,25 +5603,44 @@
     syncAlarmGap();   /* v3.10 — 예방정비 프로토콜 등 알람 간격에 바로 반영 */
     sfx('ok'); vibrate(16);
   }
-  function setManager(id) {
+  function setManager(id, slot) {
+    slot = slot === 2 ? 2 : 1;
     if (!MG_BY_ID[id]) return;
     if (!mgrUnlocked(id)) { toast(RANKS[MG_BY_ID[id].rank].name + ' 이상에서 임명할 수 있습니다', 'warn', 2200); return; }
-    var nextMgr = (S.mgr === id) ? null : id;
-    if (nextMgr === S.mgr) return;
-    /* v3.11 — 반장 교체·해임은 인수인계 비용 + 교대당 1회 제한(Two Point Hospital 채용·해고 비용) */
-    if (!S.shift) S.shift = { n: 1, night: false, left: SHIFT_LEN, goal: 1, prod: 0, match: 0, swaps: 0, mgrSwaps: 0 };
-    if ((S.shift.mgrSwaps || 0) >= 1) { toast('이번 교대에는 이미 반장을 변경했습니다 · 다음 교대에 바꿀 수 있습니다', 'warn', 2400); sfx('fail'); return; }
+    if (slot === 2 && !mgrSlot2Unlocked()) { toast('2번째 반장 슬롯은 ' + RANKS[MGR_SLOT2_RANK].name + '(' + RANKS[MGR_SLOT2_RANK].p + 'pt)부터 열립니다', 'warn', 2600); return; }
+    var key = slot === 2 ? 'mgr2' : 'mgr';
+    var otherKey = slot === 2 ? 'mgr' : 'mgr2';
+    if (S[otherKey] === id) { toast('이미 다른 슬롯에 임명된 반장입니다 · 반장 1명당 하나의 슬롯만 맡을 수 있습니다', 'warn', 2600); return; }
+    var nextMgr = (S[key] === id) ? null : id;
+    if (nextMgr === S[key]) return;
+    /* v3.11 — 반장 교체·해임은 인수인계 비용 + 교대당 1회 제한(Two Point Hospital 채용·해고 비용)
+       v3.12 — 2번째 슬롯은 별도 교대당 1회(mgr2Swaps) */
+    if (!S.shift) S.shift = { n: 1, night: false, left: SHIFT_LEN, goal: 1, prod: 0, match: 0, swaps: 0, mgrSwaps: 0, mgr2Swaps: 0 };
+    var swKey = slot === 2 ? 'mgr2Swaps' : 'mgrSwaps';
+    if ((S.shift[swKey] || 0) >= 1) { toast('이번 교대에는 이미 ' + (slot === 2 ? '2번' : '1번') + ' 슬롯 반장을 변경했습니다 · 다음 교대에 바꿀 수 있습니다', 'warn', 2400); sfx('fail'); return; }
     if ((S.money || 0) < MGR_SWAP_COST) { toast('반장 인수인계 비용이 부족합니다 · ' + won(MGR_SWAP_COST) + ' 필요', 'warn', 2400); sfx('fail'); return; }
     S.money -= MGR_SWAP_COST;
-    S.shift.mgrSwaps = (S.shift.mgrSwaps || 0) + 1;
-    S.mgr = nextMgr;
-    if (S.mgr) {
-      var m = MG_BY_ID[S.mgr];
-      toast('👷 현장 반장 임명 · ' + m.ico + ' ' + m.name + ' — ' + m.desc + ' (인수인계 −' + wonShort(MGR_SWAP_COST) + ')', 'good', 3200);
-      feedAdd('👷', '현장 반장 임명 · ' + m.name, 4);
-    } else toast('현장 반장 해임 · 인수인계 −' + wonShort(MGR_SWAP_COST) + ' · 다음 교대에 다시 임명할 수 있습니다', '', 2400);
+    S.shift[swKey] = (S.shift[swKey] || 0) + 1;
+    S[key] = nextMgr;
+    if (S[key]) {
+      var m = MG_BY_ID[S[key]];
+      toast('👷 현장 반장 임명 · ' + m.ico + ' ' + m.name + (slot === 2 ? ' (2번 슬롯)' : '') + ' — ' + m.desc + ' (인수인계 −' + wonShort(MGR_SWAP_COST) + ')', 'good', 3200);
+      feedAdd('👷', '현장 반장 임명 · ' + m.name + (slot === 2 ? ' (2번 슬롯)' : ''), 4);
+    } else toast('현장 반장 해임' + (slot === 2 ? ' (2번 슬롯)' : '') + ' · 인수인계 −' + wonShort(MGR_SWAP_COST) + ' · 다음 교대에 다시 임명할 수 있습니다', '', 2400);
     if (sf) sf.setConfig({ taktMul: effectiveTaktMul(), pressMul: pressTaktMul() });
     syncAlarmGap();
+    sfx('buy'); vibrate(14);
+  }
+  /* v3.12 — 기자 간담회(Football Manager Press Conference): 비용을 내고 열정 경영 페널티와 역풍 누적을 정리한다 */
+  function holdPressConf() {
+    if (!(hasPassion() || (S.newsBackN || 0) > 0)) { toast('정리할 여론 악화가 없습니다', '', 1800); return; }
+    if ((S.money || 0) < PRESS_CONF_COST) { toast('기자 간담회 비용이 부족합니다 · ' + won(PRESS_CONF_COST) + ' 필요', 'warn', 2400); sfx('fail'); return; }
+    S.money -= PRESS_CONF_COST;
+    var hadPassion = S.passion || 0;
+    S.passion = 0; S.newsBackN = 0;
+    toast('🎤 기자 간담회 · ' + wonShort(PRESS_CONF_COST) + ' — 열정 경영 ' + hadPassion + '교대·역풍 누적 해제 · 브랜드 +1', 'good', 3200);
+    S.brand = Math.min(100, (S.brand == null ? 60 : S.brand) + 1);
+    feedAdd('🎤', '기자 간담회 개최 · 열정 경영 해제', 4);
     sfx('buy'); vibrate(14);
   }
   function printSinkCoupon() {
@@ -5386,10 +5725,11 @@
     var pay = loanPayoff();
     if (S.money < pay) { toast('조기 상환 자금이 부족합니다 · ' + won(pay) + ' 필요', 'warn', 2400); sfx('fail'); return; }
     var saved = loanSaved(), leftN = S.loan.left;
+    var loanName = loanDef(S.loan.kind).name;   /* v3.12 — 설비 확장·브릿지 대출도 상품명 그대로 표기(예전엔 항상 '단기 대출') */
     S.money -= pay;
     S.loan = null;
-    toast('🏦 단기 대출 조기 상환 · ' + won(pay) + ' · 남은 ' + leftN + '교대 이자 ' + won(saved) + ' 절약', 'good', 3200);
-    feedAdd('🏦', '단기 대출 조기 상환 · 이자 ' + wonShort(saved) + ' 절약', 4);
+    toast('🏦 ' + loanName + ' 조기 상환 · ' + won(pay) + ' · 남은 ' + leftN + '교대 이자 ' + won(saved) + ' 절약', 'good', 3200);
+    feedAdd('🏦', loanName + ' 조기 상환 · 이자 ' + wonShort(saved) + ' 절약', 4);
     sfx('buy'); vibrate(16);
   }
   function adjustNews() {
@@ -5438,15 +5778,15 @@
     sfx('buy'); vibrate(14);
   }
   function takeLoan(kind) {
-    /* v3.11 — 대출 2종(단기·설비 확장) + 신용 등급 조건·금리 */
-    kind = (kind === 'long') ? 'long' : 'short';
+    /* v3.11 — 대출 2종(단기·설비 확장) + 신용 등급 조건·금리 · v3.12 — 신용 A 전용 브릿지 */
+    kind = (kind === 'long' || kind === 'bridge') ? kind : 'short';
     var lt = LOAN_TYPES[kind];
     var elg = loanEligible(kind);
     if (!elg.ok) { toast(lt.ico + ' ' + lt.name + ' 불가 · ' + elg.why, 'warn', 2600); sfx('fail'); return; }
     var per = loanPerFor(kind);
     S.loan = { kind: kind, left: lt.shifts, per: per, prin: lt.prin, extra: 0, prepaid: 0 };
     S.money = Math.min(MAX_MONEY, (S.money || 0) + lt.amt);
-    toast(lt.ico + ' ' + lt.name + ' 실행 · +' + wonShort(lt.amt) + ' · 교대마다 ' + wonShort(per) + '씩 ' + lt.shifts + '교대 상환 · 이자 ' + wonShort((per - lt.prin) * lt.shifts) + (creditGrade().key === 'A' ? ' (A등급 10% 할인)' : ''), 'good', 3600);
+    toast(lt.ico + ' ' + lt.name + ' 실행 · +' + wonShort(lt.amt) + ' · 교대마다 ' + wonShort(per) + '씩 ' + lt.shifts + '교대 상환 · 이자 ' + wonShort((per - lt.prin) * lt.shifts) + (creditGrade().key === 'A' && (per - lt.prin) * lt.shifts > 0 ? ' (A등급 10% 할인)' : ''), 'good', 3600);
     feedAdd('🏦', lt.name + ' 실행 · ' + wonShort(lt.amt), 2);
     sfx('buy'); vibrate(14);
   }
@@ -5511,7 +5851,7 @@
             S.flash.prog++;
             if (S.flash.prog >= S.flash.qty) {
               var fs = Math.min(4, S.flashStreak || 0);
-              var flr = Math.round(S.flash.reward * (1 + 0.25 * fs));
+              var flr = Math.round(S.flash.reward * (1 + 0.25 * fs) * flashPayMul());   /* v3.12 — 번개 사냥꾼·칭호 반영 */
               S.flash = null;
               S.flashStreak = Math.min(8, (S.flashStreak || 0) + 1);
               S.shiftFlashDone = (S.shiftFlashDone || 0) + 1;
@@ -5614,6 +5954,17 @@
     if (Array.isArray(S.perkDraft) && S.perkDraft.length === 3 && !S.perk) {
       setTimeout(function () { openPerkDraft(true); }, 700);
     }
+    /* v3.12 — B라인 대기 알람 복원(저장해 둔 대기열을 부팅 시 되살린다) */
+    if (Array.isArray(S.alarmQueue) && S.alarmQueue.length) {
+      var qCells0 = availableCells();
+      S.alarmQueue.forEach(function (qq) {
+        var qm = null, qc = null;
+        for (var qi2 = 0; qi2 < MISSIONS.length; qi2++) if (MISSIONS[qi2].id === qq.id) { qm = MISSIONS[qi2]; break; }
+        for (var qk = 0; qk < qCells0.length; qk++) if (qCells0[qk].key === qq.key) { qc = qCells0[qk]; break; }
+        if (qm && qc && alarmQueue.length < 2) alarmQueue.push({ mission: qm, cell: qc });
+      });
+    }
+    S.alarmQueue = undefined;
     /* v3.6 — 미해결 알람 복원 (새로고침으로 알람을 회피할 수 없게) */
     if (S.pendingAlarm) {
       var pa = S.pendingAlarm; S.pendingAlarm = null;
@@ -5628,7 +5979,7 @@
         forcedMission = !!pa.forced; alarmClock = Math.max(0, +pa.clock || 0);
         sf.setAlarm(pc.key); if (sf.setAlarmCode) sf.setAlarmCode(pm.code);
         el.alarmCell.textContent = ((LANE_LABEL[pc.lane] || '') + ' ' + (CELL_LABEL[pc.id] || pc.name)).trim();
-        el.alarmCode.textContent = pm.code + ' · 라인 정지 · 복원';
+        el.alarmCode.textContent = pm.code + ' · 라인 정지 · 복원' + (alarmQueue.length ? ' · 대기 ' + alarmQueue.length : '');
         el.alarmBar.hidden = false;
         showMission(); layoutAlarm(); syncHud();
         /* v3.10 — 오답 5초 재점검 잠금을 새로고침으로 우회하지 못하게 저장된 잠금을 다시 건다 */
@@ -5641,6 +5992,7 @@
       }, 80);
     }
     bindJoystick();
+    miniSetup();   /* v3.12 — 부팅 시 미니맵 캔버스 해상도를 CSS 크기×DPR에 맞춘다(예전엔 216×128 고정) */
     layoutAlarm();
     setTimeout(layoutAlarm, 600);
 
@@ -5911,7 +6263,8 @@
       /* v3.9 — 기술 연구 · 현장 반장 · 싱크 쿠폰 · 사내보 · 홍보 · 대출 버튼 */
       var pact = b.dataset.act || 'ord';
       if (pact === 'res') { buyResearch(b.dataset.id); syncHud(); save(); renderReport(); return; }
-      if (pact === 'mgr') { setManager(b.dataset.id); syncHud(); save(); renderReport(); return; }
+      if (pact === 'mgr') { setManager(b.dataset.id, +(b.dataset.slot || 1)); syncHud(); save(); renderReport(); return; }
+      if (pact === 'press-conf') { holdPressConf(); syncHud(); save(); renderReport(); return; }
       if (pact === 'sink-print') { printSinkCoupon(); syncHud(); save(); renderReport(); return; }
       if (pact === 'sink-print-bulk') { printSinkCouponsBulk(); syncHud(); save(); renderReport(); return; }
       if (pact === 'sink-buy') { buySinkItem(b.dataset.id); syncHud(); save(); renderReport(); return; }
@@ -6088,7 +6441,7 @@
         /* 정지 중에는 프레스가 식는다 */
         S.od.stress = Math.max(0, S.od.stress - gdt * OD_COOL);
       } else {
-        S.od.stress = Math.min(OD_MAX, S.od.stress + gdt * OD_GAIN);
+        S.od.stress = Math.min(OD_MAX, S.od.stress + gdt * OD_GAIN * (mgrLv5('speed') ? 0.85 : 1));   /* v3.12 — 생산반장 Lv.5: 스트레스 −15% */
         if (S.od.stress >= OD_MAX) {
           S.od.on = false;
           S.wear.press = Math.min(100, (S.wear.press || 0) + 6);
@@ -6147,7 +6500,7 @@
         }
         /* v3.6 — 금형 장착·연마 후 첫 2타는 초물 검사(전수 A등급) */
         /* v3.7 — 수명이 이미 소진된 금형으로 바꿨다면 프레스는 연마 전까지 서 있으므로 초물 검사를 걸지 않는다 */
-        S.firstOff = isDieWorn() && !wasPolish ? 0 : 2;
+        S.firstOff = isDieWorn() && !wasPolish ? 0 : (2 + (mgrLv5('quality') ? 1 : 0));   /* v3.12 — 품질반장 Lv.5 전수 검사: 초물 3타 */
         if (wasPolish) {
           var pd = S.die;
           if (!S.dieLife) S.dieLife = {};
