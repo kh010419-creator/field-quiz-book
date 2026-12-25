@@ -2144,6 +2144,16 @@
       if (dh.dr && typeof dh.dr === 'object') hoOut.dr = { ok: !!dh.dr.ok, bonus: Math.max(0, Math.round(+dh.dr.bonus || 0)), penalty: Math.max(0, Math.round(+dh.dr.penalty || 0)) };
       if (dh.tour && typeof dh.tour === 'object') hoOut.tour = { ok: !!dh.tour.ok, pay: Math.max(0, Math.round(+dh.tour.pay || 0)) };
       if (dh.team && typeof dh.team === 'object') hoOut.team = { key: dh.team.key === 'night' ? 'night' : 'day', lv: Math.max(0, Math.min(5, Math.round(+dh.team.lv || 0))), xp: Math.max(0, Math.round(+dh.team.xp || 0)) };
+      /* v3.13 — 교대 인수인계의 만족도 별점·팁·무결점 연속·지원사업 결과도 검증해 보존 */
+      if (+dh.stars >= 1 && +dh.stars <= 5) hoOut.stars = Math.round(+dh.stars);
+      hoOut.tip = Math.max(0, Math.round(+dh.tip || 0));
+      hoOut.cleanStreak = Math.max(0, Math.min(CLEAN_STREAK_MAX, Math.round(+dh.cleanStreak || 0)));
+      hoOut.cleanBonus = Math.max(0, Math.round(+dh.cleanBonus || 0));
+      if (dh.grant && typeof dh.grant === 'object' && GRANT_BY_ID[dh.grant.id]) {
+        var gdH = GRANT_BY_ID[dh.grant.id];
+        hoOut.grant = { id: gdH.id, name: gdH.name, ok: !!dh.grant.ok, reward: Math.max(0, Math.round(+dh.grant.reward || 0)),
+          prog: Math.max(0, Math.min(gdH.need, Math.round(+dh.grant.prog || 0))), need: gdH.need };
+      }
       out.handover = hoOut;
     }
     if (Array.isArray(d.perkDraft)) {
