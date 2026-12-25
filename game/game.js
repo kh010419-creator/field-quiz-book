@@ -3,15 +3,15 @@
    (Kroong Studio)
    -----------------------------------------------------------------------------
    v3.13 개편점
-   · 오늘의 현장 수칙(일일 규정 6종)·주간 변형 3종(Papers, Please Official Bulletin·Mini Motorways Weekly Challenge modifiers)
+   · 오늘의 현장 수칙(일일 규정 6종)·주간 변형 3종(Papers, Please Official Bulletin·Mini Motorways Weekly Challenge·Slay the Spire Daily Modifiers)
    · 고객 만족도 별점·팁·최근 5교대 평균(Good Pizza, Great Pizza Pie Chart reviews)
-   · 황금 블랭크 — 무작위 출현 톡톡 보너스(Cookie Clicker Golden Cookie)
+   · 황금 블랭크 — 무작위 출현 톡톡 보너스(Clicker Heroes Clickables)
    · 반장 연수 파견 — 돈을 내고 반장 XP 올리기(Dave the Diver Staff Dispatch·Training)
    · 스마트 팩토리 로드맵 — 영구 효과 프로젝트 5종(Universal Paperclips Projects)
    · 교대 특성 희귀도(일반/✨ 희귀 ×1.5/🌟 영웅 ×2)(Hades Boon rarity)
    · 무결점 연속 스트릭(Dorfromantik Perfect placement combo)·정부 지원사업 보조금 4종(Prison Architect Grants)
    · 현장 휴게(다운타임) — 교대 시간을 써서 작업조 XP·사기 회복(Oxygen Not Included Schedule downtime)
-   · 업적 마일스톤 보상 3단계(Shapez Hub levels)·작업조 육성 연계
+   · 업적 마일스톤 보상 3단계(Vampire Survivors Achievements Unlocks)·작업조 육성 연계
    · 보완: 신용 브릿지 대출 새로고침 후 원금 깎임(prin 60만→40만) 수정, SPC 관리도 ±3σ 범례 오표기,
      초물 검사 '첫 2타' 고정 표기, 교대 인수인계 무생산 품질 '측정 전', 기자 간담회 '0교대' 문구,
      두 반장 동시 승급 토스트 유실, 리포트 액션 카운트(기자 간담회·홍보·로드맵), 설정 가이드 구버전 표기,
@@ -860,7 +860,7 @@
   PROJECTS.forEach(function (p) { PROJ_BY_ID[p.id] = p; });
   /* Good Pizza, Great Pizza Pie Chart: 고객 후기 별점이 다음 교대 팁에 반영 */
   var CSAT_TIP = 0.03, CSAT_KEEP = 5;
-  /* Cookie Clicker Golden Cookie: 무작위 위치에 잠깐 나타나 톡톡 누르면 보너스 */
+  /* Clicker Heroes Clickables: 무작위 위치에 잠깐 나타나 톡톡 누르면 보너스 */
   var GOLD_SEC = 10, GOLD_MIN = 45, GOLD_SPAN = 40;
   /* Dave the Diver Staff Dispatch·Training: 돈으로 반장 XP 올리기(교대당 1회) */
   var TRAIN_BASE = 150000, TRAIN_STEP = 50000, TRAIN_XP = 6;
@@ -877,7 +877,7 @@
   ];
   var GRANT_BY_ID = {};
   GRANTS.forEach(function (g) { GRANT_BY_ID[g.id] = g; });
-  /* Shapez Hub levels: 업적 마일스톤마다 보상 */
+  /* Vampire Survivors Achievements Unlocks: 업적 마일스톤마다 보상 */
   var ACH_MILES = [
     { n: 6, reward: 200000, honor: 3 },
     { n: 12, reward: 500000, honor: 5 },
@@ -4451,7 +4451,7 @@
     }
     checkAchMile();
   }
-  /* v3.13 — 업적 마일스톤 보상(Shapez Hub levels 처럼 누적 달성에 보상을 준다) */
+  /* v3.13 — 업적 마일스톤 보상(Vampire Survivors Achievements Unlocks 처럼 누적 달성에 보상을 준다) */
   function checkAchMile() {
     if (!Array.isArray(S.achMile)) S.achMile = [];
     var n = (S.ach || []).length;
@@ -5987,7 +5987,7 @@
     toast('☕ 현장 휴게 · 교대 ' + REST_SEC + '초 차감 · 작업조 +' + REST_XP + ' XP · 사기 +' + REST_MORALE + ' · 이번 교대 A등급 +' + Math.round(REST_GRADE * 100) + '%p', 'good', 3000);
     sfx('ok'); vibrate(12);
   }
-  /* v3.13 — 황금 블랭크(Cookie Clicker Golden Cookie): 무작위 위치에 잠깐 나타나 톡톡 누르면 보너스 */
+  /* v3.13 — 황금 블랭크(Clicker Heroes Clickables): 무작위 위치에 잠깐 나타나 톡톡 누르면 보너스 */
   function sheetOpen() {
     /* 알람 미션(el.mission)은 게임플레이 오버레이이므로 황금 블랭크를 막지 않는다 */
     return !!(el.shop && !el.shop.hidden) || !!(el.settings && !el.settings.hidden) || !!(el.report && !el.report.hidden) ||
@@ -7032,7 +7032,7 @@
       secAcc = 0;
       syncHud();
     }
-    /* v3.13 — 황금 블랭크(Cookie Clicker Golden Cookie): 무작위 위치에 잠깐 나타나 톡톡 누르면 보너스
+    /* v3.13 — 황금 블랭크(Clicker Heroes Clickables): 무작위 위치에 잠깐 나타나 톡톡 누르면 보너스
        타이머는 알람 미션 중에도 흐르되(상한 유지), 시트·모달이 열려 있으면 다 풀린 틈에 나타난다 */
     var modalUp = sheetOpen() || !!(el.mission && !el.mission.hidden);
     if (goldOn) {

@@ -1112,7 +1112,7 @@ button.title-pick:active{transform:scale(.96)}
 .hud-status>*{flex:none}
 @media (max-width:430px){ .pill.title-pill{max-width:118px} }
 
-/* 황금 블랭크 (Cookie Clicker Golden Cookie) */
+/* 황금 블랭크 (Clicker Heroes Clickables) */
 .gold-blank{position:absolute;z-index:44;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:1px;
   padding:8px 12px;border-radius:16px;border:2px solid rgba(255,214,100,.9);
   background:radial-gradient(circle at 35% 25%, #fff3b0, #ffc93c 55%, #d98a00);
