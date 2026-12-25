@@ -384,7 +384,7 @@
   var PACK_LOADING = {};
   var QDATA = {};             /* code → { seed-N: {q,o,e,a} } */
   var Q_LOADING = {};
-  var PACK_VERSION = 'i18n54-2026-12-24';
+  var PACK_VERSION = 'i18n55-2026-12-25';
   function fetchJson(path) {
     return fetch(path + '?v=' + PACK_VERSION, { cache: 'force-cache' })
       .then(function (r) { return r.ok ? r.json() : null; })
@@ -4410,6 +4410,35 @@
     var at = Math.floor(num(e.at, 0, 0, Date.now() + 366 * SRS_DAY));
     return at < Date.now();
   }
+  /* 📅 복습 예정 (41일 차) — 오답 노트에 다가오는 복습 부담을 날짜별로 미리 보여 준다.
+     WaniKani의 'Review Forecast'와 '복습이 산처럼 쌓여 번아웃' 리뷰에서 착안했다.
+     읽기 전용 계산이라 저장값·포인트·권한과는 무관하다(새 저장 키 0).
+     반환값: 0 = 오늘 도래, 1 = 내일, 3 = 사흘 뒤 … */
+  function srsDaysLeft(pid) {
+    var m = srsMap(), e = m[pid];
+    if (!e || typeof e !== 'object') return 0;
+    var at = Math.floor(num(e.at, 0, 0, Date.now() + 366 * SRS_DAY));
+    var left = at - Date.now();
+    if (left <= 0) return 0;
+    return Math.max(1, Math.ceil(left / SRS_DAY));
+  }
+  /* 오답 노트에 남은 문제를 도래한 날짜별로 센다 — { order: [0, 1, 3], n: { d0: 2, d1: 1, d3: 3 } } */
+  function srsForecast() {
+    var counts = {}, order = [];
+    weakList().forEach(function (p) {
+      var d = srsDaysLeft(p.id);
+      var k = 'd' + d;
+      if (!has(counts, k)) { counts[k] = 0; order.push(d); }
+      counts[k] += 1;
+    });
+    order.sort(function (a, b) { return a - b; });
+    return { order: order, n: counts };
+  }
+  function srsDayLabel(d) {
+    if (d <= 0) return i18nTpl('오늘');
+    if (d === 1) return i18nTpl('내일');
+    return i18nTpl('{d}일 뒤', { d: d });
+  }
 
   /* ---------- 오답 복습 ---------- */
   /* 문제별 오답 횟수 — '몇 번 틀렸는지'만 센다. 포인트·풀이 수와 무관하고,
@@ -6455,7 +6484,7 @@
           : '<span class="nb-q">' + esc(p.question) + '</span>') +
         ((!blind && memoOf(p.id)) ? '<span class="nb-memo">📝 ' + esc(memoOf(p.id)) + '</span>' : '') +
         '<span class="nb-meta">유익함 ' + p.useful + ' · 푼 사람 ' + p.solves +
-        (p.firstSolver ? ' · 🏆 ' + esc(p.firstSolver) : '') + '</span></button>' +
+        (p.firstSolver ? ' · 🏆 ' + esc(i18nTpl(p.firstSolver)) : '') + '</span></button>' +
         /* 🔁 다시 풀기 — Vocabulary.com 리뷰('마스터한 단어도 다시 학습하고 싶다')·'찜한 목록 연습'에서 착안.
            이미 푼 문제만(가림 대상 제외, 내가 낸 문제 제외) 연다 — 미해결 문제의 10초 게이트를 우회하지 않는다. */
         ((mineSolved && !blind && !p.mine)
@@ -6473,14 +6502,16 @@
     list.forEach(function (p) {
       var r = roomOf(p.roomId);
       var blind = mustBlind(p);
-      var due = srsDue(p.id);
+      var days = srsDaysLeft(p.id);
+      var due = days === 0;
       var miss = missOf(p.id);
       var q = blind ? '<span class="nb-q blind">' + blindPreview(false) + '</span>'
         : '<span class="nb-q">' + esc(p.question) + '</span>';
       if (!blind && memoOf(p.id)) q += '<span class="nb-memo">📝 ' + esc(memoOf(p.id)) + '</span>';
       var meta = miss >= 2 ? '<span class="nb-meta"><b class="nb-miss">' + miss + '번 틀림</b></span>' : '';
       var tags = '<span class="nb-top"><span class="tag">' + esc(r.emoji) + ' ' + esc(r.name) + '</span>' +
-        (due ? '<span class="tag brand">복습</span>' : '<span class="tag warn">예약</span>') + '</span>';
+        (due ? '<span class="tag brand">' + esc(i18nTpl('복습')) + '</span>'
+             : '<span class="tag warn">' + esc(srsDayLabel(days)) + '</span>') + '</span>';
       html += '<div class="nb-row">' +
         (due
           ? '<button class="nb-main" data-act="review" data-pid="' + esc(p.id) + '">' + tags + q + meta + '</button>'
@@ -6517,6 +6548,19 @@
     var sx = document.querySelector('.nb-search .sx');
     if (sx) sx.hidden = !ui.nbQuery;
   }
+  /* 📅 복습 예정 — 오답 노트 상단의 날짜별 복습 개수(오늘 · 내일 · N일 뒤).
+     오답이 하나도 없으면 아무것도 그리지 않는다. 검색어와 무관하게 전체 복습 기준이다. */
+  function nbForecastHtml() {
+    var f = srsForecast();
+    if (!f.order.length) return '';
+    var chips = f.order.map(function (d) {
+      return '<span class="nf-c' + (d === 0 ? ' on' : '') + '" data-days="' + d + '">' +
+        '<span class="nf-l">' + esc(srsDayLabel(d)) + '</span><b>' + f.n['d' + d] + '</b></span>';
+    }).join('');
+    return '<div class="nb-fc" id="nbForecast" role="group" aria-label="' + esc(i18nTpl('복습 예정')) + '">' +
+      '<span class="nf-h">📅 ' + esc(i18nTpl('복습 예정')) + '</span>' +
+      '<div class="nf-chips">' + chips + '</div></div>';
+  }
   function viewNotebook() {
     var st = nbTabState();
     var list = st.save, weak = st.wrong, tab = st.tab;
@@ -6539,6 +6583,7 @@
           : '') +
         '</div>';
     }
+    if (tab === 'wrong') html += nbForecastHtml();
     if (st.all.length) html += nbSearchBoxHtml();
     html += '<div id="nbListArea">' + nbListHtml() + '</div>';
     return html;
@@ -9242,6 +9287,8 @@
       return weakList().map(function (p) { return { id: p.id, room: p.roomId, miss: missOf(p.id), due: srsDue(p.id) }; });
     },
     miss: function (pid) { return missOf(pid); },
+    forecast: function () { return srsForecast(); },
+    daysLeft: function (pid) { return srsDaysLeft(pid); },
     daily: function () {
       var prog = dailyProgress();
       return { day: state.dailyDay, total: prog.total, done: prog.done, left: prog.left.slice(), ids: todayDailyIds().slice() };
