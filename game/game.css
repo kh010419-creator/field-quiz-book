@@ -1119,6 +1119,8 @@ button.title-pick:active{transform:scale(.96)}
   color:#3a2600;font:inherit;font-weight:900;box-shadow:0 0 0 6px rgba(255,200,60,.18), 0 8px 22px rgba(0,0,0,.45);
   animation:goldPop .35s ease-out, goldPulse 1.1s ease-in-out infinite;cursor:pointer;touch-action:manipulation}
 .gold-blank[hidden]{display:none}
+/* v3.14 — 황금 램프(시간제 버프): 주황·청록 보석 톤으로 블랭크와 구분 */
+.gold-blank.lamp{border-color:rgba(120,235,255,.95);background:radial-gradient(circle at 35% 25%, #e8fbff, #7fdcff 55%, #1f8fc0);color:#062a3a;box-shadow:0 0 0 6px rgba(90,210,255,.2), 0 8px 22px rgba(0,0,0,.45)}
 .gold-blank i{font-style:normal;font-size:22px;line-height:1}
 .gold-blank b{font-size:10.5px;letter-spacing:.2px;white-space:nowrap}
 .gold-blank:active{transform:translate(-50%,-50%) scale(.94)}

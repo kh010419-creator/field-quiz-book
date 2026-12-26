@@ -2804,5 +2804,5 @@ window.SF3D = (function () {
     return api;
   }
 
-  return { available: true, create: create, version: '3.13' };
+  return { available: true, create: create, version: '3.14' };
 })();
