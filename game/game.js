@@ -4917,7 +4917,7 @@
       }).join('') + '</div>' +
       (rk.next && rk.next.perk ? '<div class="rep-line"><b>다음 혜택</b><span>' + rk.next.name + ' 달성 시</span><span class="r">' + rk.next.perk + '</span></div>' : '') +
       /* v3.14 — 부서 평판 4종(Jurassic World Evolution Divisions): 교대 성과로 평판 상승, 5pt마다 1단계 */
-      '<div class="rep-line"><b>🏢 부서 평판</b><span>🧰 정비 Lv.' + divLv('maint') + ' (마모 −' + divLv('maint') + '%) · 🔬 품질 Lv.' + divLv('quality') + ' (A +' + (0.3 * divLv('quality')).toFixed(1) + '%p) · ⚡ 생산 Lv.' + divLv('speed') + ' (택트 −' + (0.5 * divLv('speed')).toFixed(1) + '%) · 🦺 안전 Lv.' + divLv('safety') + ' (알람 +' + (2 * divLv('safety')) + '%) · 5pt마다 1단계</span><span class="r">' + (divPts('maint') + divPts('quality') + divPts('speed') + divPts('safety')) + ' / ' + (DIV_REP_MAX * DIV_REP_STEP * 4) + ' pt</span></div>' +
+      '<div class="rep-line"><b>🏢 부서 평판</b><span>🧰 정비 Lv.' + divLv('maint') + ' (마모 −' + divLv('maint') + '%) · 🔬 품질 Lv.' + divLv('quality') + ' (A +' + (0.3 * divLv('quality')).toFixed(1) + '%p) · ⚡ 생산 Lv.' + divLv('speed') + ' (택트 −' + (0.5 * divLv('speed')).toFixed(1) + '%) · 🦺 안전 Lv.' + divLv('safety') + ' (알람 +' + (2 * divLv('safety')) + '%) · 5pt→Lv+1</span><span class="r">' + (divPts('maint') + divPts('quality') + divPts('speed') + divPts('safety')) + ' / ' + (DIV_REP_MAX * DIV_REP_STEP * 4) + ' pt</span></div>' +
       '<div class="rep-line"><b>🧠 작업자 사기</b><span>' + (mo >= 75 ? '매우 높음 · 품질·알람 우대' : mo >= 60 ? '좋음' : mo >= 45 ? '보통' : mo >= 30 ? '낮음 · 알람 잦아짐' : '매우 낮음 · 품질 하락') +
       ' · A등급 확률 ' + Math.round(gradeChance() * 100) + '%</span><span class="r">' + mo + '/100</span></div>' +
       '<div class="life-bar big"><i class="' + (mo < 40 ? 'warn' : '') + '" style="width:' + mo + '%"></i></div>' +
@@ -5271,7 +5271,7 @@
       var reqP = !pj.req || hasProj(pj.req);
       var canP = !doneP && reqP && S.money >= pj.cost;
       pjh += '<button type="button" class="ord-pick' + (doneP ? ' on' : (canP ? '' : ' dim')) + '"' + (canP ? ' data-act="proj" data-id="' + pj.id + '"' : ' disabled') + '>' +
-        '<b>' + pj.ico + ' ' + pj.name + (pj.tier === 2 ? ' · 2단계' : '') + '</b><span>' + pj.desc + (pj.req && !doneP ? ' · 선행: ' + PROJ_BY_ID[pj.req].name : '') + '</span><em>' + (doneP ? '완료 ✓' : (reqP ? wonShort(pj.cost) : '🔒 선행 필요')) + '</em></button>';
+        '<b>' + pj.ico + ' ' + pj.name + '</b><span>' + pj.desc + (pj.req && !doneP ? ' · 선행: ' + PROJ_BY_ID[pj.req].name : '') + '</span><em>' + (doneP ? '완료 ✓' : (reqP ? wonShort(pj.cost) : '🔒 선행 필요')) + '</em></button>';
     });
     pjh += '</div><p class="set-note" style="margin:6px 4px 0">한 번 사면 영구 효과인 스마트 팩토리 투자 프로젝트입니다. 금형·라인 증설과 달리 다음 공장에도 승계됩니다. 1단계(택트·품질·알람·전력·단가)를 끝내면 같은 계열 <b>2단계</b>가 열리고, 10개를 모두 완주하면 칭호 <b>🏗️ 스마트 팩토리 마스터</b>(단가 +2%)를 받습니다.</p></div>';
     h.push(pjh);
