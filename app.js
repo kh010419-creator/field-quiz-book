@@ -384,7 +384,7 @@
   var PACK_LOADING = {};
   var QDATA = {};             /* code → { seed-N: {q,o,e,a} } */
   var Q_LOADING = {};
-  var PACK_VERSION = 'i18n55-2026-12-25';
+  var PACK_VERSION = 'i18n56-2026-12-26';
   function fetchJson(path) {
     return fetch(path + '?v=' + PACK_VERSION, { cache: 'force-cache' })
       .then(function (r) { return r.ok ? r.json() : null; })
@@ -1528,7 +1528,7 @@
     } catch (e) { /* file:// 등 — 주소는 그대로 둔다 */ }
   }
 
-  ui = { tab: 'rooms', roomId: null, quiz: null, reader: null, sheet: null, addRoom: 'robot', correct: -1, rankKind: 'correct', rankOpen: false, reportPid: null, reportReason: '', reportNote: '', tut: null, admin: false, zoom: null, roomCat: 'all', roomQuery: '', bookCat: 'all', bookQuery: '', readerJump: null, readerDeep: false, readerResume: false, daily: null, dailyResult: null, retry: null, addPhoto: '', sosPhoto: '', sosRoom: 'robot', sosWrite: false, sosOpen: null, duel: null, duelIntro: null, duelResult: null, wsSheet: null, nbTab: 'save', nbQuery: '', backup: null };
+  ui = { tab: 'rooms', roomId: null, quiz: null, reader: null, sheet: null, addRoom: 'robot', correct: -1, rankKind: 'correct', rankOpen: false, reportPid: null, reportReason: '', reportNote: '', tut: null, admin: false, zoom: null, roomCat: 'all', roomQuery: '', bookCat: 'all', bookQuery: '', readerJump: null, readerDeep: false, readerResume: false, daily: null, dailyResult: null, retry: null, addPhoto: '', sosPhoto: '', sosRoom: 'robot', sosWrite: false, sosOpen: null, duel: null, duelIntro: null, duelResult: null, wsSheet: null, nbTab: 'save', nbQuery: '', nbDay: null, backup: null };
   state = load();
   ensureDaily();
 
@@ -2020,7 +2020,7 @@
     } else if (ui.tab === 'sos') {
       showBack = true;
       title = '🆘 현장 긴급 SOS';
-      sub = '답변 대기 ' + openSosCount() + '건 · 해결 ' + (sosList().length - openSosCount()) + '건';
+      sub = i18nTpl('답변 대기 {a}건 · 해결 {b}건', { a: openSosCount(), b: sosList().length - openSosCount() });
     } else if (ui.tab === 'workshop') {
       showBack = true;
       title = '🏭 내 스마트 팩토리';
@@ -3999,6 +3999,7 @@
     ui.tierQuiz = null; ui.tierResult = null;
     ui.sosOpen = null; ui.zoom = null;
     ui.nbQuery = '';
+    ui.nbDay = null;
     clearUndo();   /* 40일 차 — 백업으로 상태를 갈아 끼우면 이전 상태를 가리키던 되돌리기는 버린다 */
     clearInterval(quizTimer); clearInterval(tierTimer); clearInterval(duelTimer);
     state = b.state;
@@ -6452,11 +6453,15 @@
     var wrong = weakList();
     var tab = (ui.nbTab === 'wrong' && wrong.length) ? 'wrong' : 'save';
     var all = tab === 'wrong' ? wrong : save;
-    return { tab: tab, save: save, wrong: wrong, all: all, shown: all.filter(nbMatches) };
+    /* 42일 차 — 복습 예정 칩을 누르면 그 날짜에 돌아오는 복습만 보여 준다(Seneca Cram Mode·JetPunk 카테고리 탭).
+       날짜 필터는 화면 상태(ui.nbDay)일 뿐 저장값·포인트·열람권과 무관하다. */
+    var day = (tab === 'wrong' && ui.nbDay != null) ? ui.nbDay : null;
+    var pool = day == null ? all : all.filter(function (p) { return srsDaysLeft(p.id) === day; });
+    return { tab: tab, save: save, wrong: wrong, all: all, day: day, pool: pool, shown: pool.filter(nbMatches) };
   }
   function nbCountText() {
     var st = nbTabState();
-    return i18nTpl('{a}개 찾음 · 전체 {b}개', { a: st.shown.length, b: st.all.length });
+    return i18nTpl('{a}개 찾음 · 전체 {b}개', { a: st.shown.length, b: st.pool.length });
   }
   function nbSearchBoxHtml() {
     return '<div class="nb-tools">' +
@@ -6533,6 +6538,10 @@
           '<div style="margin-top:12px"><button class="sim-btn" data-act="tab" data-tab="rooms">문제 풀러 가기</button></div></div>';
     }
     if (!st.shown.length) {
+      if (st.day != null && !ui.nbQuery) {
+        return '<div class="empty nb-empty">' + esc(i18nTpl('이 날짜에 복습할 문제가 없어요')) +
+          '<div style="margin-top:12px"><button class="sim-btn" data-act="nb-day-clear">' + esc(i18nTpl('전체 보기')) + '</button></div></div>';
+      }
       return '<div class="empty nb-empty">' + esc(i18nTpl('수첩에서 찾는 문제가 없어요')) +
         '<br><span class="small muted">' + esc(i18nTpl('다른 말로 찾아보세요.')) + '</span>' +
         '<div style="margin-top:12px"><button class="sim-btn" data-act="nb-search-clear">' + esc(i18nTpl('검색어 지우기')) + '</button></div></div>';
@@ -6554,12 +6563,20 @@
     var f = srsForecast();
     if (!f.order.length) return '';
     var chips = f.order.map(function (d) {
-      return '<span class="nf-c' + (d === 0 ? ' on' : '') + '" data-days="' + d + '">' +
-        '<span class="nf-l">' + esc(srsDayLabel(d)) + '</span><b>' + f.n['d' + d] + '</b></span>';
+      var sel = ui.nbDay === d;
+      return '<button type="button" class="nf-c' + (d === 0 ? ' on' : '') + (sel ? ' sel' : '') + '" data-act="nb-day" data-days="' + d + '" aria-pressed="' + (sel ? 'true' : 'false') + '">' +
+        '<span class="nf-l">' + esc(srsDayLabel(d)) + '</span><b>' + f.n['d' + d] + '</b></button>';
     }).join('');
     return '<div class="nb-fc" id="nbForecast" role="group" aria-label="' + esc(i18nTpl('복습 예정')) + '">' +
       '<span class="nf-h">📅 ' + esc(i18nTpl('복습 예정')) + '</span>' +
       '<div class="nf-chips">' + chips + '</div></div>';
+  }
+  /* 날짜 칩으로 거른 상태 — 무엇을 거르고 있는지와 전체 보기 단추를 보여 준다 */
+  function nbFilterHtml() {
+    if (ui.nbDay == null) return '';
+    return '<div class="nb-filt" id="nbFilter">' +
+      '<span>' + esc(i18nTpl('{day} 복습만 보는 중', { day: srsDayLabel(ui.nbDay) })) + '</span>' +
+      '<button type="button" data-act="nb-day-clear">' + esc(i18nTpl('전체 보기')) + '</button></div>';
   }
   function viewNotebook() {
     var st = nbTabState();
@@ -6584,6 +6601,7 @@
         '</div>';
     }
     if (tab === 'wrong') html += nbForecastHtml();
+    if (tab === 'wrong') html += nbFilterHtml();
     if (st.all.length) html += nbSearchBoxHtml();
     html += '<div id="nbListArea">' + nbListHtml() + '</div>';
     return html;
@@ -7291,7 +7309,7 @@
         '<span class="sos-top"><span class="tag">' + esc(r.emoji) + ' ' + esc(r.name) + '</span>' +
         '<span class="tag ' + (p.status === 'solved' ? 'ok' : 'warn') + '">' + (p.status === 'solved' ? '해결' : '답변 대기') + '</span></span>' +
         '<span class="sos-t">' + esc(p.title) + '</span>' +
-        '<span class="sos-meta">' + (p.mine ? '내가 올린 글' : esc(p.author)) + ' · ' + dayLabel(p.createdAt) + ' · 답변 ' + p.answers.length + '</span>' +
+        '<span class="sos-meta">' + (p.mine ? esc(i18nTpl('내가 올린 글')) : esc(i18nTpl(p.author))) + ' · ' + esc(i18nTpl(dayLabel(p.createdAt))) + ' · ' + esc(i18nTpl('답변 {n}', { n: p.answers.length })) + '</span>' +
         (photoOk(p.photo) ? '<span class="qthumb"><img src="' + esc(p.photo) + '" alt="현장 사진" loading="lazy" decoding="async"></span>' : '') +
         '</button>';
     });
@@ -7300,12 +7318,12 @@
   }
   function sosFormHtml() {
     var html = '<form id="sosForm" class="card sos-form" novalidate>' +
-      '<div class="sec-head" style="margin:0 0 10px"><h2>증상 올리기</h2><span class="more">하루 ' + SOS_DAILY + '건</span></div>' +
+      '<div class="sec-head" style="margin:0 0 10px"><h2>증상 올리기</h2><span class="more">' + esc(i18nTpl('하루 {n}건', { n: SOS_DAILY })) + '</span></div>' +
       '<label class="lb">분야</label><div class="chips" id="sosRooms">' +
       ROOMS.filter(function (r) { return !r.free; }).map(function (r) {
         return '<button type="button" class="chip' + ((ui.sosRoom || 'robot') === r.id ? ' on' : '') + '" data-act="sos-room" data-room="' + esc(r.id) + '">' + esc(r.emoji) + ' ' + esc(r.name) + '</button>';
       }).join('') + '</div>' +
-      '<div class="form-sec"><label class="lb" for="sosTitle">제목 <span class="hint"><span id="sosTitleLen">0</span>/60 · 최소 5자</span></label>' +
+      '<div class="form-sec"><label class="lb" for="sosTitle">제목 <span class="hint"><span id="sosTitleLen">0</span>/' + esc(i18nTpl('60 · 최소 5자')) + '</span></label>' +
       '<input type="text" class="field" id="sosTitle" maxlength="60" autocomplete="off" placeholder="예: 펜던트에 SERVO-1430 알람이 계속 뜹니다"></div>' +
       '<div class="form-sec"><label class="lb" for="sosBody">증상 설명 <span class="hint">최소 20자</span></label>' +
       '<textarea class="field" id="sosBody" maxlength="500" placeholder="언제부터, 무엇을 했을 때, 어떤 증상인지 적어 주세요. 해 본 것은 함께 적으면 답이 빨라집니다."></textarea></div>' +
@@ -7327,29 +7345,29 @@
       '<div class="sos-dtop"><span class="tag">' + esc(r.emoji) + ' ' + esc(r.name) + '</span>' +
       '<span class="tag ' + (p.status === 'solved' ? 'ok' : 'warn') + '">' + (p.status === 'solved' ? '해결' : '답변 대기') + '</span></div>' +
       '<h3>' + esc(p.title) + '</h3>' +
-      '<div class="sub">' + (p.mine ? '내가 올린 글' : esc(p.author)) + ' · ' + dayLabel(p.createdAt) + '</div>' +
+      '<div class="sub">' + (p.mine ? esc(i18nTpl('내가 올린 글')) : esc(i18nTpl(p.author))) + ' · ' + esc(i18nTpl(dayLabel(p.createdAt))) + '</div>' +
       '<p class="sos-body">' + esc(p.body) + '</p>' +
       (photoOk(p.photo) ? photoImg(p.photo, ' data-act="zoom-photo" data-sos="' + esc(p.id) + '"', 'in-sos') : '') +
-      (adopted ? '<div class="sos-best"><b>✅ 채택된 베스트 답변</b><p>' + esc(adopted.body) + '</p><span>' + esc(adopted.author) + '</span></div>' : '') +
-      '<div class="sos-anshead">답변 ' + (p.answers || []).length + '개</div>';
+      (adopted ? '<div class="sos-best"><b>✅ 채택된 베스트 답변</b><p>' + esc(adopted.body) + '</p><span>' + esc(i18nTpl(adopted.author)) + '</span></div>' : '') +
+      '<div class="sos-anshead">' + esc(i18nTpl('답변 {n}개', { n: (p.answers || []).length })) + '</div>';
     if (!(p.answers || []).length) html += '<p class="small muted">아직 답변이 없어요. 이 분야를 아는 사람이면 답을 남겨 주세요.</p>';
     (p.answers || []).forEach(function (a) {
       html += '<div class="sos-ans' + (a.adopted ? ' adopted' : '') + '">' +
-        '<div class="sos-anshead2"><b>' + (a.mine ? '나' : esc(a.author)) + '</b>' +
+        '<div class="sos-anshead2"><b>' + (a.mine ? esc(i18nTpl('나')) : esc(i18nTpl(a.author))) + '</b>' +
         '<span>' + dayLabel(a.ts) + '</span>' +
         (a.adopted ? '<span class="tag ok">베스트</span>' : '') + '</div>' +
         '<p>' + esc(a.body) + '</p>' +
         (p.mine && !p.adoptedId && !a.mine
-          ? '<button class="sos-adopt" data-act="sos-adopt" data-post="' + esc(p.id) + '" data-answer="' + esc(a.id) + '">이 답변 채택</button>'
+          ? '<button class="sos-adopt" data-act="sos-adopt" data-post="' + esc(p.id) + '" data-answer="' + esc(a.id) + '">' + esc(i18nTpl('이 답변 채택')) + '</button>'
           : '') +
         '</div>';
     });
     html += '<div class="sos-answerform"><label class="lb" for="sosAnswerBody">내 답변 <span class="hint">최소 10자</span></label>' +
       '<textarea class="field" id="sosAnswerBody" maxlength="400" placeholder="어디부터 확인하면 좋을지, 꼭 확인할 것을 적어 주세요."></textarea>' +
       '<div id="sosAnswerErr" class="form-err" hidden></div>' +
-      '<button class="btn block" data-act="sos-answer-submit" data-post="' + esc(p.id) + '">답변 남기기</button></div>' +
+      '<button class="btn block" data-act="sos-answer-submit" data-post="' + esc(p.id) + '">' + esc(i18nTpl('답변 남기기')) + '</button></div>' +
       (DEMO && p.mine && !p.adoptedId
-        ? '<button class="sim-btn" style="margin-top:10px" data-act="sos-sim-answer" data-post="' + esc(p.id) + '">데모: 다른 사람 답변 받기 (채택 연습)</button>'
+        ? '<button class="sim-btn" style="margin-top:10px" data-act="sos-sim-answer" data-post="' + esc(p.id) + '">' + esc(i18nTpl('데모: 다른 사람 답변 받기 (채택 연습)')) + '</button>'
         : '') +
       '<div class="acts" style="margin-top:10px"><button class="btn sec" data-act="sos-close">닫기</button></div>' +
       '<p class="small muted" style="margin-top:10px;line-height:1.5">해결된 답변은 나중에 검증을 거쳐 문제은행에 다시 들어갈 수 있어요.</p>' +
@@ -7366,15 +7384,15 @@
     if (errEl) errEl.hidden = true;
     var day = todayKey();
     if (!state.sosDay || state.sosDay.d !== day) state.sosDay = { d: day, n: 0 };
-    if (state.sosDay.n >= SOS_DAILY) return fail('SOS 글은 하루 ' + SOS_DAILY + '건까지 올릴 수 있어요. 내일 다시 열립니다.');
+    if (state.sosDay.n >= SOS_DAILY) return fail(i18nTpl('SOS 글은 하루 {n}건까지 올릴 수 있어요. 내일 다시 열립니다.', { n: SOS_DAILY }));
     var tEl = document.getElementById('sosTitle'), bEl = document.getElementById('sosBody');
     var title = clean(tEl ? tEl.value : ''), body = clean(bEl ? bEl.value : '');
-    if (title.length < 5) return fail('제목을 5자 이상 적어 주세요. (' + title.length + '자)', tEl);
-    if (body.length < 20) return fail('증상을 20자 이상 적어 주세요. (' + body.length + '자)', bEl);
+    if (title.length < 5) return fail(i18nTpl('제목을 5자 이상 적어 주세요. ({n}자)', { n: title.length }), tEl);
+    if (body.length < 20) return fail(i18nTpl('증상을 20자 이상 적어 주세요. ({n}자)', { n: body.length }), bEl);
     var risk = textRisk(title + ' ' + body);
     if (risk) return fail(textRiskMsg(risk), bEl);
     var dup = (state.sos || []).some(function (x) { return x.mine && normKey(x.title) === normKey(title); });
-    if (dup) return fail('같은 제목의 글을 이미 올렸어요. 다른 표현으로 적어 주세요.', tEl);
+    if (dup) return fail(i18nTpl('같은 제목의 글을 이미 올렸어요. 다른 표현으로 적어 주세요.'), tEl);
     state.sos = state.sos || [];
     var post = {
       id: 'sos-' + Date.now(), roomId: ui.sosRoom || 'robot', title: title, body: body,
@@ -7388,7 +7406,7 @@
     ui.sosWrite = false;
     save();
     render();
-    toast('SOS를 올렸어요. 답변이 달리면 이 글에서 확인할 수 있어요.');
+    toast(i18nTpl('SOS를 올렸어요. 답변이 달리면 이 글에서 확인할 수 있어요.'));
   }
   function sosAnswer(postId) {
     var p = findSos(postId);
@@ -7397,35 +7415,35 @@
     var errEl = document.getElementById('sosAnswerErr');
     var body = clean(el ? el.value : '');
     function fail(m) { if (errEl) { errEl.hidden = false; errEl.textContent = m; } toast(m); }
-    if (body.length < 10) return fail('답변을 10자 이상 적어 주세요. (' + body.length + '자)');
+    if (body.length < 10) return fail(i18nTpl('답변을 10자 이상 적어 주세요. ({n}자)', { n: body.length }));
     var risk = textRisk(body);
     if (risk) return fail(textRiskMsg(risk));
     var day = todayKey();
     if (!state.sosAnsDay || state.sosAnsDay.d !== day) state.sosAnsDay = { d: day, n: 0 };
-    if (state.sosAnsDay.n >= SOS_ANSWERS_DAILY) return fail('답변은 하루 ' + SOS_ANSWERS_DAILY + '개까지 남길 수 있어요. 내일 다시 열립니다.');
+    if (state.sosAnsDay.n >= SOS_ANSWERS_DAILY) return fail(i18nTpl('답변은 하루 {n}개까지 남길 수 있어요. 내일 다시 열립니다.', { n: SOS_ANSWERS_DAILY }));
     p.answers = p.answers || [];
-    if (p.answers.length >= SOS_ANSWERS_MAX) return fail('이 글에는 답변이 가득 찼어요.');
-    if (p.answers.some(function (a) { return a.mine && normKey(a.body) === normKey(body); })) return fail('같은 답변을 이미 올렸어요.');
+    if (p.answers.length >= SOS_ANSWERS_MAX) return fail(i18nTpl('이 글에는 답변이 가득 찼어요.'));
+    if (p.answers.some(function (a) { return a.mine && normKey(a.body) === normKey(body); })) return fail(i18nTpl('같은 답변을 이미 올렸어요.'));
     p.answers.push({ id: 'sa-' + Date.now(), author: MY_NICK, body: body, ts: Date.now(), mine: true, adopted: false });
     state.sosAnsDay.n += 1;
     save();
     render();
-    toast('답변을 남겼어요. 글쓴이가 채택하면 베스트 답변이 됩니다.');
+    toast(i18nTpl('답변을 남겼어요. 글쓴이가 채택하면 베스트 답변이 됩니다.'));
   }
   function sosAdopt(postId, answerId) {
     var p = findSos(postId);
     if (!p) return;
-    if (!p.mine) { toast('글쓴이만 베스트 답변을 채택할 수 있어요.'); return; }
-    if (p.adoptedId) { toast('이미 베스트 답변을 채택했어요.'); return; }
+    if (!p.mine) { toast(i18nTpl('글쓴이만 베스트 답변을 채택할 수 있어요.')); return; }
+    if (p.adoptedId) { toast(i18nTpl('이미 베스트 답변을 채택했어요.')); return; }
     var a = (p.answers || []).filter(function (x) { return x.id === answerId; })[0];
     if (!a) return;
-    if (a.mine) { toast('내가 쓴 답변은 채택할 수 없어요.'); return; }
+    if (a.mine) { toast(i18nTpl('내가 쓴 답변은 채택할 수 없어요.')); return; }
     a.adopted = true;
     p.adoptedId = a.id;
     p.status = 'solved';
     save();
     render();
-    toast('베스트 답변으로 채택했어요. ' + (a.author || '답변자') + '님의 해결 순서가 이 글의 답이 됩니다.');
+    toast(i18nTpl('베스트 답변으로 채택했어요. {name}님의 해결 순서가 이 글의 답이 됩니다.', { name: i18nTpl(a.author || '답변자') }));
   }
 
   /* ---------- 이벤트 ---------- */
@@ -7505,6 +7523,7 @@
         ui.roomId = null;
         ui.sosOpen = null;
         ui.wsSheet = null;
+        ui.nbDay = null;
         ui.dailyResult = null;   /* 완주 결과 시트에서 바로 탭으로 이동할 때 */
         $('#screen').scrollTop = 0;
         render();
@@ -7595,12 +7614,26 @@
         ui.roomId = null;
         ui.nbTab = 'save';
         ui.nbQuery = '';
+        ui.nbDay = null;
         $('#screen').scrollTop = 0;
         render();
         break;
       case 'nb-tab':
         ui.nbTab = t.getAttribute('data-nbtab') === 'wrong' ? 'wrong' : 'save';
         ui.nbQuery = '';
+        ui.nbDay = null;
+        render();
+        break;
+      case 'nb-day': {
+        var nbDay = parseInt(t.getAttribute('data-days'), 10);
+        if (!isFinite(nbDay) || nbDay < 0 || nbDay > 366) break;
+        ui.nbTab = 'wrong';
+        ui.nbDay = (ui.nbDay === nbDay) ? null : nbDay;
+        render();
+        break;
+      }
+      case 'nb-day-clear':
+        ui.nbDay = null;
         render();
         break;
       case 'nb-search-clear':
@@ -7992,7 +8025,7 @@
         });
         save();
         render();
-        toast('데모: 다른 사용자의 답변이 달렸어요. 아래에서 채택해 보세요.');
+        toast(i18nTpl('데모: 다른 사용자의 답변이 달렸어요. 아래에서 채택해 보세요.'));
         break;
       }
       case 'study-next':
@@ -9392,6 +9425,7 @@
     reset: function () {
       clearUndo();
       clearStore();
+      ui.nbDay = null;
       state = seedState(); ensureAttendance(); ensureDaily(); save(); render();
     }
   };

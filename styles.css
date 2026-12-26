@@ -2253,7 +2253,14 @@ textarea.field { min-height: 84px; }
   background: var(--surface); border: 1px solid var(--line); font-size: 11.5px; font-weight: 700;
   color: var(--ink-2); white-space: nowrap; }
 .nb-fc .nf-c.on { border-color: var(--brand); background: var(--brand-tint); color: var(--brand-ink); }
+.nb-fc .nf-c.sel { border-color: var(--brand); background: var(--brand); color: #fff; box-shadow: 0 0 0 2px var(--brand-tint); }
 .nb-fc .nf-c b { font-weight: 800; font-variant-numeric: tabular-nums; }
+/* 🗓 42일 차 — 날짜 칩으로 거른 상태 줄(무엇을 거르는지 · 전체 보기) */
+.nb-filt { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; padding: 7px 11px;
+  border-radius: 10px; background: var(--brand-tint); border: 1px solid var(--brand); font-size: 11.5px; font-weight: 700; color: var(--brand-ink); }
+.nb-filt span { min-width: 0; }
+.nb-filt button { padding: 4px 9px; border-radius: 99px; border: 1px solid var(--brand); background: var(--surface);
+  color: var(--brand-ink); font-size: 11px; font-weight: 800; white-space: nowrap; }
 
 /* ⚡ 출퇴근 카드 오버레이 */
 .flash-cats { padding: 10px 16px 2px; }
