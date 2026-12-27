@@ -5287,9 +5287,9 @@
   /* 출제·SOS 폼의 미리보기 — 사진을 바꾸면 이 조각만 다시 그려서 입력 중인 글을 지키다. */
   function photoPreviewHtml(data, which) {
     if (!photoOk(data)) return '';
-    return '<img class="photo-prev" src="' + esc(data) + '" alt="첨부한 현장 사진 미리보기">' +
-      '<div class="photo-meta"><span>' + Math.round(data.length * 0.75 / 1024) + 'KB · 자동 축소됨</span>' +
-      '<button type="button" class="photo-del" data-act="photo-remove" data-which="' + esc(which) + '">사진 빼기</button></div>';
+    return '<img class="photo-prev" src="' + esc(data) + '" alt="' + esc(i18nTpl('첨부한 현장 사진 미리보기')) + '">' +
+      '<div class="photo-meta"><span>' + esc(i18nTpl('{n}KB · 자동 축소됨', { n: Math.round(data.length * 0.75 / 1024) })) + '</span>' +
+      '<button type="button" class="photo-del" data-act="photo-remove" data-which="' + esc(which) + '">' + esc(i18nTpl('사진 빼기')) + '</button></div>';
   }
   /* 원본 사진을 canvas에서 가로 720px 이하·JPEG로 줄인다. 세 단계(품질·크기)로
      다시 시도해 저장소 상한(PHOTO_MAX) 안에 들어오는 첫 결과를 쓴다. */

@@ -9,6 +9,8 @@
                                                                 'Posted today 한도(3 questions)…'로 깨지던 문장
   현장 사진
   3) '사진을 첨부했어요 · {n}KB'                                 — 숫자 KB가 붙어 사전의 '사진을 첨부했어요 ·'와 빗나감
+  7) '{n}KB · 자동 축소됨'                                       — 사진 미리보기 메타(라이브 검수에서 발견 — '1KB · 자동 축소됨')
+  8) '사진 빼기'                                                 — 사진 미리보기 삭제 단추(사전에 키가 없었음)
   분야별 내 진도
   4) '내 진도 {a} / {b}'                                         — 홈 분야별 방 카드(푼 문제가 1개 이상일 때만)
   5) '내 진도 {a} / {b} · {p}%'                                  — 분야 상세 히어로
@@ -123,6 +125,32 @@ NEW = {
         'id': '{n} karakter · minimal 10',
         'hi': '{n} अक्षर · न्यूनतम 10',
         'ar': '{n} حرف · 10 كحد أدنى',
+    },
+    '{n}KB · 자동 축소됨': {
+        'en': '{n}KB · auto-compressed',
+        'ja': '{n}KB · 自動圧縮',
+        'zh': '{n}KB · 已自动压缩',
+        'es': '{n}KB · comprimido automáticamente',
+        'de': '{n}KB · automatisch komprimiert',
+        'fr': '{n} Ko · compressé automatiquement',
+        'pt': '{n}KB · compactado automaticamente',
+        'vi': '{n}KB · tự động nén',
+        'id': '{n}KB · dikompresi otomatis',
+        'hi': '{n}KB · स्वतः संपीड़ित',
+        'ar': '{n}KB · مضغوط تلقائيًا',
+    },
+    '사진 빼기': {
+        'en': 'Remove photo',
+        'ja': '写真を外す',
+        'zh': '移除照片',
+        'es': 'Quitar foto',
+        'de': 'Foto entfernen',
+        'fr': 'Retirer la photo',
+        'pt': 'Remover foto',
+        'vi': 'Bỏ ảnh',
+        'id': 'Hapus foto',
+        'hi': 'फ़ोटो हटाएँ',
+        'ar': 'إزالة الصورة',
     },
 }
 
