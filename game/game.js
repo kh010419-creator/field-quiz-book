@@ -5513,7 +5513,7 @@
         var otherSlotHas = -1;
         [1, 2, 3].forEach(function (os) { if (os !== slot && S[mgrKeyFor(os)] === m.id) otherSlotHas = os; });
         var there = otherSlotHas > 0;
-        if (onLeave(m.id)) mEffTxtLeave = ' · 🎓 장기 연수 파견 중 (효과 정지)' + Math.max(0, Math.ceil((S.mgrLeave && S.mgrLeave.left) || 0)) + '교대 남음';
+        if (onLeave(m.id)) mEffTxtLeave = ' · 🎓 장기 연수 파견 중 (효과 정지) · ' + Math.max(0, Math.ceil((S.mgrLeave && S.mgrLeave.left) || 0)) + '교대 남음';
         var mEffTxt = ' · Lv.' + mLv + '/' + MGR_LV.length + ' (효과 +' + Math.round(mLv * MGR_LV_STEP * 100) + '%)' +
           (mLv < MGR_LV.length ? ' · 다음 ' + mXp + '/' + MGR_LV[mLv] + ' XP' : ' · MAX') +
           (((S.payLv && S.payLv[m.id]) || 0) > 0 ? ' · 급여 인상 ' + S.payLv[m.id] + '/' + PAY_RAISE_MAX + ' (효과 +' + Math.round(PAY_RAISE_POW * 100 * S.payLv[m.id]) + '%)' : '') +
