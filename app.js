@@ -384,7 +384,7 @@
   var PACK_LOADING = {};
   var QDATA = {};             /* code → { seed-N: {q,o,e,a} } */
   var Q_LOADING = {};
-  var PACK_VERSION = 'i18n56-2026-12-26';
+  var PACK_VERSION = 'i18n57-2026-12-27';
   function fetchJson(path) {
     return fetch(path + '?v=' + PACK_VERSION, { cache: 'force-cache' })
       .then(function (r) { return r.ok ? r.json() : null; })
@@ -2149,6 +2149,19 @@
   function roomProblems(r) {
     return state.problems.filter(function (p) { return p.roomId === r.id && !isHidden(p) && !isModHidden(p); });
   }
+  /* 📈 분야별 내 진도 — IXL의 '부모가 읽는 진도'(SmartScore) 호평을 옮기되, IXL 최대 불만인
+     '한 문제 틀리면 점수가 깎인다'와 반대로 푼 문제 수만 센다. 틀려도 줄지 않고(틀린 적은 지도에서 따로 셈),
+     새 저장값·포인트·열람권·랭킹과 무관하다(표시 전용, state.solved 읽기만). */
+  function roomProgress(r) {
+    var room = typeof r === 'string' ? roomOf(r) : (r && r.id ? r : roomOf(''));
+    var ps = roomProblems(room);
+    var total = ps.length;
+    var done = 0;
+    ps.forEach(function (p) { if (state.solved[p.id]) done += 1; });
+    done = Math.max(0, Math.min(total, done));
+    var pct = total ? Math.min(100, Math.round(done / total * 100)) : 0;
+    return { id: room.id, done: done, total: total, left: total - done, pct: pct };
+  }
   function roomCountText() {
     var list = filteredRooms();
     var n = list.reduce(function (s, r) { return s + roomProblems(r).length; }, 0);
@@ -2159,13 +2172,19 @@
     var ps = roomProblems(r);
     var un = ps.filter(isUnsolved).length;
     var verified = ps.filter(isBookProblem).length;
+    var pr = roomProgress(r);
     return '<button class="room" data-act="open-room" data-room="' + esc(r.id) + '">' +
       '<span class="tile" style="background:' + esc(r.tint || '#eef2f7') + '">' + esc(r.emoji) + '</span>' +
       '<span class="body"><span class="nm">' + esc(r.name) + '</span><span class="ds">' + esc(r.desc) + '</span>' +
       '<span class="meta"><span class="tag">' + ps.length + '문항</span>' +
       (un ? '<span class="tag warn">미해결 ' + un + '</span>' : '<span class="tag ok">전부 풀림</span>') +
       (r.free ? '<span class="tag free">무료</span>' : (verified ? '<span class="tag brand">책 ' + verified + '</span>' : '')) +
-      '</span></span>' +
+      '</span>' +
+      (pr.done > 0
+        ? '<span class="rp-mini"><span class="rp-bar" aria-hidden="true"><i style="width:' + pr.pct + '%"></i></span>' +
+          '<span class="rp-t">' + esc(i18nTpl('내 진도 {a} / {b}', { a: pr.done, b: pr.total })) + '</span></span>'
+        : '') +
+      '</span>' +
       '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg>' +
       '</button>';
   }
@@ -3290,6 +3309,7 @@
       return b.createdAt - a.createdAt;
     });
     var un = ps.filter(isUnsolved).length;
+    var pr = roomProgress(r);
 
     var html = ownerBar('가려진 미해결 문제도 이 화면에서는 본문·보기·해설까지 보입니다') +
       '<section class="room-hero">' +
@@ -3300,7 +3320,12 @@
       (r.free
         ? '<div><b>1P</b>정답 적립</div>'
         : '<div><b>' + ps.filter(isBookProblem).length + '</b>책 수록</div>') +
-      '</div></section>';
+      '</div>' +
+      '<div class="room-prog" role="progressbar" aria-valuemin="0" aria-valuemax="' + pr.total + '" aria-valuenow="' + pr.done + '" ' +
+      'aria-label="' + esc(i18nTpl('내 진도 {a} / {b} · {p}%', { a: pr.done, b: pr.total, p: pr.pct })) + '">' +
+      '<div class="rp-t">' + esc(i18nTpl('내 진도 {a} / {b} · {p}%', { a: pr.done, b: pr.total, p: pr.pct })) + '</div>' +
+      '<div class="rp-bar"><i style="width:' + pr.pct + '%"></i></div></div>' +
+      '</section>';
 
     if (r.free) {
       html += '<div class="free-note"><b>무료 방</b> · 여기 문제는 전자책에 편찬되지 않고, 정답 적립도 <b>1P</b>입니다.<br>' +
@@ -3390,7 +3415,7 @@
     }
     html += '</div></div>';
 
-    html += '<div class="form-sec"><label class="lb" for="f-q">질문 <span class="hint"><span id="qLen">0</span>자 · 최소 10자</span></label>' +
+    html += '<div class="form-sec"><label class="lb" for="f-q">질문 <span class="hint" id="qHint">' + esc(i18nTpl('{n}자 · 최소 10자', { n: 0 })) + '</span></label>' +
       '<textarea class="field" id="f-q" placeholder="예: 보고대 고정에 쓰는 앵커는 무엇인가?" maxlength="200"></textarea></div>';
 
     html += '<div class="form-sec"><label class="lb">보기 4개 <span class="hint">오른쪽 ‘정답’을 눌러 지정</span></label>' +
@@ -3406,7 +3431,7 @@
       '<input type="text" class="field" id="f-promo" maxlength="40" autocomplete="off" ' +
       'placeholder="예: 수완동 ○○국수 / 인스타 @○○kitchen"></div>';
 
-    html += '<div class="form-sec"><label class="lb" for="f-ex">실전 해설 <span class="hint"><span id="exLen">0</span>자 · 최소 10자</span></label>' +
+    html += '<div class="form-sec"><label class="lb" for="f-ex">실전 해설 <span class="hint" id="exHint">' + esc(i18nTpl('{n}자 · 최소 10자', { n: 0 })) + '</span></label>' +
       '<textarea class="field" id="f-ex" placeholder="왜 그런지, 현장에서 어떻게 확인하는지 적어 주세요." maxlength="500"></textarea></div>';
 
     /* 📸 현장 사진 — 글 대신 사진 한 장으로 내는 실물 퀴즈.
@@ -5305,7 +5330,7 @@
   function setPhoto(which, data) {
     if (which === 'sos') ui.sosPhoto = data || ''; else ui.addPhoto = data || '';
     paintPhotoBox(which);
-    if (data) toast('사진을 첨부했어요 · ' + Math.round(data.length * 0.75 / 1024) + 'KB');
+    if (data) toast(i18nTpl('사진을 첨부했어요 · {n}KB', { n: Math.round(data.length * 0.75 / 1024) }));
   }
   function paintPhotoBox(which) {
     var box = document.getElementById(which === 'sos' ? 'sosPhotoBox' : 'photoBox');
@@ -8451,13 +8476,13 @@
     }
     if (ev.target.id === 'f-q') {
       var n = ev.target.value.trim().length;
-      var el = document.getElementById('qLen');
-      if (el) { el.textContent = n; el.style.color = n >= 10 ? '#0e9f6e' : '#d43b3b'; }
+      var el = document.getElementById('qHint');
+      if (el) { el.textContent = i18nTpl('{n}자 · 최소 10자', { n: n }); el.style.color = n >= 10 ? '#0e9f6e' : '#d43b3b'; }
     }
     if (ev.target.id === 'f-ex') {
       var m = ev.target.value.trim().length;
-      var el2 = document.getElementById('exLen');
-      if (el2) { el2.textContent = m; el2.style.color = m >= 10 ? '#0e9f6e' : '#d43b3b'; }
+      var el2 = document.getElementById('exHint');
+      if (el2) { el2.textContent = i18nTpl('{n}자 · 최소 10자', { n: m }); el2.style.color = m >= 10 ? '#0e9f6e' : '#d43b3b'; }
     }
   });
 
@@ -8488,7 +8513,7 @@
     errEl.hidden = true;
 
     if ((state.created[todayKey()] || 0) >= DAILY_LIMIT) {
-      return fail('오늘 출제 한도(' + DAILY_LIMIT + '문제)를 다 채웠어요. 내일 다시 가능합니다.');
+      return fail(i18nTpl('오늘 출제 한도({n}문제)를 다 채웠어요. 내일 다시 가능합니다.', { n: DAILY_LIMIT }));
     }
 
     var qEl = document.getElementById('f-q');
@@ -8497,7 +8522,7 @@
     var ex = clean(exEl.value);
     var opts = [0, 1, 2, 3].map(function (i) { return clean(document.getElementById('opt-' + i).value); });
 
-    if (q.length < 10) return fail('질문이 너무 짧아요. 10자 이상으로 적어 주세요. (' + q.length + '자)', qEl);
+    if (q.length < 10) return fail(i18nTpl('질문이 너무 짧아요. 10자 이상으로 적어 주세요. ({n}자)', { n: q.length }), qEl);
     if (opts.some(function (o) { return !o; })) {
       return fail('보기 4개를 모두 채워 주세요.', document.getElementById('opt-' + opts.indexOf('')));
     }
@@ -9321,6 +9346,7 @@
     },
     miss: function (pid) { return missOf(pid); },
     forecast: function () { return srsForecast(); },
+    roomProgress: function (rid) { return roomProgress(rid); },
     daysLeft: function (pid) { return srsDaysLeft(pid); },
     daily: function () {
       var prog = dailyProgress();

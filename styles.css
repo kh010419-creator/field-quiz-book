@@ -3789,3 +3789,13 @@ body.ws3-big { overflow: hidden; }
 .memo-btn:active { transform: scale(.98); }
 .memo-tip { margin-top: 7px; font-size: 10.5px; color: var(--muted); line-height: 1.45; }
 .nb-memo { font-size: 11.5px; font-weight: 700; color: #1c3ec8; line-height: 1.45; word-break: break-word; }
+
+/* ---------- 📈 분야별 내 진도 (43일 차) — 푼 문제 수만 오르고 틀려도 줄지 않는다 ---------- */
+.room-grid .room .rp-mini { display: block; margin-top: 7px; }
+.room-grid .room .rp-mini .rp-bar { display: block; height: 4px; border-radius: 99px; background: #e6eaf1; overflow: hidden; }
+.room-grid .room .rp-mini .rp-bar i { display: block; height: 100%; border-radius: 99px; background: var(--brand); }
+.room-grid .room .rp-mini .rp-t { display: block; margin-top: 3px; font-size: 9.6px; font-weight: 700; color: var(--brand-ink); font-variant-numeric: tabular-nums; line-height: 1.3; }
+.room-hero .room-prog { margin-top: 11px; }
+.room-hero .room-prog .rp-t { font-size: 11.5px; font-weight: 700; color: var(--ink-2); margin-bottom: 5px; font-variant-numeric: tabular-nums; }
+.room-hero .room-prog .rp-bar { height: 6px; border-radius: 99px; background: var(--line); overflow: hidden; }
+.room-hero .room-prog .rp-bar i { display: block; height: 100%; border-radius: 99px; background: var(--brand); }
