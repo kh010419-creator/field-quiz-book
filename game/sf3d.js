@@ -2018,6 +2018,43 @@ window.SF3D = (function () {
       return true;
     }
 
+    /* ═════════════ v3.17 — 3D 황금기 조명 · 분기 S 축하 버스트 ═════════════ */
+    var GOLDEN = false, goldRing = null, chalT = 0, chalRing = null;
+    function applyGolden() {
+      if (GOLDEN) {
+        key.color.setHex(0xffdfa0); key.intensity = 3.55;
+        hemi.color.setHex(0xc9b27a); hemi.intensity = 0.32;
+      } else {
+        key.color.setHex(0xfffaf3); key.intensity = 3.1;
+        hemi.color.setHex(0x9dbde4); hemi.intensity = 0.26;
+      }
+      if (GOLDEN && !goldRing) {
+        var g = new T.Mesh(new T.RingGeometry(6.4, 7.4, 48), new T.MeshBasicMaterial({ color: 0xffc94d, transparent: true, opacity: 0.22, side: T.DoubleSide, depthWrite: false }));
+        g.rotation.x = -Math.PI / 2; g.position.set((LANE.P.x0 + LANE.P.x1) / 2, 0.04, 1.4);
+        world.add(g); goldRing = g;
+      }
+      if (goldRing) goldRing.visible = GOLDEN;
+    }
+    function setGolden(on) { GOLDEN = !!on; applyGolden(); return GOLDEN; }
+    function celebrate() {
+      ['P', 'A', 'B'].forEach(function (id) {
+        var l = lanes[id];
+        if (!l || !l.built) return;
+        var st = activeStations(id);
+        if (!st.length) return;
+        var c = st[Math.floor(st.length / 2)];
+        burst(new T.Vector3(c.x, 1.8, c.z), 64, true);
+      });
+      if (!chalRing) {
+        var rg = new T.Mesh(new T.RingGeometry(1.6, 2.05, 44), new T.MeshBasicMaterial({ color: 0xffd45e, transparent: true, opacity: 0.55, side: T.DoubleSide, depthWrite: false }));
+        rg.rotation.x = -Math.PI / 2; rg.position.set((LANE.P.x0 + LANE.P.x1) / 2, 0.05, 2.4);
+        world.add(rg); chalRing = rg;
+      }
+      chalRing.visible = true; chalRing.scale.set(1, 1, 1); chalRing.material.opacity = 0.55;
+      chalT = 1.6;
+      return true;
+    }
+
     /* ═════════════════ v3.2 — 티칭 궤적 · 간섭구역 · 인포뷰 오버레이 ═════════════════ */
     var TAGCOL = { HOME: 0x5ec8ff, VIA: 0x9fb3cc, PICK: 0x4fd4a0, SPOT: 0xffa63c, PLACE: 0x9a7bff, WAIT: 0xff5f5f };
     var zoneGroup = null, labelGroup = null;
@@ -2427,6 +2464,18 @@ window.SF3D = (function () {
         if (DIM.press) DIM.press.setRam(2.35 - pulse * 0.78);
       }
       if (weldT > 0) { weldT -= raw; if (weldT <= 0) weldLight.intensity = 0; }
+      /* v3.17 — 황금기 링 숨쉬기 · 분기 S 축하 링 퍼짐 */
+      if (GOLDEN && goldRing) goldRing.material.opacity = 0.16 + 0.08 * Math.sin(now / 480);
+      if (chalT > 0) {
+        chalT -= raw;
+        if (chalRing) {
+          var ck = Math.max(0, chalT / 1.6);
+          var cs = 1 + (1 - ck) * 3.2;
+          chalRing.scale.set(cs, cs, cs);
+          chalRing.material.opacity = 0.55 * ck;
+          if (chalT <= 0) chalRing.visible = false;
+        }
+      }
       updateParticles(raw);
       if (L.scrollBelts) L.scrollBelts(STATE.paused ? 0 : dt);
       updateNpcs(Math.min(0.05, raw), STATE.clock);
@@ -2628,6 +2677,10 @@ window.SF3D = (function () {
       setConfig: setConfig,
       setAlarm: setAlarm,
       setAlarmCode: function (c) { STATE.alarmCode = c || ''; },
+      /* v3.17 — 3D 황금기 조명 · 분기 S 축하 */
+      setGolden: setGolden,
+      golden: function () { return GOLDEN; },
+      celebrate: celebrate,
       clearAlarm: clearAlarm,
       setWarn: setWarn,
       setDieChange: function (on) { STATE.cfg.dieStop = !!on; },
@@ -2804,5 +2857,5 @@ window.SF3D = (function () {
     return api;
   }
 
-  return { available: true, create: create, version: '3.16' };
+  return { available: true, create: create, version: '3.17' };
 })();
