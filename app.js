@@ -384,7 +384,7 @@
   var PACK_LOADING = {};
   var QDATA = {};             /* code → { seed-N: {q,o,e,a} } */
   var Q_LOADING = {};
-  var PACK_VERSION = 'i18n57-2026-12-27';
+  var PACK_VERSION = 'i18n58-2026-12-28';
   function fetchJson(path) {
     return fetch(path + '?v=' + PACK_VERSION, { cache: 'force-cache' })
       .then(function (r) { return r.ok ? r.json() : null; })
@@ -2233,14 +2233,20 @@
   }
 
   /* 📊 내 지식 지도 — '아는 문제 · 틀린 적 있는 문제 · 아직 안 푼 문제'.
-     저장값을 새로 만들지 않고 이미 있는 solved·tried에서 매번 다시 센다. 그래서 앱을 다시
+     저장값을 새로 만들지 않고 이미 있는 solved·tried·picks에서 매번 다시 센다. 그래서 앱을 다시
      열어도 숫자가 어긋나지 않고(WordUp 리뷰: '데이터가 일관되지 않다'), 값을 고쳐도
-     포인트·열람권·소장 권한 어디에도 닿지 않는다(표시 전용). 홈과 내 포인트가 같이 쓴다. */
+     포인트·열람권·소장 권한 어디에도 닿지 않는다(표시 전용). 홈과 내 포인트가 같이 쓴다.
+     44일 차: '아는 문제'는 **마지막 풀이가 정답이고 오답 노트에 남지 않은** 문제만 센다 —
+     solved는 정답·오답 구분 없이 '한 번이라도 풀었다'는 표시라 오답으로 푼 문제까지
+     '아는 문제'로 부풀렸다. 정오 기준은 오늘의 결과·챌린지 문구가 이미 쓰는
+     state.picks[pid] === p.answer 와 같고, 다시 풀기·복습에서 오답 노트에 들어간 문제는
+     사흘 뒤 마지막 복습을 맞혀 완전히 정복(state.wrong에서 빠짐)할 때까지 '틀린 적'으로 둔다. */
   function knowledgeStats() {
     var total = state.problems.length;
     var known = 0, wrong = 0;
     state.problems.forEach(function (p) {
-      if (state.solved[p.id]) known += 1;
+      var ok = state.solved[p.id] && state.picks[p.id] === p.answer && !has(state.wrong, p.id);
+      if (ok) known += 1;
       else if (state.tried[p.id]) wrong += 1;
     });
     var fresh = Math.max(0, total - known - wrong);
@@ -2384,8 +2390,8 @@
     html += '<div class="hub2">' +
       '<button class="hubcard tile" data-act="open-notebook">' +
       '<span class="tile-i" aria-hidden="true">' + TILE_IC.bookmark + '</span>' +
-      '<b>내 수첩</b><span class="hc-s">찜한 문제 ' + notebookList().length + '개' +
-      (weakList().length ? ' · 오답 ' + weakList().length : '') + '</span></button>' +
+      '<b>내 수첩</b><span class="hc-s">' + esc(i18nTpl('찜한 문제 {n}개', { n: notebookList().length })) +
+      (weakList().length ? ' · ' + esc(i18nTpl('오답 {n}', { n: weakList().length })) : '') + '</span></button>' +
       '<button class="hubcard tile" data-act="open-tier">' +
       '<span class="tile-i" aria-hidden="true">' + TILE_IC.tier + '</span>' +
       '<b>실력 티어</b><span class="hc-s">' + (tNow.placed
@@ -2435,7 +2441,7 @@
     } else if (waiting) {
       html += '<button class="reviewrow" data-act="review-all-waiting" data-due="' + (SRS_IV[1] * 24) + '">' +
         '<span class="fl">🧠</span>' +
-        '<span class="sb"><b>복습 예약 ' + waiting + '개 대기 중</b>' +
+        '<span class="sb"><b>' + esc(i18nTpl('복습 예약 {n}개 대기 중', { n: waiting })) + '</b>' +
         '<span>잊을 때쯤 다시 나옵니다 — 오늘 틀린 문제는 내일, 맞힌 문제는 사흘 뒤에 복습돼요</span></span>' +
         '<span class="cnt">' + waiting + '</span>' +
         '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg>' +
@@ -9347,6 +9353,7 @@
     miss: function (pid) { return missOf(pid); },
     forecast: function () { return srsForecast(); },
     roomProgress: function (rid) { return roomProgress(rid); },
+    knowledge: function () { return knowledgeStats(); },
     daysLeft: function (pid) { return srsDaysLeft(pid); },
     daily: function () {
       var prog = dailyProgress();

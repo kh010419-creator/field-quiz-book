@@ -10,18 +10,18 @@
  */
 'use strict';
 
-var VERSION = 'fqb-v6.22-2026-12-27';
+var VERSION = 'fqb-v6.23-2026-12-28';
 var CACHE = VERSION;
 var ASSETS = [
   './',
   './index.html',
-  './styles.css?v=6.22',
+  './styles.css?v=6.23',
   './early.js',
   './data-adapter.js',
   './supabase-config.js',
   './moderation.js',
-  './app.js?v=6.22',
-  './workshop3d.js?v=6.22',
+  './app.js?v=6.23',
+  './workshop3d.js?v=6.23',
   './vendor/three.min.js',
   './i18n/en/ui.json',
   './i18n/en/rooms.json',
