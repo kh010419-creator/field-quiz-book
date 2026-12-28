@@ -384,7 +384,7 @@
   var PACK_LOADING = {};
   var QDATA = {};             /* code → { seed-N: {q,o,e,a} } */
   var Q_LOADING = {};
-  var PACK_VERSION = 'i18n58-2026-12-28';
+  var PACK_VERSION = 'i18n59-2026-12-29';
   function fetchJson(path) {
     return fetch(path + '?v=' + PACK_VERSION, { cache: 'force-cache' })
       .then(function (r) { return r.ok ? r.json() : null; })
@@ -1716,7 +1716,7 @@
   }
   function vBadge(authorKey) {
     return verifiedCount(authorKey) >= VBADGE_MIN
-      ? '<span class="vbadge" title="유익함 검증을 통과한 문제 ' + VBADGE_MIN + '개 이상">✓ 검증 출제자</span>'
+      ? '<span class="vbadge" title="' + esc(i18nTpl('유익함 검증을 통과한 문제 {n}개 이상', { n: VBADGE_MIN })) + '">✓ 검증 출제자</span>'
       : '';
   }
 
@@ -2016,7 +2016,7 @@
       showBack = true;
       var tt = tierState();
       title = '📊 내 실력 티어';
-      sub = !tt.placed ? '배치고사 전' : (tierMaxed() ? '최고 티어 · ' + tierOf(tt.i).name : tierOf(tt.i).name + ' · XP ' + tierGauge() + '%');
+      sub = !tt.placed ? i18nTpl('배치고사 전') : (tierMaxed() ? i18nTpl('최고 티어 · {t}', { t: i18nTpl(tierOf(tt.i).name) }) : i18nTpl('{t} · XP {n}%', { t: i18nTpl(tierOf(tt.i).name), n: tierGauge() }));
     } else if (ui.tab === 'sos') {
       showBack = true;
       title = '🆘 현장 긴급 SOS';
@@ -2240,14 +2240,17 @@
      solved는 정답·오답 구분 없이 '한 번이라도 풀었다'는 표시라 오답으로 푼 문제까지
      '아는 문제'로 부풀렸다. 정오 기준은 오늘의 결과·챌린지 문구가 이미 쓰는
      state.picks[pid] === p.answer 와 같고, 다시 풀기·복습에서 오답 노트에 들어간 문제는
-     사흘 뒤 마지막 복습을 맞혀 완전히 정복(state.wrong에서 빠짐)할 때까지 '틀린 적'으로 둔다. */
+     사흘 뒤 마지막 복습을 맞혀 완전히 정복(state.wrong에서 빠짐)할 때까지 '틀린 적'으로 둔다.
+     45일 차: '틀린 적'은 오답 노트에 실제로 올라가는 문제(isWrongBook)만 센다 — 지도 숫자·
+     홈 '오답 N'·오답 노트 목록이 같은 함수 하나를 써서 항상 일치한다. 무료 방(상식·넌센스)도
+     이제 오답 노트에 올라간다(전에는 지도 '틀린 적 1'인데 오답 노트 0줄이었다). */
   function knowledgeStats() {
     var total = state.problems.length;
     var known = 0, wrong = 0;
     state.problems.forEach(function (p) {
       var ok = state.solved[p.id] && state.picks[p.id] === p.answer && !has(state.wrong, p.id);
       if (ok) known += 1;
-      else if (state.tried[p.id]) wrong += 1;
+      else if (isWrongBook(p)) wrong += 1;
     });
     var fresh = Math.max(0, total - known - wrong);
     var raw = total ? known / total * 100 : 0;
@@ -2395,7 +2398,7 @@
       '<button class="hubcard tile" data-act="open-tier">' +
       '<span class="tile-i" aria-hidden="true">' + TILE_IC.tier + '</span>' +
       '<b>실력 티어</b><span class="hc-s">' + (tNow.placed
-        ? esc(tCur.name) + (tierMaxed() ? ' · 최고' : ' · XP ' + tierGauge() + '%' + (canPromo() ? ' · 승급전' : ''))
+        ? esc(i18nTpl(tCur.name)) + (tierMaxed() ? ' · ' + esc(i18nTpl('최고')) : ' · XP ' + tierGauge() + '%' + (canPromo() ? ' · ' + esc(i18nTpl('승급전')) : ''))
         : '5문제 배치고사') + '</span></button>' +
       '</div>' +
       '<div class="dash2">' +
@@ -2705,7 +2708,7 @@
   /* 공유 문구용 한 줄 */
   function wsLine() {
     var w = wsSummary(), robots = w.robots;
-    return '스마트 팩토리 · ' + (robots ? '로봇 ' + robots + '대' : '로봇 없음') + ' · 설비 ' + (w.count - robots) + '종';
+    return i18nTpl('스마트 팩토리 · 로봇 {n}대 · 설비 {m}종', { n: robots, m: w.count - robots });
   }
   function wsNextGoal() {
     var best = null;
@@ -3251,10 +3254,11 @@
 
     var goal = wsNextGoal();
     if (goal) {
+      var gname = esc(i18nTpl(goal.name, {}));
       var gtxt = goal.left < 99
-        ? i18nTpl('{a}까지 {b}문제 남았어요', { a: esc(goal.name), b: goal.left })
-        : (goal.cond.k === 'daily' ? i18nTpl('오늘의 5문제를 완주하면 {a}이 열려요', { a: esc(goal.name) })
-          : i18nTpl('1:1 맞짱에 참여하면 {a}이 열려요', { a: esc(goal.name) }));
+        ? i18nTpl('{a}까지 {b}문제 남았어요', { a: gname, b: goal.left })
+        : (goal.cond.k === 'daily' ? i18nTpl('오늘의 5문제를 완주하면 {a}이 열려요', { a: gname })
+          : i18nTpl('1:1 맞짱에 참여하면 {a}이 열려요', { a: gname }));
       html += '<div class="ws-next"><span class="ws-next-ic" aria-hidden="true">🔓</span><span>' + gtxt + '</span></div>';
     }
 
@@ -3637,6 +3641,28 @@
   }
 
   /* ---------- 화면: 내 포인트 ---------- */
+  /* 적립 내역 문구 — 저장된 label은 한국어 원문이라(기기 저장·서버 기록 모두) 다른 언어에서는
+     kind·roomId 로 같은 문장을 그 언어 문장 틀로 다시 만든다. 모르는 label은 그대로 둔다. */
+  function ledgerLabelText(e) {
+    var label = String(e && e.label || '');
+    if (isKO() || !PACK[LANG] || !e) return label;
+    var rn = e.roomId && roomOf(e.roomId) ? roomOf(e.roomId).name : '';
+    if (e.kind === 'solve') {
+      if (label.indexOf('빠른 제출') >= 0) return i18nTpl('정답 · 너무 빠른 제출(적립 제외) · {r}', { r: rn });
+      return i18nTpl('정답 적립 · {r}', { r: rn });
+    }
+    if (e.kind === 'review') return i18nTpl('복습 완료 · {r}', { r: rn });
+    if (e.kind === 'daily') return label.indexOf('이미 지급') >= 0
+      ? i18nTpl('오늘의 {n}문제 완료 · 오늘 이미 지급', { n: DAILY_SET })
+      : i18nTpl('오늘의 {n}문제 완료', { n: DAILY_SET });
+    if (e.kind === 'author') return i18nTpl('출제 포인트 · 검증 대기');
+    if (e.kind === 'withdraw') return i18nTpl('출금 신청 (시뮬레이션)');
+    if (e.kind === 'defense') {
+      if (label.indexOf('48시간') >= 0) return i18nTpl('방어 보너스 · 48시간 미해결');
+      if (label.indexOf('도전자') >= 0) return i18nTpl('방어 보너스 · 도전자 오답');
+    }
+    return label;
+  }
   /* 분야별 실력 — 처음 도전한 문제만 세어 정답률을 낸다(같은 문제 반복으로 부풀지 않게).
      약한 분야부터 보여 주고, 틀린 문제가 남아 있으면 바로 복습으로 이어진다. */
   function skillRowsHtml() {
@@ -3721,7 +3747,9 @@
       '<span class="e3"><i></i>' + esc(i18nTpl('안 푼 문제')) + ' <b>' + kmNew + '</b></span>' +
       '</div>' +
       '<div class="km-foot"><span>' + esc(i18nTpl('{n}문항', { n: fmtNum(kmTotal) })) + '</span>' +
-      '<button class="km-btn" data-act="open-study">' + esc(i18nTpl('안 푼 문제부터 풀기')) + '</button></div>' +
+      '<div class="km-acts">' +
+      (kmWrong > 0 ? '<button class="km-btn km-wrong" data-act="km-wrong">' + esc(i18nTpl('틀린 적 {n}개 다시 풀기', { n: kmWrong })) + '</button>' : '') +
+      '<button class="km-btn" data-act="open-study">' + esc(i18nTpl('안 푼 문제부터 풀기')) + '</button></div></div>' +
       '</div></section>';
 
     var at = state.attend || { days: 0, passes: 0 };
@@ -3891,7 +3919,7 @@
       var iconMap = { solve: '✓', author: '✎', defense: '★', payout: '₩', seize: '!', withdraw: '↓', daily: '🔥', review: '↻', pass: '🎟' };
       var statusTxt = e.status === 'pending' ? ' · 검증 대기' : (e.status === 'rejected' ? ' · 운영자 회수' : '');
       html += '<div class="led-row"><span class="ic">' + (iconMap[e.kind] || '·') + '</span>' +
-        '<span class="tx"><span class="l">' + esc(e.label) + '</span><span class="d">' + dayLabel(e.ts) + statusTxt + '</span></span>' +
+        '<span class="tx"><span class="l">' + esc(ledgerLabelText(e)) + '</span><span class="d">' + dayLabel(e.ts) + statusTxt + '</span></span>' +
         '<span class="am ' + cls + '">' + sign + Math.abs(e.amount) + 'P</span></div>';
     });
     html += '</div></div></section>';
@@ -4112,7 +4140,7 @@
   /* ---------- 10초 챌린지 결과 ---------- */
   function fmtSec(ms) {
     if (ms == null || !isFinite(ms)) return '';
-    return ms < 1000 ? '1초 이내' : (ms / 1000).toFixed(1) + '초';
+    return ms < 1000 ? i18nTpl('1초 이내') : i18nTpl('{n}초', { n: (ms / 1000).toFixed(1) });
   }
   /* 오늘 정답 수와 평균 풀이 시간 — 정답 적립 기록(ledger)만 센다. 없는 값을 지어내지 않는다. */
   function solveStats() {
@@ -4134,7 +4162,7 @@
   }
   function statsLine() {
     var st = solveStats();
-    return '오늘 ' + st.n + '문제 정답' + (st.avg != null ? ' · 평균 ' + fmtSec(st.avg) : '');
+    return i18nTpl('오늘 {n}문제 정답', { n: st.n }) + (st.avg != null ? ' · ' + i18nTpl('평균 {t}', { t: fmtSec(st.avg) }) : '');
   }
   function appUrl() {
     return location.origin + location.pathname;
@@ -4494,10 +4522,16 @@
   }
   /* 오답 노트 — 지금 복습 목록에 남아 있는 문제 전부(예약 대기 포함).
      지금 풀 수 있는 문제를 먼저, 그 안에서 많이 틀린 순 → 최근 출제 순. */
+  /* 오답 노트에 올라가는 문제 — 지식 지도의 '틀린 적', 홈 타일 '오답 N', 오늘 복습 목록이
+     모두 이 함수 하나를 쓴다(숫자와 목록 일치).
+     45일 차: 무료 방(상식·넌센스) 오답도 포함한다. 전에는 weakList가 무료 방을 빠뜨려
+     지도에 '틀린 적 1'이 남는데 오답 노트는 0줄이었고, 복습으로 지울 경로가 없었다.
+     숨김(seized·검토 대기)·운영자 숨김·내가 낸 문제는 계속 빠진다(복습 대상이 아니다). */
+  function isWrongBook(p) {
+    return !!p && has(state.wrong, p.id) && !isHidden(p) && !isModHidden(p) && !p.mine;
+  }
   function weakList() {
-    return state.problems.filter(function (p) {
-      return has(state.wrong, p.id) && !isHidden(p) && !isModHidden(p) && !p.mine && !roomOf(p.roomId).free;
-    }).sort(function (a, b) {
+    return state.problems.filter(isWrongBook).sort(function (a, b) {
       var da = srsDue(a.id) ? 0 : 1, db = srsDue(b.id) ? 0 : 1;
       if (da !== db) return da - db;
       var ma = missOf(a.id), mb = missOf(b.id);
@@ -4506,15 +4540,11 @@
     });
   }
   function wrongList() {
-    return state.problems.filter(function (p) {
-      return has(state.wrong, p.id) && !isHidden(p) && !isModHidden(p) && !p.mine && !roomOf(p.roomId).free && srsDue(p.id);
-    });
+    return state.problems.filter(function (p) { return isWrongBook(p) && srsDue(p.id); });
   }
   /* 예약까지 남은 문제 수 — 홈 복습 줄의 'N개 예약' 표시에 쓴다 */
   function srsWaitingCount() {
-    return state.problems.filter(function (p) {
-      return has(state.wrong, p.id) && !isHidden(p) && !isModHidden(p) && !p.mine && !roomOf(p.roomId).free && !srsDue(p.id);
-    }).length;
+    return state.problems.filter(function (p) { return isWrongBook(p) && !srsDue(p.id); }).length;
   }
   function openReview(pid) {
     var p = findProblem(pid);
@@ -5041,11 +5071,11 @@
 
     var html = '<div class="quiz' + (state.textBig === true ? ' bigtext' : '') + '">';
     html += '<div class="quiz-top"><span class="roomtag">' + esc(r.emoji) + ' ' + esc(r.name) +
-      (r.free ? ' · 무료 방' : '') + (ownerView ? ' · 🔓 제작자' : '') +
+      (r.free ? ' · ' + esc(i18nTpl('무료 방')) : '') + (ownerView ? ' · 🔓 ' + esc(i18nTpl('제작자')) : '') +
       (retry ? ' · ' + esc(rpos && ui.retry && ui.retry.ids.length > 1 ? i18nTpl('다시 풀기 {i}/{n}', { i: rpos, n: ui.retry.ids.length }) : i18nTpl('다시 풀기')) :
-        (q.review ? ' · 복습' + (missOf(p.id) >= 2 ? ' · ' + missOf(p.id) + '번 틀림' : '') : '')) +
-      (q.study ? ' · 🎲 랜덤 공부' : '') +
-      (!q.review && !retry && !answered && (state.combo || 0) >= 2 ? ' · 🔥' + state.combo + '연속' : '') +
+        (q.review ? ' · ' + esc(i18nTpl('복습')) + (missOf(p.id) >= 2 ? ' · ' + esc(i18nTpl('{n}번 틀림', { n: missOf(p.id) })) : '') : '')) +
+      (q.study ? ' · 🎲 ' + esc(i18nTpl('랜덤 공부')) : '') +
+      (!q.review && !retry && !answered && (state.combo || 0) >= 2 ? ' · 🔥' + esc(i18nTpl('{n}연속', { n: state.combo })) : '') +
       (dpos ? ' · ' + esc(i18nTpl('오늘의 {n}문제 {i}/{n}', { n: ui.daily.total, i: dpos })) : '') + '</span><span class="spacer"></span>' +
       textSizeBtn() +
       '<button class="icon-btn" data-act="quiz-close" aria-label="닫기">' +
@@ -5053,7 +5083,7 @@
 
     html += '<div class="quiz-scroll">';
     if (q.study) {
-      html += '<div class="study-note">🎲 <b>랜덤 공부</b> · 이미 누군가 맞힌 문제만 나옵니다. 처음 푸는 문제만 적립됩니다.</div>';
+      html += '<div class="study-note">' + i18nTpl('🎲 <b>랜덤 공부</b> · 이미 누군가 맞힌 문제만 나옵니다. 처음 푸는 문제만 적립됩니다.') + '</div>';
     }
     if (q.blind) {
       /* 미해결 문제: 본문을 DOM에 넣지 않고 도전 전까지 가려 둔다 */
@@ -5132,8 +5162,9 @@
       html += '<div class="result-head"><span class="verdict ' + (correct ? 'ok' : 'no') + '">' + verdict + '</span>' +
         (shownGain > 0 ? '<span class="gain">+' + shownGain + 'P</span>' : '') + '</div>';
       if (!q.reopen && !q.review && !retry && correct && (state.combo || 0) >= 2) {
-        html += '<div class="combo">🔥 ' + state.combo + '연속 정답' +
-          ((state.bestCombo || 0) === state.combo ? ' · 최고 기록!' : '') + '</div>';
+        html += '<div class="combo">' + esc((state.bestCombo || 0) === state.combo
+          ? i18nTpl('🔥 {n}연속 정답 · 최고 기록!', { n: state.combo })
+          : i18nTpl('🔥 {n}연속 정답', { n: state.combo })) + '</div>';
       }
       /* Sololearn 리뷰('hearts'가 실수를 벌한다)와 반대로 — 틀린 것은 벌이 아니라 예약이다.
          해설만 열리고 잃는 포인트는 없으며, 하루 뒤 복습으로 다시 나온다(기기 저장 SRS). */
@@ -6150,7 +6181,7 @@
       p: '내가 아는 것을 문제로 남기면, 검증을 거쳐 전자책에 실립니다.',
       li: [
         '하루 3문제까지 출제 · <b>유익함 2개</b>를 받으면 전자책에 수록',
-        '책에 ' + VBADGE_MIN + '문제 이상 실리면 <b>검증 출제자</b> 배지',
+        '책에 {v}문제 이상 실리면 <b>검증 출제자</b> 배지',
         '누가 내 문제를 틀리면 알림과 함께 <b>방어 +1P</b>'
       ]
     },
@@ -6187,7 +6218,7 @@
       '<div class="tut-step">' + (i + 1) + ' / ' + TUT_SLIDES.length + '</div>' +
       '<h2 class="tut-h">' + s.h + '</h2>' +
       '<p class="tut-p">' + s.p + '</p>' +
-      '<ul class="tut-li">' + s.li.map(function (x) { return '<li>' + i18nTpl(x, { p: fmtNum(PASS_PRICE), f: fmtNum(PRICE), u: fmtNum(PRICE - PASS_PRICE) }) + '</li>'; }).join('') + '</ul>' +
+      '<ul class="tut-li">' + s.li.map(function (x) { return '<li>' + i18nTpl(x, { p: fmtNum(PASS_PRICE), f: fmtNum(PRICE), u: fmtNum(PRICE - PASS_PRICE), v: VBADGE_MIN }) + '</li>'; }).join('') + '</ul>' +
       '</div>' +
       '<div class="tut-foot">' +
       '<div class="tut-dots" aria-hidden="true">' + dots + '</div>' +
@@ -6366,7 +6397,7 @@
     if (!p) return '';
     var r = roomOf(p.roomId);
     var html = '<div class="quiz flash' + (state.textBig === true ? ' bigtext' : '') + '" role="dialog" aria-modal="true" aria-label="출퇴근 카드">' +
-      '<div class="quiz-top"><span class="roomtag">⚡ 출퇴근 카드 · ' + ids.length + '장</span>' +
+      '<div class="quiz-top"><span class="roomtag">' + esc(i18nTpl('⚡ 출퇴근 카드 · {n}장', { n: ids.length })) + '</span>' +
       '<span class="spacer"></span><span class="fx-n">' + (f.i + 1) + ' / ' + ids.length + '</span>' +
       textSizeBtn() +
       '<button class="icon-btn" data-act="flash-close" aria-label="닫기">' +
@@ -6704,17 +6735,17 @@
     };
   }
   function weekTip(w) {
-    if (!w.n) return '이번 주 기록이 아직 없어요. 3문제만 풀면 첫 리포트가 열립니다.';
+    if (!w.n) return i18nTpl('이번 주 기록이 아직 없어요. 3문제만 풀면 첫 리포트가 열립니다.');
     if (w.weak.length && w.weak[0].acc < 60) {
       var x = w.weak[0];
-      return x.room.name + '이 이번 주 약점이에요 — ' + x.n + '문제 중 ' + x.c + '문제 정답(' + x.acc + '%). 같은 분야 3문제만 더 풀어 보세요.';
+      return i18nTpl('{r}이 이번 주 약점이에요 — {n}문제 중 {c}문제 정답({a}%). 같은 분야 3문제만 더 풀어 보세요.', { r: x.room.name, n: x.n, c: x.c, a: x.acc });
     }
     if (w.acc >= 80) {
-      return '이번 주 정답률 ' + w.acc + '% — 현장 감각이 살아 있어요.' +
-        (w.weak.length ? ' 가장 약한 ' + w.weak[0].room.name + '만 보완하면 더 올라갑니다.' : '');
+      return i18nTpl('이번 주 정답률 {a}% — 현장 감각이 살아 있어요.', { a: w.acc }) +
+        (w.weak.length ? i18nTpl('가장 약한 {r}만 보완하면 더 올라갑니다.', { r: w.weak[0].room.name }) : '');
     }
-    if (w.activeDays >= 4) return '이번 주 ' + w.activeDays + '일 풀었어요. 꾸준함이 정답률보다 오래 갑니다.';
-    return '이번 주 ' + w.n + '문제 · 정답률 ' + w.acc + '%. 하루 3문제면 다음 주에 비교가 됩니다.';
+    if (w.activeDays >= 4) return i18nTpl('이번 주 {n}일 풀었어요. 꾸준함이 정답률보다 오래 갑니다.', { n: w.activeDays });
+    return i18nTpl('이번 주 {n}문제 · 정답률 {a}%. 하루 3문제면 다음 주에 비교가 됩니다.', { n: w.n, a: w.acc });
   }
   function weekShareText() {
     var w = weekReport();
@@ -6753,7 +6784,7 @@
         '<button class="btn" data-act="open-study">랜덤 공부</button></div>'
       : '<div class="wk-acts"><button class="btn block" data-act="open-daily">오늘의 5문제 시작</button></div>';
     return '<section class="sec"><div class="sec-head"><h2>📈 이번 주 리포트</h2>' +
-      '<span class="more">최근 7일 · ' + w.activeDays + '일 참여</span></div>' +
+      '<span class="more">' + esc(i18nTpl('최근 7일 · {n}일 참여', { n: w.activeDays })) + '</span></div>' +
       '<div class="card week-card">' +
       '<div class="wk-top"><div class="wk-big"><b>' + w.n + '문제</b>' +
       '<span>' + (w.n ? '정답률 ' + w.acc + '%' : '기록 없음') + '</span></div>' + delta + '</div>' +
@@ -6773,8 +6804,8 @@
       '<div class="th-badge" aria-hidden="true">' + esc(cur.emoji) + '</div>' +
       '<h1>' + esc(cur.name) + '</h1><p>' + esc(cur.desc) + '</p>';
     if (!t.placed) {
-      html += '<div class="th-none">아직 배치고사를 보지 않았어요.<br>10초씩 ' + PLACE_N + '문제로 시작 티어를 정합니다.</div>' +
-        '<button class="btn block" data-act="tier-place">배치고사 시작 · ' + PLACE_N + '문제</button>';
+      html += '<div class="th-none">' + esc(i18nTpl('아직 배치고사를 보지 않았어요.')) + '<br>' + esc(i18nTpl('10초씩 {n}문제로 시작 티어를 정합니다.', { n: PLACE_N })) + '</div>' +
+        '<button class="btn block" data-act="tier-place">' + esc(i18nTpl('배치고사 시작 · {n}문제', { n: PLACE_N })) + '</button>';
     } else if (tierMaxed()) {
       html += '<div class="th-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i style="width:100%"></i></div>' +
         '<div class="th-max">🏆 최고 티어입니다. 현장이 묻는 자리에 오르셨습니다.</div>';
@@ -6782,11 +6813,11 @@
       var g = tierGauge();
       html += '<div class="th-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + g + '"><i style="width:' + g + '%"></i></div>' +
         '<div class="th-xp"><b>' + g + '%</b><span>' +
-        (canPromo() ? '게이지 가득 · 승급전 도전 가능' : (next ? esc(next.name) + ' 승급까지 ' + (TIER_XP_MAX - g) + ' XP' : '')) +
+        (canPromo() ? esc(i18nTpl('게이지 가득 · 승급전 도전 가능')) : (next ? esc(i18nTpl('{t} 승급까지 {n} XP', { t: i18nTpl(next.name), n: TIER_XP_MAX - g })) : '')) +
         '</span></div>' +
         (canPromo()
-          ? '<button class="btn block promo" data-act="tier-bo3">🔥 승급전 도전! · 3판 2선승</button>'
-          : '<div class="th-lock">게이지가 100%가 되면 승급전이 열립니다. 정답 1문제마다 +' + TIER_XP_STEP + ' XP</div>');
+          ? '<button class="btn block promo" data-act="tier-bo3">' + esc(i18nTpl('🔥 승급전 도전! · 3판 2선승')) + '</button>'
+          : '<div class="th-lock">' + esc(i18nTpl('게이지가 100%가 되면 승급전이 열립니다. 정답 1문제마다 +{n} XP', { n: TIER_XP_STEP })) + '</div>');
     }
     html += '</section>';
 
@@ -6794,7 +6825,7 @@
     html += weekSectionHtml();
 
     html += '<section class="sec"><div class="sec-head"><h2>티어 단계</h2>' +
-      '<span class="more">' + (t.placed ? (t.tries || 0) + '번 도전' : '배치 전') + '</span></div>' +
+      '<span class="more">' + (t.placed ? esc(i18nTpl('{n}번 도전', { n: t.tries || 0 })) : '배치 전') + '</span></div>' +
       '<div class="card tier-ladder">' +
       TIERS.map(function (x, i) {
         var on = i === t.i, done = i < t.i;
@@ -6804,8 +6835,7 @@
           (on ? '<span class="tl-tag">지금</span>' : '') + '</div>';
       }).join('') + '</div></section>';
 
-    html += '<div class="th-note">티어 경험치는 포인트·적립과 별개인 재미 요소입니다. 대신 승급전은 10초씩 ' +
-      BO3_N + '문제를 풀고 ' + BO3_NEED + '문제를 맞혀야 통과합니다. 실패해도 경험치 ' + TIER_FAIL_XP + '%로 복구되어 다시 도전할 수 있어요.</div>';
+    html += '<div class="th-note">' + esc(i18nTpl('티어 경험치는 포인트·적립과 별개인 재미 요소입니다. 대신 승급전은 10초씩 {a}문제를 풀고 {b}문제를 맞혀야 통과합니다. 실패해도 경험치 {c}%로 복구되어 다시 도전할 수 있어요.', { a: BO3_N, b: BO3_NEED, c: TIER_FAIL_XP })) + '</div>';
 
     /* 🏭 내 스마트 팩토리 — 티어 화면에서 내 공장을 한눈에 (자랑·공유 문구에도 들어간다) */
     var wsm = wsSummary();
@@ -6820,8 +6850,8 @@
     /* ⚔️ 1:1 맞짱 — 내 티어를 걸고 친구에게 5문제 도전장을 보낸다 */
     var drec = duelRec();
     html += '<button class="btn block sec duel-btn" data-act="duel-create">⚔️ 친구에게 1:1 맞짱 걸기 · 5문제</button>' +
-      '<div class="small muted" style="text-align:center;margin-top:8px;line-height:1.5">내 티어(' + esc(cur.name) + ')와 점수를 담아 링크를 만들고, 상대는 같은 5문제를 풀어 점수를 견줍니다.<br>전적 ' +
-      drec.w + '승 ' + drec.d + '무 ' + drec.l + '패 · 점수·적립과는 무관한 재미 대결입니다.</div>';
+      '<div class="small muted" style="text-align:center;margin-top:8px;line-height:1.5">' + esc(i18nTpl('내 티어({t})와 점수를 담아 링크를 만들고, 상대는 같은 {n}문제를 풀어 점수를 견줍니다.', { t: i18nTpl(cur.name), n: DUEL_N })) + '<br>' +
+      esc(i18nTpl('전적 {w}승 {d}무 {l}패 · 점수·적립과는 무관한 재미 대결입니다.', { w: drec.w, d: drec.d, l: drec.l })) + '</div>';
     return html;
   }
 
@@ -6935,16 +6965,16 @@
     var p = findProblem(q.ids[q.i]);
     if (!p) return '';
     var r = roomOf(p.roomId);
-    var label = q.kind === 'place' ? '배치고사' : '🔥 승급전';
-    var html = '<div class="quiz tierq" role="dialog" aria-modal="true" aria-label="' + label + '">' +
-      '<div class="quiz-top"><span class="roomtag">📊 ' + label + ' · ' + (q.i + 1) + ' / ' + q.ids.length + '</span>' +
-      '<span class="spacer"></span><span class="tq-got">정답 ' + q.got + '</span>' +
+    var label = q.kind === 'place' ? i18nTpl('배치고사') : '🔥 ' + i18nTpl('승급전');
+    var html = '<div class="quiz tierq" role="dialog" aria-modal="true" aria-label="' + esc(label) + '">' +
+      '<div class="quiz-top"><span class="roomtag">📊 ' + esc(label) + ' · ' + (q.i + 1) + ' / ' + q.ids.length + '</span>' +
+      '<span class="spacer"></span><span class="tq-got">' + esc(i18nTpl('정답 {n}', { n: q.got })) + '</span>' +
       '<button class="icon-btn" data-act="tier-quit" aria-label="나가기">' +
       '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
       '<div class="quiz-scroll">' +
       '<div class="tier-note">' + (q.kind === 'place'
-        ? '10초씩 ' + PLACE_N + '문제 · 시작 티어를 정합니다. 점수·포인트와는 무관합니다.'
-        : '10초씩 ' + BO3_N + '문제 · ' + BO3_NEED + '문제를 맞히면 승급합니다. 점수·포인트와는 무관합니다.') + '</div>';
+        ? esc(i18nTpl('10초씩 {a}문제 · 시작 티어를 정합니다. 점수·포인트와는 무관합니다.', { a: PLACE_N }))
+        : esc(i18nTpl('10초씩 {a}문제 · {b}문제를 맞히면 승급합니다. 점수·포인트와는 무관합니다.', { a: BO3_N, b: BO3_NEED }))) + '</div>';
     if (!q.answered) {
       html += '<div class="timer-wrap"><div class="timer" id="timerWrap">' +
         '<svg width="54" height="54" viewBox="0 0 54 54"><circle cx="27" cy="27" r="23" fill="none" stroke="#eef0f4" stroke-width="4"/>' +
@@ -6991,28 +7021,29 @@
     if (!r) return '';
     var html = '<div class="sheet-wrap" data-act="tier-result-close"><div class="sheet tier-sheet" data-stop="1">';
     if (r.kind === 'place') {
+      var tname = i18nTpl(r.tier.name);
       html += '<div class="tw-ic" aria-hidden="true">' + esc(r.tier.emoji) + '</div>' +
-        '<h3>배치고사 ' + r.got + ' / ' + r.total + '</h3>' +
-        '<div class="sub">시작 티어는 <b>' + esc(r.tier.name) + '</b>입니다.</div>' +
-        '<div class="tw-tier">' + esc(r.tier.emoji) + ' ' + esc(r.tier.name) + '</div>' +
-        '<p class="tw-p">이제 문제를 맞힐 때마다 게이지가 차오릅니다. 100%가 되면 3판 2선승 승급전이 열립니다.</p>' +
-        '<button class="btn block" data-act="tier-result-close">내 티어 보기</button>';
+        '<h3>' + esc(i18nTpl('배치고사 {a} / {b}', { a: r.got, b: r.total })) + '</h3>' +
+        '<div class="sub">' + i18nTpl('시작 티어는 <b>{t}</b>입니다.', { t: esc(tname) }) + '</div>' +
+        '<div class="tw-tier">' + esc(r.tier.emoji) + ' ' + esc(tname) + '</div>' +
+        '<p class="tw-p">' + esc(i18nTpl('이제 문제를 맞힐 때마다 게이지가 차오릅니다. 100%가 되면 3판 2선승 승급전이 열립니다.')) + '</p>' +
+        '<button class="btn block" data-act="tier-result-close">' + esc(i18nTpl('내 티어 보기')) + '</button>';
     } else if (r.win) {
       html += '<div class="tw-ic" aria-hidden="true">🎉</div>' +
         '<h3>승급 성공!</h3>' +
         '<div class="sub">' + r.got + ' / ' + r.total + ' · ' + esc(r.from.name) + ' → <b>' + esc(r.to.name) + '</b></div>' +
-        '<div class="tw-tier">' + esc(r.to.emoji) + ' ' + esc(r.to.name) + '</div>' +
-        '<p class="tw-p">' + esc(r.to.desc) + '. ' +
-        (r.to === TIERS[TIERS.length - 1] ? '최고 티어에 올랐습니다. 현장이 묻는 자리까지 왔어요.' : '다음 게이지를 채워 한 단계 더 올라가 보세요.') + '</p>' +
-        '<div class="tw-ws">🧰 내 작업실: ' + esc(wsLine()) + '</div>' +
+        '<div class="tw-tier">' + esc(r.to.emoji) + ' ' + esc(i18nTpl(r.to.name)) + '</div>' +
+        '<p class="tw-p">' + esc(i18nTpl(r.to.desc)) + '. ' +
+        esc(i18nTpl(r.to === TIERS[TIERS.length - 1] ? '최고 티어에 올랐습니다. 현장이 묻는 자리까지 왔어요.' : '다음 게이지를 채워 한 단계 더 올라가 보세요.')) + '</p>' +
+        '<div class="tw-ws">' + esc(i18nTpl('🧰 내 작업실: {w}', { w: wsLine() })) + '</div>' +
         '<button class="btn block tw-share" data-act="tier-share">단톡방에 자랑하기 · 문구 복사</button>' +
         '<button class="btn sec block" data-act="tier-result-close">닫기</button>';
     } else {
       html += '<div class="tw-ic" aria-hidden="true">😤</div>' +
-        '<h3>한 문제 차이</h3>' +
-        '<div class="sub">' + r.got + ' / ' + r.total + ' · 승급에는 ' + BO3_NEED + '문제가 필요합니다</div>' +
-        '<p class="tw-p">경험치가 ' + TIER_FAIL_XP + '%로 복구됐어요. 문제를 더 맞혀 게이지를 다시 채우면 바로 재도전할 수 있습니다.</p>' +
-        '<button class="btn block" data-act="tier-result-close">계속 풀기</button>';
+        '<h3>' + esc(i18nTpl('한 문제 차이')) + '</h3>' +
+        '<div class="sub">' + r.got + ' / ' + r.total + ' · ' + esc(i18nTpl('승급에는 {n}문제가 필요합니다', { n: BO3_NEED })) + '</div>' +
+        '<p class="tw-p">' + esc(i18nTpl('경험치가 {n}%로 복구됐어요. 문제를 더 맞혀 게이지를 다시 채우면 바로 재도전할 수 있습니다.', { n: TIER_FAIL_XP })) + '</p>' +
+        '<button class="btn block" data-act="tier-result-close">' + esc(i18nTpl('계속 풀기')) + '</button>';
     }
     html += '<div class="small muted tw-note">티어는 포인트·적립과 무관한 재미 요소입니다.</div></div></div>';
     return html;
@@ -7203,18 +7234,18 @@
     if (!p) return '';
     var r = roomOf(p.roomId);
     var head = q.mode === 'create'
-      ? '⚔️ 1:1 맞짱 준비 · ' + (q.i + 1) + ' / ' + q.ids.length
-      : '⚔️ ' + q.sender.n + '님과의 맞짱 · ' + (q.i + 1) + ' / ' + q.ids.length;
+      ? i18nTpl('⚔️ 1:1 맞짱 준비 · {i} / {n}', { i: q.i + 1, n: q.ids.length })
+      : i18nTpl('⚔️ {u}님과의 맞짱 · {i} / {n}', { u: q.sender.n, i: q.i + 1, n: q.ids.length });
     var html = '<div class="quiz duelq" role="dialog" aria-modal="true" aria-label="1:1 맞짱">' +
       '<div class="quiz-top"><span class="roomtag">' + esc(head) + '</span>' +
-      '<span class="spacer"></span><span class="tq-got">내 정답 ' + q.got + '</span>' +
+      '<span class="spacer"></span><span class="tq-got">' + esc(i18nTpl('내 정답 {n}', { n: q.got })) + '</span>' +
       '<button class="icon-btn" data-act="duel-quit" aria-label="나가기">' +
       '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
       '<div class="quiz-scroll">' +
       '<div class="duel-note ' + (q.mode === 'accept' ? 'vs' : '') + '">' +
       (q.mode === 'create'
-        ? '내가 먼저 5문제를 풀고 도전장 링크를 만들어요. 점수·적립과는 무관합니다.'
-        : esc(q.sender.n) + '님의 점수는 <b>' + q.sender.s + ' / ' + q.ids.length + '</b> · 같은 5문제를 10초씩 풀어 보세요.') +
+        ? esc(i18nTpl('내가 먼저 {n}문제를 풀고 도전장 링크를 만들어요. 점수·적립과는 무관합니다.', { n: DUEL_N }))
+        : i18nTpl('{u}님의 점수는 <b>{s} / {n}</b> · 같은 {n}문제를 10초씩 풀어 보세요.', { u: esc(q.sender.n), s: q.sender.s, n: q.ids.length })) +
       '</div>';
     if (!q.answered) {
       html += '<div class="timer-wrap"><div class="timer" id="timerWrap">' +
@@ -7281,10 +7312,10 @@
     if (r.mode === 'create') {
       html += '<div class="duel-ic" aria-hidden="true">⚔️</div>' +
         '<h3>도전장 완성!</h3>' +
-        '<div class="sub">' + MY_NICK + ' · ' + esc(tierOf(tierState().i).name) + ' · <b>' + r.got + ' / ' + r.total + '</b></div>' +
+        '<div class="sub">' + esc(MY_NICK) + ' · ' + esc(i18nTpl(tierOf(tierState().i).name)) + ' · <b>' + r.got + ' / ' + r.total + '</b></div>' +
         '<p class="duel-p">카톡·오픈채팅에 링크를 붙여넣으면, 상대는 똑같은 5문제를 풀고 바로 점수를 견줄 수 있어요.</p>' +
         '<div class="duel-link"><code>' + esc(r.link) + '</code></div>' +
-        '<div class="duel-ws">🧰 내 작업실: ' + esc(wsLine()) + '</div>' +
+        '<div class="duel-ws">' + esc(i18nTpl('🧰 내 작업실: {w}', { w: wsLine() })) + '</div>' +
         '<button class="btn block" data-act="duel-copy">도전장 링크 복사</button>' +
         '<button class="btn sec block" data-act="duel-share">공유 시트 열기</button>' +
         '<div class="duel-note">링크에는 닉네임·티어·점수·문제 5개만 담깁니다. 실명은 들어가지 않습니다.</div>';
@@ -7300,7 +7331,7 @@
         '<div class="duel-link"><code>' + esc(r.link) + '</code></div>' +
         '<button class="btn block" data-act="duel-copy">역도전 링크 복사</button>' +
         '<button class="btn sec block" data-act="duel-share">공유 시트 열기</button>' +
-        '<div class="duel-note">맞짱은 점수·적립과 무관한 재미 대결입니다 · 전적 ' + duelRec().w + '승 ' + duelRec().d + '무 ' + duelRec().l + '패</div>';
+        '<div class="duel-note">' + esc(i18nTpl('맞짱은 점수·적립과 무관한 재미 대결입니다 · 전적 {w}승 {d}무 {l}패', { w: duelRec().w, d: duelRec().d, l: duelRec().l })) + '</div>';
     }
     html += '<div class="acts" style="margin-top:12px"><button class="btn sec" data-act="duel-result-close">닫기</button></div></div></div>';
     return html;
@@ -7644,6 +7675,16 @@
         ui.tab = 'notebook';
         ui.roomId = null;
         ui.nbTab = 'save';
+        ui.nbQuery = '';
+        ui.nbDay = null;
+        $('#screen').scrollTop = 0;
+        render();
+        break;
+      /* 📊 지식 지도 → 오답 노트: 지도의 '틀린 적'에서 바로 그 목록으로 들어간다(45일 차) */
+      case 'km-wrong':
+        ui.tab = 'notebook';
+        ui.roomId = null;
+        ui.nbTab = 'wrong';
         ui.nbQuery = '';
         ui.nbDay = null;
         $('#screen').scrollTop = 0;
