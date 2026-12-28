@@ -1094,6 +1094,7 @@ button.ord-pick{font-family:inherit;cursor:pointer}
 /* v3.15 — HUD 시간제 버프(황금 램프) 타이머 칩 */
 .pill.buff-pill{background:linear-gradient(180deg,rgba(120,235,255,.16),rgba(20,80,110,.14));color:#c9f4ff;border-color:rgba(120,235,255,.5);max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pill.buff-pill.dual{border-color:rgba(255,176,32,.6);color:#ffe9c2}
+.pill.buff-pill.tri{border-color:rgba(190,140,255,.65);color:#f0e2ff;font-variant-numeric:tabular-nums}
 .title-picks{display:flex;flex-wrap:wrap;gap:5px;margin:5px 2px 0}
 .title-pick{display:inline-flex;align-items:center;height:24px;padding:0 9px;border-radius:12px;border:1px solid rgba(120,158,215,.24);
   background:rgba(20,34,56,.8);color:#b9cce6;font-size:10px;font-weight:800;font-family:inherit;white-space:nowrap;-webkit-tap-highlight-color:transparent}
