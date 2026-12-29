@@ -1,6 +1,22 @@
 /* =============================================================================
-   스마트 팩토리 타이쿤 v3.17 — 게임 루프 · 경제 · 테크트리 · 돌발 트러블슈팅
+   스마트 팩토리 타이쿤 v3.18 — 게임 루프 · 경제 · 테크트리 · 돌발 트러블슈팅
    (Kroong Studio)
+   -----------------------------------------------------------------------------
+   v3.18 개편점
+   · 🌪 혼돈의 계약 3등급 — 소(3교대 +8%/마모 +20%·휴식 4) · 중(4교대 +12%/마모 +40%·휴식 8) · 대(5교대 +20%/마모 +70%·휴식 10)(Hades Chaos Boon rarity)
+   · ⚡ 한계 돌파 Lv.2 — 발동 3회 뒤 2줄 게이지(200) 해금, Lv.2 발동은 6교대 택트 −9%·A +2.5%p(Final Fantasy VII Limit Level 2)
+   · 🏮 현장 제비뽑기 — ₩30만(사용마다 ×1.4)로 45% 꽝·36% ₩60만·9% ₩150만·1% ₩500만·9% 연구 +6pt(Risk of Rain 2 Shrine of Chance)
+   · 🎫 바우처 상점 — 예금 이자 상한·안전 보상·급여 협약 3쌍 6종(Balatro Voucher base/upgraded)
+   · 🎯 보스 교대 — 4교대마다 특수 규칙(알람 −15%·전력 +25%·마모 +30%·택트 +5%) 대신 보수 +12%(Balatro Boss Blind)
+   · 🎲 현장 돌발 에피소드 — 6교대마다 2지선다 이벤트(방송 인터뷰·세미나·품질 대상)(Slay the Spire Events)
+   · 💡 현장 영감 — 무결점 3연속이면 다음 교대 특성 첫 카드 ✨ 희귀 이상 보장(RimWorld Inspired Creativity)
+   · 🔮 다음 교대 예고 — 다음 교대의 주·야간·보스 교대·급여일·분기 결산·에피소드·유레카를 미리 표시(Into the Breach turn preview)
+   · 🎓 작업조 마스터리 — 두 작업조 Lv.5 달성 뒤 초과 XP가 마스터리로 쌓여 20pt마다 단가 +0.4%(Stardew Valley Mastery Cave)
+   · 🌟 3D 골든 버스트 — 황금 블랭크 수령 시 3D 금빛 파티클 버스트 · 황금기 링 강화(Clicker Heroes Clickables)
+   · 업적 48개·48 마일스톤 · 주간 도전 9번째 '보스 격파 주간'
+   · 보완: 정산 손익에 단품·차체 생산·5S 감사·수요응답 위약 누락, 유레카 '무오답 3교대'가 미납품 교대도 카운트,
+     교대 종료 알림 큐 넘침(이자·유레카·명장·한계 돌파 알림 누락)과 한계 돌파 가득 참 반복, 변조 limitBreak 중 limit 100·chaosCd 0·gpDiscount,
+     명장 포인트 12점 소실(gpToken 9), 리포트 바로가기 '📑 최근' 라벨, 교대 일지 순이익 ₩2,000만 상한, 한계 돌파 마지막 교대 게이지 적립
    -----------------------------------------------------------------------------
    v3.17 개편점
    · 📜 현장 유레카 — 교대 조건을 채우면 연구·명예를 주는 순환 과제(Civilization VI Eureka/Inspiration)
@@ -873,7 +889,9 @@
     /* v3.16 — 7번째 주간 도전: S 평가 주간(Hades Pact of Punishment — 높은 목표일수록 큰 보상) */
     { id: 'sgrade', ico: '🏆', name: 'S 평가 주간', desc: '수주 115% 이상 S 평가 교대 2회 완료', target: 2, reward: 600000 },
     /* v3.17 — 8번째 주간 도전: 황금 주간(Mini Motorways Weekly Challenge — 변형 모디파이어) */
-    { id: 'gold2', ico: '🪔', name: '황금 주간', desc: '황금 블랭크·황금 램프를 받은 교대 2회', target: 2, reward: 500000 }
+    { id: 'gold2', ico: '🪔', name: '황금 주간', desc: '황금 블랭크·황금 램프를 받은 교대 2회', target: 2, reward: 500000 },
+    /* v3.18 — 9번째 주간 도전: 보스 격파 주간(Balatro Boss Blind) */
+    { id: 'bossweek', ico: '🎯', name: '보스 격파 주간', desc: '보스 교대에서 품질을 충족해 납품 1회', target: 1, reward: 700000 }
   ];
   var CH_BY_ID = {};
   CHALLENGES.forEach(function (c) { CH_BY_ID[c.id] = c; });
@@ -961,7 +979,8 @@
     { n: 24, reward: 1500000, honor: 12 },
     { n: 30, reward: 2000000, honor: 15 },   /* v3.15 — 업적 30개(Cookie Clicker Milk) */
     { n: 36, reward: 2500000, honor: 18 },   /* v3.16 — 업적 36개(Genshin Impact 업적 단계 보상) */
-    { n: 42, reward: 3000000, honor: 20 }   /* v3.17 — 업적 42개(Hades Fated List of Minor Prophecies · Genshin tiers) */
+    { n: 42, reward: 3000000, honor: 20 },   /* v3.17 — 업적 42개(Hades Fated List of Minor Prophecies · Genshin tiers) */
+    { n: 48, reward: 3500000, honor: 22 }   /* v3.18 — 업적 48개(Genshin Impact 업적 단계 보상) */
   ];
   var PERK_RARITY_MAX = 2;
 
@@ -995,7 +1014,7 @@
   var EUREKAS = [
     { id: 'clean2', ico: '🧹', name: '무결점 2교대', desc: '납품·품질 충족·알람 오답 0회 교대 2회', need: 2, rp: 6, honor: 2 },   /* Civilization VI Eureka/Inspiration */
     { id: 'a90_2', ico: '🔬', name: 'A등급 90% 2교대', desc: 'A등급 비중 90% 이상 납품 교대 2회', need: 2, rp: 5, honor: 2 },
-    { id: 'alarm0_3', ico: '🛡️', name: '무오답 3교대', desc: '알람 오답 0회로 3교대 완료', need: 3, rp: 4, honor: 3 },
+    { id: 'alarm0_3', ico: '🛡️', name: '무오답 3교대', desc: '알람 오답 0회로 납품 교대 3회 완료', need: 3, rp: 4, honor: 3 },
     { id: 'sgrade1', ico: '🏆', name: 'S 평가 1회', desc: '수주 115% 이상 S 평가 교대 1회', need: 1, rp: 5, honor: 2 },
     { id: 'vip1', ico: '💎', name: '특급 수주 납품', desc: '특급(VIP) 수주 납품 1회', need: 1, rp: 4, honor: 3 }
   ];
@@ -1006,6 +1025,54 @@
   var GP_NEED = 12, GP_DISCOUNT = 0.4;   /* Civilization VI Great People: 명장 포인트 12점 → 프로젝트 40% 할인 */
   var INTEREST_RATE = 0.0005, INTEREST_CAP = 40000, INTEREST_MIN = 1000000;   /* Balatro Interest: 무대출 보유 자금 0.05%(최대 ₩4만) */
   var SHIFT_LOG_MAX = 6;   /* Football Manager 경기 기록처럼 최근 6교대 요약 */
+  /* ───────── v3.18 — 혼돈 등급 · 한계 돌파 Lv.2 · 제비뽑기 · 바우처 · 보스 교대 · 에피소드 · 영감 · 작업조 마스터리 ───────── */
+  /* Hades Chaos Boon rarity: 등급마다 저주(마모)와 축복(단가)·지속 교대·휴식이 다르다 */
+  var CHAOS_GRADES = {
+    low:  { id: 'low',  ico: '🌪', name: '소환 계약',  left: 3, rate: 0.08, wear: 1.20, rest: 4 },
+    mid:  { id: 'mid',  ico: '🌪', name: '중급 계약',  left: 4, rate: 0.12, wear: 1.40, rest: 8 },
+    high: { id: 'high', ico: '🌪', name: '대혼돈 계약', left: 5, rate: 0.20, wear: 1.70, rest: 10 }
+  };
+  var CHAOS_GRADE_LIST = ['low', 'mid', 'high'];
+  var CHAOS_REST_MAX = 10, CHAOS_SHIFTS_MAX = 5;
+  /* Final Fantasy VII Limit Level 2: 발동 3회 뒤 2줄 게이지(200)가 열린다 */
+  var LIMIT_LV2_AT = 3, LIMIT_LV2_TAKT = 0.09, LIMIT_LV2_GRADE = 0.025;
+  /* Risk of Rain 2 Shrine of Chance: ₩30만, 사용마다 ×1.4, 성공 2회 또는 4회 시도로 닫힘 */
+  var SHRINE_COST = 300000, SHRINE_GROW = 1.4, SHRINE_WIN_MAX = 2, SHRINE_USE_MAX = 4;
+  /* Balatro Voucher: 기본 → 업그레이드 쌍 3쌍(6종), 영구 효과 */
+  var VOUCHERS = [
+    { id: 'v_int1', ico: '🏦', name: '예금 이자 상한 I', desc: '운영 이자 상한 ₩4만 → ₩8만', cost: 5000000, req: null },
+    { id: 'v_int2', ico: '🏦', name: '예금 이자 상한 II', desc: '운영 이자 상한 ₩8만 → ₩12만', cost: 9000000, req: 'v_int1' },
+    { id: 'v_alarm1', ico: '🚨', name: '안전 보상 I', desc: '알람 보상 +4%', cost: 4000000, req: null },
+    { id: 'v_alarm2', ico: '🚨', name: '안전 보상 II', desc: '알람 보상 +8% (누적)', cost: 8000000, req: 'v_alarm1' },
+    { id: 'v_sal1', ico: '💼', name: '급여 협약 I', desc: '반장 급여 −10%', cost: 5000000, req: null },
+    { id: 'v_sal2', ico: '💼', name: '급여 협약 II', desc: '반장 급여 −20% (누적)', cost: 9000000, req: 'v_sal1' }
+  ];
+  var VOUCHER_BY_ID = {};
+  VOUCHERS.forEach(function (v) { VOUCHER_BY_ID[v.id] = v; });
+  /* Balatro Boss Blind: 4교대(급여일)마다 특수 규칙 하나, 대신 보수 +12% */
+  var BOSS_RULES = [
+    { id: 'alarm', ico: '🚨', name: '집중 감사 교대', desc: '알람 간격 −15%' },
+    { id: 'peak', ico: '⚡', name: '전력 피크 교대', desc: '전력 요금 +25%' },
+    { id: 'wear', ico: '🧰', name: '소모품 가혹 교대', desc: '소모품 마모 +30%' },
+    { id: 'takt', ico: '⏱️', name: '강행 교대', desc: '택트 +5%' }
+  ];
+  var BOSS_EVERY = 4, BOSS_PAY_BONUS = 0.12;
+  /* Slay the Spire Events: 6교대마다 2지선다 돌발 에피소드 */
+  var EVENT_EVERY = 6;
+  var EVENTS = [
+    { id: 'ev_tv', ico: '🎤', name: '지역 방송 공장 탐방', desc: '지역 케이블 방송이 공장을 찾아왔습니다.',
+      opts: [ { id: 'a', label: '인터뷰에 응한다', desc: '브랜드 +4 · 명예 +3 · 사기 +2', cost: 0 }, { id: 'b', label: '정중히 사양한다', desc: '연구 포인트 +4', cost: 0 } ] },
+    { id: 'ev_seminar', ico: '🏛️', name: '스마트공장 세미나 초청', desc: '지자체 스마트공장 세미나 참석 요청이 왔습니다.',
+      opts: [ { id: 'a', label: '참석한다', desc: '₩50만 · 연구 포인트 +8 · 명예 +4', cost: 500000 }, { id: 'b', label: '불참한다', desc: '변화 없음', cost: 0 } ] },
+    { id: 'ev_award', ico: '🏆', name: '협력사 품질 대상 후보', desc: '협력사 품질 대상 후보로 추천되었습니다.',
+      opts: [ { id: 'a', label: '신청한다', desc: '₩120만 · 브랜드 +6 · 명예 +6', cost: 1200000 }, { id: 'b', label: '다음 기회에', desc: '사기 +2', cost: 0 } ] }
+  ];
+  var EVENT_BY_ID = {};
+  EVENTS.forEach(function (e) { EVENT_BY_ID[e.id] = e; });
+  /* RimWorld Inspired Creativity: 무결점 3연속 → 다음 교대 특성 첫 카드 희귀 이상 보장 */
+  var INSPIRE_CLEAN = 3;
+  /* Stardew Valley Mastery Cave: 두 작업조 Lv.5 뒤 초과 XP → 마스터리 20pt마다 단가 +0.4% */
+  var TEAM_MASTERY_STEP = 20, TEAM_MASTERY_MAX = 5;
 
   /* ───────────────────────────── 상태 ───────────────────────────── */
   var SAVE_KEY = 'kroong.smartfactory.v2';
@@ -1026,7 +1093,8 @@
       die: 'door', dies: { door: true, hood: false, fender: false, roof: false }, dieT: 0,
       wear: { press: 0, hem: 0, pweld: 0, sealer: 0 },
       qa: { A: 0, B: 0, C: 0 },
-      shift: { n: 1, night: false, left: SHIFT_LEN, goal: 18, prod: 0, match: 0, dr: false, nightAuto: false, tour: false, swaps: 0, mgrSwaps: 0, mgr2Swaps: 0, mgr3Swaps: 0, mgr4Swaps: 0, newsBuff: null, breakUsed: 0, rest: false, trainUsed: 0, trainUsed2: 0, trainUsed3: 0, trainUsed4: 0 },
+      shift: { n: 1, night: false, left: SHIFT_LEN, goal: 18, prod: 0, match: 0, dr: false, nightAuto: false, tour: false, swaps: 0, mgrSwaps: 0, mgr2Swaps: 0, mgr3Swaps: 0, mgr4Swaps: 0, newsBuff: null, breakUsed: 0, rest: false, trainUsed: 0, trainUsed2: 0, trainUsed3: 0, trainUsed4: 0,
+        money0: 0, prodRev: 0, shrineUse: 0, shrineWin: 0, boss: null },
       shifts: 0, shiftBest: 0, honor: 0, cert: 0,
       alarmSolved: 0, alarmFailed: 0, stoppedSec: 0,
       vol: { sfx: 0.85, amb: 0.55 }, haptic: true, autozoom: true,
@@ -1077,7 +1145,10 @@
       /* v3.17 — 현장 유레카 · 혼돈의 계약 · 한계 돌파 · 명장 · 운영 이자 · 교대 기록 일지 · 교대 황금 횟수 */
       eureka: null, eurekaN: 0, chaos: null, chaosCd: 0, chaosN: 0,
       limit: 0, limitBreak: 0, limitN: 0, gp: 0, gpToken: 0, gpDiscount: 0, gpN: 0,
-      interestSum: 0, shiftLog: [], shiftGold: 0
+      interestSum: 0, shiftLog: [], shiftGold: 0,
+      /* v3.18 — 바우처 · 제비뽑기 · 보스 교대 · 에피소드 · 현장 영감 · 작업조 마스터리 · 한계 돌파 2줄 */
+      vouchers: [], shrineN: 0, shrineLegend: 0, chaosHighN: 0, limitTier: 1, limit2N: 0,
+      bossDone: 0, event: null, eventN: 0, inspired: 0, masteryPts: 0
     };
   }
   var S = freshState();
@@ -1170,7 +1241,7 @@
     return lv;
   }
   function teamLv() { return teamLvOf(teamKey()); }
-  function teamMul() { return 1 + 0.008 * teamLv(); }           /* 작업조 Lv당 단가 +0.8% */
+  function teamMul() { return (1 + 0.008 * teamLv()) * masteryMul(); }           /* 작업조 Lv당 단가 +0.8% · v3.18 마스터리 +0.4%/pt레벨 */
   function teamGradeBonus() { return 0.003 * teamLv(); }        /* 작업조 Lv당 A등급 +0.3%p */
   function teamAlarmMul() { return 1 + 0.03 * teamLv(); }       /* 작업조 Lv당 알람 보상 +3% */
   function addTeamXp(xp) {
@@ -1181,6 +1252,12 @@
     if (after > before) {
       toast('👷 ' + (k === 'night' ? '야간조' : '주간조') + ' Lv.' + after + ' · 단가 +' + (0.8 * after).toFixed(1) + '% · A등급 +' + (0.3 * after).toFixed(1) + '%p · 알람 보상 +' + (3 * after) + '%', 'good', 3200);
       sfx('ok');
+    }
+    /* v3.18 — Stardew Valley Mastery Cave: 두 작업조가 모두 Lv.5(최고)면 이후 XP가 마스터리 포인트로 쌓인다 */
+    if (teamLvOf('day') >= TEAM_LV.length && teamLvOf('night') >= TEAM_LV.length) {
+      var mBefore = masteryLv();
+      S.masteryPts = Math.min(9999, (S.masteryPts || 0) + (xp || 0));
+      if (masteryLv() > mBefore) { toast('🎓 작업조 마스터리 Lv.' + masteryLv() + ' · 단가 +' + (0.4 * masteryLv()).toFixed(1) + '%', 'good', 3200); sfx('ok'); }
     }
   }
   function synergyList() {
@@ -1336,7 +1413,7 @@
   function totalSalary() {
     var t = 0;
     salaryMgrs().forEach(function (id) { t += salaryOf(id); });
-    return t;
+    return Math.round(t * salaryMul());   /* v3.18 — 바우처 급여 협약 −10%/−20% */
   }
   /* v3.14 — 부서 평판 4종(Jurassic World Evolution Divisions): 5pt마다 1단계(최대 5) */
   function divPts(k) { return Math.max(0, (S.divRep && S.divRep[k]) || 0); }
@@ -1513,7 +1590,7 @@
   function onLeave(id) { return !!(S.mgrLeave && S.mgrLeave.id === id); }
   /* v3.17 — 혼돈의 계약 · 한계 돌파 · 명장 · 유레카 · 운영 이자 · 분기 보상 표기 */
   function chaosOn() { return !!(S.chaos && (S.chaos.left || 0) > 0); }
-  function chaosRateMul() { return chaosOn() ? 1 + CHAOS_RATE : 1; }
+  function chaosRateMul() { return chaosOn() ? 1 + chaosGradeDef().rate : 1; }   /* v3.18 — 등급별 단가 */
   function limitOn() { return (S.limitBreak || 0) > 0; }
   function eurekaDef() { return (S.eureka && EUREKA_BY_ID[S.eureka.id]) ? EUREKA_BY_ID[S.eureka.id] : null; }
   function ensureEureka() {
@@ -1521,11 +1598,29 @@
     return eurekaDef();
   }
   function projCost(p) { return (S.gpDiscount && p) ? Math.round(p.cost * (1 - GP_DISCOUNT)) : (p ? p.cost : 0); }
+  /* v3.18 — 혼돈 3등급 · 한계 돌파 Lv.2 · 바우처 · 보스 교대 · 제비뽑기 · 에피소드 · 현장 영감 · 작업조 마스터리 */
+  function chaosDefFor(grade) { return CHAOS_GRADES[grade] || CHAOS_GRADES.mid; }
+  function chaosGradeDef() { return chaosDefFor(S.chaos && S.chaos.grade); }
+  function limitLv() { return (S.limitN || 0) >= LIMIT_LV2_AT ? 2 : 1; }
+  function limitMax() { return limitLv() >= 2 ? LIMIT_MAX * 2 : LIMIT_MAX; }
+  function limitTakt() { return (limitOn() && S.limitTier === 2) ? LIMIT_LV2_TAKT : LIMIT_TAKT; }
+  function limitGradeAdd() { return (limitOn() && S.limitTier === 2) ? LIMIT_LV2_GRADE : LIMIT_GRADE; }
+  function hasVoucher(id) { return Array.isArray(S.vouchers) && S.vouchers.indexOf(id) >= 0; }
+  function interestCap() { return INTEREST_CAP + (hasVoucher('v_int1') ? 40000 : 0) + (hasVoucher('v_int2') ? 40000 : 0); }
+  function voucherAlarmMul() { return 1 + (hasVoucher('v_alarm1') ? 0.04 : 0) + (hasVoucher('v_alarm2') ? 0.04 : 0); }
+  function salaryMul() { return 1 - (hasVoucher('v_sal1') ? 0.10 : 0) - (hasVoucher('v_sal2') ? 0.10 : 0); }
+  function bossRuleFor(n) { if (!n || n % BOSS_EVERY !== 0) return null; return BOSS_RULES[(Math.floor(n / BOSS_EVERY) - 1) % BOSS_RULES.length].id; }
+  function bossDef(id) { for (var ib = 0; ib < BOSS_RULES.length; ib++) if (BOSS_RULES[ib].id === id) return BOSS_RULES[ib]; return null; }
+  function shrineCostCur() { return Math.round(SHRINE_COST * Math.pow(SHRINE_GROW, (S.shift && S.shift.shrineUse) || 0)); }
+  function shrineOpen() { return !!(S.shift && (S.shift.shrineWin || 0) < SHRINE_WIN_MAX && (S.shift.shrineUse || 0) < SHRINE_USE_MAX); }
+  function eventDef() { return (S.event && EVENT_BY_ID[S.event.id]) ? EVENT_BY_ID[S.event.id] : null; }
+  function masteryLv() { return Math.min(TEAM_MASTERY_MAX, Math.floor((S.masteryPts || 0) / TEAM_MASTERY_STEP)); }
+  function masteryMul() { return 1 + 0.004 * masteryLv(); }
   function interestFor(money) {
     var m = Math.max(0, money || 0);
     if (S.loan && S.loan.left > 0) return 0;
     if (m < INTEREST_MIN) return 0;
-    return Math.min(INTEREST_CAP, Math.round(m * INTEREST_RATE));
+    return Math.min(interestCap(), Math.round(m * INTEREST_RATE));
   }
   function qtrPickNote(q, pending) {
     if (!q) return '';
@@ -1538,21 +1633,27 @@
   }
   /* v3.17 — 교대 인수인계 기준 정산 손익(Game Dev Tycoon·Football Manager 재무 화면): 단품·차체 생산 수익은 제외 */
   function handoverPnl(ho) {
-    var o = { inc: 0, out: 0, net: 0, incParts: [], outParts: [] };
+    var o = { inc: 0, out: 0, net: 0, incParts: [], outParts: [], actual: null };
     if (!ho) return o;
     function addIn(lbl, v) { v = Math.round(+v || 0); if (v > 0) { o.inc += v; o.incParts.push(lbl + ' ' + wonShort(v)); } }
     function addOut(lbl, v) { v = Math.round(+v || 0); if (v > 0) { o.out += v; o.outParts.push(lbl + ' ' + wonShort(v)); } }
+    /* v3.18 — 정산 손익 보완: 단품·차체 생산 수익 · 5S 감사 보상 · 수요응답 위약금 · 분기 자동 정산을 포함 */
+    addIn('단품·차체 생산', ho.prodRev);
     addIn('수주 보수', ho.bonus); addIn('품질 보너스', ho.qbonus); addIn('초과납품', ho.overBonus);
     addIn('만족도 팁', ho.tip); addIn('무결점 연속', ho.cleanBonus); addIn('홍보', ho.campBonus);
     if (ho.dr && ho.dr.bonus) addIn('수요응답', ho.dr.bonus);
     if (ho.tour && ho.tour.pay) addIn('공장 견학', ho.tour.pay);
     if (ho.sponsor && ho.sponsor.reward) addIn('스폰서', ho.sponsor.reward);
     if (ho.grant && ho.grant.reward) { addIn('지원사업', ho.grant.reward); if (ho.grant.chainBonus) addIn('지원사업 연속', ho.grant.chainBonus); }
+    if (ho.audit && ho.audit.reward) { if (ho.audit.reward > 0) addIn('5S 감사', ho.audit.reward); else addOut('5S 감사 패널티', -ho.audit.reward); }
+    addIn('분기 자동 정산', ho.qtrAuto);
     addIn('운영 이자', ho.interest);
     addOut('전력', ho.powerCost); addOut('계약전력 초과부가금', ho.excessCost); addOut('위약금', ho.fine);
+    if (ho.dr && ho.dr.penalty) addOut('수요응답 위약금', ho.dr.penalty);
     addOut('고객 클레임', ho.claim); addOut('대출 상환', ho.loanPay);
     if (ho.pay && ho.pay.paid) addOut('반장 급여', ho.pay.paid);
     o.net = o.inc - o.out;
+    if (ho.moneyDelta != null && isFinite(+ho.moneyDelta)) o.actual = Math.round(+ho.moneyDelta);
     return o;
   }
   /* v3.17 — 만족도 별점 추이 그래프(최근 5교대) */
@@ -1774,7 +1875,8 @@
     if (hasLampBuff('takt')) m *= 0.92;
     if (hasBranch('b_auto')) m *= 0.96;
     if (divLv('speed')) m *= (1 - 0.005 * divLv('speed'));
-    if (limitOn()) m *= 1 - LIMIT_TAKT;   /* v3.17 — 한계 돌파 */
+    if (limitOn()) m *= 1 - limitTakt();   /* v3.17 — 한계 돌파 · v3.18 — Lv.2 −9% */
+    if (S.shift && S.shift.boss === 'takt') m *= 1.05;   /* v3.18 — 보스 교대: 강행 교대 택트 +5% */
     return m;
   }
   /* v3.6 — 오버드라이브는 프레스 라인(P) 전용 배율로 분리 */
@@ -1955,7 +2057,7 @@
     if (hasProj('p_qual2')) a += 0.02;
     if (hasLampBuff('grade')) a += 0.015;
     if (hasBranch('b_craft')) a += 0.025;   /* v3.15 — 로드맵 3단계 분기(장인 품질) */
-    if (limitOn()) a += LIMIT_GRADE;   /* v3.17 — 한계 돌파 */
+    if (limitOn()) a += limitGradeAdd();   /* v3.17 — 한계 돌파 · v3.18 — Lv.2 +2.5%p */
     var tpD = titlePerk(); if (tpD && tpD.key === 'div') a += 0.003;   /* v3.15 — 칭호 🏢 부서 마스터 */
     a += 0.003 * divLv('quality');
     return Math.max(0.32, Math.min(0.97, a));
@@ -2080,13 +2182,15 @@
   }
   /* v3.3 — 토스트 큐: 교대 정산·수주 안내처럼 중요한 메시지가 다음 알림에
      덮어쓰이지 않게 짧게 줄을 세워 순서대로 보여준다. */
-  var toastQ = [], toastUntil = 0;
+  var toastQ = [], toastUntil = 0, toastMore = 0;
   function toast(msg, kind, ms) {
     var now = Date.now();
     if (now < toastUntil - 350) {
       /* v3.12 — 교대 종료 때 정산·연체·완납·도전 등이 한꺼번에 예약돼 4건 이상이 대기하면 뒤쪽이 사라졌다 → 상한 6 */
       /* v3.13 — 교대 종료 정산·업적·승급 토스트가 몰려도 뒤쪽이 잘리지 않게 대기 상한 12 */
-      if (toastQ.length < 16) toastQ.push([msg, kind, ms]);
+      /* v3.18 — 상한 24로 늘리고, 넘치면 조용히 버리지 않고 마지막 자리를 '알림 N건 더 있음' 요약으로 바꾼다 */
+      if (toastQ.length < 24) { toastQ.push([msg, kind, ms]); toastMore = 0; }
+      else { toastMore++; toastQ[toastQ.length - 1] = ['📢 알림 ' + toastMore + '건 더 있음 · 리포트·방송에서 확인하세요', '', 2600]; }
       return;
     }
     showToast(msg, kind, ms);
@@ -2330,6 +2434,10 @@
         limit: S.limit || 0, limitBreak: S.limitBreak || 0, limitN: S.limitN || 0,
         gp: S.gp || 0, gpToken: S.gpToken || 0, gpDiscount: S.gpDiscount || 0, gpN: S.gpN || 0,
         interestSum: S.interestSum || 0, shiftLog: (S.shiftLog || []).slice(-SHIFT_LOG_MAX), shiftGold: S.shiftGold || 0,
+        /* v3.18 — 바우처 · 제비뽑기 · 보스 교대 · 에피소드 · 현장 영감 · 작업조 마스터리 · 한계 돌파 2줄 */
+        vouchers: (S.vouchers || []).slice(), shrineN: S.shrineN || 0, shrineLegend: S.shrineLegend || 0, chaosHighN: S.chaosHighN || 0,
+        limitTier: S.limitTier || 1, limit2N: S.limit2N || 0, bossDone: S.bossDone || 0, event: S.event || null, eventN: S.eventN || 0,
+        inspired: S.inspired || 0, masteryPts: S.masteryPts || 0,
         goldT: Math.round(goldT * 10) / 10, goldNext: Math.round(goldNext * 10) / 10,
         retryLeft: (retryUntil > performance.now()) ? Math.round((retryUntil - performance.now()) / 10) / 100 : 0,
         /* v3.12 — B라인 대기 알람도 저장(예전엔 새로고침으로 대기줄이 사라졌다) */
@@ -2460,8 +2568,12 @@
           (!hoOut.mgr || hoOut.mgr.id !== dh.mgr4.id) && (!hoOut.mgr2 || hoOut.mgr2.id !== dh.mgr4.id) && (!hoOut.mgr3 || hoOut.mgr3.id !== dh.mgr4.id)) {
         hoOut.mgr4 = { id: dh.mgr4.id, lv: Math.max(0, Math.min(MGR_LV.length, Math.round(+dh.mgr4.lv || 0))), xp: Math.max(0, Math.min(999, Math.round(+dh.mgr4.xp || 0))), leave: !!dh.mgr4.leave };
       }
-      /* v3.17 — 운영 이자 */
-      hoOut.interest = Math.max(0, Math.min(INTEREST_CAP, Math.round(+dh.interest || 0)));
+      /* v3.17 — 운영 이자 · v3.18 — 바우처 상한 반영 */
+      hoOut.interest = Math.max(0, Math.min(interestCap(), Math.round(+dh.interest || 0)));
+      /* v3.18 — 생산 수익 · 실제 자금 변화 · 분기 자동 정산(정산 손익 누락 보완) */
+      hoOut.prodRev = Math.max(0, Math.min(MAX_MONEY, Math.round(+dh.prodRev || 0)));
+      hoOut.moneyDelta = (dh.moneyDelta == null) ? null : Math.max(-MAX_MONEY, Math.min(MAX_MONEY, Math.round(+dh.moneyDelta || 0)));
+      hoOut.qtrAuto = Math.max(0, Math.min(QTR_REWARD.S, Math.round(+dh.qtrAuto || 0)));
       if (dh.audit && typeof dh.audit === 'object') {
         hoOut.audit = {
           n: Math.max(0, Math.round(+dh.audit.n || 0)), score: Math.max(0, Math.min(100, Math.round(+dh.audit.score || 0))),
@@ -2541,6 +2653,12 @@
       out.shift.trainUsed2 = Math.max(0, Math.min(9, Math.round(+d.shift.trainUsed2 || 0)));   /* v3.14 — 슬롯별 연수 */
       out.shift.trainUsed3 = Math.max(0, Math.min(9, Math.round(+d.shift.trainUsed3 || 0)));
       out.shift.trainUsed4 = Math.max(0, Math.min(9, Math.round(+d.shift.trainUsed4 || 0)));   /* v3.16 — 4번째 슬롯 연수 */
+      /* v3.18 — 교대 시작 자금 · 생산 수익 · 제비뽑기 진행 · 보스 교대 */
+      out.shift.money0 = Math.max(0, Math.min(MAX_MONEY, +d.shift.money0 || 0));
+      out.shift.prodRev = Math.max(0, Math.min(MAX_MONEY, Math.round(+d.shift.prodRev || 0)));
+      out.shift.shrineUse = Math.max(0, Math.min(SHRINE_USE_MAX, Math.round(+d.shift.shrineUse || 0)));
+      out.shift.shrineWin = Math.max(0, Math.min(SHRINE_WIN_MAX, Math.round(+d.shift.shrineWin || 0)));
+      out.shift.boss = (out.shift.n % BOSS_EVERY === 0) ? (bossDef(d.shift.boss) ? d.shift.boss : bossRuleFor(out.shift.n)) : null;   /* v3.18 — 보스 교대 · v3.17 구세이브 교대 12·16 등은 규칙으로 승계 */
     }
     out.shifts = Math.max(0, Math.round(+d.shifts || 0));
     out.shiftBest = Math.max(0, Math.round(+d.shiftBest || 0));
@@ -2982,24 +3100,58 @@
     }
     out.eurekaN = Math.max(0, Math.min(9999, Math.round(+d.eurekaN || 0)));
     out.chaos = null;
-    if (d.chaos && typeof d.chaos === 'object' && +d.chaos.left > 0) out.chaos = { left: Math.max(1, Math.min(CHAOS_SHIFTS, Math.round(+d.chaos.left))) };
-    out.chaosCd = Math.max(0, Math.min(CHAOS_SHIFTS + CHAOS_REST, Math.round(+d.chaosCd || 0)));
+    if (d.chaos && typeof d.chaos === 'object' && +d.chaos.left > 0) {
+      /* v3.18 — 3등급(소/중/대) 검증 · v3.17 구세이브(등급 없음)는 중급으로 승계 */
+      var chG = CHAOS_GRADES[d.chaos.grade] ? d.chaos.grade : 'mid';
+      var chD = CHAOS_GRADES[chG];
+      out.chaos = { left: Math.max(1, Math.min(chD.left, Math.round(+d.chaos.left))), grade: chG };
+    }
+    out.chaosCd = Math.max(0, Math.min(CHAOS_SHIFTS_MAX + CHAOS_REST_MAX, Math.round(+d.chaosCd || 0)));
+    /* v3.18 — 혼돈의 계약 중이면 계약이 끝난 뒤 휴식이 보장돼야 한다(변조 chaosCd 0으로 휴식 건너뛰기 차단) */
+    if (out.chaos) out.chaosCd = Math.max(out.chaosCd, out.chaos.left + CHAOS_GRADES[out.chaos.grade].rest);
     out.chaosN = Math.max(0, Math.min(9999, Math.round(+d.chaosN || 0)));
-    out.limit = Math.max(0, Math.min(LIMIT_MAX, Math.round(+d.limit || 0)));
-    out.limitBreak = Math.max(0, Math.min(LIMIT_SHIFTS, Math.round(+d.limitBreak || 0)));
     out.limitN = Math.max(0, Math.min(9999, Math.round(+d.limitN || 0)));
+    out.limitBreak = Math.max(0, Math.min(LIMIT_SHIFTS, Math.round(+d.limitBreak || 0)));
+    out.limitTier = (out.limitBreak > 0 && Math.round(+d.limitTier || 1) === 2) ? 2 : 1;
+    if (out.limitTier === 2 && out.limitN < LIMIT_LV2_AT) { out.limitTier = 1; }   /* v3.18 — Lv.2는 발동 3회 뒤 해금 */
+    out.limit = Math.max(0, Math.min(out.limitN >= LIMIT_LV2_AT ? LIMIT_MAX * 2 : LIMIT_MAX, Math.round(+d.limit || 0)));
+    /* v3.18 — 한계 돌파 발동 중에는 게이지가 0이어야 한다(변조 limit 100 + limitBreak 동시 보유 차단) */
+    if (out.limitBreak > 0) out.limit = 0;
     out.gp = Math.max(0, Math.min(GP_NEED - 1, Math.round(+d.gp || 0)));
     out.gpToken = Math.max(0, Math.min(9, Math.round(+d.gpToken || 0)));
     out.gpDiscount = Math.max(0, Math.min(1, Math.round(+d.gpDiscount || 0)));
     out.gpN = Math.max(0, Math.min(9999, Math.round(+d.gpN || 0)));
+    /* v3.18 — 명장 할인은 소집(gpN) 기록이 있어야만 유효(변조 gpDiscount 1 단독 차단) */
+    if (out.gpDiscount && (out.gpN || 0) < 1) out.gpDiscount = 0;
     out.interestSum = Math.max(0, Math.min(999999999, Math.round(+d.interestSum || 0)));
+    /* v3.18 — 바우처(기본→업그레이드 순서·중복 검증) · 제비뽑기 · 보스 교대 · 에피소드 · 현장 영감 · 작업조 마스터리 */
+    out.vouchers = [];
+    if (Array.isArray(d.vouchers)) {
+      VOUCHERS.forEach(function (v) {
+        if (out.vouchers.indexOf(v.id) >= 0 || d.vouchers.indexOf(v.id) < 0) return;
+        if (v.req && out.vouchers.indexOf(v.req) < 0) return;   /* 선행 바우처 없으면 버림 */
+        out.vouchers.push(v.id);
+      });
+    }
+    out.shrineN = Math.max(0, Math.min(9999, Math.round(+d.shrineN || 0)));
+    out.shrineLegend = Math.max(0, Math.min(999, Math.round(+d.shrineLegend || 0)));
+    out.chaosHighN = Math.max(0, Math.min(9999, Math.round(+d.chaosHighN || 0)));
+    out.limit2N = Math.max(0, Math.min(9999, Math.round(+d.limit2N || 0)));
+    out.bossDone = Math.max(0, Math.min(9999, Math.round(+d.bossDone || 0)));
+    out.eventN = Math.max(0, Math.min(9999, Math.round(+d.eventN || 0)));
+    out.inspired = Math.max(0, Math.min(1, Math.round(+d.inspired || 0)));
+    out.masteryPts = Math.max(0, Math.min(9999, Math.round(+d.masteryPts || 0)));
+    out.event = null;
+    if (d.event && typeof d.event === 'object' && EVENT_BY_ID[d.event.id] && out.shift.n % EVENT_EVERY === 0) {
+      out.event = { id: d.event.id, n: out.shift.n };
+    }
     out.shiftGold = Math.max(0, Math.min(99, Math.round(+d.shiftGold || 0)));
     out.shiftLog = [];
     if (Array.isArray(d.shiftLog)) {
       out.shiftLog = d.shiftLog.filter(function (r) { return r && typeof r === 'object' && isFinite(+r.n); }).slice(-SHIFT_LOG_MAX).map(function (r) {
         return { n: Math.max(1, Math.round(+r.n || 1)), grade: ['S', 'A', 'B', 'C'].indexOf(r.grade) >= 0 ? r.grade : 'C', stars: Math.max(1, Math.min(5, Math.round(+r.stars || 3))),
           delivered: !!r.delivered, die: DIES[r.die] ? r.die : 'door', match: Math.max(0, Math.round(+r.match || 0)), qty: Math.max(1, Math.min(999, Math.round(+r.qty || 1))),
-          net: Math.max(-20000000, Math.min(20000000, Math.round(+r.net || 0))) };
+          net: Math.max(-2000000000, Math.min(2000000000, Math.round(+r.net || 0))) };   /* v3.18 — 후반 교대 손익 상한 확대(₩20억) */
       });
     }
     out.regularN = Math.max(0, Math.min(REGULAR_MAX, Math.round(+d.regularN || 0)));
@@ -3070,6 +3222,8 @@
     }
     /* 손상 세이브로 흰 화면이 되지 않도록 항상 기본값 보정 */
     if (!S.lines) S = freshState();
+    /* v3.18 — 교대 중간에 불러온 세이브(v3.17 이전·money0 없음)는 지금 자금을 시작점으로 잡아 실제 자금 변화를 추적한다 */
+    if (S.shift && !(S.shift.money0 > 0)) S.shift.money0 = Math.round(S.money || 0);
   }
 
   function resetAll() {
@@ -3525,6 +3679,7 @@
     var tpDv = titlePerk(); if (tpDv && tpDv.key === 'div') mul *= 1.03;   /* v3.15 — 칭호 🏢 부서 마스터 */
     if ((S.goldenQtr || 0) > 0) mul *= 1 + GOLDEN_QTR_ALARM;   /* v3.16 — 분기 황금기 알람 보상 +5% */
     if (divLv('safety')) mul *= 1 + 0.02 * divLv('safety');
+    mul *= voucherAlarmMul();   /* v3.18 — 바우처: 알람 보상 +4%/+8% */
     return Math.round(curMission.reward * decay * comboMul * maintMul * forcedMul * mul);
   }
 
@@ -3851,7 +4006,8 @@
     var nw = noticeFx(); if (nw.wear) n *= nw.wear;   /* v3.13 — 오늘의 수칙 */
     var ww = weekFx(); if (ww.wear) n *= ww.wear;     /* v3.13 — 주간 변형 */
     if (S.od && S.od.on) n *= 2.2;
-    if (chaosOn()) n *= CHAOS_WEAR;   /* v3.17 — 혼돈의 계약 저주: 소모품 마모 +40% */
+    if (chaosOn()) n *= chaosGradeDef().wear;   /* v3.17 — 혼돈의 계약 저주 · v3.18 — 등급별 마모 */
+    if (S.shift && S.shift.boss === 'wear') n *= 1.30;   /* v3.18 — 보스 교대: 소모품 가혹 교대 마모 +30% */
     if (S.ordinance === 'quality') n *= 1.12;
     if (hasSynergy('care')) n *= 0.9;    /* v3.8 — 정비 시너지 */
     if (hasMgr('maint')) n *= Math.max(0.5, 1 - 0.15 * mgrPow('maint'));   /* v3.9 — 정비반장 (v3.10 — 레벨별 강화) */
@@ -3971,6 +4127,7 @@
     var gn = noticeFx(); if (gn.gap) m *= gn.gap;   /* v3.13 — 오늘의 현장 수칙 */
     var gw = weekFx(); if (gw.gap) m *= gw.gap;     /* v3.13 — 주간 변형 */
     m *= maintGapMul();                  /* v3.9 — 유지보수율 75% 미만 고장 위험 */
+    if (S.shift && S.shift.boss === 'alarm') m *= 0.85;   /* v3.18 — 보스 교대: 집중 감사 교대 알람 간격 −15% */
     return m;
   }
   function syncAlarmGap() {
@@ -3995,6 +4152,11 @@
     S.shiftFlashDone = 0;
     S.shiftAlarmFail = 0;
     S.shiftGold = 0;   /* v3.17 — 교대 중 황금 블랭크·램프 수령 횟수(주간 도전) */
+    /* v3.18 — 교대 시작 자금·생산 수익 초기화 · 4교대마다 보스 교대 · 6교대마다 돌발 에피소드 */
+    S.shift.prodRev = 0; S.shift.shrineUse = 0; S.shift.shrineWin = 0;
+    S.shift.boss = bossRuleFor(n);
+    S.shift.money0 = Math.round(S.money || 0);
+    if (n % EVENT_EVERY === 0) S.event = { id: EVENTS[(Math.floor(n / EVENT_EVERY) - 1) % EVENTS.length].id, n: n };
     ensureEureka();
     S.powerKwh = 0;
     S.odSec = 0;
@@ -4076,6 +4238,7 @@
       var sp = sponsorDef();
       if (sp) toast('🤝 스폰서 보너스 미션 · ' + sp.name + ' — ' + sp.desc + ' (+' + wonShort(sp.reward) + ')', '', 3200);
     }
+    if (S.shift && S.shift.boss && bossDef(S.shift.boss)) toast('🎯 보스 교대 · ' + bossDef(S.shift.boss).name + ' — ' + bossDef(S.shift.boss).desc + ' · 대신 수주 보수 +' + Math.round(BOSS_PAY_BONUS * 100) + '%', 'warn', 3400);
   }
   /* v3.7 — 스폰서 보너스 미션 */
   function sponsorDef() {
@@ -4162,11 +4325,13 @@
     /* v3.16 — 분기 황금기(Civilization VI Golden Age) 남은 교대 차감 · v3.17 — 마지막 교대면 종료 안내 */
     var goldenEndedEvt = false;
     if ((S.goldenQtr || 0) > 0) { S.goldenQtr--; if (S.goldenQtr === 0) goldenEndedEvt = true; }
-    /* v3.17 — 한계 돌파 지속 교대 차감 */
-    if ((S.limitBreak || 0) > 0) S.limitBreak--;
-    /* v3.17 — 혼돈의 계약: 지속 교대 차감 + 종료 판정 · 재계약 대기 차감 */
-    var chaosEndedEvt = false;
-    if (S.chaos) { S.chaos.left = (S.chaos.left || 0) - 1; if (S.chaos.left <= 0) { S.chaos = null; chaosEndedEvt = true; } }
+    /* v3.17 — 한계 돌파 지속 교대 차감 · v3.18 — 발동 중이던 마지막 교대는 게이지를 적립하지 않는다 */
+    var lbWas = (S.limitBreak || 0) > 0;
+    if (lbWas) S.limitBreak--;
+    var limBefore = (S.limit || 0);
+    /* v3.17 — 혼돈의 계약: 지속 교대 차감 + 종료 판정 · 재계약 대기 차감 · v3.18 등급별 지속 교대 */
+    var chaosEndedEvt = null;
+    if (S.chaos) { var chEndDef = chaosGradeDef(); S.chaos.left = (S.chaos.left || 0) - 1; if (S.chaos.left <= 0) { S.chaos = null; chaosEndedEvt = chEndDef; } }
     if ((S.chaosCd || 0) > 0) S.chaosCd--;
     var match = Math.max(0, sh.match || 0);
     var o = S.order;
@@ -4178,7 +4343,7 @@
     var qbonusMul = o && o.qbonus != null ? o.qbonus : kk.qbonus;
     var nPay = (noticeFx().pay || 1) * (weekFx().pay || 1);   /* v3.13 — 오늘의 수칙·주간 변형 */
     if (o) {
-      if (delivered) bonus = Math.round(o.pay * (hasPerk('order') ? 1 + 0.25 * perkR('order') : 1) * (rankIdx() >= 1 ? 1.03 : 1) * nPay * regularMul() * (hasLampBuff('rate') ? 1.10 : 1));   /* v3.15 — 단골 고객 수주 보수 · v3.16 — 램프 수주 호황 +10% */
+      if (delivered) bonus = Math.round(o.pay * (hasPerk('order') ? 1 + 0.25 * perkR('order') : 1) * (rankIdx() >= 1 ? 1.03 : 1) * nPay * regularMul() * (hasLampBuff('rate') ? 1.10 : 1) * (sh.boss ? 1 + BOSS_PAY_BONUS : 1));   /* v3.15 — 단골 고객 수주 보수 · v3.16 — 램프 수주 호황 +10% · v3.18 — 보스 교대 보수 +12% */
       else if (match < o.qty) fine = Math.min(Math.round(S.money), Math.round(o.fine * (1 - Math.min(1, ratio)) * (noticeFx().fine || 1)));
     }
     /* v3.5 — 수주 품질 요건(A등급 비중). 납품했어도 품질 미달이면 고객 클레임이 붙는다. */
@@ -4195,6 +4360,7 @@
     var kwh = Math.round((S.powerKwh || 0) * 10) / 10;
     var pRate = powerRate();
     var powerCost = Math.round(kwh * pRate * powerCostMul());   /* v3.12 — 대표 칭호 🔌 절전 달인: 전력 요금 −3% */
+    if (sh.boss === 'peak') powerCost = Math.round(powerCost * 1.25);   /* v3.18 — 보스 교대: 전력 피크 교대 전력 요금 +25% */
     /* v3.7 — 최대수요(피크)가 계약전력을 넘으면 초과부가금 (한전 최대수요 계량 계열) */
     var cKw = contractKw();
     var peakKw = Math.max(0, Math.min(999, S.peakKw || 0));
@@ -4252,6 +4418,9 @@
     if (S.fiveStreak >= FIVE_STREAK_N && (S.titles || []).indexOf(REGULAR_TITLE) < 0) regularTitleNew = grantTitle(REGULAR_TITLE, true);
     var cleanOk = delivered && qOk && ((S.shiftAlarmFail || 0) === 0);
     S.cleanStreak = cleanOk ? Math.min(CLEAN_STREAK_MAX, (S.cleanStreak || 0) + 1) : 0;
+    /* v3.18 — RimWorld Inspired Creativity: 무결점 3연속이면 다음 교대 특성 첫 카드 ✨ 희귀 이상 보장 */
+    var inspireEvt = false;
+    if (cleanOk && S.cleanStreak >= INSPIRE_CLEAN && !S.inspired) { S.inspired = 1; inspireEvt = true; }
     var cleanMulT = (titlePerk() && titlePerk().key === 'clean') ? 1.2 : 1;   /* v3.14 — 칭호 🔥 무결점 마스터 */
     var cleanBonus = S.cleanStreak >= 2 ? Math.round(CLEAN_STREAK_BONUS * (S.cleanStreak - 1) * cleanMulT) : 0;
     var cleanTitleNew = false;
@@ -4333,6 +4502,7 @@
     if (sh.prod > S.shiftBest) S.shiftBest = sh.prod;
     var grade = ratio >= 1.15 ? 'S' : (ratio >= 1 ? 'A' : (ratio >= 0.75 ? 'B' : 'C'));
     if (grade === 'S') S.sGrades++;
+    if (sh.boss && delivered && qOk) S.bossDone = Math.min(9999, (S.bossDone || 0) + 1);   /* v3.18 — 보스 격파(업적·주간 도전) */
     /* v3.4 — 납품 실적이 쌓이면 협력사 등급이 오르고 수주 보수가 5%씩 올라간다 */
     var oldTier = repTier();
     S.rep = Math.max(0, (S.rep || 0) + (delivered ? (grade === 'S' ? 3 : 2) : 0) - ((delivered && !qOk) ? 1 : 0));
@@ -4500,7 +4670,7 @@
     var euOk = false;
     if (euDef.id === 'clean2') euOk = cleanOk;
     else if (euDef.id === 'a90_2') euOk = delivered && aShare >= 0.90;
-    else if (euDef.id === 'alarm0_3') euOk = (S.shiftAlarmFail || 0) === 0;
+    else if (euDef.id === 'alarm0_3') euOk = delivered && (S.shiftAlarmFail || 0) === 0;   /* v3.18 — 미납품 교대는 무오답으로 세지 않는다 */
     else if (euDef.id === 'sgrade1') euOk = grade === 'S';
     else if (euDef.id === 'vip1') euOk = delivered && !!o && o.kind === 'vip';
     if (euOk) S.eureka.prog = Math.min(euDef.need, (S.eureka.prog || 0) + 1);
@@ -4512,13 +4682,21 @@
       var euNext = EUREKAS[S.eurekaN % EUREKAS.length];
       S.eureka = { id: euNext.id, prog: 0 };
     }
-    /* v3.17 — 한계 돌파 게이지(Final Fantasy VII Limit Break): S 평가 +18 · 무결점 +12 · 납품 +5 */
-    if (!limitOn()) S.limit = Math.min(LIMIT_MAX, (S.limit || 0) + (grade === 'S' ? 18 : 0) + (cleanOk ? 12 : 0) + (delivered ? 5 : 0));
-    /* v3.17 — 명장 포인트(Civilization VI Great People): 납품 +1 · S 평가 +2, 12점마다 명장 1명 */
+    /* v3.17 — 한계 돌파 게이지(Final Fantasy VII Limit Break): S 평가 +18 · 무결점 +12 · 납품 +5
+       v3.18 — Lv.2 2줄 게이지(200) · 발동 중이던 교대는 적립 정지 · 가득 찬 순간에만 알린다 */
+    if (!lbWas && !limitOn()) S.limit = Math.min(limitMax(), (S.limit || 0) + (grade === 'S' ? 18 : 0) + (cleanOk ? 12 : 0) + (delivered ? 5 : 0));
+    var limitFullEvt = !limitOn() && limBefore < limitMax() && (S.limit || 0) >= limitMax();
+    /* v3.17 — 명장 포인트(Civilization VI Great People): 납품 +1 · S 평가 +2, 12점마다 명장 1명
+       v3.18 — 대기 명장이 9명(최대)이면 12점이 소리 없이 사라지지 않게 포인트를 11에서 보관한다 */
     var gpEvt = false;
     if (delivered) {
-      S.gp = Math.min(999, (S.gp || 0) + (grade === 'S' ? 2 : 1));
-      while (S.gp >= GP_NEED) { S.gp -= GP_NEED; S.gpToken = Math.min(9, (S.gpToken || 0) + 1); gpEvt = true; }
+      if ((S.gpToken || 0) >= 9) {
+        S.gp = Math.min(GP_NEED - 1, Math.max(S.gp || 0, GP_NEED - 1));
+      } else {
+        S.gp = (S.gp || 0) + (grade === 'S' ? 2 : 1);
+        while (S.gp >= GP_NEED && (S.gpToken || 0) < 9) { S.gp -= GP_NEED; S.gpToken = Math.min(9, (S.gpToken || 0) + 1); gpEvt = true; }
+        S.gp = Math.min(GP_NEED - 1, S.gp);
+      }
     }
     syncGolden3D();
     syncAlarmGap();
@@ -4539,6 +4717,7 @@
       else if (chDef.id === 'star5') chOk = delivered && stars >= 5;               /* v3.15 — 단골 주간(★5 교대) */
       else if (chDef.id === 'sgrade') chOk = grade === 'S';               /* v3.16 — S 평가 주간 */
       else if (chDef.id === 'gold2') chOk = (S.shiftGold || 0) >= 1;            /* v3.17 — 황금 주간 */
+      else if (chDef.id === 'bossweek') chOk = !!sh.boss && delivered && qOk;   /* v3.18 — 보스 격파 주간 */
       if (chOk) {
         chNow.prog = Math.min(chDef.target, (chNow.prog || 0) + 1);
         if (chNow.prog >= chDef.target) {
@@ -4598,6 +4777,7 @@
       /* v3.13 */, stars: stars, tip: tip, cleanStreak: S.cleanStreak, cleanBonus: cleanBonus, grant: grantEvt
       /* v3.14 */, mgr3: mgr3Now, pay: payEvt, qtr: qtrEvt, reviewLine: S.reviewLine
       /* v3.17 */, mgr4: mgr4Now, interest: interest
+      /* v3.18 */, prodRev: Math.round(sh.prodRev || 0), moneyDelta: (sh.money0 > 0 ? Math.round(S.money - sh.money0) : null), qtrAuto: (autoSettle || 0)
     };
     /* v3.17 — 교대 기록 일지(최근 6교대): 정산 손익·별점·등급을 남긴다 */
     (function () {
@@ -4648,13 +4828,20 @@
       toast('📊 분기 결산 보고 · 평가 ' + qtrEvt.grade + ' · 납품 ' + qtrEvt.delivered + '/' + qtrEvt.shifts + ' · 평균 ★' + qtrEvt.avgStar.toFixed(1) + (qtrEvt.reward ? ' · 보상 선택 대기(자금/연구/명예)' + (qtrEvt.honor ? ' · 명예 +' + qtrEvt.honor : '') : '') + (qtrEvt.golden ? ' · 🌟 다음 분기 황금기' : ''), qtrEvt.grade === 'C' ? 'warn' : 'good', 4200);
       feedAdd('📊', '분기 ' + qtrEvt.n + ' 결산 · 평가 ' + qtrEvt.grade + (qtrEvt.golden ? ' · 🌟 황금기' : ''), 6);
     }, 6100);
-    /* v3.17 — 황금기 종료 · 혼돈의 계약 종료 · 유레카 · 명장 · 운영 이자 · 한계 돌파 가득 참 안내 */
-    if (goldenEndedEvt) { feedAdd('🌟', '황금기 종료 · 8교대 보너스가 끝났습니다', 4); setTimeout(function () { toast('🌟 황금기 종료 · 단품·차체 +2% · 알람 +5% 보너스가 끝났습니다 · 다음 분기 S 평가로 다시 열립니다', '', 3600); }, 6400); }
-    if (chaosEndedEvt) { feedAdd('🌪', '혼돈의 계약 종료 · ' + CHAOS_REST + '교대 뒤 다시 체결할 수 있습니다', 4); setTimeout(function () { toast('🌪 혼돈의 계약 종료 · 단가 +12%가 끝났습니다 · ' + CHAOS_REST + '교대 뒤 다시 체결할 수 있습니다', '', 3400); }, 5900); }
-    if (eurekaEvt) setTimeout(function () { toast('📜 현장 유레카 완료 · ' + eurekaEvt.name + ' · 연구 +' + eurekaEvt.rp + 'pt · 명예 +' + eurekaEvt.honor + ' · 다음 과제: ' + (EUREKA_BY_ID[S.eureka.id] ? EUREKA_BY_ID[S.eureka.id].name : ''), 'good', 3800); feedAdd('📜', '현장 유레카 완료 · ' + eurekaEvt.name, 6); }, 5200);
-    if (gpEvt) setTimeout(function () { toast('🏅 명장 포인트 ' + GP_NEED + '점 달성 · 명장 ' + S.gpToken + '명 대기 · 리포트에서 소집(프로젝트 ' + Math.round(GP_DISCOUNT * 100) + '% 할인)', 'good', 3600); feedAdd('🏅', '명장 대기 · 포인트 ' + GP_NEED + '점 달성', 5); }, 5500);
-    if (interest > 0) setTimeout(function () { toast('🏦 운영 이자 +' + wonShort(interest) + ' · 무대출 보유 자금 0.05% (교대당 최대 ' + wonShort(INTEREST_CAP) + ')', '', 3000); }, 5000);
-    if ((S.limit || 0) >= LIMIT_MAX && !limitOn()) setTimeout(function () { toast('⚡ 한계 돌파 게이지 가득 참 · 리포트에서 발동 (' + LIMIT_SHIFTS + '교대 택트 −' + Math.round(LIMIT_TAKT * 100) + '% · A +' + (LIMIT_GRADE * 100).toFixed(1) + '%p)', 'good', 3600); }, 4800);
+    /* v3.17 — 황금기 종료 · 혼돈의 계약 종료 · 유레카 · 명장 · 운영 이자 · 한계 돌파 가득 참 안내
+       v3.18 — 교대 종료 알림이 토스트 큐(16) 상한에 걸려 뒤쪽 알림이 누락되던 문제: feed에는 개별로 남기고
+       토스트는 하나로 합쳐 짧게 한 번만 보여준다(한계 돌파 가득 참도 찬 순간에만) */
+    (function () {
+      var notes = [];
+      if (goldenEndedEvt) { feedAdd('🌟', '황금기 종료 · 8교대 보너스가 끝났습니다', 4); notes.push('🌟 황금기 종료'); }
+      if (chaosEndedEvt) { feedAdd('🌪', '혼돈의 계약 종료 · ' + chaosEndedEvt.rest + '교대 뒤 다시 체결할 수 있습니다', 4); notes.push('🌪 혼돈의 계약 종료(휴식 ' + chaosEndedEvt.rest + ')'); }
+      if (eurekaEvt) { feedAdd('📜', '현장 유레카 완료 · ' + eurekaEvt.name, 6); notes.push('📜 유레카 ' + eurekaEvt.name + ' · 연구 +' + eurekaEvt.rp + 'pt · 명예 +' + eurekaEvt.honor); }
+      if (gpEvt) { feedAdd('🏅', '명장 대기 · 포인트 ' + GP_NEED + '점 달성', 5); notes.push('🏅 명장 ' + S.gpToken + '명 대기'); }
+      if (inspireEvt) { feedAdd('💡', '현장 영감 · 다음 교대 특성 첫 카드 희귀 이상 보장', 5); notes.push('💡 현장 영감 · 다음 특성 첫 카드 ✨ 희귀 이상'); }
+      if (interest > 0) notes.push('🏦 이자 +' + wonShort(interest));
+      if (limitFullEvt) notes.push('⚡ 한계 돌파 ' + limitMax() + '/' + limitMax() + ' 가득 참 · 리포트에서 발동');
+      if (notes.length) toast(notes.join(' · '), 'good', 3400);   /* v3.18 — 교대 정산 줄 바로 다음에 표시되도록 즉시 큐에 넣는다 */
+    })();
     sfx('shift');
     setTimeout(function () { sfx(delivered ? 'ok' : 'fail'); }, 260);
     S.perk = null;             /* 지난 교대 특성 소멸 */
@@ -4675,7 +4862,7 @@
   }
   function openPerkDraft(fromSave) {
     if (!el.perk || !el.perkCards) return;
-    var pick = [], rar = [];
+    var pick = [], rar = [], inspiredThis = false;
     if (fromSave && Array.isArray(S.perkDraft)) {
       pick = S.perkDraft.map(function (id) { return PERK_BY_ID[id]; }).filter(Boolean);
       if (Array.isArray(S.perkDraftR) && S.perkDraftR.length === pick.length) rar = S.perkDraftR.slice();
@@ -4685,6 +4872,8 @@
       for (var i = pool.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = pool[i]; pool[i] = pool[j]; pool[j] = t; }
       pick = pool.slice(0, 3);
       rar = pick.map(function () { return rollPerkRarity(); });
+      /* v3.18 — RimWorld Inspired Creativity: 현장 영감이 있으면 첫 카드를 ✨ 희귀(×1.5) 이상으로 보장 */
+      if (S.inspired) { if ((rar[0] || 1) < 1.5) rar[0] = 1.5; S.inspired = 0; inspiredThis = true; }
       /* v3.5 — 선택 도중 새로고침해도 같은 3장이 다시 뜨도록 저장한다 */
       S.perkDraft = pick.map(function (p) { return p.id; });
       S.perkDraftR = rar;
@@ -4700,7 +4889,7 @@
       b.addEventListener('click', function () { choosePerk(p.id); });
       el.perkCards.appendChild(b);
     });
-    if (el.perkSub) setText(el.perkSub, '교대 ' + S.shift.n + ' · ' + (S.shift.night ? '야간' : '주간') + ' · 다음 교대에 적용할 특성 1개를 고르세요');
+    if (el.perkSub) setText(el.perkSub, '교대 ' + S.shift.n + ' · ' + (S.shift.night ? '야간' : '주간') + ' · 다음 교대에 적용할 특성 1개를 고르세요' + (inspiredThis ? ' · 💡 현장 영감 · 첫 카드 ✨ 희귀 이상' : ''));
     /* v3.5 — 교대 인수인계 (지난 교대 정산 요약) */
     if (el.perkSum) {
       var ho = S.handover;
@@ -5191,7 +5380,14 @@
     { id: 'chaos1', t: '혼돈과의 계약', d: '혼돈의 계약 1회 체결', f: function () { return (S.chaosN || 0) >= 1; } },
     { id: 'limit1', t: '한계 돌파', d: '한계 돌파 1회 발동', f: function () { return (S.limitN || 0) >= 1; } },
     { id: 'gp1', t: '명장 소집', d: '명장 1명 소집', f: function () { return (S.gpN || 0) >= 1; } },
-    { id: 'interest30', t: '이자 수확', d: '운영 이자 누적 ₩30만', f: function () { return (S.interestSum || 0) >= 300000; } }
+    { id: 'interest30', t: '이자 수확', d: '운영 이자 누적 ₩30만', f: function () { return (S.interestSum || 0) >= 300000; } },
+    /* v3.18 — 업적 48개 확장(대혼돈·2줄 돌파·제비 전설·바우처·보스 격파·에피소드) */
+    { id: 'chaosh', t: '대혼돈 계약', d: '대혼돈 계약 체결', f: function () { return (S.chaosHighN || 0) >= 1; } },
+    { id: 'limit2', t: '2줄 돌파', d: '한계 돌파 Lv.2 발동', f: function () { return (S.limit2N || 0) >= 1; } },
+    { id: 'shrineleg', t: '제비뽑기 전설', d: '제비뽑기 전설 상품 당첨', f: function () { return (S.shrineLegend || 0) >= 1; } },
+    { id: 'voucher1', t: '단골 바우처', d: '바우처 1종 구매', f: function () { return (S.vouchers || []).length >= 1; } },
+    { id: 'bosskill', t: '보스 격파', d: '보스 교대에서 품질 충족 납품', f: function () { return (S.bossDone || 0) >= 1; } },
+    { id: 'event1', t: '에피소드 해결사', d: '현장 돌발 에피소드 해결', f: function () { return (S.eventN || 0) >= 1; } }
   ];
   function achList() { return ACH; }
   function achCheck() {
@@ -5290,7 +5486,10 @@
       /* v3.17 — 유레카·한계 돌파·명장·교대 일지는 승계, 혼돈의 계약은 새 공장에서 초기화 */
       eureka: S.eureka || null, eurekaN: S.eurekaN || 0, chaosN: S.chaosN || 0,
       limit: S.limit || 0, limitN: S.limitN || 0, gp: S.gp || 0, gpToken: S.gpToken || 0, gpDiscount: S.gpDiscount || 0, gpN: S.gpN || 0,
-      interestSum: S.interestSum || 0, shiftLog: (S.shiftLog || []).slice(-SHIFT_LOG_MAX)
+      interestSum: S.interestSum || 0, shiftLog: (S.shiftLog || []).slice(-SHIFT_LOG_MAX),
+      /* v3.18 — 바우처·제비뽑기·보스 교대·에피소드·현장 영감·작업조 마스터리 기록 승계 */
+      vouchers: (S.vouchers || []).slice(), shrineN: S.shrineN || 0, shrineLegend: S.shrineLegend || 0, chaosHighN: S.chaosHighN || 0,
+      limit2N: S.limit2N || 0, bossDone: S.bossDone || 0, eventN: S.eventN || 0, inspired: S.inspired || 0, masteryPts: S.masteryPts || 0
     };
     S = freshState();
     Object.keys(keep).forEach(function (k) { S[k] = keep[k]; });
@@ -5645,6 +5844,8 @@
     var restUsed = !!(S.shift && S.shift.breakUsed);
     var restCan = !restUsed && !!(S.shift && (S.shift.left || 0) > REST_SEC + 2);
     tmh += '<div class="ord-picks" style="margin-top:6px"><button type="button" class="ord-pick' + (restCan ? '' : ' dim') + '"' + (restCan ? ' data-act="rest"' : ' disabled') + '><b>☕ 현장 휴게 (다운타임)</b><span>교대 ' + REST_SEC + '초를 써서 그 조 XP +' + REST_XP + ' · 사기 +' + REST_MORALE + ' · 이번 교대 A등급 +' + Math.round(REST_GRADE * 100) + '%p · 교대당 1회</span><em>' + (restUsed ? '사용함' : (restCan ? REST_SEC + '초 차감' : '시간 부족')) + '</em></button></div>';
+    var bothTeamMax = teamLvOf('day') >= TEAM_LV.length && teamLvOf('night') >= TEAM_LV.length;
+    tmh += '<div class="rep-line"><b>🎓 작업조 마스터리</b><span>' + (bothTeamMax ? '두 작업조 Lv.' + TEAM_LV.length + ' 달성 · 초과 XP가 마스터리로 쌓입니다 · ' + TEAM_MASTERY_STEP + 'pt마다 단가 +0.4% (최대 Lv.' + TEAM_MASTERY_MAX + ')' : '주간조·야간조 모두 Lv.' + TEAM_LV.length + '에 도달하면 초과 XP가 마스터리로 쌓입니다(Stardew Valley Mastery Cave)') + '</span><span class="r">' + (S.masteryPts || 0) + ' pt · Lv.' + masteryLv() + '</span></div>';
     tmh += '<p class="set-note" style="margin:6px 4px 0">교대를 마칠 때마다 그 조가 XP를 얻습니다(기본 2 · 납품 +2 · 품질 충족 +1). 레벨당 단가 +0.8% · A등급 +0.3%p · 알람 보상 +3%. 현재 교대 조: ' + (teamKey() === 'night' ? '야간조' : '주간조') + ' Lv.' + teamLv() + '.</p></div>';
     h.push(tmh);
 
@@ -5688,16 +5889,29 @@
         return '<div class="rep-line"><b>📊 분기 결산</b><span>이번 분기 ' + ((S.qtr && S.qtr.shifts) || 0) + ' / ' + QTR_SHIFTS + '교대 · 납품 ' + ((S.qtr && S.qtr.delivered) || 0) + '회' + (lq ? lqTxt : ' · 첫 결산 전') + '</span><span class="r">' + ((S.qtr && S.qtr.shifts) || 0) + ' / ' + QTR_SHIFTS + '</span></div>' +
           ((S.goldenQtr || 0) > 0 ? '<div class="rep-line"><b>🌟 황금기</b><span>지난 분기 S 평가 보너스 · ' + S.goldenQtr + '교대 남음 · 단품·차체 단가 +' + Math.round(GOLDEN_QTR_RATE * 100) + '% · 알람 보상 +' + Math.round(GOLDEN_QTR_ALARM * 100) + '%</span><span class="r">' + S.goldenQtr + '교대</span></div>' : '');
       })() +
-      /* v3.17 — 운영 이자 · 현장 유레카 · 혼돈의 계약 · 한계 돌파 · 명장 포인트 */
+      /* v3.17 — 운영 이자 · 현장 유레카 · 혼돈의 계약 · 한계 돌파 · 명장 포인트 · v3.18 — 혼돈 3등급 · 한계 돌파 Lv.2 */
       (function () {
         var intr = interestFor(S.money);
-        var nh = '<div class="rep-line"><b>🏦 운영 이자</b><span>' + ((S.loan && S.loan.left > 0) ? '대출 상환 중에는 이자가 붙지 않습니다 · 다 갚고 보유 자금 ' + wonShort(INTEREST_MIN) + ' 이상이면 보유 자금 0.05% (최대 ' + wonShort(INTEREST_CAP) + '/교대)' : '무대출 교대를 마치면 보유 자금 0.05% (최대 ' + wonShort(INTEREST_CAP) + ' · 최소 보유 ' + wonShort(INTEREST_MIN) + ') · 교대 정산 뒤 지급 · 누적 +' + wonShort(S.interestSum || 0)) + '</span><span class="r">' + (intr > 0 ? '+' + wonShort(intr) : '–') + '</span></div>';
+        var nh = '<div class="rep-line"><b>🏦 운영 이자</b><span>' + ((S.loan && S.loan.left > 0) ? '대출 상환 중에는 이자가 붙지 않습니다 · 다 갚고 보유 자금 ' + wonShort(INTEREST_MIN) + ' 이상이면 보유 자금 0.05% (최대 ' + wonShort(interestCap()) + '/교대)' : '무대출 교대를 마치면 보유 자금 0.05% (최대 ' + wonShort(interestCap()) + ' · 최소 보유 ' + wonShort(INTEREST_MIN) + ') · 교대 정산 뒤 지급 · 누적 +' + wonShort(S.interestSum || 0)) + '</span><span class="r">' + (intr > 0 ? '+' + wonShort(intr) : '–') + '</span></div>';
         var eu = ensureEureka();
         nh += '<div class="rep-line"><b>📜 현장 유레카</b><span>' + eu.ico + ' ' + eu.name + ' — ' + eu.desc + ' · 보상 연구 +' + eu.rp + 'pt · 명예 +' + eu.honor + ' · 완료 ' + (S.eurekaN || 0) + '회</span><span class="r">' + (S.eureka.prog || 0) + ' / ' + eu.need + '</span></div>';
-        if (chaosOn()) nh += '<div class="rep-line"><b>🌪 혼돈의 계약</b><span>단가 +' + Math.round(CHAOS_RATE * 100) + '% · 소모품 마모 +' + Math.round((CHAOS_WEAR - 1) * 100) + '% · 남은 ' + S.chaos.left + '교대</span><span class="r">' + S.chaos.left + '교대</span></div>';
-        else nh += '<div class="ord-picks" style="margin-top:4px"><button type="button" class="ord-pick' + ((S.chaosCd || 0) <= 0 ? '' : ' dim') + '"' + ((S.chaosCd || 0) <= 0 ? ' data-act="chaos"' : ' disabled') + '><b>🌪 혼돈의 계약 체결</b><span>' + CHAOS_SHIFTS + '교대 단가 +' + Math.round(CHAOS_RATE * 100) + '% 대신 소모품 마모 +' + Math.round((CHAOS_WEAR - 1) * 100) + '% · 계약 종료 뒤 ' + CHAOS_REST + '교대 휴식</span><em>' + ((S.chaosCd || 0) <= 0 ? '체결' : '휴식 ' + S.chaosCd + '교대') + '</em></button></div>';
-        nh += '<div class="rep-line"><b>⚡ 한계 돌파</b><span>' + (limitOn() ? '발동 중 · 택트 −' + Math.round(LIMIT_TAKT * 100) + '% · A등급 +' + (LIMIT_GRADE * 100).toFixed(1) + '%p · ' + S.limitBreak + '교대 남음' : 'S 평가 +18 · 무결점 교대 +12 · 납품 +5 · 가득 차면 발동 · 누적 ' + (S.limitN || 0) + '회') + '</span><span class="r">' + (limitOn() ? '발동 ' + S.limitBreak + '교대' : (S.limit || 0) + ' / ' + LIMIT_MAX) + '</span></div>';
-        if (!limitOn()) nh += '<div class="ord-picks" style="margin-top:4px"><button type="button" class="ord-pick' + ((S.limit || 0) >= LIMIT_MAX ? '' : ' dim') + '"' + ((S.limit || 0) >= LIMIT_MAX ? ' data-act="limit"' : ' disabled') + '><b>⚡ 한계 돌파 발동</b><span>' + LIMIT_SHIFTS + '교대 택트 −' + Math.round(LIMIT_TAKT * 100) + '% · A등급 +' + (LIMIT_GRADE * 100).toFixed(1) + '%p · 게이지를 비우고 다시 모읍니다</span><em>' + ((S.limit || 0) >= LIMIT_MAX ? '발동' : (S.limit || 0) + ' / ' + LIMIT_MAX) + '</em></button></div>';
+        if (chaosOn()) {
+          var cgA = chaosGradeDef();
+          nh += '<div class="rep-line"><b>🌪 혼돈의 계약</b><span>' + cgA.name + ' · 단가 +' + Math.round(cgA.rate * 100) + '% · 소모품 마모 +' + Math.round((cgA.wear - 1) * 100) + '% · 남은 ' + S.chaos.left + '교대 · 계약 뒤 ' + cgA.rest + '교대 휴식</span><span class="r">' + S.chaos.left + '교대</span></div>';
+        } else {
+          nh += '<div class="ord-picks" style="margin-top:4px">' + CHAOS_GRADE_LIST.map(function (gid) {
+            var cg = CHAOS_GRADES[gid], canC = (S.chaosCd || 0) <= 0;
+            return '<button type="button" class="ord-pick' + (canC ? '' : ' dim') + '"' + (canC ? ' data-act="chaos" data-id="' + gid + '"' : ' disabled') + '><b>🌪 ' + cg.name + '</b><span>' + cg.left + '교대 단가 +' + Math.round(cg.rate * 100) + '% 대신 소모품 마모 +' + Math.round((cg.wear - 1) * 100) + '% · 계약 뒤 ' + cg.rest + '교대 휴식</span><em>' + (canC ? '체결' : '휴식 ' + S.chaosCd + '교대') + '</em></button>';
+          }).join('') + '</div>';
+        }
+        var lMax = limitMax(), lTierNow = S.limitTier === 2 ? 2 : 1;
+        nh += '<div class="rep-line"><b>⚡ 한계 돌파' + (limitLv() >= 2 ? ' Lv.2' : '') + '</b><span>' + (limitOn() ? '발동 중 · Lv.' + lTierNow + ' · 택트 −' + Math.round((lTierNow === 2 ? LIMIT_LV2_TAKT : LIMIT_TAKT) * 100) + '% · A등급 +' + ((lTierNow === 2 ? LIMIT_LV2_GRADE : LIMIT_GRADE) * 100).toFixed(1) + '%p · ' + S.limitBreak + '교대 남음' : 'S 평가 +18 · 무결점 교대 +12 · 납품 +5 · ' + (limitLv() >= 2 ? '2줄 게이지(' + (LIMIT_MAX * 2) + ') · Lv.2 발동 가능' : '발동 ' + (S.limitN || 0) + '/' + LIMIT_LV2_AT + '회 뒤 Lv.2 2줄 게이지 해금') + ' · 누적 ' + (S.limitN || 0) + '회') + '</span><span class="r">' + (limitOn() ? '발동 ' + S.limitBreak + '교대' : (S.limit || 0) + ' / ' + lMax) + '</span></div>';
+        if (!limitOn()) {
+          var lCan1 = (S.limit || 0) >= LIMIT_MAX, lCan2 = limitLv() >= 2 && (S.limit || 0) >= LIMIT_MAX * 2;
+          nh += '<div class="ord-picks" style="margin-top:4px">' +
+            '<button type="button" class="ord-pick' + (lCan1 ? '' : ' dim') + '"' + (lCan1 ? ' data-act="limit" data-id="1"' : ' disabled') + '><b>⚡ 한계 돌파 Lv.1 발동</b><span>' + LIMIT_SHIFTS + '교대 택트 −' + Math.round(LIMIT_TAKT * 100) + '% · A등급 +' + (LIMIT_GRADE * 100).toFixed(1) + '%p · 게이지를 비우고 다시 모읍니다</span><em>' + (lCan1 ? '발동' : (S.limit || 0) + ' / ' + LIMIT_MAX) + '</em></button>' +
+            '<button type="button" class="ord-pick' + (lCan2 ? '' : ' dim') + '"' + (lCan2 ? ' data-act="limit" data-id="2"' : ' disabled') + '><b>⚡ 한계 돌파 Lv.2 발동' + (limitLv() < 2 ? ' 🔒' : '') + '</b><span>' + (limitLv() < 2 ? '발동 ' + (S.limitN || 0) + '/' + LIMIT_LV2_AT + '회 뒤 해금' : LIMIT_SHIFTS + '교대 택트 −' + Math.round(LIMIT_LV2_TAKT * 100) + '% · A등급 +' + (LIMIT_LV2_GRADE * 100).toFixed(1) + '%p · 2줄 게이지 ' + (LIMIT_MAX * 2)) + '</span><em>' + (limitLv() < 2 ? '🔒 Lv.' + limitLv() : (lCan2 ? '발동' : (S.limit || 0) + ' / ' + (LIMIT_MAX * 2))) + '</em></button></div>';
+        }
         nh += '<div class="rep-line"><b>🏅 명장 포인트</b><span>납품 +1 · S 평가 +2 · ' + GP_NEED + '점마다 명장 1명 · 소집하면 다음 로드맵 프로젝트 1개 ' + Math.round(GP_DISCOUNT * 100) + '% 할인 · 누적 소집 ' + (S.gpN || 0) + '명' + (S.gpDiscount ? ' · 할인 대기 중' : '') + '</span><span class="r">' + (S.gp || 0) + ' / ' + GP_NEED + (S.gpToken ? ' · 대기 ' + S.gpToken : '') + '</span></div>';
         if ((S.gpToken || 0) > 0) nh += '<div class="ord-picks" style="margin-top:4px"><button type="button" class="ord-pick' + (S.gpDiscount ? ' dim' : '') + '"' + (S.gpDiscount ? ' disabled' : ' data-act="gptoken"') + '><b>🏅 명장 소집</b><span>대기 ' + S.gpToken + '명 · 다음 로드맵 프로젝트 1개 ' + Math.round(GP_DISCOUNT * 100) + '% 할인</span><em>' + (S.gpDiscount ? '할인 대기 중' : '소집') + '</em></button></div>';
         return nh;
@@ -5719,7 +5933,60 @@
         var lts = lampBuffs(); if (!lts.length) return '';
         return lts.map(function (tb0, ti0) { var lb0 = lampBuffDef(tb0.id); return '<div class="rep-line"><b>🪔 황금 램프 버프' + (lts.length > 1 ? ' ' + (ti0 + 1) : '') + '</b><span>' + (lb0 ? lb0.ico + ' ' + lb0.name + ' — ' + lb0.desc : tb0.id) + (tb0.left > LAMP_SEC ? ' · 연장됨' : '') + '</span><span class="r">' + Math.ceil(tb0.left) + '초</span></div>'; }).join('');
       })() +
+      /* v3.18 — 🎯 보스 교대 · 💡 현장 영감 · 🔮 다음 교대 예고(Into the Breach turn preview) */
+      (function () {
+        var pv = '';
+        var bNow = bossDef(S.shift && S.shift.boss);
+        if (bNow) pv += '<div class="rep-line"><b>🎯 보스 교대</b><span>' + bNow.ico + ' ' + bNow.name + ' — ' + bNow.desc + ' · 대신 수주 보수 +' + Math.round(BOSS_PAY_BONUS * 100) + '%</span><span class="r">보스</span></div>';
+        if (S.inspired) pv += '<div class="rep-line"><b>💡 현장 영감</b><span>무결점 ' + INSPIRE_CLEAN + '연속 보상 · 다음 교대 특성 첫 카드 ✨ 희귀(×1.5) 이상 보장</span><span class="r">대기</span></div>';
+        var nn = (S.shift ? S.shift.n : 1) + 1;
+        var nNight = nn % 2 === 0;
+        var items = [nNight ? '🌙 야간(단가 +' + Math.round((nightMul() - 1) * 100) + '%)' : '☀️ 주간'];
+        if (nn % BOSS_EVERY === 0) { var bN = bossDef(bossRuleFor(nn)); if (bN) items.push('🎯 보스 교대 ' + bN.name + '(' + bN.desc + ')'); }
+        if (nn % PAYDAY_SHIFTS === 0) items.push('💼 급여일');
+        if (nn % QTR_SHIFTS === 0) items.push('📊 분기 결산');
+        if (nn % EVENT_EVERY === 0) { var eN = EVENTS[(Math.floor(nn / EVENT_EVERY) - 1) % EVENTS.length]; items.push('🎲 에피소드 ' + eN.ico + ' ' + eN.name); }
+        if ((S.goldenQtr || 0) > 0) items.push('🌟 황금기 ' + S.goldenQtr + '교대차');
+        if (limitOn()) items.push('⚡ 한계 돌파 ' + S.limitBreak + '교대차');
+        if (chaosOn()) items.push('🌪 혼돈 ' + S.chaos.left + '교대차');
+        if (hasRes('r_market') && S.nextMarket) items.push('📈 시황 ' + (DIES[S.nextMarket.die] || DIES.door).name.replace(' 아우터', '').replace(' 패널', '') + ' +' + Math.round((S.nextMarket.mul - 1) * 100) + '%');
+        var euN = ensureEureka();
+        items.push('📜 유레카 ' + euN.ico + ' ' + euN.name + ' ' + (S.eureka.prog || 0) + '/' + euN.need);
+        pv += '<div class="rep-line"><b>🔮 다음 교대 예고</b><span>교대 ' + nn + ' · ' + items.join(' · ') + '</span><span class="r">교대 ' + nn + '</span></div>';
+        return pv;
+      })() +
       '</div>');
+
+    /* v3.18 — 🎲 현장 돌발 에피소드(Slay the Spire Events) · 🏮 현장 제비뽑기(Risk of Rain 2 Shrine of Chance) · 🎫 바우처 상점(Balatro Voucher) */
+    (function () {
+      var ev = eventDef();
+      var eh = '<div class="rep-sec"><h3>🎲 현장 돌발 에피소드' + (ev ? ' · ' + ev.name : '') + '</h3>';
+      if (ev) {
+        eh += '<div class="rep-line"><b>' + ev.ico + ' ' + ev.name + '</b><span>' + ev.desc + ' · 2지선다 · 6교대마다 1건</span><span class="r">교대 ' + (S.event.n || S.shift.n) + '</span></div><div class="ord-picks" style="margin-top:4px">';
+        ev.opts.forEach(function (op) {
+          var canE = (op.cost || 0) <= (S.money || 0);
+          eh += '<button type="button" class="ord-pick' + (canE ? '' : ' dim') + '"' + (canE ? ' data-act="event" data-id="' + op.id + '"' : ' disabled') + '><b>' + op.label + '</b><span>' + op.desc + '</span><em>' + (op.cost ? (canE ? '−' + wonShort(op.cost) : '자금 부족') : '무료') + '</em></button>';
+        });
+        eh += '</div>';
+      } else {
+        eh += '<p class="set-note" style="margin:4px 4px 6px">6교대(스마트공장 세미나·방송 인터뷰·품질 대상 등)마다 2지선다 에피소드가 찾아옵니다. 해결하면 브랜드·명예·연구·사기를 얻습니다. 해결 누적 ' + (S.eventN || 0) + '건.</p>';
+      }
+      eh += '</div>';
+      h.push(eh);
+      var shOpen = shrineOpen(), shCost = shrineCostCur();
+      var sh = '<div class="rep-sec"><h3>🏮 현장 제비뽑기 · 이번 교대 ' + ((S.shift && S.shift.shrineWin) || 0) + ' / ' + SHRINE_WIN_MAX + ' 성공 · ' + ((S.shift && S.shift.shrineUse) || 0) + ' / ' + SHRINE_USE_MAX + ' 시도</h3>';
+      sh += '<div class="rep-line"><b>제단</b><span>45% 꽝 · 36% ₩60만 · 9% ₩150만 · 1% ₩500만 · 9% 연구 +6pt · 사용할수록 비용 ×' + SHRINE_GROW + ' · 성공 ' + SHRINE_WIN_MAX + '회 또는 시도 ' + SHRINE_USE_MAX + '회로 닫힘 · 누적 ' + (S.shrineN || 0) + '회' + ((S.shrineLegend || 0) > 0 ? ' · 전설 ' + S.shrineLegend + '회' : '') + '</span><span class="r">' + (shOpen ? wonShort(shCost) : '닫힘') + '</span></div><div class="ord-picks" style="margin-top:4px">';
+      sh += '<button type="button" class="ord-pick' + ((shOpen && S.money >= shCost) ? '' : ' dim') + '"' + ((shOpen && S.money >= shCost) ? ' data-act="shrine"' : ' disabled') + '><b>🏮 제비뽑기</b><span>' + (shOpen ? '제단에 ' + wonShort(shCost) + '을(를) 올리고 뽑습니다 · 다음 비용 ' + wonShort(Math.round(shCost * SHRINE_GROW)) : ((S.shift && (S.shift.shrineWin || 0) >= SHRINE_WIN_MAX) ? '이번 교대 성공 2회 — 다음 교대에 다시 열립니다' : '이번 교대 시도 4회 종료 — 다음 교대에 다시 열립니다')) + '</span><em>' + (shOpen ? (S.money >= shCost ? '−' + wonShort(shCost) : '자금 부족') : '닫힘') + '</em></button></div></div>';
+      h.push(sh);
+      var vh = '<div class="rep-sec"><h3>🎫 바우처 상점 · ' + (S.vouchers || []).length + ' / ' + VOUCHERS.length + '</h3><div class="ord-picks">';
+      VOUCHERS.forEach(function (v) {
+        var ownV = hasVoucher(v.id), reqV = !v.req || hasVoucher(v.req);
+        var canV = !ownV && reqV && S.money >= v.cost;
+        vh += '<button type="button" class="ord-pick' + (ownV ? ' on' : (canV ? '' : ' dim')) + '"' + (canV ? ' data-act="voucher" data-id="' + v.id + '"' : ' disabled') + '><b>' + v.ico + ' ' + v.name + '</b><span>' + v.desc + (v.req && !ownV ? ' · 선행: ' + VOUCHER_BY_ID[v.req].name : '') + '</span><em>' + (ownV ? '보유 ✓' : (reqV ? wonShort(v.cost) : '🔒 선행 필요')) + '</em></button>';
+      });
+      vh += '</div><p class="set-note" style="margin:6px 4px 0">Balatro Voucher처럼 한 번 사면 영구 효과입니다. 기본 바우처를 사야 같은 계열 업그레이드가 열립니다. 현재 이자 상한 ' + wonShort(interestCap()) + ' · 알람 보상 +' + Math.round((voucherAlarmMul() - 1) * 100) + '% · 반장 급여 ' + (salaryMul() < 1 ? '−' + Math.round((1 - salaryMul()) * 100) + '%' : '기본') + '.</p></div>';
+      h.push(vh);
+    })();
 
     /* v3.5 예지보전 · 권장 조치 */
     var nx = Math.max(0, alarmGap - alarmTimer);
@@ -6039,7 +6306,8 @@
         ph += '<div class="week-row"><b>수입</b><span class="wb"><i class="ok" style="width:' + Math.round(pn.inc / mx * 100) + '%"></i></span><em>+' + wonShort(pn.inc) + '</em></div>';
         ph += '<div class="week-row"><b>지출</b><span class="wb"><i class="bad" style="width:' + Math.round(pn.out / mx * 100) + '%"></i></span><em>−' + wonShort(pn.out) + '</em></div>';
         ph += '<div class="week-row"><b>순이익</b><span class="wb"><i class="' + (pn.net >= 0 ? 'ok' : 'bad') + '" style="width:' + Math.round(Math.min(100, Math.abs(pn.net) / mx * 100)) + '%"></i></span><em style="color:' + (pn.net >= 0 ? '#8ff0b6' : '#ff8f8f') + '">' + (pn.net >= 0 ? '+' : '−') + wonShort(Math.abs(pn.net)) + '</em></div>';
-        ph += '<p class="set-note" style="margin:6px 4px 0">교대 정산 기준(단품·차체 생산 수익 제외) · 수입: ' + (pn.incParts.length ? pn.incParts.join(' · ') : '없음') + '<br>지출: ' + (pn.outParts.length ? pn.outParts.join(' · ') : '없음') + '</p>';
+        ph += '<div class="rep-line" style="margin-top:4px"><b>💵 실제 자금 변화</b><span>교대 시작 → 정산 완료 사이 보유 자금 변화(교대 중 제비뽑기·구매·투자 포함)</span><span class="r" style="color:' + ((pn.actual == null ? pn.net : pn.actual) >= 0 ? '#8ff0b6' : '#ff8f8f') + '">' + (pn.actual == null ? '–' : ((pn.actual >= 0 ? '+' : '−') + wonShort(Math.abs(pn.actual)))) + '</span></div>';
+        ph += '<p class="set-note" style="margin:6px 4px 0">교대 정산 손익(단품·차체 생산 수익 포함) · 수입: ' + (pn.incParts.length ? pn.incParts.join(' · ') : '없음') + '<br>지출: ' + (pn.outParts.length ? pn.outParts.join(' · ') : '없음') + '</p>';
       } else ph += '<p class="set-note" style="margin:4px 4px 6px">첫 교대가 끝나면 교대 정산 손익(수입·지출·순이익)이 여기에 정리됩니다.</p>';
       var lg0 = Array.isArray(S.shiftLog) ? S.shiftLog : [];
       ph += '<div class="rep-line" style="margin-top:6px"><b>📅 교대 기록 일지</b><span>' + (lg0.length ? '최근 ' + lg0.length + '교대 요약 · 등급·별점·납품·정산 순이익' : '교대를 마치면 최근 ' + SHIFT_LOG_MAX + '교대 기록이 쌓입니다') + '</span><span class="r">' + lg0.length + ' / ' + SHIFT_LOG_MAX + '</span></div>';
@@ -6176,7 +6444,8 @@
       [/예지보전/, '🩺 예지'], [/주간 현장 목표/, '📅 주간'], [/5S/, '🧹 5S'], [/조례/, '📜 조례'], [/도감/, '📕 도감'],
       [/방송/, '📣 방송'], [/기술 연구/, '🔬 연구'], [/로드맵/, '🏗 로드맵'], [/현장 반장/, '👷 반장'], [/싱크/, '🔩 싱크'], [/사내보/, '📰 사내보'],
       [/주간 도전/, '🎯 도전'], [/홍보/, '📢 홍보'], [/대출/, '🏦 대출'], [/인수인계/, '🤝 인계'], [/알람 대응/, '🚨 알람'],
-      [/로봇/, '🤖 로봇'], [/병목/, '🚧 병목'], [/오늘의 현장/, '📅 오늘'], [/업적/, '🏆 업적']
+      [/로봇/, '🤖 로봇'], [/병목/, '🚧 병목'], [/오늘의 현장/, '📅 오늘'], [/업적/, '🏆 업적'],
+      [/교대 정산 손익/, '📑 손익'], [/돌발 에피소드/, '🎲 에피소드'], [/제비뽑기/, '🏮 제비'], [/바우처/, '🎫 바우처']
     ];
     for (var i = 0; i < map.length; i++) if (map[i][0].test(name)) return map[i][1];
     return name.slice(0, 6);
@@ -6394,9 +6663,13 @@
     if (S.qtrPick) n++;
     BRANCHES.forEach(function (br) { if (!S.branch && hasProj(br.req) && S.money >= br.cost) n++; });
     if (S.branch && S.money >= BRANCH_RESET_COST) n++;   /* v3.16 — 분기 재선택 */
-    if (!chaosOn() && (S.chaosCd || 0) <= 0) n++;   /* v3.17 — 혼돈의 계약 */
-    if (!limitOn() && (S.limit || 0) >= LIMIT_MAX) n++;   /* v3.17 — 한계 돌파 */
+    if (!chaosOn() && (S.chaosCd || 0) <= 0) n++;   /* v3.17 — 혼돈의 계약(3등급 중 하나) */
+    if (!limitOn() && ((S.limit || 0) >= LIMIT_MAX || (limitLv() >= 2 && (S.limit || 0) >= LIMIT_MAX * 2))) n++;   /* v3.17 — 한계 돌파 · v3.18 Lv.2 */
     if ((S.gpToken || 0) > 0 && !S.gpDiscount) n++;   /* v3.17 — 명장 소집 */
+    /* v3.18 — 제비뽑기 · 돌발 에피소드 · 바우처 */
+    if (shrineOpen() && S.money >= shrineCostCur()) n++;
+    if (eventDef()) n++;
+    VOUCHERS.forEach(function (v) { if (!hasVoucher(v.id) && (!v.req || hasVoucher(v.req)) && S.money >= v.cost) n++; });
     [1, 2, 3, 4].forEach(function (slot) {
       if (slot === 2 && !mgrSlot2Unlocked()) return;
       if (slot === 3 && !mgrSlot3Unlocked()) return;
@@ -7024,29 +7297,95 @@
     if (sf) sf.setConfig({ taktMul: effectiveTaktMul(), pressMul: pressTaktMul() });
     syncAlarmGap(); sfx('buy'); vibrate(12);
   }
-  /* v3.17 — 혼돈의 계약(Hades Chaos Boon): 저주를 안고 축복을 얻는다 */
-  function buyChaos() {
+  /* v3.17 — 혼돈의 계약(Hades Chaos Boon): 저주를 안고 축복을 얻는다 · v3.18 — 3등급(소/중/대) */
+  function buyChaos(grade) {
+    var cd = chaosDefFor(grade);
     if (chaosOn()) { toast('이미 혼돈의 계약이 진행 중입니다 · ' + S.chaos.left + '교대 남음', '', 2400); return; }
     if ((S.chaosCd || 0) > 0) { toast('혼돈의 계약 휴식 중 · ' + S.chaosCd + '교대 뒤 다시 체결할 수 있습니다', 'warn', 2400); return; }
-    S.chaos = { left: CHAOS_SHIFTS };
-    S.chaosCd = CHAOS_SHIFTS + CHAOS_REST;
+    S.chaos = { left: cd.left, grade: cd.id };
+    S.chaosCd = cd.left + cd.rest;
     S.chaosN = Math.min(9999, (S.chaosN || 0) + 1);
-    toast('🌪 혼돈의 계약 체결 · ' + CHAOS_SHIFTS + '교대 단가 +' + Math.round(CHAOS_RATE * 100) + '% · 소모품 마모 +' + Math.round((CHAOS_WEAR - 1) * 100) + '% · 계약 뒤 ' + CHAOS_REST + '교대 휴식', 'good', 3600);
-    feedAdd('🌪', '혼돈의 계약 체결 · ' + CHAOS_SHIFTS + '교대 단가 +' + Math.round(CHAOS_RATE * 100) + '%', 5);
+    if (cd.id === 'high') S.chaosHighN = Math.min(9999, (S.chaosHighN || 0) + 1);
+    toast('🌪 ' + cd.name + ' 체결 · ' + cd.left + '교대 단가 +' + Math.round(cd.rate * 100) + '% · 소모품 마모 +' + Math.round((cd.wear - 1) * 100) + '% · 계약 뒤 ' + cd.rest + '교대 휴식', 'good', 3600);
+    feedAdd('🌪', '혼돈의 계약 체결 · ' + cd.name + ' (' + cd.left + '교대 단가 +' + Math.round(cd.rate * 100) + '%)', 5);
     sfx('buy'); vibrate(14);
   }
-  /* v3.17 — 한계 돌파(Final Fantasy VII Limit Break) */
-  function useLimit() {
+  /* v3.17 — 한계 돌파(Final Fantasy VII Limit Break) · v3.18 — Lv.2 2줄 게이지(200) */
+  function useLimit(tier) {
+    tier = (tier === 2) ? 2 : 1;
     if (limitOn()) { toast('한계 돌파가 이미 발동 중입니다 · ' + S.limitBreak + '교대 남음', '', 2400); return; }
-    if ((S.limit || 0) < LIMIT_MAX) { toast('한계 돌파 게이지가 아직 ' + (S.limit || 0) + ' / ' + LIMIT_MAX + '입니다', 'warn', 2400); return; }
+    if (tier === 2 && limitLv() < 2) { toast('한계 돌파 Lv.2는 발동 ' + LIMIT_LV2_AT + '회 뒤 열립니다 (누적 ' + (S.limitN || 0) + '/' + LIMIT_LV2_AT + ')', 'warn', 2600); return; }
+    var need = tier === 2 ? LIMIT_MAX * 2 : LIMIT_MAX;
+    if ((S.limit || 0) < need) { toast('한계 돌파 게이지가 아직 ' + (S.limit || 0) + ' / ' + need + '입니다', 'warn', 2400); return; }
     S.limitBreak = LIMIT_SHIFTS;
+    S.limitTier = tier;
     S.limit = 0;
     S.limitN = Math.min(9999, (S.limitN || 0) + 1);
-    toast('⚡ 한계 돌파 발동 · ' + LIMIT_SHIFTS + '교대 택트 −' + Math.round(LIMIT_TAKT * 100) + '% · A등급 +' + (LIMIT_GRADE * 100).toFixed(1) + '%p', 'good', 3600);
-    feedAdd('⚡', '한계 돌파 발동 · ' + LIMIT_SHIFTS + '교대', 7);
+    if (tier === 2) S.limit2N = Math.min(9999, (S.limit2N || 0) + 1);
+    var tk = tier === 2 ? LIMIT_LV2_TAKT : LIMIT_TAKT, gr = tier === 2 ? LIMIT_LV2_GRADE : LIMIT_GRADE;
+    toast('⚡ 한계 돌파 ' + (tier === 2 ? 'Lv.2' : 'Lv.1') + ' 발동 · ' + LIMIT_SHIFTS + '교대 택트 −' + Math.round(tk * 100) + '% · A등급 +' + (gr * 100).toFixed(1) + '%p', 'good', 3600);
+    feedAdd('⚡', '한계 돌파 ' + (tier === 2 ? 'Lv.2' : 'Lv.1') + ' 발동 · ' + LIMIT_SHIFTS + '교대', 7);
     if (sf) sf.setConfig({ taktMul: effectiveTaktMul(), pressMul: pressTaktMul() });
     if (sf && sf.celebrate) { try { sf.celebrate(); } catch (e) { } }
     syncAlarmGap(); sfx('ok'); vibrate(18);
+  }
+  /* v3.18 — 현장 제비뽑기(Risk of Rain 2 Shrine of Chance): ₩30만(사용마다 ×1.4) · 성공 2회 또는 시도 4회까지 */
+  function spinShrine() {
+    if (!S.shift) return;
+    if (!shrineOpen()) { toast('제비뽑기가 닫혔습니다 · 이번 교대에는 ' + ((S.shift.shrineWin || 0) >= SHRINE_WIN_MAX ? '성공 2회' : '시도 ' + SHRINE_USE_MAX + '회') + '로 끝났습니다', '', 2400); return; }
+    var cost = shrineCostCur();
+    if ((S.money || 0) < cost) { toast('제비뽑기 비용이 부족합니다 · ' + won(cost) + ' 필요', 'warn', 2400); sfx('fail'); return; }
+    S.money -= cost;
+    S.shift.shrineUse = (S.shift.shrineUse || 0) + 1;
+    S.shrineN = Math.min(9999, (S.shrineN || 0) + 1);
+    var r = Math.random(), win = false, msg = '';
+    if (r < 0.45) { msg = '🏮 제비뽑기 · 꽝 — 제단이 조용합니다 (−' + wonShort(cost) + ')'; }
+    else if (r < 0.81) { win = true; S.money = Math.min(MAX_MONEY, S.money + 600000); msg = '🏮 제비뽑기 · 일반 상품 +' + wonShort(600000); }
+    else if (r < 0.90) { win = true; S.money = Math.min(MAX_MONEY, S.money + 1500000); msg = '🏮 제비뽑기 · 고급 상품 +' + wonShort(1500000); }
+    else if (r < 0.91) { win = true; S.shrineLegend = Math.min(999, (S.shrineLegend || 0) + 1); S.money = Math.min(MAX_MONEY, S.money + 5000000); msg = '🏮 제비뽑기 · 💎 전설 상품 +' + wonShort(5000000); }
+    else { win = true; resAdd(6); msg = '🏮 제비뽑기 · 🔬 연구 포인트 +6 pt'; }
+    if (win) S.shift.shrineWin = Math.min(SHRINE_WIN_MAX, (S.shift.shrineWin || 0) + 1);
+    toast(msg + (shrineOpen() ? ' · 다음 ' + wonShort(shrineCostCur()) : ' · 닫힘'), win ? 'good' : '', 3200);
+    feedAdd('🏮', msg.replace('🏮 제비뽑기 · ', '제비뽑기 · '), 4);
+    if (win) sfx('ok'); else sfx('buy'); vibrate(14);
+  }
+  /* v3.18 — 현장 돌발 에피소드(Slay the Spire Events): 2지선다 */
+  function resolveEvent(optId) {
+    var ev = eventDef();
+    if (!ev) { toast('진행 중인 에피소드가 없습니다', '', 2000); return; }
+    var op = null;
+    ev.opts.forEach(function (o) { if (o.id === optId) op = o; });
+    if (!op) return;
+    if ((op.cost || 0) > (S.money || 0)) { toast('자금이 부족합니다 · ' + won(op.cost) + ' 필요', 'warn', 2400); sfx('fail'); return; }
+    if (op.cost) S.money = Math.max(0, S.money - op.cost);
+    if (ev.id === 'ev_tv') {
+      if (op.id === 'a') { S.brand = Math.min(100, (S.brand == null ? 60 : S.brand) + 4); S.honor = Math.min(99999, (S.honor || 0) + 3); addMorale(2, 'ev_tv', '방송 인터뷰', '🎤', 150); }
+      else resAdd(4);
+    } else if (ev.id === 'ev_seminar') {
+      if (op.id === 'a') { resAdd(8); S.honor = Math.min(99999, (S.honor || 0) + 4); }
+    } else if (ev.id === 'ev_award') {
+      if (op.id === 'a') { S.brand = Math.min(100, (S.brand == null ? 60 : S.brand) + 6); S.honor = Math.min(99999, (S.honor || 0) + 6); }
+      else addMorale(2, 'ev_award', '품질 대상', '🏆', 150);
+    }
+    S.event = null;
+    S.eventN = Math.min(9999, (S.eventN || 0) + 1);
+    toast('🎲 에피소드 해결 · ' + ev.name + ' — ' + op.label + ' · ' + op.desc, 'good', 3400);
+    feedAdd('🎲', '현장 에피소드 · ' + ev.name + ' (' + op.label + ')', 5);
+    sfx('ok'); vibrate(12);
+  }
+  /* v3.18 — 바우처 상점(Balatro Voucher): 기본 → 업그레이드 순서로 영구 효과 구매 */
+  function buyVoucher(id) {
+    var v = VOUCHER_BY_ID[id];
+    if (!v) return;
+    if (hasVoucher(id)) { toast('이미 보유한 바우처입니다', '', 2000); return; }
+    if (v.req && !hasVoucher(v.req)) { toast('선행 바우처 ' + VOUCHER_BY_ID[v.req].name + '을(를) 먼저 구매해야 합니다', 'warn', 2400); return; }
+    if ((S.money || 0) < v.cost) { toast('바우처 자금이 부족합니다 · ' + won(v.cost) + ' 필요', 'warn', 2400); sfx('fail'); return; }
+    S.money -= v.cost;
+    if (!Array.isArray(S.vouchers)) S.vouchers = [];
+    S.vouchers.push(id);
+    toast('🎫 바우처 구매 · ' + v.ico + ' ' + v.name + ' — ' + v.desc + ' (영구)', 'good', 3600);
+    feedAdd('🎫', '바우처 구매 · ' + v.name, 6);
+    sfx('ok'); vibrate(14);
   }
   /* v3.17 — 명장 소집(Civilization VI Great People): 다음 로드맵 프로젝트 1개 40% 할인 */
   function summonEngineer() {
@@ -7127,6 +7466,7 @@
     if (!goldOn) return;
     var kind = goldKind, gx = goldX, gy = goldY;
     hideGold();
+    if (sf && sf.goldBurst) { try { sf.goldBurst(); } catch (e) { } }   /* v3.18 — 3D 골든 버스트 */
     S.goldN = Math.min(99999, (S.goldN || 0) + 1);
     S.shiftGold = Math.min(99, (S.shiftGold || 0) + 1);   /* v3.17 — 황금 주간(교대 중 황금 블랭크·램프 수령) */
     if (kind === 'lamp') {
@@ -7372,6 +7712,7 @@
         if (kind === 'biw') {
           var vb = bodyValue();
           S.money = Math.min(MAX_MONEY, S.money + vb);
+          S.shift.prodRev = Math.min(MAX_MONEY, (S.shift.prodRev || 0) + vb);   /* v3.18 — 교대 생산 수익 추적 */
           S.bodies++;
           weekAdd('bodies', 1);
           resAdd(1);   /* v3.9 — 차체 완성 연구 포인트 */
@@ -7387,6 +7728,7 @@
           S.qa[g] = (S.qa[g] || 0) + 1;
           var vp = Math.round(partValue() * GRADE_MUL[g] * (fo ? 1.15 : 1));
           S.money = Math.min(MAX_MONEY, S.money + vp);
+          S.shift.prodRev = Math.min(MAX_MONEY, (S.shift.prodRev || 0) + vp);   /* v3.18 — 교대 생산 수익 추적 */
           S.parts++;
           S.shift.prod++;
           /* v3.5 — 금형 타발 1타 · SPC 치수 샘플 · 주간 목표 */
@@ -7415,6 +7757,7 @@
               S.flashStreak = Math.min(8, (S.flashStreak || 0) + 1);
               S.shiftFlashDone = (S.shiftFlashDone || 0) + 1;
               S.money = Math.min(MAX_MONEY, S.money + flr);
+              S.shift.prodRev = Math.min(MAX_MONEY, (S.shift.prodRev || 0) + flr);   /* v3.18 — 교대 생산 수익 추적 */
               toast('⚡ 번개 수주 납품 완료 · 연속 ' + S.flashStreak + (fs ? ' (×' + (1 + 0.25 * fs).toFixed(2) + ')' : '') + ' · +' + wonShort(flr), 'good', 3000);
               pop('⚡+' + wonShort(flr), 50, 40, true);
               sfx('ok');
@@ -7835,10 +8178,13 @@
       if (pact === 'trainlong') { trainManagerLong(b.dataset.id, +(b.dataset.slot || 1)); syncHud(); save(); renderReport(); return; }
       if (pact === 'branch') { buyBranch(b.dataset.id); syncHud(); save(); renderReport(); return; }
       if (pact === 'branchreset') { buyBranchReset(); syncHud(); save(); renderReport(); return; }
-      /* v3.17 — 혼돈의 계약 · 한계 돌파 · 명장 소집 */
-      if (pact === 'chaos') { buyChaos(); syncHud(); save(); renderReport(); return; }
-      if (pact === 'limit') { useLimit(); syncHud(); save(); renderReport(); return; }
+      /* v3.17 — 혼돈의 계약 · 한계 돌파 · 명장 소집 · v3.18 — 등급/티어 · 제비뽑기 · 에피소드 · 바우처 */
+      if (pact === 'chaos') { buyChaos(b.dataset.id || 'mid'); syncHud(); save(); renderReport(); return; }
+      if (pact === 'limit') { useLimit(+(b.dataset.id || 1)); syncHud(); save(); renderReport(); return; }
       if (pact === 'gptoken') { summonEngineer(); syncHud(); save(); renderReport(); return; }
+      if (pact === 'shrine') { spinShrine(); syncHud(); save(); renderReport(); return; }
+      if (pact === 'event') { resolveEvent(b.dataset.id); syncHud(); save(); renderReport(); return; }
+      if (pact === 'voucher') { buyVoucher(b.dataset.id); syncHud(); save(); renderReport(); return; }
       if (pact === 'qtrpick') { pickQtr(b.dataset.id); syncHud(); save(); renderReport(); return; }
       if (pact === 'payup') { payReview(true); syncHud(); save(); renderReport(); return; }
       if (pact === 'payno') { payReview(false); syncHud(); save(); renderReport(); return; }

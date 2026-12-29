@@ -2018,8 +2018,9 @@ window.SF3D = (function () {
       return true;
     }
 
-    /* ═════════════ v3.17 — 3D 황금기 조명 · 분기 S 축하 버스트 ═════════════ */
-    var GOLDEN = false, goldRing = null, chalT = 0, chalRing = null;
+    /* ═════════════ v3.17 — 3D 황금기 조명 · 분기 S 축하 버스트 ═════════════
+       v3.18 — 황금기 이중 링 회전 · 3D 골든 버스트(Clicker Heroes Clickables) */
+    var GOLDEN = false, goldRing = null, goldRing2 = null, goldBursts = 0, chalT = 0, chalRing = null;
     function applyGolden() {
       if (GOLDEN) {
         key.color.setHex(0xffdfa0); key.intensity = 3.55;
@@ -2033,9 +2034,25 @@ window.SF3D = (function () {
         g.rotation.x = -Math.PI / 2; g.position.set((LANE.P.x0 + LANE.P.x1) / 2, 0.04, 1.4);
         world.add(g); goldRing = g;
       }
+      if (GOLDEN && !goldRing2) {
+        var g2 = new T.Mesh(new T.RingGeometry(2.6, 3.3, 40), new T.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.18, side: T.DoubleSide, depthWrite: false }));
+        g2.rotation.x = -Math.PI / 2; g2.position.set((LANE.P.x0 + LANE.P.x1) / 2, 0.05, 1.4);
+        world.add(g2); goldRing2 = g2;
+      }
       if (goldRing) goldRing.visible = GOLDEN;
+      if (goldRing2) goldRing2.visible = GOLDEN;
     }
     function setGolden(on) { GOLDEN = !!on; applyGolden(); return GOLDEN; }
+    /* v3.18 — 3D 골든 버스트: 황금 블랭크·램프 수령 시 라인 위로 금빛 파티클이 퍼진다 */
+    function goldBurst() {
+      goldBursts++;
+      var cx = (LANE.P.x0 + LANE.P.x1) / 2, cz = 1.4;
+      burst(new T.Vector3(cx, 1.7, cz), 36, true);
+      burst(new T.Vector3(cx - 6, 1.2, cz + 1.2), 16, true);
+      burst(new T.Vector3(cx + 6, 1.2, cz - 1.2), 16, true);
+      if (goldRing2) goldRing2.visible = true;
+      return true;
+    }
     function celebrate() {
       ['P', 'A', 'B'].forEach(function (id) {
         var l = lanes[id];
@@ -2464,8 +2481,9 @@ window.SF3D = (function () {
         if (DIM.press) DIM.press.setRam(2.35 - pulse * 0.78);
       }
       if (weldT > 0) { weldT -= raw; if (weldT <= 0) weldLight.intensity = 0; }
-      /* v3.17 — 황금기 링 숨쉬기 · 분기 S 축하 링 퍼짐 */
+      /* v3.17 — 황금기 링 숨쉬기 · 분기 S 축하 링 퍼짐 · v3.18 — 이중 링 회전 */
       if (GOLDEN && goldRing) goldRing.material.opacity = 0.16 + 0.08 * Math.sin(now / 480);
+      if (GOLDEN && goldRing2) { goldRing2.rotation.z = now / 3200; goldRing2.material.opacity = 0.14 + 0.07 * Math.sin(now / 360 + 1.4); }
       if (chalT > 0) {
         chalT -= raw;
         if (chalRing) {
@@ -2681,6 +2699,8 @@ window.SF3D = (function () {
       setGolden: setGolden,
       golden: function () { return GOLDEN; },
       celebrate: celebrate,
+      goldBurst: goldBurst,
+      goldFx: function () { return { golden: GOLDEN, bursts: goldBursts, ring: !!(goldRing && goldRing.visible), ring2: !!(goldRing2 && goldRing2.visible) }; },
       clearAlarm: clearAlarm,
       setWarn: setWarn,
       setDieChange: function (on) { STATE.cfg.dieStop = !!on; },
@@ -2857,5 +2877,5 @@ window.SF3D = (function () {
     return api;
   }
 
-  return { available: true, create: create, version: '3.17' };
+  return { available: true, create: create, version: '3.18' };
 })();
