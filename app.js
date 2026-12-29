@@ -384,7 +384,7 @@
   var PACK_LOADING = {};
   var QDATA = {};             /* code → { seed-N: {q,o,e,a} } */
   var Q_LOADING = {};
-  var PACK_VERSION = 'i18n59-2026-12-29';
+  var PACK_VERSION = 'i18n60-2026-12-29';
   function fetchJson(path) {
     return fetch(path + '?v=' + PACK_VERSION, { cache: 'force-cache' })
       .then(function (r) { return r.ok ? r.json() : null; })
@@ -1528,7 +1528,7 @@
     } catch (e) { /* file:// 등 — 주소는 그대로 둔다 */ }
   }
 
-  ui = { tab: 'rooms', roomId: null, quiz: null, reader: null, sheet: null, addRoom: 'robot', correct: -1, rankKind: 'correct', rankOpen: false, reportPid: null, reportReason: '', reportNote: '', tut: null, admin: false, zoom: null, roomCat: 'all', roomQuery: '', bookCat: 'all', bookQuery: '', readerJump: null, readerDeep: false, readerResume: false, daily: null, dailyResult: null, retry: null, addPhoto: '', sosPhoto: '', sosRoom: 'robot', sosWrite: false, sosOpen: null, duel: null, duelIntro: null, duelResult: null, wsSheet: null, nbTab: 'save', nbQuery: '', nbDay: null, backup: null };
+  ui = { tab: 'rooms', roomId: null, quiz: null, reader: null, sheet: null, addRoom: 'robot', correct: -1, rankKind: 'correct', rankOpen: false, reportPid: null, reportReason: '', reportNote: '', tut: null, admin: false, zoom: null, roomCat: 'all', roomQuery: '', bookCat: 'all', bookQuery: '', readerJump: null, readerDeep: false, readerResume: false, daily: null, dailyResult: null, retry: null, addPhoto: '', sosPhoto: '', sosRoom: 'robot', sosWrite: false, sosOpen: null, duel: null, duelIntro: null, duelResult: null, wsSheet: null, nbTab: 'save', nbQuery: '', nbDay: null, wkDay: null, backup: null };
   state = load();
   ensureDaily();
 
@@ -2330,8 +2330,8 @@
         '<span class="dc-n">' + dp.done + ' / ' + dp.total + '</span></span>' +
         '<span class="dc-bar" role="progressbar" aria-valuemin="0" aria-valuemax="' + dp.total + '" aria-valuenow="' + dp.done + '"><i style="width:' + Math.round((dp.done / dp.total) * 100) + '%"></i></span>' +
         '<span class="dc-sub">' + (dpLeft
-          ? '10초씩 ' + dpLeft + '문제 남음 · 완주 +' + DAILY_BONUS + 'P'
-          : '오늘 완주 · +' + DAILY_BONUS + 'P 적립') + '</span>' +
+          ? esc(i18nTpl('10초씩 {n}문제 남음 · 완주 +{p}P', { n: dpLeft, p: DAILY_BONUS }))
+          : esc(i18nTpl('오늘 완주 · +{n}P 적립', { n: DAILY_BONUS }))) + '</span>' +
         '<span class="dc-go">' + (dpLeft ? '이어서 풀기' : '내일 또') +
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></span>' +
         '</button>';
@@ -5094,7 +5094,7 @@
         '<p class="bg-p">도전하기를 누르는 순간 문제가 열리고 <b>10초</b> 타이머가 시작됩니다.<br>검색할 시간은 없습니다.</p>' +
         '<div class="bg-meta"><span>출제 ' + (p.mine ? '내가 낸 문제' : esc(p.author)) + '</span>' +
         '<span>유익함 ' + p.useful + '</span><span>방어 ' + (p.defenses || 0) + '회</span></div>' +
-        '<div class="bg-cd">' + fmtHMS(leftToReveal) + ' 뒤 정답 자동 공개</div>' +
+        '<div class="bg-cd">' + esc(i18nTpl('{t} 뒤 정답 자동 공개', { t: fmtHMS(leftToReveal) })) + '</div>' +
         '</div>';
       html += '<div class="quiz-note" style="margin-top:16px">' +
         '<div>열람 시점부터 10초를 셉니다.</div>' +
@@ -5102,7 +5102,7 @@
     } else if (ownerView) {
       /* 🔓 제작자 전체 열람 — 일반 사용자에게는 가려지는 미해결 문제를 읽기 전용으로 보여 준다.
          정답·해설까지 그대로 보이고, 답을 고르는 버튼이 없어 풀이 수·포인트는 변하지 않는다. */
-      html += '<div class="owner-view-note">🔓 <b>제작자 전체 열람</b> · 미해결 문제라 일반 사용자에게는 도전 전까지 가려집니다. 이 화면은 읽기 전용입니다.</div>';
+      html += '<div class="owner-view-note">' + i18nTpl('🔓 <b>제작자 전체 열람</b> · 미해결 문제라 일반 사용자에게는 도전 전까지 가려집니다. 이 화면은 읽기 전용입니다.') + '</div>';
       html += '<h1 class="q-big" style="margin-top:10px">' + esc(p.question) + '</h1>';
       html += '<div class="qmeta"><span>출제 ' + (p.mine ? '내가 낸 문제' : esc(p.author) + authorBadges(p.author, p.promo, p.author)) + '</span>' +
         '<span>유익함 ' + p.useful + '</span><span>푼 사람 ' + p.solves + '</span><span>방어 ' + (p.defenses || 0) + '회</span></div>';
@@ -5116,8 +5116,8 @@
       html += '<div class="explain"><div class="lab">정답</div>' +
         '<div class="ans">' + (p.answer + 1) + '. ' + esc(p.options[p.answer]) + '</div>' +
         '<p>' + esc(p.explain) + '</p>' + photoHtml(p, 'in-explain') + figHtml(p) + '</div>';
-      html += '<div class="small muted" style="margin-top:10px;line-height:1.6">정답 자동 공개까지 ' +
-        fmtHMS(p.createdAt + REVEAL_MS - Date.now()) + ' 남았습니다. 제작자 모드를 끄면 도전 전 가림이 그대로 적용됩니다.</div>';
+      html += '<div class="small muted" style="margin-top:10px;line-height:1.6">' +
+        esc(i18nTpl('정답 자동 공개까지 {t} 남았습니다. 제작자 모드를 끄면 도전 전 가림이 그대로 적용됩니다.', { t: fmtHMS(p.createdAt + REVEAL_MS - Date.now()) })) + '</div>';
     } else if (!answered) {
       if (q.review) {
         html += '<div class="review-note">🔁 <b>복습</b> · 이미 본 문제예요. 맞히면 사흘 뒤 한 번 더 보고 <b>+' + REVIEW_POINT + 'P</b>(하루 ' + REVIEW_DAILY + '문제까지)를 받습니다.</div>';
@@ -5151,7 +5151,7 @@
         : '<div class="quiz-note">' +
           '<div>정답 <b>+' + rate + 'P</b> · 오답·시간 초과는 해설만</div>' +
           (p.solves === 0
-            ? '<div><b>' + fmtHMS(p.createdAt + REVEAL_MS - Date.now()) + '</b> 뒤 정답 자동 공개</div>'
+            ? '<div>' + i18nTpl('<b>{t}</b> 뒤 정답 자동 공개', { t: fmtHMS(p.createdAt + REVEAL_MS - Date.now()) }) + '</div>'
             : '') +
           '</div>');
     } else {
@@ -5797,7 +5797,7 @@
     if (open === 'owner') {
       /* 🔓 제작자 전체 열람 — 심화 Q&A를 결제·열람권 없이 그대로 보여 준다 */
       return wrapOpen + head + body +
-        '<div class="owner-note">🔓 <b>제작자 전체 열람</b> · 이 기기 화면에서만 잠금을 풀었습니다. 결제·열람권과 무관하고, 끄면 다시 잠깁니다.</div></div>';
+        '<div class="owner-note">' + i18nTpl('🔓 <b>제작자 전체 열람</b> · 이 기기 화면에서만 잠금을 풀었습니다. 결제·열람권과 무관하고, 끄면 다시 잠깁니다.') + '</div></div>';
     }
     if (open === 'paid') {
       return wrapOpen + head + body +
@@ -5910,7 +5910,7 @@
       '<p class="tut-p">관리자 코드를 입력하면 이 기기에서 전체 열람이 켜집니다.</p>' +
       '<input id="owner-code" class="admin-input" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Code" aria-label="관리자 코드">' +
       '<div class="acts admin-acts"><button class="btn sec" data-act="admin-close">취소</button>' +
-      '<button class="btn" data-act="admin-submit">확인</button></div>' +
+      '<button class="btn" data-act="admin-submit">' + esc(i18nTpl('확인')) + '</button></div>' +
       '</div></div></div>';
   }
 
@@ -5924,16 +5924,16 @@
       return '<button class="chip' + (amt === v ? ' on' : '') + '" data-act="w-amt" data-v="' + v + '">' + fmtNum(v) + 'P</button>';
     }).join('');
     if (all >= MIN_WITHDRAW && quick.indexOf(all) < 0) {
-      chips += '<button class="chip' + (amt === all ? ' on' : '') + '" data-act="w-amt" data-v="' + all + '">전액 ' + fmtNum(all) + 'P</button>';
+      chips += '<button class="chip' + (amt === all ? ' on' : '') + '" data-act="w-amt" data-v="' + all + '">' + esc(i18nTpl('전액 {n}P', { n: fmtNum(all) })) + '</button>';
     }
     return '<div class="sheet-wrap" data-act="sheet-close"><div class="sheet" data-stop="1">' +
-      '<h3>출금 신청</h3><div class="sub">최소 ' + fmtNum(MIN_WITHDRAW) + 'P부터 신청할 수 있어요.</div>' +
+      '<h3>출금 신청</h3><div class="sub">' + esc(i18nTpl('최소 {n}P부터 신청할 수 있어요.', { n: fmtNum(MIN_WITHDRAW) })) + '</div>' +
       '<div class="amt-opts">' + chips + '</div>' +
       '<div class="rows"><div class="row"><span>출금 포인트</span><b>' + fmtNum(amt) + 'P</b></div>' +
       '<div class="row"><span>입금 계좌</span><b>등록 계좌 · 시뮬레이션</b></div>' +
       '<div class="row"><span>신청 후 잔액</span><b>' + fmtNum(Math.max(0, state.points - amt)) + 'P</b></div></div>' +
       '<div class="acts"><button class="btn sec" data-act="sheet-close">취소</button>' +
-      '<button class="btn" data-act="w-confirm" data-v="' + amt + '">신청하기</button></div>' +
+      '<button class="btn" data-act="w-confirm" data-v="' + amt + '">' + esc(i18nTpl('신청하기')) + '</button></div>' +
       '</div></div>';
   }
 
@@ -6675,6 +6675,8 @@
      최근 7일 동안 '하루에 한 번' 손떤 문제만 세어 정답률·약점 분야를 낸다.
      같은 문제를 반복해 수치를 부풀리지 못하고, 포인트·적립과도 완전히 분리돼 있다. */
   var WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
+  /* 주간 리포트 막대의 요일 이름(다른 언어) — 한 글자 사전 키와 겹치지 않게 전용 키 */
+  var WEEKDAY_KEYS = { '일': '일요일', '월': '월요일', '화': '화요일', '수': '수요일', '목': '목요일', '금': '금요일', '토': '토요일' };
   function dayKeyBack(back) {
     var d = new Date();
     d.setHours(12, 0, 0, 0);   /* 자정 경계에서 날짜가 튀지 않게 정오를 기준으로 */
@@ -6758,11 +6760,48 @@
     var w = weekReport();
     var max = 1;
     w.days.forEach(function (d) { if (d.n > max) max = d.n; });
+    var wkSel = ui.wkDay || '';
     var bars = w.days.map(function (d) {
       var h = d.n ? 10 + Math.round(d.n / max * 40) : 4;
-      return '<span class="wk-d' + (d.today ? ' today' : '') + (d.n ? ' has' : '') + '">' +
-        '<i style="height:' + h + 'px"></i><em>' + esc(d.w) + '</em></span>';
+      /* 요일 글자 — ko는 짧은 한 글자, 다른 언어는 한 글자 키('일'=day, '수'=number)가 사전에서 엉뚱하게 번역되므로 요일 전용 키로 이름을 쓴다 */
+      var wLab = isKO() ? d.w : i18nTpl(WEEKDAY_KEYS[d.w] || d.w);
+      var inner = '<i style="height:' + h + 'px"></i><em>' + esc(wLab) + '</em>';
+      var cls = 'wk-d' + (d.today ? ' today' : '') + (d.n ? ' has' : '') + (wkSel === d.key && d.n ? ' sel' : '');
+      if (!d.n) return '<span class="' + cls + '">' + inner + '</span>';
+      /* 기록이 있는 날은 버튼 — 누르면 그날 푼 문제가 아래에 펼쳐진다(GeoGuessr 데일리 결과 다시 보기·RemNote 학습 통계) */
+      return '<button type="button" class="' + cls + '" data-act="wk-day" data-key="' + esc(d.key) + '"' +
+        ' aria-pressed="' + (wkSel === d.key ? 'true' : 'false') + '"' +
+        ' aria-label="' + esc(i18nTpl('{d} · {n}문제', { d: d.key.slice(5).replace('-', '.'), n: d.n })) + '">' + inner + '</button>';
     }).join('');
+    var dayHtml = '';
+    if (wkSel) {
+      var selDay = null;
+      w.days.forEach(function (d) { if (d.key === wkSel) selDay = d; });
+      if (selDay && selDay.n) {
+        /* 목록에 실제로 보이는 문제만 센다 — 숨김(seized)·운영자 숨김 문제는 목록에서 빠지므로 머리 숫자도 맞춘다 */
+        var dayList = [], dayOk = 0;
+        (Array.isArray(state.weekLog) ? state.weekLog : []).forEach(function (e) {
+          if (!e || e.d !== wkSel) return;
+          var dp = findProblem(e.p);
+          if (!dp || isHidden(dp) || isModHidden(dp)) return;
+          var drm = roomOf(dp.roomId);
+          var dq = dp.question.length > 30 ? dp.question.slice(0, 30) + '…' : dp.question;
+          if (e.c) dayOk++;
+          dayList.push('<button type="button" class="dl-row tap ' + (e.c ? 'ok' : 'no') + '" data-act="wk-open" data-pid="' + esc(dp.id) + '">' +
+            '<span class="dl-q">' + esc(dq) + '</span>' +
+            '<span class="dl-r">' + esc(drm.emoji) + ' ' + esc(drm.name) + '<em>' + esc(i18nTpl(e.c ? '정답' : '오답')) + '</em></span>' +
+            '<svg class="dl-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>');
+        });
+        if (dayList.length) {
+          dayHtml = '<div class="wk-day-list">' +
+            '<div class="wk-day-head"><b>' + esc(i18nTpl('{d} · {n}문제', { d: selDay.key.slice(5).replace('-', '.'), n: dayList.length })) + '</b>' +
+            '<span>' + esc(i18nTpl('정답 {a} · 오답 {b}', { a: dayOk, b: dayList.length - dayOk })) + '</span>' +
+            '<button type="button" data-act="wk-day" data-key="">' + esc(i18nTpl('닫기')) + '</button></div>' +
+            dayList.join('') +
+            '<div class="dl-tap">' + esc(i18nTpl('문제를 누르면 해설을 다시 봅니다')) + '</div></div>';
+        }
+      }
+    }
     var delta = '';
     if (w.delta != null) {
       var up = w.delta >= 0;
@@ -6775,7 +6814,7 @@
         return '<div class="wk-w">' +
           '<span class="wk-wn">' + esc(x.room.emoji) + ' ' + esc(x.room.name) + '</span>' +
           '<span class="wk-wv">' + x.acc + '%<em>' + x.c + '/' + x.n + '</em></span>' +
-          '<button class="wk-btn" data-act="study-room" data-room="' + esc(x.room.id) + '">3문제 풀기</button>' +
+          '<button class="wk-btn" data-act="study-room" data-room="' + esc(x.room.id) + '">' + esc(i18nTpl('{n}문제 풀기', { n: 3 })) + '</button>' +
           '</div>';
       }).join('') + '</div>';
     }
@@ -6789,6 +6828,7 @@
       '<div class="wk-top"><div class="wk-big"><b>' + w.n + '문제</b>' +
       '<span>' + (w.n ? '정답률 ' + w.acc + '%' : '기록 없음') + '</span></div>' + delta + '</div>' +
       '<div class="wk-bars">' + bars + '</div>' +
+      dayHtml +
       weakHtml +
       '<p class="wk-tip">' + esc(weekTip(w)) + '</p>' +
       acts +
@@ -7297,8 +7337,8 @@
     return '<div class="duel-wrap" role="dialog" aria-modal="true" aria-label="1:1 맞짱 도전장">' +
       '<div class="duel-card">' +
       '<div class="duel-k">⚔️ 1:1 현장 맞짱</div>' +
-      '<h2 class="duel-h">' + esc(g.n) + '님의<br>5문제 도전장</h2>' +
-      '<div class="duel-sub">' + esc(t.emoji) + ' ' + esc(t.name) + ' · 상대 점수 <b>' + g.s + ' / ' + DUEL_N + '</b></div>' +
+      '<h2 class="duel-h">' + i18nTpl('{u}님의<br>5문제 도전장', { u: esc(g.n) }) + '</h2>' +
+      '<div class="duel-sub">' + esc(t.emoji) + ' ' + i18nTpl('{t} · 상대 점수 <b>{s} / {n}</b>', { t: i18nTpl(t.name), s: g.s, n: DUEL_N }) + '</div>' +
       '<p class="duel-p">똑같은 5문제를 10초씩 풀고 점수를 견줘요. 상대보다 많이 맞히면 승리입니다.<br>점수·적립과는 무관한 재미 대결입니다.</p>' +
       '<div class="duel-rooms">' + rooms.map(function (r) { return '<span class="dchip">' + esc(r.emoji) + ' ' + esc(r.name) + '</span>'; }).join('') + '</div>' +
       '<button class="btn block" data-act="duel-accept">도전 수락 · 5문제 시작</button>' +
@@ -7586,6 +7626,7 @@
         ui.sosOpen = null;
         ui.wsSheet = null;
         ui.nbDay = null;
+        ui.wkDay = null;
         ui.dailyResult = null;   /* 완주 결과 시트에서 바로 탭으로 이동할 때 */
         $('#screen').scrollTop = 0;
         render();
@@ -7735,9 +7776,25 @@
       case 'open-tier':
         ui.tab = 'tier';
         ui.roomId = null;
+        ui.wkDay = null;
         $('#screen').scrollTop = 0;
         render();
         break;
+      case 'wk-day': {
+        /* 📈 주간 리포트의 날짜 막대 → 그날 푼 문제 펼치기(메모리 전용, 저장 안 함) */
+        var wkey = t.getAttribute('data-key') || '';
+        ui.wkDay = (wkey && ui.wkDay !== wkey) ? wkey : null;
+        render();
+        break;
+      }
+      case 'wk-open': {
+        /* 그날 푼 문제 줄 → 정답·해설 다시 보기(이미 푼 문제는 재열람 모드 — 적립·기록 그대로) */
+        var wpid = t.getAttribute('data-pid') || '';
+        var wp = wpid ? findProblem(wpid) : null;
+        if (!wp || isHidden(wp) || isModHidden(wp)) { toast(i18nTpl('이 문제는 지금 공개되지 않아요.')); break; }
+        openQuiz(wpid);
+        break;
+      }
       case 'tier-place':
         startTierQuiz('place');
         break;
