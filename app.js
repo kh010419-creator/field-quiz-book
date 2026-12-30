@@ -384,7 +384,7 @@
   var PACK_LOADING = {};
   var QDATA = {};             /* code → { seed-N: {q,o,e,a} } */
   var Q_LOADING = {};
-  var PACK_VERSION = 'i18n60-2026-12-29';
+  var PACK_VERSION = 'i18n61-2026-12-30';
   function fetchJson(path) {
     return fetch(path + '?v=' + PACK_VERSION, { cache: 'force-cache' })
       .then(function (r) { return r.ok ? r.json() : null; })
@@ -4168,23 +4168,26 @@
     return location.origin + location.pathname;
   }
   /* 카톡·오픈채팅·커뮤니티에 그대로 붙여넣는 문구. 가려진 문제의 본문은 절대 넣지 않는다. */
+  /* 47일 차 — 복사되는 공유 문구도 화면과 같은 언어로 만든다(46일 차 잔여: 클립보드 문구 한국어 고정).
+     문장 틀은 사전 키로 두고 숫자·이름은 vars로 채운다. ko는 원문 그대로. */
   function challengeText(pid) {
-    var head = '🧠 10초 현장 퀴즈 챌린지';
+    var head = i18nTpl('🧠 10초 현장 퀴즈 챌린지');
+    var tag = i18nTpl('#현장지식퀴즈북');
     var st = solveStats();
     var stat = st.n > 0 ? statsLine() : '';
     if (!pid) {
-      return head + '\n' + (stat || '현장 실무 지식, 10초 안에 풀어보세요') + '\n' +
-        (stat ? '현장 실무 지식, 10초 안에 맞혀보세요\n' : '') + appUrl() + '\n#현장지식퀴즈북';
+      return head + '\n' + (stat || i18nTpl('현장 실무 지식, 10초 안에 풀어보세요')) + '\n' +
+        (stat ? i18nTpl('현장 실무 지식, 10초 안에 맞혀보세요') + '\n' : '') + appUrl() + '\n' + tag;
     }
     var p = findProblem(pid);
     if (!p) return '';
     var r = roomOf(p.roomId);
     var correct = state.picks[pid] === p.answer;
     var ms = correct ? solveMs(pid) : null;
-    var mine = (correct ? '정답' : '이번엔 못 맞힘') + (ms != null ? ' · ' + fmtSec(ms) : '');
+    var mine = i18nTpl(correct ? '정답' : '이번엔 못 맞힘') + (ms != null ? ' · ' + fmtSec(ms) : '');
     return head + '\n' + r.emoji + ' ' + r.name + ' · ' + mine + '\n' +
       (stat ? stat + '\n' : '') +
-      '이 문제, 10초 안에 맞힐 수 있나요?\n' + shareLink(p.id) + '\n#현장지식퀴즈북';
+      i18nTpl('이 문제, 10초 안에 맞힐 수 있나요?') + '\n' + shareLink(p.id) + '\n' + tag;
   }
   function copyChallenge(pid) {
     var text = challengeText(pid);
@@ -4609,6 +4612,20 @@
     if (i < 0) { ids = [pid]; i = 0; }
     ui.retry = { ids: ids, i: i, from: 'notebook' };
     openRetry(pid);
+  }
+  /* 47일 차 — 수첩 검색 결과를 그대로 '다시 풀기' 세션으로 연다(Anki 필터 덱: 검색 → 그 문제만 학습).
+     찾은 줄 중 다시 풀 수 있는 것(이미 푼 문제 · 가림 아님 · 내 문제 아님)만 담는다. 저장값 0. */
+  function foundRetryIds(st) {
+    if (!st || st.tab !== 'save') return [];
+    return st.shown.filter(function (p) {
+      return p && !p.mine && !!state.solved[p.id] && !mustBlind(p) && !isHidden(p);
+    }).map(function (p) { return p.id; });
+  }
+  function startFoundRetry() {
+    var ids = foundRetryIds(nbTabState());
+    if (!ids.length) { toast(i18nTpl('지금은 이 문제를 다시 풀 수 없어요')); return; }
+    ui.retry = { ids: ids, i: 0, from: 'search' };
+    openRetry(ids[0]);
   }
   function retryHasNext() {
     var s = ui.retry;
@@ -6276,10 +6293,12 @@
     if (!p) return;
     var url = shareLink(p.id);
     var blind = mustBlind(p);
-    var text = '현장지식 퀴즈북 · ' + roomOf(p.roomId).name + '\n' +
-      (blind ? '아직 아무도 못 푼 문제. 10초 안에 도전해 보세요.' : '"' + p.question + '"\n10초 안에 정답을 골라보세요.');
+    var title = i18nTpl('현장지식 퀴즈북');
+    var text = title + ' · ' + roomOf(p.roomId).name + '\n' +
+      (blind ? i18nTpl('아직 아무도 못 푼 문제. 10초 안에 도전해 보세요.')
+             : '"' + p.question + '"\n' + i18nTpl('10초 안에 정답을 골라보세요.'));
     if (navigator.share) {
-      navigator.share({ title: '현장지식 퀴즈북', text: text, url: url }).then(function () {
+      navigator.share({ title: title, text: text, url: url }).then(function () {
         toast('공유했어요.');
       }, function () { /* 사용자가 취소 */ });
       return;
@@ -6608,7 +6627,15 @@
         '<br><span class="small muted">' + esc(i18nTpl('다른 말로 찾아보세요.')) + '</span>' +
         '<div style="margin-top:12px"><button class="sim-btn" data-act="nb-search-clear">' + esc(i18nTpl('검색어 지우기')) + '</button></div></div>';
     }
-    return st.tab === 'wrong' ? nbWeakRowsHtml(st.shown) : nbSaveRowsHtml(st.shown);
+    if (st.tab === 'wrong') return nbWeakRowsHtml(st.shown);
+    var out = nbSaveRowsHtml(st.shown);
+    /* 47일 차 — 검색으로 찾은 문제를 한 번에 다시 풀기(Anki 필터 덱). 2문제 이상일 때만 단추를 보여 준다 */
+    var fids = ui.nbQuery ? foundRetryIds(st) : [];
+    if (fids.length >= 2) {
+      out += '<div class="nb-found-act"><button type="button" class="btn block" data-act="nb-retry-found">' +
+        esc(i18nTpl('찾은 {n}문제 다시 풀기', { n: fids.length })) + '</button></div>';
+    }
+    return out;
   }
   /* 검색은 입력할 때마다 목록 영역만 갈아 끼운다 — 입력창 포커스가 끊기지 않게 */
   function patchNotebookList() {
@@ -6752,9 +6779,9 @@
   function weekShareText() {
     var w = weekReport();
     if (!w.n) return '';
-    return '🧠 이번 주 현장 퀴즈 ' + w.n + '문제 · 정답률 ' + w.acc + '%' +
-      (w.weak.length ? '\n약점 분야: ' + w.weak[0].room.name : '') +
-      '\n10초로 내 현장 실력 확인하기\n' + appUrl() + '?src=week\n#현장지식퀴즈북';
+    return i18nTpl('🧠 이번 주 현장 퀴즈 {n}문제 · 정답률 {a}%', { n: w.n, a: w.acc }) +
+      (w.weak.length ? '\n' + i18nTpl('약점 분야: {r}', { r: w.weak[0].room.name }) : '') +
+      '\n' + i18nTpl('10초로 내 현장 실력 확인하기') + '\n' + appUrl() + '?src=week\n' + i18nTpl('#현장지식퀴즈북');
   }
   function weekSectionHtml() {
     var w = weekReport();
@@ -6995,10 +7022,10 @@
   }
   function tierShareText() {
     var cur = tierOf(tierState().i);
-    return '🏆 내 현장 실력 티어는 "' + cur.name + '"\n' +
-      '🧰 내 작업실: ' + wsLine() + '\n' +
-      '10초 현장 퀴즈로 너도 티어를 확인해 봐\n' +
-      appUrl() + '?tier=1\n#현장지식퀴즈북';
+    return i18nTpl('🏆 내 현장 실력 티어는 "{t}"', { t: i18nTpl(cur.name) }) + '\n' +
+      i18nTpl('🧰 내 작업실: {w}', { w: wsLine() }) + '\n' +
+      i18nTpl('10초 현장 퀴즈로 너도 티어를 확인해 봐') + '\n' +
+      appUrl() + '?tier=1\n' + i18nTpl('#현장지식퀴즈북');
   }
   function viewTierQuiz() {
     var q = ui.tierQuiz;
@@ -7241,15 +7268,17 @@
   }
   function duelText(r) {
     if (!r) return '';
+    var ws = i18nTpl('🧰 내 작업실: {w}', { w: wsLine() });
+    var tag = i18nTpl('#현장지식퀴즈북');
     if (r.mode === 'create') {
-      return '⚔️ 현장 맞짱 도전장 — 나 ' + r.got + ' / ' + r.total + ' (' + MY_NICK + ')\n' +
-        '🧰 내 작업실: ' + wsLine() + '\n' +
-        '똑같은 5문제를 10초씩. 나보다 많이 맞히면 이겨요.\n' + r.link + '\n#현장지식퀴즈북';
+      return i18nTpl('⚔️ 현장 맞짱 도전장 — 나 {g} / {t} ({u})', { g: r.got, t: r.total, u: MY_NICK }) + '\n' +
+        ws + '\n' +
+        i18nTpl('똑같은 5문제를 10초씩. 나보다 많이 맞히면 이겨요.') + '\n' + r.link + '\n' + tag;
     }
-    var head = r.res === 'win' ? '이겼다' : (r.res === 'draw' ? '비겼다' : '졌다');
-    return '⚔️ 현장 맞짱 결과 — ' + head + ' ' + r.got + ' : ' + r.sender.s + ' (' + r.sender.n + ')\n' +
-      '🧰 내 작업실: ' + wsLine() + '\n' +
-      '같은 5문제로 역도전 받아줘.\n' + r.link + '\n#현장지식퀴즈북';
+    var head = i18nTpl(r.res === 'win' ? '이겼다' : (r.res === 'draw' ? '비겼다' : '졌다'));
+    return i18nTpl('⚔️ 현장 맞짱 결과 — {h} {g} : {s} ({u})', { h: head, g: r.got, s: r.sender.s, u: r.sender.n }) + '\n' +
+      ws + '\n' +
+      i18nTpl('같은 5문제로 역도전 받아줘.') + '\n' + r.link + '\n' + tag;
   }
   function copyDuel() {
     var r = ui.duelResult;
@@ -8177,6 +8206,9 @@
         break;
       case 'nb-retry':
         startNotebookRetry(t.getAttribute('data-pid') || '');
+        break;
+      case 'nb-retry-found':
+        startFoundRetry();
         break;
       case 'review-all-waiting':
         /* 예약 대기 문항은 아직 시간이 안 된 것 — 눌러도 예약 화면(없음) 대신 안내만 한다 */
