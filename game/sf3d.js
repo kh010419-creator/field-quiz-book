@@ -2019,8 +2019,15 @@ window.SF3D = (function () {
     }
 
     /* ═════════════ v3.17 — 3D 황금기 조명 · 분기 S 축하 버스트 ═════════════
-       v3.18 — 황금기 이중 링 회전 · 3D 골든 버스트(Clicker Heroes Clickables) */
+       v3.18 — 황금기 이중 링 회전 · 3D 골든 버스트(Clicker Heroes Clickables)
+       v3.19 — 혼돈 계약 등급별 조명(Hades Chaos Gate) · 보스 교대 표식 · 제비뽑기 연출 */
     var GOLDEN = false, goldRing = null, goldRing2 = null, goldBursts = 0, chalT = 0, chalRing = null;
+    var CHAOSGRADE = null, BOSSRULE = null, chaosRing = null, bossRing = null, shrineRing = null, shrineT = 0, shrineSpins = 0, bossMarks = 0;
+    var CHAOSCOL = {
+      low: { key: 0xd7c4ff, hemi: 0x8f82c8, ring: 0xb98cff, ci: 3.3 },
+      mid: { key: 0xffc9a4, hemi: 0xb5826e, ring: 0xff9a6b, ci: 3.4 },
+      high: { key: 0xff9898, hemi: 0xc26a6a, ring: 0xff5a5a, ci: 3.5 }
+    };
     function applyGolden() {
       if (GOLDEN) {
         key.color.setHex(0xffdfa0); key.intensity = 3.55;
@@ -2029,6 +2036,8 @@ window.SF3D = (function () {
         key.color.setHex(0xfffaf3); key.intensity = 3.1;
         hemi.color.setHex(0x9dbde4); hemi.intensity = 0.26;
       }
+      var cc = CHAOSGRADE ? CHAOSCOL[CHAOSGRADE] : null;
+      if (cc) { key.color.setHex(cc.key); key.intensity = cc.ci; hemi.color.setHex(cc.hemi); hemi.intensity = 0.28; }
       if (GOLDEN && !goldRing) {
         var g = new T.Mesh(new T.RingGeometry(6.4, 7.4, 48), new T.MeshBasicMaterial({ color: 0xffc94d, transparent: true, opacity: 0.22, side: T.DoubleSide, depthWrite: false }));
         g.rotation.x = -Math.PI / 2; g.position.set((LANE.P.x0 + LANE.P.x1) / 2, 0.04, 1.4);
@@ -2041,8 +2050,35 @@ window.SF3D = (function () {
       }
       if (goldRing) goldRing.visible = GOLDEN;
       if (goldRing2) goldRing2.visible = GOLDEN;
+      if (cc && !chaosRing) {
+        var g3 = new T.Mesh(new T.RingGeometry(8.2, 9.0, 48), new T.MeshBasicMaterial({ color: 0xb98cff, transparent: true, opacity: 0.24, side: T.DoubleSide, depthWrite: false }));
+        g3.rotation.x = -Math.PI / 2; g3.position.set((LANE.P.x0 + LANE.P.x1) / 2, 0.045, 1.4);
+        world.add(g3); chaosRing = g3;
+      }
+      if (chaosRing) { chaosRing.visible = !!cc; if (cc) chaosRing.material.color.setHex(cc.ring); }
+      if (BOSSRULE && !bossRing) {
+        var g4 = new T.Mesh(new T.RingGeometry(4.2, 4.65, 44), new T.MeshBasicMaterial({ color: 0xff4d4d, transparent: true, opacity: 0.5, side: T.DoubleSide, depthWrite: false }));
+        g4.rotation.x = -Math.PI / 2; g4.position.set((LANE.P.x0 + LANE.P.x1) / 2, 0.065, 2.0);
+        world.add(g4); bossRing = g4;
+      }
+      if (bossRing) bossRing.visible = !!BOSSRULE;
     }
     function setGolden(on) { GOLDEN = !!on; applyGolden(); return GOLDEN; }
+    function setChaos(grade) { CHAOSGRADE = (grade && CHAOSCOL[grade]) ? grade : null; applyGolden(); return CHAOSGRADE; }
+    function setBoss(rule) { BOSSRULE = rule || null; if (BOSSRULE) bossMarks++; applyGolden(); return BOSSRULE; }
+    function shrineBurst() {
+      shrineSpins++;
+      var cx = (LANE.P.x0 + LANE.P.x1) / 2, cz = 1.4;
+      burst(new T.Vector3(cx, 1.5, cz), 26, false);
+      burst(new T.Vector3(cx, 2.1, cz + 0.6), 12, true);
+      if (!shrineRing) {
+        var rg = new T.Mesh(new T.RingGeometry(1.2, 1.8, 40), new T.MeshBasicMaterial({ color: 0xffb45e, transparent: true, opacity: 0.5, side: T.DoubleSide, depthWrite: false }));
+        rg.rotation.x = -Math.PI / 2; rg.position.set(cx, 0.075, cz);
+        world.add(rg); shrineRing = rg;
+      }
+      shrineRing.visible = true; shrineRing.scale.set(1, 1, 1); shrineRing.material.opacity = 0.5; shrineT = 1.4;
+      return true;
+    }
     /* v3.18 — 3D 골든 버스트: 황금 블랭크·램프 수령 시 라인 위로 금빛 파티클이 퍼진다 */
     function goldBurst() {
       goldBursts++;
@@ -2484,6 +2520,19 @@ window.SF3D = (function () {
       /* v3.17 — 황금기 링 숨쉬기 · 분기 S 축하 링 퍼짐 · v3.18 — 이중 링 회전 */
       if (GOLDEN && goldRing) goldRing.material.opacity = 0.16 + 0.08 * Math.sin(now / 480);
       if (GOLDEN && goldRing2) { goldRing2.rotation.z = now / 3200; goldRing2.material.opacity = 0.14 + 0.07 * Math.sin(now / 360 + 1.4); }
+      /* v3.19 — 혼돈 조명 링 회전 · 보스 표식 숨쉬기 · 제비뽑기 링 퍼짐 */
+      if (CHAOSGRADE && chaosRing) { chaosRing.rotation.z = -now / 4200; chaosRing.material.opacity = 0.18 + 0.08 * Math.sin(now / 520); }
+      if (BOSSRULE && bossRing) { bossRing.rotation.z = now / 2800; bossRing.material.opacity = 0.36 + 0.2 * Math.sin(now / 260); }
+      if (shrineT > 0) {
+        shrineT -= raw;
+        if (shrineRing) {
+          var skt = Math.max(0, shrineT / 1.4);
+          var sks = 1 + (1 - skt) * 2.6;
+          shrineRing.scale.set(sks, sks, sks);
+          shrineRing.material.opacity = 0.5 * skt;
+          if (shrineT <= 0) shrineRing.visible = false;
+        }
+      }
       if (chalT > 0) {
         chalT -= raw;
         if (chalRing) {
@@ -2701,6 +2750,12 @@ window.SF3D = (function () {
       celebrate: celebrate,
       goldBurst: goldBurst,
       goldFx: function () { return { golden: GOLDEN, bursts: goldBursts, ring: !!(goldRing && goldRing.visible), ring2: !!(goldRing2 && goldRing2.visible) }; },
+      /* v3.19 — 혼돈 등급 조명 · 보스 교대 표식 · 제비뽑기 연출 · 설정 진단 */
+      setChaos: setChaos, setBoss: setBoss, shrineBurst: shrineBurst,
+      chaosFx: function () { return { grade: CHAOSGRADE, ring: !!(chaosRing && chaosRing.visible), hex: CHAOSGRADE ? CHAOSCOL[CHAOSGRADE].ring.toString(16) : null, keyHex: key.color.getHexString() }; },
+      bossFx: function () { return { on: !!BOSSRULE, rule: BOSSRULE, ring: !!(bossRing && bossRing.visible), marks: bossMarks }; },
+      shrineFx: function () { return { spins: shrineSpins, ring: !!(shrineRing && shrineRing.visible) }; },
+      cfg: function () { return { taktMul: STATE.cfg.taktMul, pressMul: STATE.cfg.pressMul }; },
       clearAlarm: clearAlarm,
       setWarn: setWarn,
       setDieChange: function (on) { STATE.cfg.dieStop = !!on; },
@@ -2877,5 +2932,5 @@ window.SF3D = (function () {
     return api;
   }
 
-  return { available: true, create: create, version: '3.18' };
+  return { available: true, create: create, version: '3.19' };
 })();
