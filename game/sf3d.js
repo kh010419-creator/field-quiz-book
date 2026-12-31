@@ -2023,6 +2023,7 @@ window.SF3D = (function () {
        v3.19 — 혼돈 계약 등급별 조명(Hades Chaos Gate) · 보스 교대 표식 · 제비뽑기 연출 */
     var GOLDEN = false, goldRing = null, goldRing2 = null, goldBursts = 0, chalT = 0, chalRing = null;
     var CHAOSGRADE = null, BOSSRULE = null, chaosRing = null, bossRing = null, shrineRing = null, shrineT = 0, shrineSpins = 0, bossMarks = 0;
+    var chaosGate = null, chaosGateCore = null, gateMarks = 0;   /* v3.20 — 3D 혼돈 게이트(Risk of Rain 2 Teleporter) */
     var CHAOSCOL = {
       low: { key: 0xd7c4ff, hemi: 0x8f82c8, ring: 0xb98cff, ci: 3.3 },
       mid: { key: 0xffc9a4, hemi: 0xb5826e, ring: 0xff9a6b, ci: 3.4 },
@@ -2056,6 +2057,20 @@ window.SF3D = (function () {
         world.add(g3); chaosRing = g3;
       }
       if (chaosRing) { chaosRing.visible = !!cc; if (cc) chaosRing.material.color.setHex(cc.ring); }
+      /* v3.20 — 혼돈 계약 중이면 라인 앞쪽에 등급 색 관문(토러스 + 발광 판)이 서고 회전한다 */
+      if (cc && !chaosGate) {
+        var gg = new T.Group();
+        var tor = new T.Mesh(new T.TorusGeometry(1.55, 0.17, 10, 36), new T.MeshBasicMaterial({ color: 0xb98cff, transparent: true, opacity: 0.9 }));
+        gg.add(tor);
+        var disc = new T.Mesh(new T.CircleGeometry(1.38, 32), new T.MeshBasicMaterial({ color: 0xb98cff, transparent: true, opacity: 0.22, side: T.DoubleSide, depthWrite: false }));
+        gg.add(disc);
+        gg.position.set(11.2, 1.85, 4.9);
+        world.add(gg); chaosGate = gg; chaosGateCore = { tor: tor, disc: disc }; gateMarks++;
+      }
+      if (chaosGate) {
+        chaosGate.visible = !!cc;
+        if (cc) { chaosGateCore.tor.material.color.setHex(cc.ring); chaosGateCore.disc.material.color.setHex(cc.ring); }
+      }
       if (BOSSRULE && !bossRing) {
         var g4 = new T.Mesh(new T.RingGeometry(4.2, 4.65, 44), new T.MeshBasicMaterial({ color: 0xff4d4d, transparent: true, opacity: 0.5, side: T.DoubleSide, depthWrite: false }));
         g4.rotation.x = -Math.PI / 2; g4.position.set((LANE.P.x0 + LANE.P.x1) / 2, 0.065, 2.0);
@@ -2522,6 +2537,7 @@ window.SF3D = (function () {
       if (GOLDEN && goldRing2) { goldRing2.rotation.z = now / 3200; goldRing2.material.opacity = 0.14 + 0.07 * Math.sin(now / 360 + 1.4); }
       /* v3.19 — 혼돈 조명 링 회전 · 보스 표식 숨쉬기 · 제비뽑기 링 퍼짐 */
       if (CHAOSGRADE && chaosRing) { chaosRing.rotation.z = -now / 4200; chaosRing.material.opacity = 0.18 + 0.08 * Math.sin(now / 520); }
+      if (CHAOSGRADE && chaosGate && chaosGate.visible) { chaosGateCore.tor.rotation.z = now / 900; chaosGate.rotation.y = 0.35 * Math.sin(now / 2400); chaosGateCore.disc.material.opacity = 0.16 + 0.1 * Math.sin(now / 300); }
       if (BOSSRULE && bossRing) { bossRing.rotation.z = now / 2800; bossRing.material.opacity = 0.36 + 0.2 * Math.sin(now / 260); }
       if (shrineT > 0) {
         shrineT -= raw;
@@ -2752,7 +2768,7 @@ window.SF3D = (function () {
       goldFx: function () { return { golden: GOLDEN, bursts: goldBursts, ring: !!(goldRing && goldRing.visible), ring2: !!(goldRing2 && goldRing2.visible) }; },
       /* v3.19 — 혼돈 등급 조명 · 보스 교대 표식 · 제비뽑기 연출 · 설정 진단 */
       setChaos: setChaos, setBoss: setBoss, shrineBurst: shrineBurst,
-      chaosFx: function () { return { grade: CHAOSGRADE, ring: !!(chaosRing && chaosRing.visible), hex: CHAOSGRADE ? CHAOSCOL[CHAOSGRADE].ring.toString(16) : null, keyHex: key.color.getHexString() }; },
+      chaosFx: function () { return { grade: CHAOSGRADE, ring: !!(chaosRing && chaosRing.visible), gate: !!(chaosGate && chaosGate.visible), gateMarks: gateMarks, hex: CHAOSGRADE ? CHAOSCOL[CHAOSGRADE].ring.toString(16) : null, keyHex: key.color.getHexString() }; },
       bossFx: function () { return { on: !!BOSSRULE, rule: BOSSRULE, ring: !!(bossRing && bossRing.visible), marks: bossMarks }; },
       shrineFx: function () { return { spins: shrineSpins, ring: !!(shrineRing && shrineRing.visible) }; },
       cfg: function () { return { taktMul: STATE.cfg.taktMul, pressMul: STATE.cfg.pressMul }; },
@@ -2932,5 +2948,5 @@ window.SF3D = (function () {
     return api;
   }
 
-  return { available: true, create: create, version: '3.19' };
+  return { available: true, create: create, version: '3.20' };
 })();

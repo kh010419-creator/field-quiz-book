@@ -1076,6 +1076,11 @@ button.ord-pick{font-family:inherit;cursor:pointer}
 /* v3.8 — 리포트 라벨이 단어 중간에서 줄바꿈되지 않게(새 토글 버튼 줄 포함) */
 .rep-line b{flex:none;white-space:nowrap;word-break:keep-all}
 .rep-line span{min-width:0;word-break:keep-all}
+/* v3.20 — 🎯 교대 목표 별 줄: 글자를 한 단계 줄여 모바일에서 2줄 안으로 정리 */
+.rep-line.star-line{padding:8px 11px;gap:7px}
+.rep-line.star-line b{font-size:11px;min-width:40px}
+.rep-line.star-line span{font-size:10.5px;line-height:1.42}
+.rep-line.star-line .r{font-size:10.5px;white-space:nowrap}
 /* v3.8 — 상점 카드 설명도 단어 중간 줄바꿈 방지(계약전력 '다음', ESS '부하가' 등) */
 .card .cbody span{word-break:keep-all}
 
