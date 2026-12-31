@@ -2064,7 +2064,7 @@ window.SF3D = (function () {
         gg.add(tor);
         var disc = new T.Mesh(new T.CircleGeometry(1.38, 32), new T.MeshBasicMaterial({ color: 0xb98cff, transparent: true, opacity: 0.22, side: T.DoubleSide, depthWrite: false }));
         gg.add(disc);
-        gg.position.set(11.2, 1.85, 4.9);
+        gg.position.set(cam.aspect < 0.82 ? -9.5 : 3.0, 1.85, cam.aspect < 0.82 ? 10.6 : 4.7);   /* 세로 화면은 프레스 앞, 가로 화면은 B라인 앞 빈 바닥 */
         world.add(gg); chaosGate = gg; chaosGateCore = { tor: tor, disc: disc }; gateMarks++;
       }
       if (chaosGate) {
@@ -2537,7 +2537,7 @@ window.SF3D = (function () {
       if (GOLDEN && goldRing2) { goldRing2.rotation.z = now / 3200; goldRing2.material.opacity = 0.14 + 0.07 * Math.sin(now / 360 + 1.4); }
       /* v3.19 — 혼돈 조명 링 회전 · 보스 표식 숨쉬기 · 제비뽑기 링 퍼짐 */
       if (CHAOSGRADE && chaosRing) { chaosRing.rotation.z = -now / 4200; chaosRing.material.opacity = 0.18 + 0.08 * Math.sin(now / 520); }
-      if (CHAOSGRADE && chaosGate && chaosGate.visible) { chaosGateCore.tor.rotation.z = now / 900; chaosGate.rotation.y = 0.35 * Math.sin(now / 2400); chaosGateCore.disc.material.opacity = 0.16 + 0.1 * Math.sin(now / 300); }
+      if (CHAOSGRADE && chaosGate && chaosGate.visible) { chaosGate.position.set(cam.aspect < 0.82 ? -9.5 : 3.0, 1.85, cam.aspect < 0.82 ? 10.6 : 4.7); chaosGateCore.tor.rotation.z = now / 900; chaosGate.rotation.y = 0.35 * Math.sin(now / 2400); chaosGateCore.disc.material.opacity = 0.16 + 0.1 * Math.sin(now / 300); }
       if (BOSSRULE && bossRing) { bossRing.rotation.z = now / 2800; bossRing.material.opacity = 0.36 + 0.2 * Math.sin(now / 260); }
       if (shrineT > 0) {
         shrineT -= raw;
