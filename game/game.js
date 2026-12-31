@@ -856,7 +856,7 @@
   var TITLE_CODEX = '📕 도감 마스터';
   var TITLES = ['🛡️ 무결점 수호자', '🔬 품질 명장', '🔌 절전 달인', '🔧 금형 명인', '⚡ 번개 손', TITLE_CODEX,
     '🏗️ 스마트 팩토리 마스터', '🔥 무결점 마스터', '🌟 단골 고객왕', '🏢 부서 마스터',
-    TRIPLE_STAR_TITLE, BOSS_STREAK_TITLE];   /* v3.20 — 트리플 스타 · 보스 브레이커 */
+    '⭐ 트리플 스타', '🎯 보스 브레이커'];   /* v3.20 — v3.20 상수(TRIPLE_STAR_TITLE)는 이 아래에서 초기화되므로 문자열로 직접 넣는다 */
   /* v3.12 — 대표 칭호 패시브(OSRS Achievement Diary Rewards처럼 완성 보상이 영구 효과를 준다) */
   var TITLE_PERKS = {
     '🛡️ 무결점 수호자': { key: 'alarm', desc: '알람 보상 +4%' },
