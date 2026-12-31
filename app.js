@@ -384,7 +384,7 @@
   var PACK_LOADING = {};
   var QDATA = {};             /* code → { seed-N: {q,o,e,a} } */
   var Q_LOADING = {};
-  var PACK_VERSION = 'i18n61-2026-12-30';
+  var PACK_VERSION = 'i18n62-2026-12-31';
   function fetchJson(path) {
     return fetch(path + '?v=' + PACK_VERSION, { cache: 'force-cache' })
       .then(function (r) { return r.ok ? r.json() : null; })
@@ -2131,7 +2131,7 @@
       : '';
     return '<li class="rk' + (r.me ? ' me' : '') + ' rk-' + r.rank + '">' +
       '<span class="rn">' + r.rank + '</span>' +
-      '<span class="rb"><b>' + esc(r.name) + badge + vBadge(r.me ? 'me' : r.name) + '</b>' +
+      '<span class="rb"><b>' + esc(r.me ? i18nTpl('나') : r.name) + badge + vBadge(r.me ? 'me' : r.name) + '</b>' +
       (r.promo ? '<span class="promo">' + esc(r.promo) + '</span>' : '') + '</span>' +
       '<span class="rs">' + value + unit + '<em>' + other + '</em></span></li>';
   }
@@ -2524,7 +2524,7 @@
       html += '<button class="rkminirow" data-act="open-room" data-room="' + x.r.id + '">' +
         '<span class="em">' + esc(x.r.emoji) + '</span>' +
         '<span class="nm">' + esc(x.r.name) + '</span>' +
-        '<span class="who">' + esc(one.name) + authorBadges(one.name, one.promo, one.name) + ' · ' + one.correct + '정답' +
+        '<span class="who">' + esc(one.me ? i18nTpl('나') : one.name) + authorBadges(one.name, one.promo, one.name) + ' · ' + one.correct + '정답' +
         (one.promo ? ' · ' + esc(one.promo) : '') + '</span>' +
         '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg>' +
         '</button>';
@@ -5158,6 +5158,8 @@
         html += '<button class="opt" data-act="answer" data-idx="' + i + '"><span class="key">' + (i + 1) + '</span><span>' + esc(o) + '</span></button>';
       });
       html += '</div>';
+      /* 🖮 48일 차 — 마우스·키보드가 있는 기기에서만 보이는 단축키 안내(CSS 미디어 쿼리). */
+      html += '<div class="kbd-hint" aria-hidden="true">⌨️ ' + esc(i18nTpl('키보드 1~4로 답 고르기 · Enter로 다음')) + '</div>';
       if (q.study) html += '<button class="study-skip" data-act="study-next">🎲 이 문제 건너뛰고 다음 문제</button>';
       var rate = r.free ? 1 : 5;
       html += retry
@@ -7054,6 +7056,7 @@
         p.options.map(function (o, i) {
           return '<button class="opt" data-act="tier-answer" data-idx="' + i + '"><span class="key">' + (i + 1) + '</span><span>' + esc(o) + '</span></button>';
         }).join('') + '</div>';
+      html += '<div class="kbd-hint" aria-hidden="true">⌨️ ' + esc(i18nTpl('키보드 1~4로 답 고르기 · Enter로 다음')) + '</div>';
     } else {
       var correct = !q.timedOut && q.choice === p.answer;
       html += '<div class="result-head"><span class="verdict ' + (correct ? 'ok' : 'no') + '">' +
@@ -7329,6 +7332,7 @@
         p.options.map(function (o, i) {
           return '<button class="opt" data-act="duel-answer" data-idx="' + i + '"><span class="key">' + (i + 1) + '</span><span>' + esc(o) + '</span></button>';
         }).join('') + '</div>';
+      html += '<div class="kbd-hint" aria-hidden="true">⌨️ ' + esc(i18nTpl('키보드 1~4로 답 고르기 · Enter로 다음')) + '</div>';
     } else {
       var correct = !q.timedOut && q.choice === p.answer;
       html += '<div class="result-head"><span class="verdict ' + (correct ? 'ok' : 'no') + '">' +
@@ -9085,6 +9089,52 @@
       ui.retry = null; render();
     }
     else if (ui.reader) { ui.reader = null; renderOverlay(); }
+  });
+
+  /* ---------- 🖮 데스크톱 키보드 단축키 (48일 차) ----------
+     타이머가 도는 10초 퀴즈에서 마우스로 보기를 찾아 누르는 시간을 아낀다(Seterra — 타이머 두고 답을 클릭/타이핑).
+     · 퀴즈(일반·오늘의 5문제·복습·다시 풀기·랜덤 공부)·배치고사·승급전·1:1 맞짱: 1~4(또는 A~D) → 보기, Enter → 아래 주 버튼(도전하기·다음 문제)
+     · 출퇴근 카드: Space/Enter → 뒤집기·다음 카드, ←/→ → 이전·다음 장
+     입력창에 글자를 칠 때(input·textarea)와 버튼에 포커스가 있을 때의 Enter는 건드리지 않는다(브라우저 기본 클릭에 맡긴다).
+     시트·도해·튜토리얼·결과 시트가 위에 떠 있으면 아무것도 하지 않는다. 새 저장 키 0 · 포인트·한도와 무관. */
+  document.addEventListener('keydown', function (e) {
+    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+    var el = e.target;
+    var tag = el && el.tagName ? el.tagName : '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (el && el.isContentEditable)) return;
+    if (ui.sheet || ui.zoom || ui.tut !== null || ui.sosOpen || ui.duelIntro || ui.tierResult || ui.duelResult || ui.dailyResult || ui.wsSheet || ui.wsTrouble || ui.admin || ui.reader) return;
+    var box = document.getElementById('overlays');
+    if (!box) return;
+    var k = e.key || '';
+    var lk = k.length === 1 ? k.toLowerCase() : '';
+    /* 빈 문자열('Enter'·'ArrowLeft'는 길이 1이 아니라 lk='')이면 indexOf('')=0이 되므로 반드시 lk가 있을 때만 찾는다 */
+    var idx = lk ? '1234'.indexOf(lk) : -1;
+    if (idx < 0 && lk) idx = 'abcd'.indexOf(lk);
+    var optSel = ui.tierQuiz ? '[data-act="tier-answer"]' : (ui.duel ? '[data-act="duel-answer"]' : (ui.quiz ? '[data-act="answer"]' : null));
+    if (optSel) {
+      if (idx >= 0) {
+        var ob = box.querySelector(optSel + '[data-idx="' + idx + '"]');
+        if (ob) { e.preventDefault(); ob.click(); }
+        return;
+      }
+      if (k === 'Enter' && tag !== 'BUTTON' && tag !== 'A') {
+        var pb = box.querySelector('.quiz-foot .btn:not(.sec):not([disabled])');
+        if (pb) { e.preventDefault(); pb.click(); }
+      }
+      return;
+    }
+    if (ui.flash) {
+      if (k === 'ArrowLeft' || k === 'ArrowRight') {
+        var fb = box.querySelector(k === 'ArrowLeft' ? '[data-act="flash-prev"]' : '[data-act="flash-next"]');
+        if (fb) { e.preventDefault(); fb.click(); }
+        return;
+      }
+      if (k === ' ' || k === 'Enter') {
+        if (tag === 'BUTTON' || tag === 'A') return;
+        var sb = box.querySelector('.quiz-foot .btn:not(.sec):not([disabled])');
+        if (sb) { e.preventDefault(); sb.click(); }
+      }
+    }
   });
 
   /* ---------- 시작 ---------- */

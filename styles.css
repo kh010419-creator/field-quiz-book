@@ -3814,3 +3814,17 @@ body.ws3-big { overflow: hidden; }
 .room-hero .room-prog .rp-t { font-size: 11.5px; font-weight: 700; color: var(--ink-2); margin-bottom: 5px; font-variant-numeric: tabular-nums; }
 .room-hero .room-prog .rp-bar { height: 6px; border-radius: 99px; background: var(--line); overflow: hidden; }
 .room-hero .room-prog .rp-bar i { display: block; height: 100%; border-radius: 99px; background: var(--brand); }
+
+/* ---------- 🖮 데스크톱 키보드 단축키 안내 (48일 차) — 마우스·키보드가 있는 기기에서만 보이고, 손가락 기기에서는 숨긴다 ---------- */
+.kbd-hint {
+  display: none;
+  margin-top: 10px;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--muted);
+  text-align: center;
+  letter-spacing: -.01em;
+}
+@media (hover: hover) and (pointer: fine) {
+  .kbd-hint { display: block; }
+}
