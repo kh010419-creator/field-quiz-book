@@ -11,7 +11,7 @@
 <title>스마트 팩토리 타이쿤 · Kroong Studio</title>
 <link rel="manifest" href="./manifest.json">
 <link rel="apple-touch-icon" href="./icon-192.png">
-<link rel="stylesheet" href="./game.css?v=3.20.0">
+<link rel="stylesheet" href="./game.css?v=3.21.0">
 </head>
 <body>
 <div id="app">
@@ -25,9 +25,9 @@
         <span class="brand-mark"></span>
         <div class="brand-txt">
           <b>SMART FACTORY</b>
-          <i>Kroong Studio · v3.20</i>
+          <i>Kroong Studio · v3.21</i>
         </div>
-        <em class="brand-ver">v3.20</em>
+        <em class="brand-ver">v3.21</em>
       </div>
       <div class="hud-tools">
         <button id="btnRobot" class="tool robot" type="button" aria-label="로봇 티치 펜던트"><span>🎛</span></button>
@@ -236,6 +236,7 @@
         <button class="set-toggle" id="optHaptic" type="button"><span>진동</span><em>켜짐</em></button>
         <button class="set-toggle" id="optZoom" type="button"><span>알람 시 자동 화면 이동</span><em>켜짐</em></button>
         <button class="set-toggle" id="optGfx" type="button"><span>저사양 모드 · 발열/배터리 절약</span><em>꺼짐</em></button>
+        <button class="set-toggle" id="optSiren" type="button"><span>보스 교대 사이렌</span><em>켜짐</em></button>
         <p class="set-note">환경음은 프레스 유압·컨베이어 소리를 합성한 공장 소리입니다. 이어폰으로 들으면 현장감이 살아납니다.</p>
         <p class="set-note">저사양 모드는 그림자와 렌더 해상도를 낮춥니다. 화면이 끊기면 켜 보세요.</p>
         <div class="set-help">
@@ -305,6 +306,8 @@
           <p>· <b>🌪 혼돈 3등급 · ⚡ 한계 돌파 Lv.2 · 🏮 제비뽑기 · 🎫 바우처 · 🎯 보스 교대 · 🎲 돌발 에피소드</b> — 혼돈의 계약은 소환/중급/대혼돈 3등급(지속·단가·마모·휴식 차이), 한계 돌파는 발동 3회 뒤 2줄 게이지(200)로 확장됩니다. 현장 제비뽑기는 교대당 성공 2회까지 비용이 ×1.4씩 오르고, 바우처 상점은 3쌍 6종의 영구 효과를 팝니다. 4교대마다 <b>보스 교대</b>(특수 규칙 · 보수 +12%), 6교대마다 <b>돌발 에피소드</b>(2지선다)가 찾아오고, 무결점 3연속이면 다음 특성 첫 카드가 ✨ 희귀 이상으로 확정됩니다. 두 작업조가 모두 Lv.5면 초과 XP가 작업조 마스터리로 쌓입니다.</p>
           <p>· <b>⭐ 교대 목표 별 3개 · 🎴 바우처 세트 시너지 · 🎯 보스 연속 격파 난도 · 🏁 경쟁 입찰 · 🎲 보스 태그 · 📈 주간 도전 누적 기록</b> — 교대마다 <b>납품·품질·무재해</b> 목표 별 3개(3별 달성 시 +₩20만). 같은 계열 바우처 2종을 모으면 금융·안전·급여 <b>세트 시너지</b>가 열리고 2쌍을 모으면 전 라인 택트 −1%. 보스 교대를 연속 격파할수록 난도 Lv.가 오르며 보수(+2%p/난도)와 페널티(+20%/난도)가 함께 커집니다. 수주 섹션의 <b>🏁 경쟁 공장 입찰</b>은 보수 +18% 대신 위약금 ×1.4·클레임 ×1.5, 보스 교대의 <b>🎲 보스 태그</b>는 생산 전 1회 보스 규칙을 재추첨합니다. 현장 유레카를 완료하면 다음 교대 예고에서 <b>다음 시황이 확정</b>되고, 주간 도전 달성 횟수·연속 달성 주 수가 누적 기록됩니다. 업적은 50개·50 마일스톤입니다.</p>
           <p>· <b>⭐ 트리플 스타 스트릭 · 🎲 보스 태그 비용/쿨다운 · 🗄️ 주간 보관함 · 🏁 경쟁사 변주 입찰 · 📕 심화 알람 · 📜 유레카 종류별 보상 · 🏆 공장 완성도 · 📅 월간 요약</b> — 교대 목표 3별을 <b>3교대 연속</b> 달성하면 트리플 스타 보너스 +₩30만과 칭호 <b>⭐ 트리플 스타</b>가 따라옵니다. 보스 태그는 비용 ₩30만·사용 뒤 5교대 쿨다운(다음 보스 교대에는 다시 쓸 수 없음)이고, 보스 연속 격파 Lv.5 달성 시 칭호 <b>🎯 보스 브레이커</b>를 받습니다. 경쟁 입찰에는 <b>경쟁사(한빛정밀·대성오토·미래차체)</b>가 무작위로 붙어 보수·위약 배율이 달라집니다. 주간 활동으로 <b>주간 보관함</b> 3칸이 열리고 주 1회 1칸을 고르며, 알람 도감 32종을 완성하면 <b>심화 알람 2종</b>이 22% 확률로 섞여 나옵니다. 현장 유레카는 종류별 추가 보상을 주고, 리포트에 <b>공장 완성도</b>(8분야 가중)와 <b>월간 요약</b>이 더해집니다. 보스 교대에는 3D 경고와 함께 <b>사이렌</b>이 울리고, 혼돈 계약 중에는 3D <b>혼돈 게이트</b>가 열립니다. 업적은 52개·52 마일스톤입니다.</p>
+          <p>· <b>🏁 월말 정산 · 📅 월간 요약 확장 · 🥇 주간 보관함 등급 · 🕯️ 스트릭 보호권 · 🔥 경쟁사 열기</b> — 달이 바뀌면 지난달 기록(교대·납품·3별·보스·S 교대)을 <b>S/A/B/C 등급</b>으로 정산해 보관하고 등급 보상(₩15~60만·명예)을 줍니다. 월간 요약에는 S 교대·최장 3별 연속·최다 차종·최고 순이익이 더해지고, 주간 보관함은 <b>2주 연속 달성</b>하면 🥇 금 등급(보상 ×1.5 · 연구 +1)으로 오릅니다. <b>🕯️ 스트릭 보호권</b>(₩40만 · 최대 1장)은 3별을 못 채운 교대 1회를 무시해 트리플 스타 스트릭을 지키며, 같은 경쟁사에게 <b>연속 낙찰</b>하면 그 경쟁사의 🔥열기가 쌓여 다음 입찰 보수(+4%p/열기)와 위약금(×+0.08/열기)이 함께 커집니다(최대 ×3). 경쟁사는 교대마다 처음 참여할 때 고정됩니다.</p>
+          <p>· <b>👹 심화 알람 4종 · ⚔️ 스타일 랭크 · 🎍 새해 보너스 · 💎 보스 드롭 · 📮 7일 브레이크스루 · 🔧 정비 등급 · 🌀 3D 게이트 등급 · 🔇 사이렌 설정</b> — 알람 도감 32종을 완성하면 도감 밖 <b>심화 알람 4종</b>이 22% 확률로 나오고(전용 업적), 3별 스트릭은 <b>⚔️ C→B→A→S→SS→SSS</b> 스타일 랭크로 표시되며 5연속(SS)에 칭호 <b>👑 트리플 스타 마스터</b>(교대 별 보상 +10% · 트리플 보너스 +10%)와 3D 금빛 후광이 열립니다. 해가 바뀐 뒤 첫 교대에는 <b>🎍 새해 보너스</b>(+₩77만 · 명예 +3)가, 보스 교대를 격파하면 <b>💎 드롭</b>(연구·현금·보호권·명예)이 따라옵니다. 오늘의 현장 미션 <b>7일 연속</b> 달성 시 브레이크스루 보상(+₩25만 · 연구 +3pt), 소모품 섹션의 <b>🔧 정비 등급</b>(절약/표준/집중)은 마모(%)와 정비 키트 가격을 맞바꿉니다. 3D 혼돈 게이트는 등급별로 크기(0.78/1.0/1.32)와 파티클이 달라지고, 설정의 <b>보스 교대 사이렌</b>을 끄면 소리 대신 화면 경고로 알립니다. 업적은 <b>57개·57 마일스톤</b>, 칭호 13종입니다.</p>
           <p>· 시점은 버튼·두 손가락 비틀기·키보드 Q/E로 회전, 드래그로 이동, 휠/핀치로 확대합니다.</p>
         </div>
       </div>
@@ -514,20 +517,20 @@
         <li><b>🧰 운영</b> 금형 수명·계약전력·SPC Nelson·사기·5S·조례·컬렉션까지 관리합니다</li>
       </ul>
       <button id="btnStart" type="button">공장 가동 시작</button>
-      <span class="intro-foot" id="introFoot">Kroong Studio · v3.20</span>
+      <span class="intro-foot" id="introFoot">Kroong Studio · v3.21</span>
     </div>
   </div>
 
   <div id="nogl" class="nogl" hidden>이 브라우저에서는 캔버스를 쓸 수 없습니다.</div>
 </div>
 
-<script src="./three.min.js?v=3.20.0"></script>
-<script src="./sf3d-lib.js?v=3.20.0"></script>
-<script src="./sf3d-rig.js?v=3.20.0"></script>
-<script src="./sf3d-machines.js?v=3.20.0"></script>
-<script src="./sf3d-pendant.js?v=3.20.0"></script>
-<script src="./sf3d.js?v=3.20.0"></script>
-<script src="./game.js?v=3.20.0"></script>
+<script src="./three.min.js?v=3.21.0"></script>
+<script src="./sf3d-lib.js?v=3.21.0"></script>
+<script src="./sf3d-rig.js?v=3.21.0"></script>
+<script src="./sf3d-machines.js?v=3.21.0"></script>
+<script src="./sf3d-pendant.js?v=3.21.0"></script>
+<script src="./sf3d.js?v=3.21.0"></script>
+<script src="./game.js?v=3.21.0"></script>
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () {
