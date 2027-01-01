@@ -384,7 +384,7 @@
   var PACK_LOADING = {};
   var QDATA = {};             /* code → { seed-N: {q,o,e,a} } */
   var Q_LOADING = {};
-  var PACK_VERSION = 'i18n62-2026-12-31';
+  var PACK_VERSION = 'i18n63-2027-01-01';
   function fetchJson(path) {
     return fetch(path + '?v=' + PACK_VERSION, { cache: 'force-cache' })
       .then(function (r) { return r.ok ? r.json() : null; })
@@ -6967,6 +6967,8 @@
     var p = findProblem(q.ids[q.i]);
     if (!p) { tierNext(); return; }
     if (!timedOut && idx === p.answer) q.got += 1;
+    /* 49일 차 — 배치고사에서 틀린 분야를 세어 둔다(Zutobi·SkillCat 리뷰: 진단에서 멈추지 않고 다음 할 일로). */
+    else { q.miss = q.miss || {}; q.miss[p.roomId] = (q.miss[p.roomId] || 0) + 1; }
     q.answered = true;
     q.choice = idx;
     q.timedOut = !!timedOut;
@@ -7004,7 +7006,13 @@
       t.i = Math.max(t.i, start);
       t.placed = true;
       t.xp = 0;
-      res = { kind: 'place', got: q.got, total: q.ids.length, tier: TIERS[t.i] };
+      /* 49일 차 — 많이 틀린 분야 하나를 '약점 분야'로 결과 시트에 보여 주고 바로 그 방으로 이어 준다.
+         표시 전용(저장값·포인트·열람권과 무관) · 다 맞혔으면 약점 분야 없음. */
+      var missRooms = q.miss || {};
+      var weakRoom = Object.keys(missRooms).sort(function (a, b) {
+        return missRooms[b] - missRooms[a] || (a < b ? -1 : 1);
+      })[0] || null;
+      res = { kind: 'place', got: q.got, total: q.ids.length, tier: TIERS[t.i], weakRoom: weakRoom };
     } else if (q.got >= BO3_NEED) {
       var from = t.i;
       t.i = Math.min(TIERS.length - 1, t.i + 1);
@@ -7096,6 +7104,11 @@
         '<h3>' + esc(i18nTpl('배치고사 {a} / {b}', { a: r.got, b: r.total })) + '</h3>' +
         '<div class="sub">' + i18nTpl('시작 티어는 <b>{t}</b>입니다.', { t: esc(tname) }) + '</div>' +
         '<div class="tw-tier">' + esc(r.tier.emoji) + ' ' + esc(tname) + '</div>' +
+        (r.weakRoom
+          ? '<div class="tw-weak">' +
+            '<div class="tw-weak-l">' + esc(i18nTpl('약점 분야: {r}', { r: roomOf(r.weakRoom).name })) + '</div>' +
+            '<button class="btn sec block" data-act="tier-weak-room" data-room="' + esc(r.weakRoom) + '">' + esc(i18nTpl('이 분야부터 풀기')) + '</button></div>'
+          : '') +
         '<p class="tw-p">' + esc(i18nTpl('이제 문제를 맞힐 때마다 게이지가 차오릅니다. 100%가 되면 3판 2선승 승급전이 열립니다.')) + '</p>' +
         '<button class="btn block" data-act="tier-result-close">' + esc(i18nTpl('내 티어 보기')) + '</button>';
     } else if (r.win) {
@@ -7846,6 +7859,15 @@
       case 'tier-result-close':
         ui.tierResult = null;
         renderOverlay();
+        break;
+      case 'tier-weak-room':
+        /* 49일 차 — 배치고사 결과의 약점 분야 방으로 바로 이동(결과 시트는 닫는다) */
+        ui.tierResult = null;
+        ui.tab = 'rooms';
+        ui.roomId = t.getAttribute('data-room') || null;
+        ui.rankOpen = false;
+        $('#screen').scrollTop = 0;
+        render();
         break;
       case 'tier-share':
         copyText(tierShareText()).then(function (ok) {
