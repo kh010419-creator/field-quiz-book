@@ -384,7 +384,7 @@
   var PACK_LOADING = {};
   var QDATA = {};             /* code → { seed-N: {q,o,e,a} } */
   var Q_LOADING = {};
-  var PACK_VERSION = 'i18n63-2027-01-01';
+  var PACK_VERSION = 'i18n64-2027-01-02';
   function fetchJson(path) {
     return fetch(path + '?v=' + PACK_VERSION, { cache: 'force-cache' })
       .then(function (r) { return r.ok ? r.json() : null; })
@@ -5431,6 +5431,17 @@
     return '<div class="chnav">' + btn(prev, 'prev') +
       '<button class="chnav-btn mid" data-act="reader-toc">목차</button>' + btn(next, 'next') + '</div>';
   }
+  /* 📖 50일 차 — 장 끝에서 그 분야 문제로 넘어가는 다리.
+     DataCamp 리뷰('짧게 설명한 직후 바로 손으로 풀게 할 때 남는다')와
+     Osmosis 리뷰('영상마다 붙은 확인 문제가 없다')에서 착안.
+     전자책은 읽기 전용이라 적립·권한과 무관하고, 누르면 읽던 자리를 저장하고 그 분야 방을 연다. */
+  function chapterQuizHtml(room) {
+    if (!room) return '';
+    return '<div class="ch-quiz">' +
+      '<div class="cq-t">📖 ' + esc(i18nTpl('읽은 내용을 10초 문제로 확인해 보세요')) + '</div>' +
+      '<button class="btn block cq-btn" data-act="reader-quiz" data-room="' + esc(room.id) + '">🎯 ' + esc(i18nTpl('이 분야 문제 풀기')) + '</button>' +
+      '</div>';
+  }
   function viewReader() {
     var verified = state.problems.filter(isBookProblem);
     var chapters = bookChapters();
@@ -5481,6 +5492,7 @@
         html += qaHtml(p, qi);
       });
       html += lockedBlock(c.room, c.deep);
+      html += chapterQuizHtml(c.room);
       html += chapterNavHtml(chapters, ci);
       html += '</section>';
     });
@@ -7101,7 +7113,9 @@
     if (r.kind === 'place') {
       var tname = i18nTpl(r.tier.name);
       html += '<div class="tw-ic" aria-hidden="true">' + esc(r.tier.emoji) + '</div>' +
-        '<h3>' + esc(i18nTpl('배치고사 {a} / {b}', { a: r.got, b: r.total })) + '</h3>' +
+        /* 50일 차 — 49일 차 검수에서 '배치고사 0 / 5'의 낱말 사이가 붙어 보였다(19px 굵은 글씨의
+           한 칸 띄어쓰기는 4px뿐). 이름과 점수를 따로 놓고 점수 앞에 칸을 둔다. */
+        '<h3>' + esc(i18nTpl('배치고사')) + ' <span class="tw-score">' + esc(r.got + ' / ' + r.total) + '</span></h3>' +
         '<div class="sub">' + i18nTpl('시작 티어는 <b>{t}</b>입니다.', { t: esc(tname) }) + '</div>' +
         '<div class="tw-tier">' + esc(r.tier.emoji) + ' ' + esc(tname) + '</div>' +
         (r.weakRoom
@@ -8391,6 +8405,25 @@
       case 'reader-toc': {
         var rsc = document.querySelector('.reader-scroll');
         if (rsc) rsc.scrollTo({ top: 0, behavior: 'auto' });
+        break;
+      }
+      /* 📖 50일 차 — 전자책 장 끝 '이 분야 문제 풀기'. 읽던 자리를 남기고 독서 화면을 닫아
+         그 분야 방을 연다. 아는 방 id일 때만 움직이고(모르면 아무 일도 없음), 적립·권한은 그대로. */
+      case 'reader-quiz': {
+        var rqId = t.getAttribute('data-room') || '';
+        if (!findRoom(rqId)) break;
+        (function () {
+          var rqSc = document.querySelector('.reader-scroll');
+          if (rqSc && state.read.last && state.read.last.room) readMark(state.read.last.room, rqSc.scrollTop);
+        })();
+        ui.reader = null;
+        ui.readerResume = false;
+        ui.tab = 'rooms';
+        ui.roomId = rqId;
+        ui.rankOpen = false;
+        save();
+        $('#screen').scrollTop = 0;
+        render();
         break;
       }
       case 'book-cat':
