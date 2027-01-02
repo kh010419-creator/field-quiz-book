@@ -2026,6 +2026,8 @@ window.SF3D = (function () {
     var chaosGate = null, chaosGateCore = null, gateMarks = 0;   /* v3.20 — 3D 혼돈 게이트(Risk of Rain 2 Teleporter) */
     /* v3.21 — Diablo IV Sigil Tier: 혼돈 게이트 등급별 크기·파티클 · DMC Style Rank: 5연속 3D 금빛 후광 */
     var chaosGateSparks = null, gateSparksN = 0, STREAK = 0, streakRing = null;
+    /* v3.22 — DMC 스타일 SSS 이중 링 · RollerCoaster Tycoon 정비 등급 분진/광택 */
+    var sssRing = null, MAINTTIER = 1, maintDust = null, maintCleanRing = null;
     var GATE_SCALE = { low: 0.78, mid: 1.0, high: 1.32 }, GATE_SPARKS = { low: 0, mid: 10, high: 26 };
     function ensureGateSparks() {
       if (chaosGateSparks || !chaosGate) return;
@@ -2103,6 +2105,13 @@ window.SF3D = (function () {
         world.add(sr); streakRing = sr;
       }
       if (streakRing) streakRing.visible = STREAK >= 5;
+      /* v3.22 — 7연속(SSS) 전용 이중 금빛 링 */
+      if (STREAK >= 7 && !sssRing) {
+        var sr2 = new T.Mesh(new T.RingGeometry(6.1, 6.6, 60), new T.MeshBasicMaterial({ color: 0xfff0b0, transparent: true, opacity: 0.34, side: T.DoubleSide, depthWrite: false }));
+        sr2.rotation.x = -Math.PI / 2; sr2.position.set((LANE.P.x0 + LANE.P.x1) / 2, 0.085, 1.4);
+        world.add(sr2); sssRing = sr2;
+      }
+      if (sssRing) sssRing.visible = STREAK >= 7;
       if (BOSSRULE && !bossRing) {
         var g4 = new T.Mesh(new T.RingGeometry(4.2, 4.65, 44), new T.MeshBasicMaterial({ color: 0xff4d4d, transparent: true, opacity: 0.5, side: T.DoubleSide, depthWrite: false }));
         g4.rotation.x = -Math.PI / 2; g4.position.set((LANE.P.x0 + LANE.P.x1) / 2, 0.065, 2.0);
@@ -2112,7 +2121,27 @@ window.SF3D = (function () {
     }
     function setGolden(on) { GOLDEN = !!on; applyGolden(); return GOLDEN; }
     function setChaos(grade) { CHAOSGRADE = (grade && CHAOSCOL[grade]) ? grade : null; applyGolden(); return CHAOSGRADE; }
-    function setStreak(n) { STREAK = Math.max(0, Math.round(+n || 0)); applyGolden(); return STREAK; }   /* v3.21 — DMC 5연속(SS) 후광 */
+    function setStreak(n) { STREAK = Math.max(0, Math.round(+n || 0)); applyGolden(); return STREAK; }   /* v3.21 — DMC 5연속(SS) 후광 · v3.22 — 7연속(SSS) 이중 링 */
+    /* v3.22 — RollerCoaster Tycoon Inspection: 정비 등급 절약=분진 · 집중=광택 링 */
+    function setMaint(tier) {
+      var t = Math.round(+tier);
+      MAINTTIER = (t === 0 || t === 2) ? t : 1;
+      if (MAINTTIER === 0 && !maintDust) {
+        var N = 22, arr = new Float32Array(N * 3), pcx = (LANE.P.x0 + LANE.P.x1) / 2;
+        for (var i = 0; i < N; i++) { var a = (i / N) * Math.PI * 2, rr = 0.6 + (i % 5) * 0.6; arr[i * 3] = pcx + Math.cos(a) * rr; arr[i * 3 + 1] = 0.12 + (i % 6) * 0.16; arr[i * 3 + 2] = 1.4 + Math.sin(a) * rr * 0.6; }
+        var geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(arr, 3));
+        maintDust = new T.Points(geo, new T.PointsMaterial({ color: 0xb9a68f, size: 0.2, transparent: true, opacity: 0.5, depthWrite: false }));
+        world.add(maintDust);
+      }
+      if (MAINTTIER === 2 && !maintCleanRing) {
+        var cr = new T.Mesh(new T.RingGeometry(2.3, 2.62, 44), new T.MeshBasicMaterial({ color: 0x7fe0ff, transparent: true, opacity: 0.26, side: T.DoubleSide, depthWrite: false }));
+        cr.rotation.x = -Math.PI / 2; cr.position.set((LANE.P.x0 + LANE.P.x1) / 2, 0.075, 1.4);
+        world.add(cr); maintCleanRing = cr;
+      }
+      if (maintDust) maintDust.visible = MAINTTIER === 0;
+      if (maintCleanRing) maintCleanRing.visible = MAINTTIER === 2;
+      return MAINTTIER;
+    }
     function setBoss(rule) { BOSSRULE = rule || null; if (BOSSRULE) bossMarks++; applyGolden(); return BOSSRULE; }
     function shrineBurst() {
       shrineSpins++;
@@ -2573,6 +2602,9 @@ window.SF3D = (function () {
       if (CHAOSGRADE && chaosGate && chaosGate.visible) { chaosGate.position.set(cam.aspect < 0.82 ? -9.5 : 3.0, 1.85, cam.aspect < 0.82 ? 10.6 : 4.7); chaosGateCore.tor.rotation.z = now / 900; chaosGate.rotation.y = 0.35 * Math.sin(now / 2400); chaosGateCore.disc.material.opacity = 0.16 + 0.1 * Math.sin(now / 300); }
       if (CHAOSGRADE && chaosGateSparks && chaosGateSparks.visible) { chaosGateSparks.rotation.z = -now / (CHAOSGRADE === 'high' ? 380 : 900); chaosGateSparks.material.opacity = 0.6 + 0.3 * Math.sin(now / 260); }   /* v3.21 — 등급별 파티클 회전 */
       if (STREAK >= 5 && streakRing && streakRing.visible) { streakRing.rotation.z = now / 2000; streakRing.material.opacity = 0.24 + 0.14 * Math.sin(now / 320); }   /* v3.21 — 스트릭 후광 숨쉬기 */
+      if (STREAK >= 7 && sssRing && sssRing.visible) { sssRing.rotation.z = -now / 900; sssRing.material.opacity = 0.28 + 0.18 * Math.sin(now / 180); }   /* v3.22 — SSS 이중 링 */
+      if (maintDust && maintDust.visible) { maintDust.rotation.y = now / 5200; maintDust.material.opacity = 0.42 + 0.14 * Math.sin(now / 340); }   /* v3.22 — 절약 정비 분진 */
+      if (maintCleanRing && maintCleanRing.visible) { maintCleanRing.rotation.z = now / 1700; maintCleanRing.material.opacity = 0.2 + 0.12 * Math.sin(now / 240); }   /* v3.22 — 집중 정비 광택 */
       if (BOSSRULE && bossRing) { bossRing.rotation.z = now / 2800; bossRing.material.opacity = 0.36 + 0.2 * Math.sin(now / 260); }
       if (shrineT > 0) {
         shrineT -= raw;
@@ -2802,9 +2834,10 @@ window.SF3D = (function () {
       goldBurst: goldBurst,
       goldFx: function () { return { golden: GOLDEN, bursts: goldBursts, ring: !!(goldRing && goldRing.visible), ring2: !!(goldRing2 && goldRing2.visible) }; },
       /* v3.19 — 혼돈 등급 조명 · 보스 교대 표식 · 제비뽑기 연출 · 설정 진단 */
-      setChaos: setChaos, setBoss: setBoss, shrineBurst: shrineBurst, setStreak: setStreak,
+      setChaos: setChaos, setBoss: setBoss, shrineBurst: shrineBurst, setStreak: setStreak, setMaint: setMaint,
       chaosFx: function () { return { grade: CHAOSGRADE, ring: !!(chaosRing && chaosRing.visible), gate: !!(chaosGate && chaosGate.visible), gateMarks: gateMarks, gateScale: CHAOSGRADE ? (GATE_SCALE[CHAOSGRADE] || 1) : 0, gateSparks: gateSparksN, hex: CHAOSGRADE ? CHAOSCOL[CHAOSGRADE].ring.toString(16) : null, keyHex: key.color.getHexString() }; },
-      streakFx: function () { return { n: STREAK, halo: !!(streakRing && streakRing.visible) }; },
+      streakFx: function () { return { n: STREAK, rank: STREAK >= 7 ? 'SSS' : (STREAK >= 5 ? 'SS' : (STREAK >= 4 ? 'S' : (STREAK >= 3 ? 'A' : (STREAK >= 2 ? 'B' : (STREAK >= 1 ? 'C' : ''))))), halo: !!(streakRing && streakRing.visible), sss: !!(sssRing && sssRing.visible) }; },
+      maintFx: function () { return { tier: MAINTTIER, dust: !!(maintDust && maintDust.visible), clean: !!(maintCleanRing && maintCleanRing.visible) }; },
       bossFx: function () { return { on: !!BOSSRULE, rule: BOSSRULE, ring: !!(bossRing && bossRing.visible), marks: bossMarks }; },
       shrineFx: function () { return { spins: shrineSpins, ring: !!(shrineRing && shrineRing.visible) }; },
       cfg: function () { return { taktMul: STATE.cfg.taktMul, pressMul: STATE.cfg.pressMul }; },
@@ -2984,5 +3017,5 @@ window.SF3D = (function () {
     return api;
   }
 
-  return { available: true, create: create, version: '3.21' };
+  return { available: true, create: create, version: '3.22' };
 })();

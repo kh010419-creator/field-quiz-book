@@ -1,6 +1,18 @@
 /* =============================================================================
-   스마트 팩토리 타이쿤 v3.21 — 게임 루프 · 경제 · 테크트리 · 돌발 트러블슈팅
+   스마트 팩토리 타이쿤 v3.22 — 게임 루프 · 경제 · 테크트리 · 돌발 트러블슈팅
    (Kroong Studio)
+   -----------------------------------------------------------------------------
+   v3.22 개편점
+   · 🗂️ 월말 정산 히스토리(최근 3개월) · 🏆 월 연속 S 칭호 '올해의 공장'(월말 정산 보상 +20%)
+   · 🏆 주간 보관함 백금 등급(3주 연속 · ×2.0 · 연구 +2) · ⏳ 보관함 주차 리셋 예고
+   · 🔥 경쟁사 열기 감쇠(다른 경쟁사 −1/교대) · 🏁 라이벌 격파 보상(열기 3 도달 +₩50만·명예 +2) · 칭호 '라이벌 정복자'(입찰 보수 +2%p)
+   · 👹 심화 알람 도감 4종 수집 · 완성 보상(연구 +8pt·명예 +4·브랜드 +2) · 심화 알람 보상 +25%
+   · ⚔️ 스타일 랭크 SSS 전용 3D 연출 · 랭크별 HUD 배지 · 🔧 정비 등급 자동 추천 + 3D 분진/광택
+   · 💎 보스 드롭 확장(번개 연장 쿠폰·리롤 쿠폰) · 📆 지난주 요약(주차 마감)
+   · 업적 62개·62 마일스톤 · 칭호 15종
+   · 보완: 데스크톱 상단 상태 배지 520px 잘림(줄바꿈 허용)·모바일 스크롤 페이드, 월 경계를 넘긴 교대가 새 달로 세어짐,
+     lastMonth·경쟁사 열기 합계·평생 카운터(codex·sGrades·cleanStreak·eurekaN)·보관함 수령 칸 변조,
+     두 달 이상 끊긴 세이브 정산 소실, 인수인계 정산 요약의 새해·보스 드롭·라이벌 보상 누락, 최고 스타일 랭크 미표시, 설정 가이드 구버전 표기
    -----------------------------------------------------------------------------
    v3.21 개편점
    · 🏁 월말 정산 — 달이 바뀌면 지난달 기록을 등급(S/A/B/C)으로 정산해 보관·보상(Kairosoft Game Dev Story 연간 시상식)
@@ -903,7 +915,8 @@
   var TITLE_CODEX = '📕 도감 마스터';
   var TITLES = ['🛡️ 무결점 수호자', '🔬 품질 명장', '🔌 절전 달인', '🔧 금형 명인', '⚡ 번개 손', TITLE_CODEX,
     '🏗️ 스마트 팩토리 마스터', '🔥 무결점 마스터', '🌟 단골 고객왕', '🏢 부서 마스터',
-    '⭐ 트리플 스타', '🎯 보스 브레이커', '👑 트리플 스타 마스터'];   /* v3.20 — v3.20 상수(TRIPLE_STAR_TITLE)는 이 아래에서 초기화되므로 문자열로 직접 넣는다 · v3.21 — 5연속 스타일 마스터 */
+    '⭐ 트리플 스타', '🎯 보스 브레이커', '👑 트리플 스타 마스터',
+    '🏆 올해의 공장', '🏁 라이벌 정복자'];   /* v3.20 — v3.20 상수(TRIPLE_STAR_TITLE)는 이 아래에서 초기화되므로 문자열로 직접 넣는다 · v3.21 — 5연속 스타일 마스터 · v3.22 — 월 연속 S·라이벌 정복 */
   /* v3.12 — 대표 칭호 패시브(OSRS Achievement Diary Rewards처럼 완성 보상이 영구 효과를 준다) */
   var TITLE_PERKS = {
     '🛡️ 무결점 수호자': { key: 'alarm', desc: '알람 보상 +4%' },
@@ -918,7 +931,9 @@
     '🏢 부서 마스터': { key: 'div', desc: 'A등급 +0.3%p · 알람 보상 +3%' },
     '⭐ 트리플 스타': { key: 'star3', desc: '교대 별 보상 +20%' },
     '🎯 보스 브레이커': { key: 'boss', desc: '보스 교대 보수 +2%p' },
-    '👑 트리플 스타 마스터': { key: 'star3b', desc: '교대 별 보상 +10% · 트리플 보너스 +10%' }
+    '👑 트리플 스타 마스터': { key: 'star3b', desc: '교대 별 보상 +10% · 트리플 보너스 +10%' },
+    '🏆 올해의 공장': { key: 'month', desc: '월말 정산 보상 +20%' },
+    '🏁 라이벌 정복자': { key: 'rival', desc: '경쟁 입찰 보수 +2%p' }
   };
   var CODEX_ANALYSIS_STEP = 0.0025;   /* v3.12 — 도감 1종당 알람 보상 +0.25%(최대 32종 +8%) */
   var NEWS_STREAK_MAX = 5, NEWS_STREAK_BONUS = 120000, NEWS_STREAK_BRAND = 0.5;   /* v3.12 — 연속 호평 히트작 스트릭 */
@@ -1099,7 +1114,9 @@
     { n: 50, reward: 4000000, honor: 24 },   /* v3.19 — 업적 50개 */
     { n: 52, reward: 4200000, honor: 25 },   /* v3.20 — 업적 52개 */
     { n: 54, reward: 4500000, honor: 27 },   /* v3.21 — 업적 54개 */
-    { n: 57, reward: 5000000, honor: 29 }   /* v3.21 — 업적 57개 */
+    { n: 57, reward: 5000000, honor: 29 },   /* v3.21 — 업적 57개 */
+    { n: 60, reward: 5500000, honor: 31 },   /* v3.22 — 업적 60개 */
+    { n: 62, reward: 6000000, honor: 33 }    /* v3.22 — 업적 62개 */
   ];
   var PERK_RARITY_MAX = 2;
 
@@ -1233,6 +1250,14 @@
     { id: 2, ico: '🛠️', name: '집중', wear: 0.86, kit: 1.25, desc: '마모 −14% · 정비 키트 +25%' }
   ];
 
+  /* ───────── v3.22 — 월간 정산 히스토리·월 연속 S · 보관함 백금 · 라이벌 감쇠·정복 · 심화 도감 · 스타일 SSS · 정비 추천 · 보스 드롭 확장 · 주간 요약 ───────── */
+  var MONTH_HISTORY_MAX = 3, MONTH_S_TITLE_AT = 2, MONTH_TITLE_MUL = 1.2, MONTH_S_TITLE = '🏆 올해의 공장';   /* Football Manager Manager of the Month: 연속 수상 기록 */
+  var VAULT_PLATINUM_STREAK = 3, VAULT_PLAT_MUL = 2.0;   /* Destiny 2 Pinnacle Gear: 3주 연속 달성 시 백금 보관함 */
+  var RIVAL_MAX_BONUS = 500000, RIVAL_MAX_HONOR = 2, RIVAL_TITLE = '🏁 라이벌 정복자', RIVAL_TITLE_BID = 0.02;   /* CK3 Rivalry: 열기 3 도달 보상·정복 칭호 */
+  var EXTRA_REWARD_MUL = 1.25, EXTRA_FULL_RES = 8, EXTRA_FULL_HONOR = 4;   /* Monster Hunter Tempered: 심화 알람 도감 4종 완성 보상 */
+  var STYLE_SSS_AT = 7;   /* Devil May Cry Stylish Rank: SSS */
+  var BOSS_LOOT_FLASHEXT = 1, BOSS_LOOT_REROLL = 1;   /* Terraria Treasure Bag: 드롭 종류 확장 */
+
   /* ───────────────────────────── 상태 ───────────────────────────── */
   var SAVE_KEY = 'kroong.smartfactory.v2';
   var OLD_KEY = 'kroong.smartfactory.v1';
@@ -1317,7 +1342,10 @@
       /* v3.21 — 월말 정산 보관 · 스트릭 보호권·최고 스트릭 · 경쟁사 열기 · 신년 보너스 · 보스 드롭 · 스타일 랭크 · 보스 사이렌 설정 · 정비 등급 */
       lastMonth: null, starShield: 0, star3Best: 0,
       rivalHeat: { hanbit: 0, daesung: 0, mirae: 0 },
-      yearBonusYr: 0, bossLootN: 0, bossLootLast: '', sirenOn: true, maintTier: 1
+      yearBonusYr: 0, bossLootN: 0, bossLootLast: '', sirenOn: true, maintTier: 1,
+      /* v3.22 — 월간 정산 히스토리·월 연속 S · 라이벌 최고 열기 · 심화 알람 도감 · 주간 마감 요약 · 백금 보관함 수령 */
+      monthHistory: [], monthSStreak: 0, rivalPeak: { hanbit: 0, daesung: 0, mirae: 0 },
+      extraCodex: [], extraFull: false, lastWeek: null, vaultPlatN: 0
     };
   }
   var S = freshState();
@@ -1809,21 +1837,30 @@
     if ((mr.shifts || 0) >= 5) return 'B';
     return 'C';
   }
-  function settleMonthIfNeeded() {   /* v3.21 — 달이 바뀌면 지난달 기록을 등급 정산해 보관하고 새 달을 시작 */
+  function settleMonthIfNeeded(force) {   /* v3.21 — 달이 바뀌면 지난달 기록을 등급 정산해 보관 · v3.22 — 히스토리 3개월·연속 S 칭호·월 경계 교대 이월·두 달 이상 끊긴 세이브 */
     var cur = monthKey(), mr = S.monthRecord;
-    if (!mr || !mr.key || mr.key === cur) return null;
-    var evt = null;
-    if (mr.key === monthPrevKey()) {
-      var g = monthGradeOf(mr), rw = MONTH_REWARD[g] || 0, hn = MONTH_HONOR[g] || 0;
-      var bestDie = 'door', bn = -1;
-      ['door', 'hood', 'fender', 'roof'].forEach(function (k) { var n2 = (mr.dieN && mr.dieN[k]) || 0; if (n2 > bn) { bn = n2; bestDie = k; } });
-      evt = { key: mr.key, shifts: mr.shifts || 0, deliv: mr.deliv || 0, star3: mr.star3 || 0, bossKills: mr.bossKills || 0,
-        sGrades: mr.sGrades || 0, bestStreak: mr.bestStreak || 0, mainDie: bestDie, mainDieN: Math.max(0, bn), bestNet: mr.bestNet || 0,
-        grade: g, reward: rw, honor: hn };
-      S.lastMonth = evt;
-      if (rw) S.money = Math.min(MAX_MONEY, (S.money || 0) + rw);
-      if (hn) S.honor = Math.min(99999, (S.honor || 0) + hn);
-    }
+    if (!mr || !mr.key || mr.key >= cur) return null;
+    /* v3.22 — 월 경계를 넘어 진행 중인 교대(그 달에 시작)는 그 교대가 끝난 뒤에 정산한다 */
+    if (!force && S.shift && S.shift.mk && S.shift.mk === mr.key && (S.shift.left || 0) > 0) return null;
+    var g = monthGradeOf(mr), rw = monthRewardOf(g), hn = MONTH_HONOR[g] || 0;
+    var bestDie = 'door', bn = -1;
+    ['door', 'hood', 'fender', 'roof'].forEach(function (k) { var n2 = (mr.dieN && mr.dieN[k]) || 0; if (n2 > bn) { bn = n2; bestDie = k; } });
+    var evt = { key: mr.key, shifts: mr.shifts || 0, deliv: mr.deliv || 0, star3: mr.star3 || 0, bossKills: mr.bossKills || 0,
+      sGrades: mr.sGrades || 0, bestStreak: mr.bestStreak || 0, mainDie: bestDie, mainDieN: Math.max(0, bn), bestNet: mr.bestNet || 0,
+      grade: g, reward: rw, honor: hn };
+    /* v3.22 — 월 연속 S: 직전 정산 달이 바로 전 달이고 S 등급일 때 연속 횟수 +1 → 2연속에 칭호 */
+    var hist = Array.isArray(S.monthHistory) ? S.monthHistory.slice() : [];
+    if (!hist.length && S.lastMonth) hist = [S.lastMonth];
+    var prev = hist[0] || S.lastMonth || null;
+    if (g === 'S') S.monthSStreak = (prev && prev.key === monthBeforeKey(evt.key) && prev.grade === 'S') ? Math.min(99, Math.max(S.monthSStreak || 0, prev.sStreak || 0) + 1) : 1;
+    else S.monthSStreak = 0;
+    evt.sStreak = S.monthSStreak;
+    S.lastMonth = evt;
+    S.monthHistory = [evt].concat(hist.filter(function (h) { return h && h.key !== evt.key; })).slice(0, MONTH_HISTORY_MAX);
+    if (rw) S.money = Math.min(MAX_MONEY, (S.money || 0) + rw);
+    if (hn) S.honor = Math.min(99999, (S.honor || 0) + hn);
+    evt.titleNew = false;
+    if ((S.monthSStreak || 0) >= MONTH_S_TITLE_AT && (S.titles || []).indexOf(MONTH_S_TITLE) < 0) evt.titleNew = grantTitle(MONTH_S_TITLE, true);
     S.monthRecord = blankMonthRecord(cur);
     return evt;
   }
@@ -1844,16 +1881,47 @@
     if (n >= 2 && p >= WEEK_MILE[2]) n = 3;
     return n;
   }
-  function vaultGrade() { return weekStreakNow() >= 2 ? 'gold' : 'silver'; }   /* v3.21 — Destiny 2 Powerful Gear Tier: 2주 연속 달성 시 금 */
-  function vaultGradeLabel() { return vaultGrade() === 'gold' ? '🥇 금' : '🥈 은'; }
+  function vaultGrade() {   /* v3.21 — Destiny 2 Powerful Gear Tier: 2주 연속 달성 시 금 · v3.22 — 3주 연속 백금(Pinnacle) */
+    var ws = weekStreakNow();
+    return ws >= VAULT_PLATINUM_STREAK ? 'platinum' : (ws >= 2 ? 'gold' : 'silver');
+  }
+  function vaultGradeLabel() { var g = vaultGrade(); return g === 'platinum' ? '🏆 백금' : (g === 'gold' ? '🥇 금' : '🥈 은'); }
   function vaultRewardOf(slot) {
     var rw = VAULT_REWARDS[slot - 1];
     if (!rw) return null;
-    var gold = vaultGrade() === 'gold';
-    var money = gold ? Math.round(rw.money * VAULT_GOLD_MUL) : rw.money;
-    var res = gold ? rw.res + 1 : rw.res;
-    return { name: (gold ? '🥇 금 ' : '🥈 은 ') + rw.name, money: money, res: res, desc: wonShort(money) + (res ? ' · 연구 +' + res + 'pt' : '') };
+    var g = vaultGrade();
+    var money = g === 'platinum' ? Math.round(rw.money * VAULT_PLAT_MUL) : (g === 'gold' ? Math.round(rw.money * VAULT_GOLD_MUL) : rw.money);
+    var res = g === 'platinum' ? rw.res + 2 : (g === 'gold' ? rw.res + 1 : rw.res);
+    return { name: (g === 'platinum' ? '🏆 백금 ' : (g === 'gold' ? '🥇 금 ' : '🥈 은 ')) + rw.name, money: money, res: res, desc: wonShort(money) + (res ? ' · 연구 +' + res + 'pt' : '') };
   }
+  /* v3.22 — 주간 초기화(월요일 00:00)까지 남은 일수: 오늘이 마지막 날이면 0 */
+  function weekResetInDays() {
+    var cur = weekKey(), n = 0;
+    for (var i = 1; i <= 7; i++) {
+      var d = new Date(Date.now() + i * 86400000);
+      if (weekKey(d) !== cur) { n = i - 1; break; }
+    }
+    return n;
+  }
+  /* v3.22 — RollerCoaster Tycoon Inspection: 마모·자금을 보고 정비 등급을 추천한다 */
+  function maintRec() {
+    var wm = wearMax(), cur = (S.maintTier == null ? 1 : S.maintTier);
+    var rec = 1, why = '마모 ' + Math.round(wm) + '% · 표준 유지';
+    if (wm >= 70) { rec = 2; why = '마모 ' + Math.round(wm) + '% · 집중 정비 권장'; }
+    else if (wm < 35 && (S.money || 0) < 2500000) { rec = 0; why = '마모 ' + Math.round(wm) + '% · 자금 여유 적어 절약'; }
+    return { tier: rec, why: why, current: cur, match: cur === rec };
+  }
+  /* v3.22 — 월별 보상 배율(칭호 🏆 올해의 공장) · 전월 키 */
+  function monthRewardMul() { var tp = titlePerk(); return (tp && tp.key === 'month') ? MONTH_TITLE_MUL : 1; }
+  function monthRewardOf(grade) { return Math.round((MONTH_REWARD[grade] || 0) * monthRewardMul()); }
+  function monthBeforeKey(key) {
+    var y = Math.round(+key.slice(0, 4)), m = Math.round(+key.slice(5, 7)) - 1;
+    if (m < 1) { m = 12; y -= 1; }
+    return y + '-' + (m < 10 ? '0' : '') + m;
+  }
+  /* v3.22 — 경쟁 입찰 보수 배율(칭호 🏁 라이벌 정복자 +2%p) */
+  function bidTitleBonus() { var tp = titlePerk(); return (tp && tp.key === 'rival') ? RIVAL_TITLE_BID : 0; }
+  function bidPayPctOf(rv, on) { return Math.round((BID_PAY_BONUS + bidTitleBonus()) * (on ? rivalPayOf(rv) : 1) * 100); }
   function perfectionPct() {   /* v3.20 — Stardew Valley Perfection: 8개 분야 가중 완성도 */
     var lk = Object.keys(S.lines || {}), ln = 0;
     lk.forEach(function (k) { if (S.lines[k]) ln++; });
@@ -1908,6 +1976,7 @@
     addIn('트리플 스타', ho.tripleBonus);   /* v3.20 — 3별 3연속 보너스 */
     addIn('새해 첫 교대', ho.newYear);   /* v3.21 — 신년 보너스 */
     addIn('보스 드롭', ho.lootCash);   /* v3.21 — 보스 격파 현금 드롭 */
+    addIn('라이벌 격파', ho.rivalMax);   /* v3.22 — 열기 3 라이벌 격파 보상 */
     addIn('수주 보수', ho.bonus); addIn('품질 보너스', ho.qbonus); addIn('초과납품', ho.overBonus);
     addIn('만족도 팁', ho.tip); addIn('무결점 연속', ho.cleanBonus); addIn('홍보', ho.campBonus);
     if (ho.dr && ho.dr.bonus) addIn('수요응답', ho.dr.bonus);
@@ -2404,7 +2473,7 @@
 
   /* ───────────────────────────── DOM ───────────────────────────── */
   var el = {};
-  ['uiMoney', 'uiParts', 'uiBodies', 'uiPerSec', 'uiStatus', 'uiStatusPill', 'uiCombo',
+  ['uiMoney', 'uiParts', 'uiBodies', 'uiPerSec', 'uiStatus', 'uiStatusPill', 'uiCombo', 'uiStyle',
     'uiPhase', 'uiDie', 'uiWear', 'quest', 'questTitle', 'questDesc', 'questBar', 'questGo',
     'shiftStrip', 'shiftIco', 'shiftName', 'shiftBar', 'shiftTxt',
     'alarmBar', 'alarmCell', 'alarmCode', 'alarmGo', 'walkUI', 'joy', 'joyKnob',
@@ -2725,6 +2794,10 @@
         rivalHeat: S.rivalHeat || { hanbit: 0, daesung: 0, mirae: 0 },
         yearBonusYr: S.yearBonusYr || 0, bossLootN: S.bossLootN || 0, bossLootLast: S.bossLootLast || '',
         sirenOn: S.sirenOn !== false, maintTier: S.maintTier == null ? 1 : S.maintTier,
+        /* v3.22 */
+        monthHistory: (S.monthHistory || []).slice(0, MONTH_HISTORY_MAX), monthSStreak: S.monthSStreak || 0,
+        rivalPeak: S.rivalPeak || { hanbit: 0, daesung: 0, mirae: 0 }, extraCodex: (S.extraCodex || []).slice(),
+        extraFull: !!S.extraFull, lastWeek: S.lastWeek || null, vaultPlatN: S.vaultPlatN || 0,
         goldT: Math.round(goldT * 10) / 10, goldNext: Math.round(goldNext * 10) / 10,
         retryLeft: (retryUntil > performance.now()) ? Math.round((retryUntil - performance.now()) / 10) / 100 : 0,
         /* v3.12 — B라인 대기 알람도 저장(예전엔 새로고침으로 대기줄이 사라졌다) */
@@ -2793,19 +2866,26 @@
       var wS = Math.max(0, Math.min(shN0 + 1, Math.round(+d.week.shifts || 0)));
       var wB = Math.max(0, Math.min((shN0 + 1) * 50, Math.round(+d.week.bodies || 0)));
       var wPts = Math.round(wP * 0.5 + wA * 3 + wS * 4 + wB * 8);
+      /* v3.9 — 주간 도전(Balatro Challenges): 주차 키로 고정된 도전 1종 · v3.21 — 완료 플래그 교차검증 */
+      var chRaw = (d.week.ch && typeof d.week.ch === 'object') ? d.week.ch : null;
+      var chId = (chRaw && CH_BY_ID[chRaw.id]) ? chRaw.id : challengeFor(d.week.key.slice(0, 12));
+      var chProg = Math.max(0, Math.min(CH_BY_ID[chId].target, Math.round(+(chRaw && chRaw.prog) || 0)));
+      var chDone = !!(chRaw && chRaw.done) && chProg >= CH_BY_ID[chId].target;
+      if (chDone) chProg = CH_BY_ID[chId].target;
+      /* v3.22 — 보관함 수령 칸은 실제로 열린 칸(1~3) 안에서만 인정한다(변조 수령 표시 차단) */
+      var vSlotsS = 0;
+      if (wPts >= WEEK_MILE[0]) vSlotsS = 1;
+      if (vSlotsS >= 1 && chDone) vSlotsS = 2;
+      if (vSlotsS >= 2 && wPts >= WEEK_MILE[2]) vSlotsS = 3;
+      var vPickS = (d.week.vaultPick === 0 || d.week.vaultPick === 1 || d.week.vaultPick === 2) ? d.week.vaultPick : -1;
+      if (vPickS >= vSlotsS) vPickS = -1;
       out.week = {
         key: d.week.key.slice(0, 12),
         parts: wP, alarms: wA, shifts: wS, bodies: wB,
         /* v3.21 — 수령 표시는 지금 포인트가 그 단계 기준을 넘을 때만 유지 */
         claimed: Array.isArray(d.week.claimed) ? d.week.claimed.filter(function (x, i, a) { return (x === 0 || x === 1 || x === 2) && a.indexOf(x) === i && wPts >= WEEK_MILE[x]; }) : [],
-        vaultPick: (d.week.vaultPick === 0 || d.week.vaultPick === 1 || d.week.vaultPick === 2) ? d.week.vaultPick : -1   /* v3.20 — 주간 보관함 수령 칸 */
+        vaultPick: vPickS   /* v3.20 — 주간 보관함 수령 칸 · v3.22 열린 칸 검증 */
       };
-      /* v3.9 — 주간 도전(Balatro Challenges): 주차 키로 고정된 도전 1종 · v3.21 — 완료 플래그 교차검증 */
-      var chRaw = (d.week.ch && typeof d.week.ch === 'object') ? d.week.ch : null;
-      var chId = (chRaw && CH_BY_ID[chRaw.id]) ? chRaw.id : challengeFor(out.week.key);
-      var chProg = Math.max(0, Math.min(CH_BY_ID[chId].target, Math.round(+(chRaw && chRaw.prog) || 0)));
-      var chDone = !!(chRaw && chRaw.done) && chProg >= CH_BY_ID[chId].target;
-      if (chDone) chProg = CH_BY_ID[chId].target;
       out.week.ch = { id: chId, prog: chProg, done: chDone };
     }
     out.claims = Math.max(0, Math.round(+d.claims || 0));
@@ -2875,6 +2955,7 @@
       hoOut.bidRival = (hoOut.bid && typeof dh.bidRival === 'string' && rivalById(dh.bidRival)) ? dh.bidRival : null;
       hoOut.newYear = Math.max(0, Math.min(NEW_YEAR_BONUS, Math.round(+dh.newYear || 0)));
       hoOut.shield = !!dh.shield;
+      hoOut.rivalMax = Math.max(0, Math.min(RIVAL_MAX_BONUS, Math.round(+dh.rivalMax || 0)));   /* v3.22 — 라이벌 격파 보상 */
       if (dh.audit && typeof dh.audit === 'object') {
         hoOut.audit = {
           n: Math.max(0, Math.round(+dh.audit.n || 0)), score: Math.max(0, Math.min(100, Math.round(+dh.audit.score || 0))),
@@ -2966,6 +3047,7 @@
       var bKeep = bossDef(d.shift.boss) ? d.shift.boss : null;
       out.shift.boss = bWant ? ((d.shift.bossTagged && bKeep && Math.round(+d.bossTagN || 0) >= 1) ? bKeep : bWant) : null;
       out.shift.bid = !!d.shift.bid;   /* v3.19 — 경쟁 공장 수주 입찰 */
+      out.shift.mk = (typeof d.shift.mk === 'string' && /^\d{4}-\d{2}$/.test(d.shift.mk)) ? d.shift.mk : '';   /* v3.22 — 교대가 시작한 달(월 경계 교대 이월) */
       out.shift.bidRival = (typeof d.shift.bidRival === 'string' && rivalById(d.shift.bidRival)) ? d.shift.bidRival : null;   /* v3.20 — 경쟁사 변주 · v3.21 — 철회 상태에서도 교대의 경쟁사는 유지 */
       var btRaw = Math.max(0, Math.round(+d.bossTagN || 0)), btCap = Math.floor((Math.max(0, Math.round(+d.shifts || 0)) + 1) / BOSS_EVERY);
       if (btRaw > btCap) btRaw = btCap;   /* v3.20 — 보스 교대 수를 넘는 보스 태그 사용 기록 차단 */
@@ -3496,6 +3578,11 @@
     if (out.bidWin > out.shifts) out.bidWin = out.shifts;
     if (out.bossDone > Math.floor(out.shifts / BOSS_EVERY)) out.bossDone = Math.floor(out.shifts / BOSS_EVERY);
     if (out.bossStreak > out.bossDone) out.bossStreak = out.bossDone;
+    /* v3.22 — 평생 카운터 교차검증: 해결·교대 수 없이 카운터만 주입해 업적·칭호를 받지 못하게 */
+    if (out.codex.length > out.alarmSolved) out.codex = out.codex.slice(0, out.alarmSolved);
+    if (out.sGrades > out.shifts) out.sGrades = out.shifts;
+    if (out.cleanStreak > out.shifts) out.cleanStreak = out.shifts;
+    if (out.eurekaN > out.shifts) out.eurekaN = out.shifts;
     out.weekRecord = { clears: 0, by: {}, lastId: '', lastKey: '', weekStreak: 0 };
     if (d.weekRecord && typeof d.weekRecord === 'object') {
       var wrC = Math.max(0, Math.min(9999, Math.round(+d.weekRecord.clears || 0)));
@@ -3531,18 +3618,43 @@
     /* v3.21 — 심화 알람 누적은 실제 알람 해결 건수를 넘을 수 없다 */
     out.extraN = Math.max(0, Math.min(9999, Math.round(+d.extraN || 0)));
     if (out.extraN > out.alarmSolved) out.extraN = out.alarmSolved;
-    /* v3.21 — 경쟁사 열기: 경쟁사별 0~3 · 낙찰 누적을 넘을 수 없다 */
+    /* v3.22 — 심화 알람 도감 4종(유효 id·중복 제거 · 해결 누적을 넘을 수 없다) · 완성 보상 플래그 */
+    out.extraCodex = [];
+    if (Array.isArray(d.extraCodex)) {
+      var exIds = {}, exSeen = {};
+      EXTRA_MISSIONS.forEach(function (m) { exIds[m.id] = 1; });
+      out.extraCodex = d.extraCodex.filter(function (x) { if (typeof x !== 'string' || !exIds[x] || exSeen[x]) return false; exSeen[x] = 1; return true; });
+      if (out.extraCodex.length > out.extraN) out.extraCodex = out.extraCodex.slice(0, out.extraN);
+    }
+    out.extraFull = !!d.extraFull && out.extraCodex.length >= EXTRA_MISSIONS.length;
+    /* v3.21 — 경쟁사 열기: 경쟁사별 0~3 · 낙찰 누적을 넘을 수 없다
+       v3.22 — 열기 1점은 낙찰 1회에서만 나온다: 세 경쟁사 열기 합계 ≤ 낙찰 누적 */
     out.rivalHeat = { hanbit: 0, daesung: 0, mirae: 0 };
+    out.rivalPeak = { hanbit: 0, daesung: 0, mirae: 0 };
+    var heatLeft = Math.max(0, Math.round(+d.bidWin || 0));
     if (d.rivalHeat && typeof d.rivalHeat === 'object') {
       ['hanbit', 'daesung', 'mirae'].forEach(function (rid) {
         var hv = Math.max(0, Math.min(RIVAL_HEAT_MAX, Math.round(+d.rivalHeat[rid] || 0)));
-        if (hv > out.bidWin) hv = out.bidWin;
+        hv = Math.min(hv, heatLeft);
         out.rivalHeat[rid] = hv;
+        heatLeft -= hv;
       });
+    }
+    var peakCap = Math.min(RIVAL_HEAT_MAX, Math.max(0, Math.round(+d.bidWin || 0)));
+    if (d.rivalPeak && typeof d.rivalPeak === 'object') {
+      ['hanbit', 'daesung', 'mirae'].forEach(function (rid) {
+        var pv = Math.max(0, Math.min(RIVAL_HEAT_MAX, Math.round(+d.rivalPeak[rid] || 0)));
+        if (pv < out.rivalHeat[rid]) pv = out.rivalHeat[rid];
+        out.rivalPeak[rid] = Math.min(pv, peakCap);
+      });
+    } else {
+      ['hanbit', 'daesung', 'mirae'].forEach(function (rid) { out.rivalPeak[rid] = out.rivalHeat[rid]; });
     }
     out.bossLootN = Math.max(0, Math.min(9999, Math.round(+d.bossLootN || 0)));
     if (out.bossLootN > out.bossDone) out.bossLootN = out.bossDone;   /* v3.21 — 보스 드롭은 보스 격파 수를 넘을 수 없다 */
-    out.bossLootLast = (typeof d.bossLootLast === 'string' && ['res', 'cash', 'shield', 'honor'].indexOf(d.bossLootLast) >= 0) ? d.bossLootLast : '';
+    out.bossLootLast = (typeof d.bossLootLast === 'string' && ['res', 'cash', 'shield', 'honor', 'flashExt', 'reroll'].indexOf(d.bossLootLast) >= 0) ? d.bossLootLast : '';
+    out.vaultPlatN = Math.max(0, Math.min(9999, Math.round(+d.vaultPlatN || 0)));   /* v3.22 — 백금 보관함 수령 누적 */
+    if (out.vaultPlatN > out.vaultN) out.vaultPlatN = out.vaultN;
     /* v3.21 — 신년 첫 교대 보너스 연도: 올해 또는 과거만 인정(미래 연도 주입 차단) */
     var yrNowS = new Date().getFullYear();
     out.yearBonusYr = (Math.round(+d.yearBonusYr || 0) >= 2026 && Math.round(+d.yearBonusYr || 0) <= yrNowS) ? Math.round(+d.yearBonusYr) : 0;
@@ -3565,9 +3677,9 @@
       if (mrIn.dieN && typeof mrIn.dieN === 'object') {
         ['door', 'hood', 'fender', 'roof'].forEach(function (k) { out.monthRecord.dieN[k] = Math.max(0, Math.min(out.monthRecord.deliv, Math.round(+mrIn.dieN[k] || 0))); });
       }
-    } else if (mrIn && mrIn.key === mkPrevS) {
-      /* 지난달 기록 — 불러오기 직후 settleMonthIfNeeded()가 등급 정산해 lastMonth로 보관한다 */
-      out.monthRecord = blankMonthRecord(mkPrevS);
+    } else if (mrIn && typeof mrIn.key === 'string' && /^\d{4}-\d{2}$/.test(mrIn.key) && mrIn.key <= mkPrevS) {
+      /* 지난달(또는 그 이전) 기록 — v3.22 두 달 이상 끊긴 세이브도 잃지 않고 settleMonthIfNeeded()가 정산한다 */
+      out.monthRecord = blankMonthRecord(mrIn.key);
       out.monthRecord.shifts = Math.max(0, Math.min(out.shifts, Math.round(+mrIn.shifts || 0)));
       out.monthRecord.deliv = Math.max(0, Math.min(out.monthRecord.shifts, Math.round(+mrIn.deliv || 0)));
       out.monthRecord.star3 = Math.max(0, Math.min(out.star3N, Math.round(+mrIn.star3 || 0)));
@@ -3579,18 +3691,65 @@
         ['door', 'hood', 'fender', 'roof'].forEach(function (k) { out.monthRecord.dieN[k] = Math.max(0, Math.min(out.monthRecord.deliv, Math.round(+mrIn.dieN[k] || 0))); });
       }
     }
-    /* v3.21 — 지난달 정산 보관본 검증 */
+    /* v3.21 — 지난달 정산 보관본 검증 · v3.22 — 기록으로 등급을 다시 계산하고 교대 0인 보관본은 버린다(변조로 S 등급·업적 차단) */
+    var MG_RANK = { C: 0, B: 1, A: 2, S: 3 };
+    function monthEntrySane(e) {
+      var shE = Math.max(0, Math.min(99999, Math.round(+e.shifts || 0)));
+      if (shE < 1) return null;
+      var dvE = Math.max(0, Math.min(shE, Math.round(+e.deliv || 0)));
+      var s3E = Math.max(0, Math.min(99999, Math.round(+e.star3 || 0)));
+      var rec = { key: e.key, shifts: shE, deliv: dvE, star3: s3E, bossKills: Math.max(0, Math.min(99999, Math.round(+e.bossKills || 0))),
+        sGrades: Math.max(0, Math.min(99999, Math.round(+e.sGrades || 0))), bestStreak: Math.max(0, Math.min(999, Math.round(+e.bestStreak || 0))),
+        mainDie: DIES[e.mainDie] ? e.mainDie : 'door', mainDieN: Math.max(0, Math.min(dvE, Math.round(+e.mainDieN || 0))),
+        bestNet: Math.max(-2000000000, Math.min(2000000000, Math.round(+e.bestNet || 0))) };
+      var calcG = monthGradeOf(rec);
+      var claimG = (['S', 'A', 'B', 'C'].indexOf(e.grade) >= 0) ? e.grade : calcG;
+      if (MG_RANK[claimG] > MG_RANK[calcG]) claimG = calcG;   /* 기록보다 높은 등급 주장은 기록 기준으로 내림 */
+      rec.grade = claimG;
+      rec.reward = Math.max(0, Math.min(Math.round((MONTH_REWARD[claimG] || 0) * MONTH_TITLE_MUL), Math.round(+e.reward || 0)));
+      rec.honor = Math.max(0, Math.min(MONTH_HONOR[claimG] || 0, Math.round(+e.honor || 0)));
+      rec.sStreak = Math.max(0, Math.min(99, Math.round(+e.sStreak || 0)));
+      return rec;
+    }
     out.lastMonth = null;
     if (d.lastMonth && typeof d.lastMonth === 'object' && typeof d.lastMonth.key === 'string' && /^\d{4}-\d{2}$/.test(d.lastMonth.key) && d.lastMonth.key <= mkPrevS) {
-      var lmIn = d.lastMonth;
-      var lmGrade = ['S', 'A', 'B', 'C'].indexOf(lmIn.grade) >= 0 ? lmIn.grade : 'C';
-      var lmSh = Math.max(0, Math.min(99999, Math.round(+lmIn.shifts || 0)));
-      out.lastMonth = { key: lmIn.key, shifts: lmSh, deliv: Math.max(0, Math.min(lmSh, Math.round(+lmIn.deliv || 0))),
-        star3: Math.max(0, Math.min(99999, Math.round(+lmIn.star3 || 0))), bossKills: Math.max(0, Math.min(99999, Math.round(+lmIn.bossKills || 0))),
-        sGrades: Math.max(0, Math.min(99999, Math.round(+lmIn.sGrades || 0))), bestStreak: Math.max(0, Math.min(999, Math.round(+lmIn.bestStreak || 0))),
-        mainDie: DIES[lmIn.mainDie] ? lmIn.mainDie : 'door', mainDieN: Math.max(0, Math.min(99999, Math.round(+lmIn.mainDieN || 0))),
-        bestNet: Math.max(-2000000000, Math.min(2000000000, Math.round(+lmIn.bestNet || 0))),
-        grade: lmGrade, reward: Math.max(0, Math.min(MONTH_REWARD[lmGrade] || 0, Math.round(+lmIn.reward || 0))), honor: Math.max(0, Math.min(MONTH_HONOR[lmGrade] || 0, Math.round(+lmIn.honor || 0))) };
+      out.lastMonth = monthEntrySane(d.lastMonth);
+    }
+    /* v3.22 — 최근 3개월 정산 히스토리(최신 달이 앞) · 구세이브(lastMonth만 있음)는 1건으로 승계 */
+    out.monthHistory = [];
+    if (Array.isArray(d.monthHistory)) {
+      var mhSeen = {};
+      d.monthHistory.forEach(function (h) {
+        if (!h || typeof h !== 'object' || typeof h.key !== 'string' || !/^\d{4}-\d{2}$/.test(h.key) || h.key > mkPrevS || mhSeen[h.key]) return;
+        var recH = monthEntrySane(h);
+        if (!recH) return;
+        mhSeen[recH.key] = 1; out.monthHistory.push(recH);
+      });
+      out.monthHistory.sort(function (a, b) { return a.key < b.key ? 1 : (a.key > b.key ? -1 : 0); });
+      out.monthHistory = out.monthHistory.slice(0, MONTH_HISTORY_MAX);
+    }
+    if (!out.monthHistory.length && out.lastMonth) out.monthHistory = [out.lastMonth];
+    if (out.lastMonth && out.monthHistory.length && out.monthHistory[0].key !== out.lastMonth.key) out.monthHistory.unshift(out.lastMonth);
+    out.monthHistory = out.monthHistory.slice(0, MONTH_HISTORY_MAX);
+    out.monthSStreak = Math.max(0, Math.min(24, Math.round(+d.monthSStreak || 0)));   /* v3.22 — 월 연속 S 상한 24 · 히스토리 첫 달이 S가 아니면 0 */
+    if (out.monthSStreak > 0 && (!out.monthHistory.length || out.monthHistory[0].grade !== 'S')) out.monthSStreak = 0;
+    (function () {   /* v3.22 — 히스토리의 연속 S 달을 세어 최소 연속 횟수를 맞춘다(저장 누락·구세이브 보정) */
+      var chain = 0, exp = out.monthHistory.length ? out.monthHistory[0].key : '';
+      for (var hi = 0; hi < out.monthHistory.length; hi++) {
+        var hh0 = out.monthHistory[hi];
+        if (hh0.key !== exp || hh0.grade !== 'S') break;
+        chain++; exp = monthBeforeKey(exp);
+      }
+      if (chain > out.monthSStreak) out.monthSStreak = chain;
+    })();
+    /* v3.22 — 주차 마감 요약(지난주) 검증 */
+    out.lastWeek = null;
+    if (d.lastWeek && typeof d.lastWeek === 'object' && typeof d.lastWeek.key === 'string' && /^\d{4}-W\d{2}$/.test(d.lastWeek.key)) {
+      var lwIn = d.lastWeek;
+      out.lastWeek = { key: lwIn.key, pts: Math.max(0, Math.min(99999, Math.round(+lwIn.pts || 0))), shifts: Math.max(0, Math.min(9999, Math.round(+lwIn.shifts || 0))),
+        parts: Math.max(0, Math.min(999999, Math.round(+lwIn.parts || 0))), alarms: Math.max(0, Math.min(99999, Math.round(+lwIn.alarms || 0))), bodies: Math.max(0, Math.min(99999, Math.round(+lwIn.bodies || 0))),
+        chDone: !!lwIn.chDone, chName: (typeof lwIn.chName === 'string') ? lwIn.chName.slice(0, 40) : '',
+        vaultPick: (lwIn.vaultPick === 0 || lwIn.vaultPick === 1 || lwIn.vaultPick === 2) ? lwIn.vaultPick : -1 };
     }
     out.regularN = Math.max(0, Math.min(REGULAR_MAX, Math.round(+d.regularN || 0)));
     out.fiveStreak = Math.max(0, Math.min(99, Math.round(+d.fiveStreak || 0)));
@@ -3749,6 +3908,16 @@
     /* v3.7 — 콤보 피버: 콤보 ×5부터 단가 보너스 */
     setText(el.uiCombo, '콤보 ×' + S.combo + (S.combo >= 5 ? ' 🔥+' + Math.round((feverMul() - 1) * 100) + '%' : ''));
     el.uiCombo.className = 'pill' + (S.combo >= 5 ? ' combo fever' : (S.combo > 1 ? ' combo' : ' ghost'));
+    /* v3.22 — Devil May Cry Style Rank: 3별 2연속(B)부터 랭크별 HUD 배지 */
+    if (el.uiStyle) {
+      var stRk = styleRankOf(S.star3Streak || 0);
+      if ((S.star3Streak || 0) >= 2 && stRk) {
+        el.uiStyle.hidden = false;
+        el.uiStyle.className = 'pill style-pill r-' + stRk;
+        setText(el.uiStyle, '⚔️ ' + stRk + ' ×' + S.star3Streak);
+        el.uiStyle.title = '스타일 랭크 · 3별 ' + S.star3Streak + '연속 (최고 ×' + (S.star3Best || 0) + ') · 7연속 SSS 3D 연출';
+      } else el.uiStyle.hidden = true;
+    }
     var p = phaseOf();
     setText(el.uiPhase, p.n + '단계 · ' + p.name);
     /* v3.11 — 대표 칭호 HUD 표시(War Thunder · Dueling Nexus Titles): 장착한 대표 칭호를 상단에 보여준다 */
@@ -4034,6 +4203,10 @@
   function syncStreak3D() {
     if (sf && sf.setStreak) { try { sf.setStreak(S.star3Streak || 0); } catch (e) { } }
   }
+  /* v3.22 — RollerCoaster Tycoon Inspection: 정비 등급별 3D 분진(절약) · 광택 링(집중) */
+  function syncMaint3D() {
+    if (sf && sf.setMaint) { try { sf.setMaint(S.maintTier == null ? 1 : S.maintTier); } catch (e) { } }
+  }
   function applyCfg() {
     if (!sf) return;
     sf.setConfig({
@@ -4051,7 +4224,7 @@
     if (sf.setWarn) sf.setWarn('P:press', isDieWorn() || (S.dieT > 0 && S.dieTask === 'polish'));
     applyGfx();
     syncGolden3D();
-    syncChaos3D(); syncBoss3D(); syncStreak3D();
+    syncChaos3D(); syncBoss3D(); syncStreak3D(); syncMaint3D();
     syncLaneCtl();
     window.__GAME = S;   /* 디버그·검증 참조가 상태 재할당(초기화·인증) 뒤에도 최신을 보게 */
     syncHud();
@@ -4135,6 +4308,7 @@
     if ((S.goldenQtr || 0) > 0) mul *= 1 + GOLDEN_QTR_ALARM;   /* v3.16 — 분기 황금기 알람 보상 +5% */
     if (divLv('safety')) mul *= 1 + 0.02 * divLv('safety');
     mul *= voucherAlarmMul();   /* v3.18 — 바우처: 알람 보상 +4%/+8% */
+    if (curMission.extra) mul *= EXTRA_REWARD_MUL;   /* v3.22 — Monster Hunter Tempered: 심화 알람 전용 보상 +25% */
     return Math.round(curMission.reward * decay * comboMul * maintMul * forcedMul * mul);
   }
 
@@ -4279,7 +4453,18 @@
       addMorale(4, 'alarm_ok', '알람 신속 조치', '🛠️', 120);
       var codexNew = !m.extra && S.codex.indexOf(m.id) < 0;
       if (codexNew) { S.codex.push(m.id); checkCodexMile(); }
-      if (m.extra) S.extraN = Math.min(9999, (S.extraN || 0) + 1);   /* v3.20 — 심화 알람은 도감 32종 밖 별도 누적 */
+      var extraNew = false, extraFullEvt = false;
+      if (m.extra) {
+        S.extraN = Math.min(9999, (S.extraN || 0) + 1);   /* v3.20 — 심화 알람은 도감 32종 밖 별도 누적 */
+        /* v3.22 — 심화 알람 도감 4종 수집 · 완성 보상 */
+        if (!Array.isArray(S.extraCodex)) S.extraCodex = [];
+        if (S.extraCodex.indexOf(m.id) < 0) { S.extraCodex.push(m.id); extraNew = true; }
+        if (!S.extraFull && S.extraCodex.length >= EXTRA_MISSIONS.length) {
+          S.extraFull = true; extraFullEvt = true;
+          resAdd(EXTRA_FULL_RES); S.honor = Math.min(99999, (S.honor || 0) + EXTRA_FULL_HONOR);
+          S.brand = Math.min(100, (S.brand == null ? 60 : S.brand) + 2);
+        }
+      }
       m.done = true;
       el.mResult.hidden = false;
       el.mResult.className = 'm-result good';
@@ -4288,7 +4473,7 @@
         (boostUsed ? ' · 🛠️ 알람 부스트 +' + Math.round(ALARM_BOOST * 100) + '% (남은 ' + (S.alarmBoost || 0) + ')' : '') +
         (S.maint ? ' · 예지보전 +' + Math.round(0.12 * S.maint * 100) + '%' : '') +
         (m.special ? '<br>📐 SPC 규칙 보상 ×' + spcRuleUsed.toFixed(2) + ' · 연속 성공 스트릭 ×' + spcStreakUsed + ' (+' + Math.round(spcStreakUsed * SPC_STREAK_STEP * 100) + '%)' : '') +
-        (codexNew ? '<br>📕 알람 코드 도감 신규 등록 · ' + m.code.split(' · ')[0] + ' (' + S.codex.length + '/' + MISSIONS.length + ')' : (m.extra ? '<br>🌀 심화 알람 해결 · 도감 밖 보상 · 누적 ' + (S.extraN || 0) + '건' : ''));
+        (codexNew ? '<br>📕 알람 코드 도감 신규 등록 · ' + m.code.split(' · ')[0] + ' (' + S.codex.length + '/' + MISSIONS.length + ')' : (m.extra ? '<br>🌀 심화 알람 해결 · 보상 +' + Math.round((EXTRA_REWARD_MUL - 1) * 100) + '% · 누적 ' + (S.extraN || 0) + '건 · 👹 심화 도감 ' + (S.extraCodex || []).length + '/' + EXTRA_MISSIONS.length + (extraNew ? ' 신규 등록' : '') + (extraFullEvt ? '<br>👹 심화 알람 도감 완성 · 연구 +' + EXTRA_FULL_RES + 'pt · 명예 +' + EXTRA_FULL_HONOR + ' · 브랜드 +2' : '') : ''));
       el.mClose.hidden = false;
       el.mClose.textContent = '라인 재가동';
       if (el.mLater) el.mLater.hidden = true;
@@ -4301,6 +4486,7 @@
       /* v3.11 — SPC 전용 미션 연속 해결 스트릭(성공 +1 · 최대 5 · 오답 시 0) */
       if (m.special) S.spcStreak = Math.min(SPC_STREAK_MAX, (S.spcStreak || 0) + 1);
       feedAdd('🛠️', (m.code || '알람') + ' 조치 완료 · 콤보 ×' + S.combo + (m.special ? ' · SPC 연속 ' + S.spcStreak : ''), 1 + S.combo);
+      if (extraFullEvt) setTimeout(function () { toast('👹 심화 알람 도감 4종 완성 · 연구 +' + EXTRA_FULL_RES + 'pt · 명예 +' + EXTRA_FULL_HONOR + ' · 브랜드 +2', 'good', 3600); feedAdd('👹', '심화 알람 도감 4종 완성', 8); }, 900);
     } else {
       btn.classList.remove('dim'); btn.classList.add('no');
       var broke = S.combo > 1;
@@ -4615,6 +4801,7 @@
     S.shift.bid = false; S.shift.bossTagged = false; S.shift.bidRival = null;   /* v3.19 — 경쟁 입찰 · 보스 태그는 교대마다 새로 · v3.20 경쟁사 */
     S.shift.boss = bossRuleFor(n);
     S.shift.money0 = Math.round(S.money || 0);
+    S.shift.mk = monthKey();   /* v3.22 — 교대가 시작한 달(월 경계를 넘긴 교대는 시작한 달 기록으로 정산) */
     /* v3.19 — 돌발 에피소드는 해당 교대에만 유효: 미해결 에피소드는 교대가 끝나면 만료된다 */
     S.event = (n % EVENT_EVERY === 0) ? { id: EVENTS[(Math.floor(n / EVENT_EVERY) - 1) % EVENTS.length].id, n: n } : null;
     ensureEureka();
@@ -4818,7 +5005,7 @@
     var qbonusMul = o && o.qbonus != null ? o.qbonus : kk.qbonus;
     var nPay = (noticeFx().pay || 1) * (weekFx().pay || 1);   /* v3.13 — 오늘의 수칙·주간 변형 */
     if (o) {
-      if (delivered) bonus = Math.round(o.pay * (hasPerk('order') ? 1 + 0.25 * perkR('order') : 1) * (rankIdx() >= 1 ? 1.03 : 1) * nPay * regularMul() * (hasLampBuff('rate') ? 1.10 : 1) * (sh.boss ? bossPayMul() : 1) * (sh.bid ? 1 + BID_PAY_BONUS * rivalPayOf(bidRivalDef()) : 1));   /* v3.15 — 단골 고객 수주 보수 · v3.16 — 램프 수주 호황 +10% · v3.18 — 보스 교대 보수 · v3.19 — 연속 격파 계단·경쟁 입찰 +18% · v3.20 — 경쟁사 변주 · v3.21 — 경쟁사 열기 */
+      if (delivered) bonus = Math.round(o.pay * (hasPerk('order') ? 1 + 0.25 * perkR('order') : 1) * (rankIdx() >= 1 ? 1.03 : 1) * nPay * regularMul() * (hasLampBuff('rate') ? 1.10 : 1) * (sh.boss ? bossPayMul() : 1) * (sh.bid ? 1 + (BID_PAY_BONUS + bidTitleBonus()) * rivalPayOf(bidRivalDef()) : 1));   /* v3.15 — 단골 고객 수주 보수 · v3.16 — 램프 수주 호황 +10% · v3.18 — 보스 교대 보수 · v3.19 — 연속 격파 계단·경쟁 입찰 +18% · v3.20 — 경쟁사 변주 · v3.21 — 경쟁사 열기 · v3.22 — 라이벌 정복 칭호 +2%p */
       else if (match < o.qty) fine = Math.min(Math.round(S.money), Math.round(o.fine * (1 - Math.min(1, ratio)) * (noticeFx().fine || 1) * (sh.bid ? BID_FINE_MUL * rivalFineOf(bidRivalDef()) : 1)));   /* v3.19 — 입찰 미달 위약금 ×1.4 · v3.20 경쟁사 변주 */
     }
     /* v3.5 — 수주 품질 요건(A등급 비중). 납품했어도 품질 미달이면 고객 클레임이 붙는다. */
@@ -4907,13 +5094,14 @@
     var objN = objDeliver + objQual + objSafe;
     var objBonus = objN >= 3 ? Math.round(SHIFT_OBJ_BONUS * objBonusMul()) : 0;
     /* v3.20 — Forza Horizon Skill Chain · v3.21 — 보호권·최고 스트릭·스타일 랭크(DMC) */
-    var tripleBonus = 0, tripleEvt = false, tripleTitleNew = false, shieldEvt = false, masterTitleNew = false;
+    var tripleBonus = 0, tripleEvt = false, tripleTitleNew = false, shieldEvt = false, masterTitleNew = false, styleSssEvt = false;
     if (objN >= 3) {
       if (objBonus) S.star3N = Math.min(9999, (S.star3N || 0) + 1);
       S.star3Streak = Math.min(999, (S.star3Streak || 0) + 1);
       if (S.star3Streak > (S.star3Best || 0)) S.star3Best = S.star3Streak;
       if (S.star3Streak % TRIPLE_STAR_STREAK === 0) { tripleBonus = Math.round(TRIPLE_STAR_BONUS * tripleBonusMul()); S.tripleStarN = Math.min(9999, (S.tripleStarN || 0) + 1); tripleEvt = true; }
       if ((S.star3Best || 0) >= STYLE_MASTER_AT && (S.titles || []).indexOf(TRIPLE_STAR_MASTER_TITLE) < 0) masterTitleNew = grantTitle(TRIPLE_STAR_MASTER_TITLE, true);
+      if (S.star3Streak === STYLE_SSS_AT) styleSssEvt = true;   /* v3.22 — DMC 스타일 랭크 SSS 도달 */
     } else if ((S.star3Streak || 0) > 0 && (S.starShield || 0) > 0) {
       S.starShield = Math.max(0, (S.starShield || 0) - 1); shieldEvt = true;   /* v3.21 — Cult of the Lamb 부활 의식: 스트릭 1회 보호 */
     } else S.star3Streak = 0;
@@ -5007,24 +5195,53 @@
     var bossTitleNew = false;
     if (sh.boss && (S.bossStreak || 0) >= BOSS_STREAK_MAX && (S.titles || []).indexOf(BOSS_STREAK_TITLE) < 0) bossTitleNew = grantTitle(BOSS_STREAK_TITLE, true);   /* v3.20 — Dead Cells 5 BSC 전용 칭호 */
     if (sh.bid && delivered) S.bidWin = Math.min(9999, (S.bidWin || 0) + 1);   /* v3.19 — 경쟁 입찰 낙찰 누적 */
-    /* v3.21 — Crusader Kings III Rivalry: 같은 경쟁사에게 연속 낙찰 → 열기 상승, 미달이면 0으로 */
+    /* v3.21 — Crusader Kings III Rivalry: 같은 경쟁사에게 연속 낙찰 → 열기 상승, 미달이면 0으로
+       v3.22 — 다른 경쟁사 열기는 교대마다 1씩 식는다 · 열기 3 도달에 라이벌 격파 보상 · 열기 3에서 낙찰하면 칭호 */
+    if (!S.rivalHeat || typeof S.rivalHeat !== 'object') S.rivalHeat = { hanbit: 0, daesung: 0, mirae: 0 };
+    if (!S.rivalPeak || typeof S.rivalPeak !== 'object') S.rivalPeak = { hanbit: 0, daesung: 0, mirae: 0 };
+    var ridNow = sh.bid ? bidRivalDef().id : '';
+    var rivalDecay = [];
+    ['hanbit', 'daesung', 'mirae'].forEach(function (rid) {
+      if (rid === ridNow) return;
+      if ((S.rivalHeat[rid] || 0) > 0) { S.rivalHeat[rid] = (S.rivalHeat[rid] || 1) - 1; rivalDecay.push(rid); }
+    });
+    var rivalEvt = null, rivalHeatCash = 0, rivalTitleNew = false;
     if (sh.bid) {
-      var ridNow = bidRivalDef().id;
-      if (!S.rivalHeat || typeof S.rivalHeat !== 'object') S.rivalHeat = { hanbit: 0, daesung: 0, mirae: 0 };
-      if (delivered) S.rivalHeat[ridNow] = Math.min(RIVAL_HEAT_MAX, (S.rivalHeat[ridNow] || 0) + 1);
-      else S.rivalHeat[ridNow] = 0;
+      if (delivered) {
+        var wasHeat = S.rivalHeat[ridNow] || 0;
+        S.rivalHeat[ridNow] = Math.min(RIVAL_HEAT_MAX, wasHeat + 1);
+        if (wasHeat >= RIVAL_HEAT_MAX) {
+          if ((S.titles || []).indexOf(RIVAL_TITLE) < 0) rivalTitleNew = grantTitle(RIVAL_TITLE, true);
+          if (rivalTitleNew) rivalEvt = { kind: 'title', id: ridNow };
+        } else if (S.rivalHeat[ridNow] >= RIVAL_HEAT_MAX && (S.rivalPeak[ridNow] || 0) < RIVAL_HEAT_MAX) {
+          S.rivalPeak[ridNow] = RIVAL_HEAT_MAX;
+          rivalHeatCash = RIVAL_MAX_BONUS;
+          S.money = Math.min(MAX_MONEY, S.money + RIVAL_MAX_BONUS);
+          S.honor = Math.min(99999, (S.honor || 0) + RIVAL_MAX_HONOR);
+          rivalEvt = { kind: 'max', id: ridNow };
+        }
+        if ((S.rivalHeat[ridNow] || 0) > (S.rivalPeak[ridNow] || 0)) S.rivalPeak[ridNow] = S.rivalHeat[ridNow];
+      } else S.rivalHeat[ridNow] = 0;
     }
-    /* v3.21 — Terraria Treasure Bag: 보스 격파 드롭(연구·현금·보호권·명예) */
+    /* v3.21 — Terraria Treasure Bag: 보스 격파 드롭(연구·현금·보호권·명예) · v3.22 — 번개 연장 쿠폰·리롤 쿠폰 추가 */
     var bossLootEvt = null, bossLootCash = 0;
     if (sh.boss && delivered && qOk) {
       var lr = Math.random();
-      if (lr < 0.34) { resAdd(BOSS_LOOT_RES); S.bossLootLast = 'res'; bossLootEvt = { kind: 'res', ico: '🔬', name: '연구 포인트 +' + BOSS_LOOT_RES + 'pt' }; }
-      else if (lr < 0.62) { S.money = Math.min(MAX_MONEY, S.money + BOSS_LOOT_CASH); bossLootCash = BOSS_LOOT_CASH; S.bossLootLast = 'cash'; bossLootEvt = { kind: 'cash', ico: '💰', name: '현금 +' + wonShort(BOSS_LOOT_CASH) }; }
-      else if (lr < 0.84) {
+      if (lr < 0.30) { resAdd(BOSS_LOOT_RES); S.bossLootLast = 'res'; bossLootEvt = { kind: 'res', ico: '🔬', name: '연구 포인트 +' + BOSS_LOOT_RES + 'pt' }; }
+      else if (lr < 0.55) { S.money = Math.min(MAX_MONEY, S.money + BOSS_LOOT_CASH); bossLootCash = BOSS_LOOT_CASH; S.bossLootLast = 'cash'; bossLootEvt = { kind: 'cash', ico: '💰', name: '현금 +' + wonShort(BOSS_LOOT_CASH) }; }
+      else if (lr < 0.73) {
         if ((S.starShield || 0) < 1) { S.starShield = 1; S.bossLootLast = 'shield'; bossLootEvt = { kind: 'shield', ico: '🕯️', name: '트리플 스타 스트릭 보호권 +1' }; }
         else { S.money = Math.min(MAX_MONEY, S.money + BOSS_LOOT_CASH); bossLootCash = BOSS_LOOT_CASH; S.bossLootLast = 'cash'; bossLootEvt = { kind: 'cash', ico: '💰', name: '현금 +' + wonShort(BOSS_LOOT_CASH) + ' (보호권 보유 중)' }; }
       }
-      else { S.honor = Math.min(99999, (S.honor || 0) + BOSS_LOOT_HONOR); S.bossLootLast = 'honor'; bossLootEvt = { kind: 'honor', ico: '🏅', name: '명예 +' + BOSS_LOOT_HONOR }; }
+      else if (lr < 0.87) { S.honor = Math.min(99999, (S.honor || 0) + BOSS_LOOT_HONOR); S.bossLootLast = 'honor'; bossLootEvt = { kind: 'honor', ico: '🏅', name: '명예 +' + BOSS_LOOT_HONOR }; }
+      else if (lr < 0.95) {
+        if ((S.flashExt || 0) < SINK_EXT_MAX) { S.flashExt = Math.min(SINK_EXT_MAX, (S.flashExt || 0) + BOSS_LOOT_FLASHEXT); S.bossLootLast = 'flashExt'; bossLootEvt = { kind: 'flashExt', ico: '⚡', name: '번개 연장 쿠폰 +' + BOSS_LOOT_FLASHEXT }; }
+        else { S.money = Math.min(MAX_MONEY, S.money + BOSS_LOOT_CASH); bossLootCash = BOSS_LOOT_CASH; S.bossLootLast = 'cash'; bossLootEvt = { kind: 'cash', ico: '💰', name: '현금 +' + wonShort(BOSS_LOOT_CASH) + ' (연장 쿠폰 최대)' }; }
+      }
+      else {
+        if ((S.rerollCoupons || 0) < REROLL_MAX) { S.rerollCoupons = Math.min(REROLL_MAX, (S.rerollCoupons || 0) + BOSS_LOOT_REROLL); S.bossLootLast = 'reroll'; bossLootEvt = { kind: 'reroll', ico: '🎁', name: '특성 리롤 쿠폰 +' + BOSS_LOOT_REROLL }; }
+        else { S.money = Math.min(MAX_MONEY, S.money + BOSS_LOOT_CASH); bossLootCash = BOSS_LOOT_CASH; S.bossLootLast = 'cash'; bossLootEvt = { kind: 'cash', ico: '💰', name: '현금 +' + wonShort(BOSS_LOOT_CASH) + ' (리롤 쿠폰 최대)' }; }
+      }
       S.bossLootN = Math.min(9999, (S.bossLootN || 0) + 1);
     }
     /* v3.4 — 납품 실적이 쌓이면 협력사 등급이 오르고 수주 보수가 5%씩 올라간다 */
@@ -5231,7 +5448,8 @@
       }
     }
     syncGolden3D();
-    syncChaos3D(); syncBoss3D(); syncStreak3D();   /* v3.19 — 혼돈 계약 종료·보스 교대 종료를 3D에 반영 · v3.21 스트릭 후광 */
+    syncChaos3D(); syncBoss3D(); syncStreak3D();   /* v3.19 — 혼돈 계약 종료·보스 교대 종료를 3D에 반영 · v3.21 스트릭 후광 · v3.22 SSS 연출 */
+    if (styleSssEvt && sf && sf.celebrate) { try { sf.celebrate(); } catch (e) { } }   /* v3.22 — SSS 전용 3D 금빛 버스트 */
     syncAlarmGap();
     /* v3.9 — 교대 완료 연구 포인트 · 공장 방송 · 사내보(3교대마다) · 주간 도전 */
     resAdd((delivered ? 3 : 2) + ((titlePerk() && titlePerk().key === 'res') ? 1 : 0));   /* v3.12 — 대표 칭호 📕 도감 마스터: 연구 +1 */
@@ -5322,6 +5540,7 @@
       /* v3.19 */, objs: objN, objBonus: objBonus, bid: !!sh.bid
       /* v3.20 */, tripleBonus: tripleBonus, star3Streak: S.star3Streak || 0, bidRival: sh.bid ? bidRivalDef().id : null
       /* v3.21 */, newYear: newYearEvt, shield: shieldEvt, lootCash: bossLootCash
+      /* v3.22 */, rivalMax: rivalHeatCash, rivalTitle: rivalTitleNew
     };
     /* v3.17 — 교대 기록 일지(최근 6교대): 정산 손익·별점·등급을 남긴다 */
     (function () {
@@ -5330,11 +5549,16 @@
       S.shiftLog.push({ n: sh.n, grade: grade, stars: stars, delivered: delivered, die: o ? o.die : S.die, match: match, qty: o ? o.qty : sh.goal, net: pnl0.net, objs: objN });
       if (S.shiftLog.length > SHIFT_LOG_MAX) S.shiftLog = S.shiftLog.slice(-SHIFT_LOG_MAX);
     })();
-    /* v3.20 — 월간 요약(Wrapped-style monthly recap) · v3.21 — 달 바뀜 정산 + 항목 확장 */
-    var monthSettleEvt = settleMonthIfNeeded();
+    /* v3.20 — 월간 요약(Wrapped-style monthly recap) · v3.21 — 달 바뀜 정산 + 항목 확장
+       v3.22 — 교대가 시작한 달(sh.mk)의 기록으로 넣고 그 뒤에 정산한다(월 경계를 넘긴 교대가 새 달로 새지 않게) */
+    var mkShift = (sh.mk && /^\d{4}-\d{2}$/.test(sh.mk)) ? sh.mk : monthKey();
     (function () {
       var mr = S.monthRecord;
-      if (!mr || typeof mr !== 'object' || mr.key !== monthKey()) mr = S.monthRecord = blankMonthRecord(monthKey());
+      if (!mr || typeof mr !== 'object' || mr.key !== mkShift) {
+        if (mr && mr.key && mr.key < mkShift) settleMonthIfNeeded(true);
+        if (!S.monthRecord || S.monthRecord.key !== mkShift) S.monthRecord = blankMonthRecord(mkShift);
+      }
+      mr = S.monthRecord;
       mr.shifts = Math.min(99999, (mr.shifts || 0) + 1);
       if (delivered) mr.deliv = Math.min(99999, (mr.deliv || 0) + 1);
       if (objN >= 3) {
@@ -5351,6 +5575,7 @@
       var netM = handoverPnl(S.handover).net;
       if (netM > (mr.bestNet || 0)) mr.bestNet = netM;
     })();
+    var monthSettleEvt = settleMonthIfNeeded(true);   /* v3.22 — 교대 시작 달이 지난 달이면 여기서 정산(그 교대 포함) */
     dailyAdd('shift', 1);
     weekAdd('shifts', 1);
     /* 납품 교대는 출하 트럭이 도크로 들어온다 */
@@ -5406,7 +5631,9 @@
       if (masterTitleNew) { feedAdd('🏷', '칭호 획득 · ' + TRIPLE_STAR_MASTER_TITLE + ' (' + STYLE_MASTER_AT + '연속 · 교대 별 보상 +10%)', 8); notes.push('🏷 ' + TRIPLE_STAR_MASTER_TITLE); }
       if (newYearEvt) { feedAdd('🎍', newYearNow + ' 새해 첫 교대 · +' + wonShort(newYearEvt) + ' · 명예 +' + NEW_YEAR_HONOR, 8); notes.push('🎍 ' + newYearNow + ' 새해 첫 교대 +' + wonShort(newYearEvt)); }
       if (bossLootEvt) { feedAdd(bossLootEvt.ico, '보스 격파 드롭 · ' + bossLootEvt.name, 7); notes.push(bossLootEvt.ico + ' 보스 드롭 ' + bossLootEvt.name); }
-      if (monthSettleEvt) { feedAdd('🏁', monthSettleEvt.key + ' 월말 정산 · ' + monthSettleEvt.grade + ' 등급' + (monthSettleEvt.reward ? ' +' + wonShort(monthSettleEvt.reward) : ''), 8); notes.push('🏁 ' + monthSettleEvt.key + ' 월말 정산 ' + monthSettleEvt.grade + ' 등급' + (monthSettleEvt.reward ? ' +' + wonShort(monthSettleEvt.reward) : '')); }
+      if (rivalEvt) { var rvD = rivalById(rivalEvt.id) || { name: '경쟁사' }; if (rivalEvt.kind === 'max') { feedAdd('🏁', '라이벌 격파 · ' + rvD.name + ' 열기 3 · +' + wonShort(RIVAL_MAX_BONUS) + ' · 명예 +' + RIVAL_MAX_HONOR, 8); notes.push('🏁 ' + rvD.name + ' 열기 3 격파 +' + wonShort(RIVAL_MAX_BONUS) + ' · 명예 +' + RIVAL_MAX_HONOR); } else { feedAdd('🏷', '칭호 획득 · ' + RIVAL_TITLE + ' (열기 3 경쟁사 낙찰)', 8); notes.push('🏷 ' + RIVAL_TITLE + ' · 입찰 보수 +' + Math.round(RIVAL_TITLE_BID * 100) + '%p'); } }
+      if (styleSssEvt) { feedAdd('⚔️', '스타일 랭크 SSS 달성 · 3별 ' + S.star3Streak + '연속', 8); notes.push('⚔️ 스타일 랭크 SSS · 3별 ' + S.star3Streak + '연속'); }
+      if (monthSettleEvt) { feedAdd('🏁', monthSettleEvt.key + ' 월말 정산 · ' + monthSettleEvt.grade + ' 등급' + (monthSettleEvt.reward ? ' +' + wonShort(monthSettleEvt.reward) : ''), 8); notes.push('🏁 ' + monthSettleEvt.key + ' 월말 정산 ' + monthSettleEvt.grade + ' 등급' + (monthSettleEvt.reward ? ' +' + wonShort(monthSettleEvt.reward) : '') + ((monthSettleEvt.sStreak || 0) >= 2 ? ' · 연속 S ×' + monthSettleEvt.sStreak : '')); if (monthSettleEvt.titleNew) { feedAdd('🏷', '칭호 획득 · ' + MONTH_S_TITLE + ' (월 연속 S ×' + monthSettleEvt.sStreak + ')', 8); notes.push('🏷 ' + MONTH_S_TITLE + ' · 월말 정산 보상 +' + Math.round((MONTH_TITLE_MUL - 1) * 100) + '%'); } }
       if (gpEvt) { feedAdd('🏅', '명장 대기 · 포인트 ' + GP_NEED + '점 달성', 5); notes.push('🏅 명장 ' + S.gpToken + '명 대기'); }
       if (inspireEvt) { feedAdd('💡', '현장 영감 · 다음 교대 특성 첫 카드 희귀 이상 보장', 5); notes.push('💡 현장 영감 · 다음 특성 첫 카드 ✨ 희귀 이상'); }
       if (objBonus) { feedAdd('⭐', '교대 목표 별 3/3 달성 · +' + wonShort(objBonus), 5); notes.push('⭐ 교대 목표 3/3 · +' + wonShort(objBonus)); }
@@ -5474,7 +5701,7 @@
         var hoAdd = (ho.overBonus || 0) + (ho.dr && ho.dr.bonus ? ho.dr.bonus : 0) + (ho.tour && ho.tour.pay ? ho.tour.pay : 0) +
           (ho.campBonus || 0) + (ho.sponsor && ho.sponsor.ok ? (ho.sponsor.reward || 0) : 0) + (ho.audit ? (ho.audit.reward || 0) : 0) +
           (ho.tip || 0) + (ho.cleanBonus || 0) + (ho.grant && ho.grant.ok ? (ho.grant.reward || 0) + (ho.grant.chainBonus || 0) : 0) +
-          (ho.objBonus || 0) + (ho.tripleBonus || 0);   /* v3.20 — 교대 별 3/3 보상·트리플 스타 보너스가 정산 요약에서 빠져 있었다 */
+          (ho.objBonus || 0) + (ho.tripleBonus || 0) + (ho.newYear || 0) + (ho.lootCash || 0) + (ho.rivalMax || 0);   /* v3.20 — 교대 별 3/3 보상·트리플 스타 보너스 · v3.22 — 새해·보스 드롭·라이벌 격파 보상이 정산 요약에서 빠져 있었다 */
         var hoSub = (ho.dr && ho.dr.penalty ? ho.dr.penalty : 0) + (ho.loanPay || 0) + (ho.pay ? (ho.pay.paid || 0) : 0);
         var hoNet = Math.max(0, (ho.bonus || 0) + (ho.qbonus || 0) + hoAdd - hoSub - (ho.fine || 0) - (ho.claim || 0));
         var hoQDisp = (!ho.delivered && !(ho.aShare > 0)) ? '측정 전' : (ho.qOk ? '충족' : '미달');
@@ -5757,9 +5984,16 @@
   function ensureWeek() {
     var k = weekKey();
     if (!S.week || S.week.key !== k) {
+      /* v3.22 — 주차가 바뀌면 지난주 활동을 한 줄 요약으로 남긴다(Guild Wars 2 Wizard's Vault 주간 초기화) */
+      if (S.week && S.week.key && S.week.key !== k) {
+        var oldW = S.week, oldCh = CH_BY_ID[oldW.ch && oldW.ch.id] || null;
+        S.lastWeek = { key: oldW.key, pts: weekPtsOf(oldW), shifts: oldW.shifts || 0, parts: oldW.parts || 0, alarms: oldW.alarms || 0, bodies: oldW.bodies || 0,
+          chDone: !!(oldW.ch && oldW.ch.done), chName: oldCh ? oldCh.name : '', vaultPick: (oldW.vaultPick == null ? -1 : oldW.vaultPick) };
+        if (started) { (function (lw) { setTimeout(function () { toast('📆 지난주(' + lw.key + ') 마감 · ' + lw.pts + 'pt · 도전 ' + (lw.chDone ? '달성 ✓ ' + lw.chName : '미달') + ' · 보관함 ' + (lw.vaultPick >= 0 ? '수령 ✓' : '미수령') + ' — 새 주차 시작', '', 3800); }, 1100); })(S.lastWeek); }
+      }
       S.week = { key: k, parts: 0, alarms: 0, shifts: 0, bodies: 0, claimed: [], vaultPick: -1, ch: { id: challengeFor(k), prog: 0, done: false } };   /* v3.20 — 주간 보관함 수령 칸 */
       /* v3.13 — 주간 변형(Mini Motorways Weekly Challenge modifiers) 발표 */
-      if (started) { var wm0 = curWeekMod(); setTimeout(function () { toast('🌐 이번 주 변형 · ' + wm0.ico + ' ' + wm0.name + ' — ' + wm0.desc, 'good', 3600); }, 900); }
+      if (started) { var wm0 = curWeekMod(); setTimeout(function () { toast('🌐 이번 주 변형 · ' + wm0.ico + ' ' + wm0.name + ' — ' + wm0.desc, 'good', 3600); }, 1900); }
     }
     if (!Array.isArray(S.week.claimed)) S.week.claimed = [];
     if (S.week.vaultPick == null || S.week.vaultPick < 0) S.week.vaultPick = -1;   /* v3.20 */
@@ -5767,10 +6001,8 @@
     if (!S.week.ch || !CH_BY_ID[S.week.ch.id]) S.week.ch = { id: challengeFor(k), prog: 0, done: false };
     return S.week;
   }
-  function weekPts() {
-    var w = ensureWeek();
-    return Math.round((w.parts || 0) * 0.5 + (w.alarms || 0) * 3 + (w.shifts || 0) * 4 + (w.bodies || 0) * 8);
-  }
+  function weekPtsOf(w) { w = w || {}; return Math.round((w.parts || 0) * 0.5 + (w.alarms || 0) * 3 + (w.shifts || 0) * 4 + (w.bodies || 0) * 8); }
+  function weekPts() { return weekPtsOf(ensureWeek()); }
   function weekAdd(kind, n) {
     var w = ensureWeek();
     w[kind] = (w[kind] || 0) + (n || 1);
@@ -5983,7 +6215,13 @@
     { id: 'monthS', t: '월말 S 등급', d: '월말 정산 S 등급 달성', f: function () { return !!(S.lastMonth && S.lastMonth.grade === 'S'); } },
     { id: 'extra3', t: '심화 알람 사냥꾼', d: '심화 알람 3건 해결', f: function () { return (S.extraN || 0) >= 3; } },
     { id: 'streak5', t: '스타일 마스터', d: '교대 목표 3별 5교대 연속 달성', f: function () { return (S.star3Best || 0) >= STYLE_MASTER_AT; } },
-    { id: 'streak7', t: '7일 브레이크스루', d: '오늘의 현장 미션 7일 연속 달성', f: function () { return (S.streak || 0) >= 7; } }
+    { id: 'streak7', t: '7일 브레이크스루', d: '오늘의 현장 미션 7일 연속 달성', f: function () { return (S.streak || 0) >= 7; } },
+    /* v3.22 — 업적 62개 확장(월간 히스토리 · 라이벌 정복 · 심화 도감 · 백금 보관함 · 스타일 SSS) */
+    { id: 'month3', t: '3개월 정산 기록', d: '월말 정산 히스토리 3개월 보관', f: function () { return (S.monthHistory || []).length >= 3; } },
+    { id: 'rivalmax', t: '라이벌 격파', d: '경쟁사 열기 3에서 낙찰', f: function () { var p = S.rivalPeak || {}; return (p.hanbit || 0) >= 3 || (p.daesung || 0) >= 3 || (p.mirae || 0) >= 3; } },
+    { id: 'extra4', t: '심화 알람 도감', d: '심화 알람 4종 모두 해결', f: function () { return (S.extraCodex || []).length >= EXTRA_MISSIONS.length; } },
+    { id: 'vaultplat', t: '백금 보관함', d: '백금 등급 주간 보관함 보상 수령', f: function () { return (S.vaultPlatN || 0) >= 1; } },
+    { id: 'styleSSS', t: '스타일 SSS', d: '교대 목표 3별 7교대 연속(SSS) 달성', f: function () { return (S.star3Best || 0) >= STYLE_SSS_AT; } }
   ];
   function achList() { return ACH; }
   function achCheck() {
@@ -6415,11 +6653,13 @@
       var bidLock = (S.shift && (((S.shift.match || 0) > 0) || ((S.shift.prod || 0) > 0)));
       var canBid = !!S.order && !bidLock;   /* v3.20 — 생산이 시작되면 참여 중이어도 고정(버튼 비활성) */
       var bRival = bidRivalDef();
-      var bPayP = Math.round(BID_PAY_BONUS * (bidOn ? rivalPayOf(bRival) : 1) * 100);   /* v3.21 — 경쟁사 열기 반영 */
+      var bPayP = bidPayPctOf(bRival, bidOn);   /* v3.21 — 경쟁사 열기 반영 · v3.22 — 라이벌 정복 칭호 +2%p */
       var bFineM = (BID_FINE_MUL * (bidOn ? rivalFineOf(bRival) : 1)).toFixed(2).replace(/\.00$/, '');
       var bClaimM = (BID_CLAIM_MUL * (bidOn ? rivalFineOf(bRival) : 1)).toFixed(2).replace(/\.00$/, '');
       var bHeat = bidOn ? rivalHeatOf(bRival.id) : 0;
-      oh += '<div class="ord-picks" style="margin-top:6px"><button type="button" class="ord-pick' + (bidOn ? ' on' : (canBid ? '' : ' dim')) + '"' + (canBid ? ' data-act="bid"' : ' disabled') + '><b>🏁 경쟁 공장 수주 입찰' + (bidOn ? ' · 참여 중 · ' + bRival.ico + ' ' + bRival.name : '') + '</b><span>' + (bidOn ? '상대 ' + bRival.name + ' (' + bRival.desc + ')' + (bHeat > 0 ? ' · 🔥연속 낙찰 ×' + bHeat + '(열기)' : '') + ' · ' : '') + '납품 시 수주 보수 +' + bPayP + '% · 미달 위약금 ×' + bFineM + ' · 품질 미달 클레임 ×' + bClaimM + ' · 생산 시작 전에만 변경</span><em>' + (bidOn ? (bidLock ? '참여 중 · 고정' : '참여 중 · 철회') : (bidLock ? '생산 시작됨' : '입찰 참여')) + '</em></button></div>';
+      var bPeak = (S.rivalPeak && S.rivalPeak[bRival.id]) || 0;
+      var bTitleB = bidTitleBonus();
+      oh += '<div class="ord-picks" style="margin-top:6px"><button type="button" class="ord-pick' + (bidOn ? ' on' : (canBid ? '' : ' dim')) + '"' + (canBid ? ' data-act="bid"' : ' disabled') + '><b>🏁 경쟁 공장 수주 입찰' + (bidOn ? ' · 참여 중 · ' + bRival.ico + ' ' + bRival.name : '') + '</b><span>' + (bidOn ? '상대 ' + bRival.name + ' (' + bRival.desc + ')' + (bHeat > 0 ? ' · 🔥연속 낙찰 ×' + bHeat + '(열기)' : '') + (bPeak > 0 ? ' · 최고 ×' + bPeak : '') + ' · ' : '다른 경쟁사 열기는 교대마다 −1 · ') + '납품 시 수주 보수 +' + bPayP + '% · 미달 위약금 ×' + bFineM + ' · 품질 미달 클레임 ×' + bClaimM + (bTitleB > 0 ? ' · 🏁 라이벌 정복 칭호 +' + Math.round(bTitleB * 100) + '%p' : ' · 열기 3 도달 시 +' + wonShort(RIVAL_MAX_BONUS) + '·명예 +' + RIVAL_MAX_HONOR + ', 3에서 낙찰 시 칭호') + ' · 생산 시작 전에만 변경</span><em>' + (bidOn ? (bidLock ? '참여 중 · 고정' : '참여 중 · 철회') : (bidLock ? '생산 시작됨' : '입찰 참여')) + '</em></button></div>';
     })();
     oh += '</div>';
     h.push(oh);
@@ -6442,7 +6682,7 @@
       wearRow('프레스 금형', S.wear.press || 0) + wearRow('헴 다이 R', S.wear.hem) +
       wearRow('스폿 팁', S.wear.pweld) + wearRow('실러 노즐', S.wear.sealer) +
       /* v3.21 — RollerCoaster Tycoon Inspection: 정비 등급(마모 vs 키트 비용) */
-      '<div class="rep-line"><b>🔧 정비 등급</b><span>' + maintTierDef().ico + ' ' + maintTierDef().name + ' — ' + maintTierDef().desc + ' · 정비 키트 ' + won(kitCost()) + '</span><span class="r">' + maintTierDef().name + '</span></div>' +
+      (function () { var mr0 = maintRec(), mrec = MAINT_TIERS[mr0.tier]; return '<div class="rep-line"><b>🔧 정비 등급</b><span>' + maintTierDef().ico + ' ' + maintTierDef().name + ' — ' + maintTierDef().desc + ' · 정비 키트 ' + won(kitCost()) + ' · 추천 ' + mrec.ico + ' ' + mrec.name + ' (' + mr0.why + ')' + (mr0.match ? ' 적용 중' : '') + '</span><span class="r">' + maintTierDef().name + '</span></div>'; })() +
       '<div class="ord-picks" style="margin-top:4px">' + MAINT_TIERS.map(function (mt) {
         var on = (S.maintTier == null ? 1 : S.maintTier) === mt.id;
         return '<button type="button" class="ord-pick' + (on ? ' on' : '') + '"' + (on ? ' disabled' : ' data-act="maintier" data-id="' + mt.id + '"') + '><b>' + mt.ico + ' ' + mt.name + '</b><span>' + mt.desc + '</span><em>' + (on ? '적용 중' : '변경') + '</em></button>';
@@ -6521,6 +6761,11 @@
         var shSub = shHave ? '3별을 못 채운 교대가 와도 1회는 스트릭을 지킵니다 · 최대 1장 · 보스 격파 드롭으로도 획득'
           : ('3별을 못 채운 교대 1회를 무시하고 스트릭을 지킵니다 · 최대 1장 · ' + (shCan ? '구매 가능 · 보스 격파 드롭으로도 획득' : '자금 부족'));
         return '<div class="ord-picks" style="margin-top:4px"><button type="button" class="ord-pick' + (shCan ? '' : ' dim') + '"' + (shCan ? ' data-act="shield"' : ' disabled') + '><b>🕯️ 트리플 스타 스트릭 보호권' + (shHave ? ' · 보유 중 ×1' : '') + '</b><span>' + shSub + '</span><em>' + (shHave ? '보유 중' : (shCan ? wonShort(STAR_SHIELD_COST) : '자금 부족')) + '</em></button></div>';
+      })() +
+      /* v3.22 — 스타일 랭크: 현재·최고 랭크를 함께 보여준다(SSS 7연속 전용 3D 연출) */
+      (function () {
+        var curR = styleRankOf(S.star3Streak || 0), bestR = styleRankOf(S.star3Best || 0);
+        return '<div class="rep-line"><b>⚔️ 스타일 랭크</b><span>현재 ' + ((S.star3Streak || 0) >= 2 ? '⚔️ ' + curR + ' ×' + S.star3Streak : '–') + ' · 최고 ' + ((S.star3Best || 0) > 0 ? '⚔️ ' + bestR + ' ×' + S.star3Best : '–') + ' · C→B→A→S→SS→SSS · 5연속(SS) 칭호 👑 · 7연속 SSS 3D 금빛 버스트' + ((S.star3Best || 0) >= STYLE_SSS_AT ? ' ✓' : '') + '</span><span class="r">' + (bestR ? '최고 ' + bestR : '–') + '</span></div>';
       })() +
       '<div class="rep-line"><b>' + (grantDef() ? '🏛️ ' + grantDef().name : '🏛️ 지원사업') + '</b><span>' + (grantDef() ? grantDef().desc + ' · ' + (S.grant.prog || 0) + ' / ' + grantDef().need + ' · 남은 ' + S.grant.left + '교대' : '다음 교대에 새 지원사업이 발주됩니다') + '</span><span class="r">' + (grantDef() ? '+' + wonShort(grantDef().reward) : '–') + '</span></div>' +
       /* v3.14 — 지원사업 연속 완료 스트릭(Prison Architect Grant chain) */
@@ -6709,6 +6954,11 @@
         return cm.n + '종 ' + wonShort(cm.reward) + (gotM ? ' ✓' : '');
       }).join(' · ') + '</span><span class="r">' + (S.codexMile || []).length + '/' + CODEX_MILES.length + '</span></div>' +
       '<div class="rep-line"><b>📚 도감 분석</b><span>등록 1종당 알람 보상 +' + (CODEX_ANALYSIS_STEP * 100).toFixed(2) + '% (최대 ' + MISSIONS.length + '종 +' + Math.round(CODEX_ANALYSIS_STEP * MISSIONS.length * 100) + '%' + ((S.codex || []).length >= MISSIONS.length ? ' · 완성 보너스 +' + Math.round(CODEX_FULL_BONUS * 100) + '%' : '') + ')</span><span class="r">+' + Math.round((codexBonus() - 1) * 100) + '%</span></div>' +
+      /* v3.22 — Monster Hunter Tempered: 심화 알람 도감 4종 수집·완성 보상 */
+      (function () {
+        var exD = S.extraCodex || [];
+        return '<div class="rep-line"><b>👹 심화 알람 도감</b><span>' + EXTRA_MISSIONS.map(function (em) { var gE = exD.indexOf(em.id) >= 0; return (gE ? '✓ ' : '🔒 ') + em.code.replace('EXT · ', ''); }).join(' · ') + ' · 보상 +' + Math.round((EXTRA_REWARD_MUL - 1) * 100) + '% · 4종 완성 시 연구 +' + EXTRA_FULL_RES + 'pt · 명예 +' + EXTRA_FULL_HONOR + ' · 브랜드 +2' + (S.extraFull ? ' (완성 ✓)' : '') + '</span><span class="r">' + exD.length + ' / ' + EXTRA_MISSIONS.length + '</span></div>';
+      })() +
       '<p class="set-note" style="margin:6px 4px 0">알람(SPC 전용·반장 전용 미션 포함)을 올바른 조치로 해결하면 해당 코드가 도감에 등록됩니다. ' + CODEX_MILES.map(function (cm) { return cm.n; }).join('·') + '종을 모으면 보상과 브랜드 상승이 있고, ' + MISSIONS.length + '종을 완성하면 칭호 <b>' + TITLE_CODEX + '</b>과 <b>완성 보너스 알람 보상 +' + Math.round(CODEX_FULL_BONUS * 100) + '%</b>를 받습니다. 등록할수록 <b>도감 분석</b> 보너스로 알람 보상이 오릅니다. 도감을 완성하면 <b>심화 알람 ' + EXTRA_MISSIONS.length + '종</b>이 알람에 ' + Math.round(EXTRA_CHANCE * 100) + '% 확률로 섞여 나옵니다(별도 보상 · 도감 칸 밖 · 누적 ' + (S.extraN || 0) + '건).</p></div>';
     h.push(ch2);
 
@@ -6923,7 +7173,13 @@
         var wsn = weekStreakNow();   /* v3.20 — 끊긴 주에는 0주로 표시 */
         return '<div class="rep-line"><b>📈 누적 기록</b><span>주간 도전 누적 달성 ' + (wr.clears || 0) + '회 · 연속 달성 ' + wsn + '주' + ((wr.weekStreak || 0) > wsn ? ' (끊김 · 이전 ' + wr.weekStreak + '주)' : '') + (wr.lastId && CH_BY_ID[wr.lastId] ? ' · 최근 ' + CH_BY_ID[wr.lastId].name + (wr.lastKey ? ' (' + wr.lastKey + ')' : '') : '') + (byL ? ' · ' + byL : '') + '</span><span class="r">' + (wr.clears || 0) + '회</span></div>';
       })() +
-      /* v3.20 — 월간 요약(Wrapped-style recap) · v3.21 — 항목 확장 + 지난달 정산 보관 */
+      /* v3.22 — 주차 마감 요약(Guild Wars 2 Wizard's Vault 주간 초기화) */
+      (function () {
+        var lw = S.lastWeek;
+        if (!lw) return '';
+        return '<div class="rep-line"><b>📆 지난주 요약</b><span>' + lw.key + ' · ' + lw.pts + 'pt · 교대 ' + (lw.shifts || 0) + ' · 단품 ' + (lw.parts || 0) + ' · 도전 ' + (lw.chDone ? '달성 ✓ ' + escHtml(lw.chName) : '미달') + ' · 보관함 ' + (lw.vaultPick >= 0 ? '수령 ✓ (' + (lw.vaultPick + 1) + '칸)' : '미수령') + '</span><span class="r">' + lw.pts + ' pt</span></div>';
+      })() +
+      /* v3.20 — 월간 요약(Wrapped-style recap) · v3.21 — 항목 확장 + 지난달 정산 보관 · v3.22 — 최근 3개월 히스토리·연속 S 칭호 */
       (function () {
         var mk0 = monthKey(), mr = S.monthRecord || null;
         if (!mr || mr.key !== mk0) mr = blankMonthRecord(mk0);
@@ -6932,20 +7188,23 @@
         var bestDieTxt = dkn > 0 ? ' · ' + (DIES[dk0] || DIES.door).name.replace(' 아우터', '') + ' ' + dkn : '';
         var ml = '<div class="rep-line"><b>📅 월간 요약</b><span>' + mk0 + ' · 교대 ' + (mr.shifts || 0) + ' · 납품 ' + (mr.deliv || 0) + ' · 3별 ' + (mr.star3 || 0) + ' · 보스 ' + (mr.bossKills || 0) + ' · S ' + (mr.sGrades || 0) + (mr.bestStreak ? ' · 연속 ' + mr.bestStreak : '') + bestDieTxt + (mr.bestNet ? ' · 최고 +' + wonShort(mr.bestNet) : '') + '</span><span class="r">' + (mr.shifts || 0) + '교대</span></div>';
         var lm = S.lastMonth;
-        if (!lm) return ml + '<div class="rep-line"><b>🏁 지난달 정산</b><span>달이 바뀌면 지난달 기록을 S/A/B/C 등급으로 정산해 보관합니다 (보상 ₩15~60만 · 명예)</span><span class="r">–</span></div>';
-        return ml + '<div class="rep-line"><b>🏁 지난달 정산</b><span>' + lm.key + ' · ' + lm.grade + ' 등급 · 교대 ' + (lm.shifts || 0) + ' · 납품 ' + (lm.deliv || 0) + ' · 3별 ' + (lm.star3 || 0) + ' · 보스 ' + (lm.bossKills || 0) + (lm.sGrades ? ' · S ' + lm.sGrades : '') + (lm.bestStreak ? ' · 연속 ' + lm.bestStreak : '') + (lm.reward ? ' → +' + wonShort(lm.reward) : '') + (lm.honor ? ' · 명예 +' + lm.honor : '') + '</span><span class="r">' + lm.grade + '</span></div>';
+        var histH = S.monthHistory && S.monthHistory.length ? S.monthHistory : (lm ? [lm] : []);
+        var histLine = histH.length ? '<div class="rep-line"><b>🗂️ 최근 3개월 정산</b><span>' + histH.map(function (hh) { return hh.key.slice(2).replace('-', '.') + ' ' + hh.grade + ((hh.sStreak || 0) >= 2 ? ' ×' + hh.sStreak : '') + (hh.reward ? ' +' + wonShort(hh.reward) : ''); }).join(' · ') + ' · 월 연속 S ×' + (S.monthSStreak || 0) + (S.monthSStreak >= MONTH_S_TITLE_AT ? ' (칭호 ' + MONTH_S_TITLE + ')' : ' · ' + MONTH_S_TITLE_AT + '연속 S에 칭호 · 정산 +' + Math.round((MONTH_TITLE_MUL - 1) * 100) + '%') + '</span><span class="r">' + histH.length + ' / ' + MONTH_HISTORY_MAX + '</span></div>' : '';
+        if (!lm) return ml + '<div class="rep-line"><b>🏁 지난달 정산</b><span>달이 바뀌면 지난달 기록을 S/A/B/C 등급으로 정산해 보관합니다 (보상 ₩15~60만 · 명예)</span><span class="r">–</span></div>' + histLine;
+        return ml + '<div class="rep-line"><b>🏁 지난달 정산</b><span>' + lm.key + ' · ' + lm.grade + ' 등급 · 교대 ' + (lm.shifts || 0) + ' · 납품 ' + (lm.deliv || 0) + ' · 3별 ' + (lm.star3 || 0) + ' · 보스 ' + (lm.bossKills || 0) + (lm.sGrades ? ' · S ' + lm.sGrades : '') + (lm.bestStreak ? ' · 연속 ' + lm.bestStreak : '') + (lm.reward ? ' → +' + wonShort(lm.reward) : '') + (lm.honor ? ' · 명예 +' + lm.honor : '') + ((lm.sStreak || 0) >= 2 ? ' · 연속 S ×' + lm.sStreak : '') + '</span><span class="r">' + lm.grade + '</span></div>' + histLine;
       })() +
-      /* v3.20 — WoW Great Vault: 주간 보관함 · v3.21 — 2주 연속 달성 시 🥇 금 등급 */
+      /* v3.20 — WoW Great Vault: 주간 보관함 · v3.21 — 2주 연속 🥇 금 · v3.22 — 3주 연속 🏆 백금(Pinnacle)·주차 리셋 예고 */
       (function () {
         var vkk = ensureWeek(), vs = vaultSlots(), vp = (vkk.vaultPick == null) ? -1 : vkk.vaultPick;
-        var vg = vaultGrade(), vgl = vaultGradeLabel();
-        var vh2 = '<div class="rep-line"><b>🗄️ 주간 보관함</b><span>주간 목표 1단계 → 1칸 · +도전 달성 → 2칸 · +목표 3단계 → 3칸 · ' + vs + ' / 3칸 열림 · ' + vgl + (vg === 'gold' ? ' (2주 연속 · ×1.5·연구+1)' : ' (2주 연속 시 🥇)') + (vp >= 0 ? ' · 수령 (' + VAULT_REWARDS[vp].desc + ')' : ' · 주 1회 1칸 선택') + '</span><span class="r">' + (vp >= 0 ? '수령 ✓' : vs + ' / 3') + '</span></div>';
+        var vg = vaultGrade(), vgl = vaultGradeLabel(), rd = weekResetInDays();
+        var vh2 = '<div class="rep-line"><b>🗄️ 주간 보관함</b><span>1칸=목표1 · 2칸=+도전 · 3칸=+목표3 · ' + vs + ' / 3칸 열림 · ' + vgl + (vg === 'platinum' ? ' (3주 · ×2.0·연구+2)' : (vg === 'gold' ? ' (2주 · ×1.5·연구+1) · 3주 연속 🏆 백금' : ' (2주 🥇 금 · 3주 🏆 백금)')) + (vp >= 0 ? ' · 수령 (' + VAULT_REWARDS[vp].desc + ')' : ' · 주 1회 1칸 선택') + '</span><span class="r">' + (vp >= 0 ? '수령 ✓' : vs + ' / 3') + '</span></div>';
         vh2 += '<div class="ord-picks" style="margin-top:4px">' + VAULT_REWARDS.map(function (vr, vi) {
           var rwV = vaultRewardOf(vr.slot);
           var openV = vs >= vr.slot && vp < 0;
           var needT = vr.slot === 1 ? '주간 현장 목표 1단계' : (vr.slot === 2 ? '1칸+주간 도전 달성' : '2칸+주간 목표 3단계');
-          return '<button type="button" class="ord-pick' + (vp === vi ? ' on' : (openV ? '' : ' dim')) + '"' + (openV ? ' data-act="vault" data-id="' + vr.slot + '"' : ' disabled') + '><b>' + vr.ico + ' ' + vr.name + (vg === 'gold' ? ' · 🥇 금' : ' · 🥈 은') + (vp === vi ? ' · 수령함' : '') + '</b><span>' + rwV.desc + ' · 주 1회 1칸 선택' + (vs < vr.slot ? ' · 잠김(' + needT + ' 필요)' : '') + '</span><em>' + (vp >= 0 ? (vp === vi ? '수령 ✓' : '종료') : (vs >= vr.slot ? '수령' : '🔒 잠김')) + '</em></button>';
+          return '<button type="button" class="ord-pick' + (vp === vi ? ' on' : (openV ? '' : ' dim')) + '"' + (openV ? ' data-act="vault" data-id="' + vr.slot + '"' : ' disabled') + '><b>' + vr.ico + ' ' + vr.name + ' · ' + vgl + (vp === vi ? ' · 수령함' : '') + '</b><span>' + rwV.desc + ' · 주 1회 1칸 선택' + (vs < vr.slot ? ' · 잠김(' + needT + ' 필요)' : '') + '</span><em>' + (vp >= 0 ? (vp === vi ? '수령 ✓' : '종료') : (vs >= vr.slot ? '수령' : '🔒 잠김')) + '</em></button>';
         }).join('') + '</div>';
+        vh2 += '<div class="rep-line"><b>⏳ 주차 리셋 예고</b><span>' + (vs > 0 && vp < 0 ? '이번 주 보관함 ' + vs + '칸 열림 · 아직 수령 전 · ' : (vp >= 0 ? '이번 주 보관함 수령 완료 · ' : '')) + '주차가 바뀌면 목표·도전·보관함이 새로 열립니다 · ' + vkk.key + '</span><span class="r">' + (rd > 0 ? 'D-' + rd : '오늘 마감') + '</span></div>';
         return vh2;
       })() + '</div>';
     h.push(chh);
@@ -8076,6 +8335,7 @@
     S.money = Math.min(MAX_MONEY, (S.money || 0) + rw.money);
     if (rw.res) resAdd(rw.res);
     S.vaultN = Math.min(9999, (S.vaultN || 0) + 1);
+    if (vaultGrade() === 'platinum') S.vaultPlatN = Math.min(9999, (S.vaultPlatN || 0) + 1);   /* v3.22 — 백금 보관함 수령 누적 */
     toast('🗄️ 주간 보관함 보상 수령 · ' + rw.name + ' — ' + rw.desc + ' · 이번 주는 완료', 'good', 3600);
     feedAdd('🗄️', '주간 보관함 보상 · ' + rw.name + ' · ' + rw.desc, 5);
     sfx('ok'); vibrate(14);
@@ -8097,6 +8357,7 @@
     if ((S.maintTier == null ? 1 : S.maintTier) === t) return;
     S.maintTier = t;
     var mt = maintTierDef();
+    syncMaint3D();   /* v3.22 — 3D 분진·광택 연출 즉시 반영 */
     toast('🔧 정비 등급 변경 · ' + mt.ico + ' ' + mt.name + ' — ' + mt.desc + ' · 정비 키트 ' + won(kitCost()), 'good', 3200);
     feedAdd('🔧', '정비 등급 변경 · ' + mt.name, 4);
     sfx('buy'); vibrate(10);
@@ -8715,8 +8976,8 @@
       if (monthBootEvt) {
         (function (ev) {
           setTimeout(function () {
-            toast('🏁 ' + ev.key + ' 월말 정산 · ' + ev.grade + ' 등급' + (ev.reward ? ' · +' + wonShort(ev.reward) : '') + (ev.honor ? ' · 명예 +' + ev.honor : '') + ' · 지난달 기록은 리포트 월간 요약에 보관됩니다', 'good', 4600);
-            feedAdd('🏁', ev.key + ' 월말 정산 · ' + ev.grade + ' 등급' + (ev.reward ? ' +' + wonShort(ev.reward) : ''), 8);
+            toast('🏁 ' + ev.key + ' 월말 정산 · ' + ev.grade + ' 등급' + (ev.reward ? ' · +' + wonShort(ev.reward) : '') + (ev.honor ? ' · 명예 +' + ev.honor : '') + ((ev.sStreak || 0) >= 2 ? ' · 연속 S ×' + ev.sStreak : '') + (ev.titleNew ? ' · 칭호 ' + MONTH_S_TITLE : '') + ' · 최근 3개월 보관', 'good', 4600);
+            feedAdd('🏁', ev.key + ' 월말 정산 · ' + ev.grade + ' 등급' + (ev.reward ? ' +' + wonShort(ev.reward) : '') + (ev.titleNew ? ' · 칭호 ' + MONTH_S_TITLE : ''), 8);
             sfx('ok');
           }, 1500);
         })(monthBootEvt);
